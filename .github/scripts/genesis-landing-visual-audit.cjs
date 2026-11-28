@@ -92,6 +92,10 @@ async function main() {
           viewportWidth: innerWidth,
           documentWidth: document.documentElement.scrollWidth,
           noHorizontalOverflow: document.documentElement.scrollWidth <= innerWidth + 1,
+          overflowOffenders: [...document.querySelectorAll('body *')].map(el => {
+            const rect = el.getBoundingClientRect();
+            return { tag: el.tagName.toLowerCase(), id: el.id || '', className: typeof el.className === 'string' ? el.className.slice(0, 90) : '', left: Math.round(rect.left), right: Math.round(rect.right), width: Math.round(rect.width) };
+          }).filter(item => item.width > 0 && (item.right > innerWidth + 1 || item.left < -1)).slice(0, 12),
           placeholderRemoved: !document.body.innerText.includes('STUDIO PREVIEW SLOT') && !document.body.innerText.includes('Studio screenshot slot'),
           proofImageLoaded: !!proofImage && proofImage.complete && proofImage.naturalWidth > 0,
           proofImageFillsPanel: !!proofRect && !!imageRect && imageRect.width >= proofRect.width - 1 && imageRect.height >= proofRect.height - 1,
