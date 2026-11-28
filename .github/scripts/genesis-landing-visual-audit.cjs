@@ -99,6 +99,8 @@ async function main() {
           placeholderRemoved: !document.body.innerText.includes('STUDIO PREVIEW SLOT') && !document.body.innerText.includes('Studio screenshot slot'),
           proofImageLoaded: !!proofImage && proofImage.complete && proofImage.naturalWidth > 0,
           proofImageFillsPanel: !!proofRect && !!imageRect && imageRect.width >= proofRect.width - 1 && imageRect.height >= proofRect.height - 1,
+          proofRect: proofRect && { left: Math.round(proofRect.left), top: Math.round(proofRect.top), width: Math.round(proofRect.width), height: Math.round(proofRect.height) },
+          proofImageRect: imageRect && { left: Math.round(imageRect.left), top: Math.round(imageRect.top), width: Math.round(imageRect.width), height: Math.round(imageRect.height) },
           proofObjectFit: proofImage && getComputedStyle(proofImage).objectFit,
           galleryTiles: tiles,
           galleryCount: tiles.length,
@@ -118,6 +120,9 @@ async function main() {
       const suffix = viewport.name;
       await page.screenshot({ path: path.join(OUT, 'genesis-landing-' + suffix + '-full.png'), fullPage: true, animations: 'disabled' });
       await page.locator('#room-gallery').screenshot({ path: path.join(OUT, 'genesis-landing-' + suffix + '-rooms.png'), animations: 'disabled' });
+      await page.locator('#rooms').scrollIntoViewIfNeeded();
+      await page.waitForTimeout(900);
+      await page.screenshot({ path: path.join(OUT, 'genesis-landing-' + suffix + '-room-stage.png'), animations: 'disabled' });
       results.push({ viewport, layout, assetResults, pageErrors });
       await context.close();
     }
