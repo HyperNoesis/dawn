@@ -287,11 +287,11 @@ function boot() {
   ROOMS.forEach(([id, name], i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = name; b.dataset.i = i; b.setAttribute('aria-pressed', 'false'); chips.appendChild(b); });
   function select(i) {
     idx = i; $$('.chip', chips).forEach((c, j) => { c.setAttribute('aria-pressed', j === i ? 'true' : 'false'); });
-    nameEl.textContent = ROOMS[i][1]; descEl.textContent = ROOMS[i][2]; openEl.href = 'studio.html?guest=1&env=scene-premium-' + ROOMS[i][0]; openEl.setAttribute('aria-label', 'Explore Genesis in the ' + ROOMS[i][1] + ' room');
+    nameEl.textContent = ROOMS[i][1]; descEl.textContent = ROOMS[i][2]; openEl.setAttribute('aria-label', 'Explore Genesis in the ' + ROOMS[i][1] + ' room');
   }
   function goto(i) { const cur0 = ((Math.round(-ringTgt / STEP) % 6) + 6) % 6; let d = ((i - cur0 + 9) % 6) - 3; kSel = Math.round(-ringTgt / STEP) + d; ringTgt = -kSel * STEP; select(i); }
   chips.addEventListener('click', (e) => { const b = e.target.closest('.chip'); if (b) goto(+b.dataset.i); });
-  addEventListener('keydown', (e) => { if (!stage.matches(':hover') && document.activeElement !== stage && !chips.contains(document.activeElement)) return; if (e.key === 'ArrowRight') goto((idx + 1) % 6); if (e.key === 'ArrowLeft') goto((idx + 5) % 6); });
+  addEventListener('keydown', (e) => { if (!stage.matches(':hover') && document.activeElement !== stage && !chips.contains(document.activeElement)) return; if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); const next = (idx + (e.key === 'ArrowRight' ? 1 : 5)) % 6; goto(next); if (chips.contains(document.activeElement)) chips.querySelectorAll('.chip')[next].focus(); } });
   select(0);
   const ray = new THREE.Raycaster(), nd = new THREE.Vector2();
   function pick(e) { nd.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(nd, camera); const hit = ray.intersectObjects(rItems.map((r) => r.hit), false)[0]; return hit ? hit.object.userData.room : -1; }
@@ -300,7 +300,7 @@ function boot() {
     if (drag) { const dx = e.clientX - drag.x; drag.moved = Math.max(drag.moved, Math.abs(dx)); if (drag.moved > 6) ringTgt = drag.t + dx * .0065; }
     else { const h = pick(e); if (h !== hover) { hover = h; stage.style.cursor = h >= 0 ? 'pointer' : 'grab'; } }
   });
-  const endDrag = (e) => { if (!drag) return; const moved = drag.moved; drag = null; if (moved > 6) { kSel = Math.round(-ringTgt / STEP); ringTgt = -kSel * STEP; select(((kSel % 6) + 6) % 6); } else { const h = pick(e); if (h >= 0) { if (h === idx) { window.GenesisLanding?.openComingSoon?.(stage); stage.focus(); } else goto(h); } } };
+  const endDrag = (e) => { if (!drag) return; const moved = drag.moved; drag = null; if (moved > 6) { kSel = Math.round(-ringTgt / STEP); ringTgt = -kSel * STEP; select(((kSel % 6) + 6) % 6); } else { const h = pick(e); if (h >= 0) { if (h === idx) { stage.focus(); window.GenesisLanding?.openComingSoon?.(stage); } else goto(h); } } };
   stage.addEventListener('pointerup', endDrag); stage.addEventListener('pointercancel', () => { drag = null; });
   stage.addEventListener('pointerleave', () => { hover = -1; });
 
