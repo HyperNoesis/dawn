@@ -53,7 +53,9 @@ async function main() {
       }
       assert(loaded, 'Render serves the image-integrated landing page', viewport.name);
       await page.locator('#hero h1').waitFor({ state: 'visible', timeout: 30000 });
-      await page.evaluate(() => document.fonts.ready);
+      await page.evaluate(() => document.fonts.ready.then(() => true));
+      // Reveal every scroll-in section before taking a full-page capture.
+      await page.locator('.rv').evaluateAll(nodes => nodes.forEach(node => node.classList.add('on')));
 
       const assetResults = await page.evaluate(async paths => Promise.all(paths.map(async asset => {
         try {
