@@ -246,6 +246,17 @@ button,input{font:inherit}
 /* The canvas is fixed to the viewport; its interaction surface must stay inside the page width. */
 #stage{margin-inline:0}
 
+
+/* Keep the room selector's horizontal chip rail inside the phone viewport. */
+.pick>div{min-width:0;width:min(100%,680px);max-width:100%}
+.pick #roomName,.pick #roomDesc{max-width:100%;overflow-wrap:anywhere}
+.pick .chips{min-width:0;width:100%;max-width:100%;box-sizing:border-box}
+.pick .chip{flex:0 0 auto}
+@media(max-width:900px){
+  .pick>div{width:100%;max-width:100%}
+  .pick .chips{width:100%;max-width:100%;margin-inline:0;padding-inline:0;overflow-x:auto}
+}
+
 </style>
 </head>
 <body>
