@@ -105,7 +105,10 @@ async function main() {
           webglState: document.documentElement.classList.contains('gl-ready') ? 'ready' : (document.documentElement.classList.contains('nogl') ? 'fallback' : 'initializing')
         };
       });
-      assert(layout.noHorizontalOverflow, viewport.name + ' has no horizontal overflow', { viewportWidth: layout.viewportWidth, documentWidth: layout.documentWidth });
+      console.log('LAYOUT ' + viewport.name + ' ' + JSON.stringify(layout));
+      await page.screenshot({ path: path.join(OUT, 'genesis-landing-' + viewport.name + '-debug.png'), fullPage: true, animations: 'disabled' });
+      fs.writeFileSync(path.join(OUT, 'layout-' + viewport.name + '.json'), JSON.stringify(layout, null, 2));
+      assert(layout.noHorizontalOverflow, viewport.name + ' has no horizontal overflow', { viewportWidth: layout.viewportWidth, documentWidth: layout.documentWidth, overflowOffenders: layout.overflowOffenders });
       assert(layout.placeholderRemoved, 'Studio screenshot placeholder is removed', viewport.name);
       assert(layout.proofImageLoaded && layout.proofImageFillsPanel && layout.proofObjectFit === 'cover', 'Creator image fills the entire preview panel', { viewport: viewport.name, proofObjectFit: layout.proofObjectFit });
       assert(layout.galleryCount === 4 && layout.galleryTiles.every(tile => tile.loaded && tile.objectFit === 'cover' && tile.width > 0 && tile.height > 0), 'All four room gallery images fill their cards', layout.galleryTiles);
