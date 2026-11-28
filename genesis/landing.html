@@ -242,6 +242,10 @@ button,input{font:inherit}
 @media(max-width:520px){.room-gallery{grid-template-columns:1fr;gap:12px}.room-tile{aspect-ratio:16/10}.room-showcase-heading h2{font-size:clamp(34px,9vw,48px)}.proof-visual{min-height:210px}.proof-visual>img{object-position:50% 20%}.nogl .room-fallback-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;padding:10px 18px}.room-fallback-grid img{border-radius:11px}}
 @media(prefers-reduced-motion:reduce){.room-tile img{transition:none}}
 
+
+/* The canvas is fixed to the viewport; its interaction surface must stay inside the page width. */
+#stage{margin-inline:0}
+
 </style>
 </head>
 <body>
