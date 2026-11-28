@@ -191,9 +191,9 @@ function boot() {
     const bottomLine = tor(g, 3.48, .012, E(0xF4F0E8, .65), 0, .16, 0);
     bottomLine.rotation.x = Math.PI / 2;
     const glare = mesh(
-      new THREE.PlaneGeometry(3.35, 2.05),
+      new THREE.CylinderGeometry(3.455, 3.455, 2.17, 52, 1, true, -.48, .96),
       new THREE.MeshBasicMaterial({ map: glareTex, color: 0xffedcf, transparent: true, opacity: .13, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }),
-      0, 1.3, .11, g
+      0, 1.3, .025, g
     );
     const reflection = mesh(
       new THREE.PlaneGeometry(3.2, 1.28),
@@ -294,13 +294,13 @@ function boot() {
   addEventListener('keydown', (e) => { if (!stage.matches(':hover') && document.activeElement !== stage && !chips.contains(document.activeElement)) return; if (e.key === 'ArrowRight') goto((idx + 1) % 6); if (e.key === 'ArrowLeft') goto((idx + 5) % 6); });
   select(0);
   const ray = new THREE.Raycaster(), nd = new THREE.Vector2();
-  function pick(e) { const r = stage.getBoundingClientRect(); nd.set(((e.clientX-r.left) / r.width) * 2 - 1, -((e.clientY-r.top) / r.height) * 2 + 1); ray.setFromCamera(nd, camera); const hit = ray.intersectObjects(rItems.map((r) => r.hit), false)[0]; return hit ? hit.object.userData.room : -1; }
+  function pick(e) { nd.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(nd, camera); const hit = ray.intersectObjects(rItems.map((r) => r.hit), false)[0]; return hit ? hit.object.userData.room : -1; }
   stage.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, y: e.clientY, t: ringTgt, moved: 0 }; stage.setPointerCapture(e.pointerId); });
   stage.addEventListener('pointermove', (e) => {
     if (drag) { const dx = e.clientX - drag.x; drag.moved = Math.max(drag.moved, Math.abs(dx)); if (drag.moved > 6) ringTgt = drag.t + dx * .0065; }
     else { const h = pick(e); if (h !== hover) { hover = h; stage.style.cursor = h >= 0 ? 'pointer' : 'grab'; } }
   });
-  const endDrag = (e) => { if (!drag) return; const moved = drag.moved; drag = null; if (moved > 6) { kSel = Math.round(-ringTgt / STEP); ringTgt = -kSel * STEP; select(((kSel % 6) + 6) % 6); } else { const h = pick(e); if (h >= 0) { if (h === idx) { window.GenesisLanding?.openComingSoon?.(openEl); } else goto(h); } } };
+  const endDrag = (e) => { if (!drag) return; const moved = drag.moved; drag = null; if (moved > 6) { kSel = Math.round(-ringTgt / STEP); ringTgt = -kSel * STEP; select(((kSel % 6) + 6) % 6); } else { const h = pick(e); if (h >= 0) { if (h === idx) { window.GenesisLanding?.openComingSoon?.(stage); stage.focus(); } else goto(h); } } };
   stage.addEventListener('pointerup', endDrag); stage.addEventListener('pointercancel', () => { drag = null; });
   stage.addEventListener('pointerleave', () => { hover = -1; });
 
