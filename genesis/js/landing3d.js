@@ -163,12 +163,12 @@ function boot() {
     g.fillStyle = r; g.fillRect(0, 0, w, h);
   });
   const roomPaths = {
-    podcast: 'assets/environments/scene-premium-podcast.jpg',
-    talkshow: 'assets/environments/scene-premium-talkshow.jpg',
-    classroom: 'assets/environments/scene-premium-classroom.jpg',
-    library: 'assets/environments/scene-premium-library.jpg',
-    tech: 'assets/environments/scene-premium-tech.jpg',
-    terrace: 'assets/environments/scene-premium-terrace.jpg',
+    podcast: 'assets/landing/room-podcast.webp',
+    talkshow: 'assets/landing/room-talkshow.webp',
+    classroom: 'assets/landing/room-classroom.webp',
+    library: 'assets/landing/room-library.webp',
+    tech: 'assets/landing/room-tech.webp',
+    terrace: 'assets/landing/room-terrace.webp',
   };
   const loader = new THREE.TextureLoader();
   const rItems = ROOMS.map(([id], i) => {
