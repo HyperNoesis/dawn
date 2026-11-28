@@ -352,7 +352,7 @@ function boot() {
     feat.rotation.y = -.35 + ptr.sx * .5; feat.rotation.x = ptr.sy * .12; feat.position.y = 2.2 + Math.sin(t * .7) * .08 * m;
     btn.position.y = -1.6 + Math.sin(t * 1.4) * .05 * m; cap2.position.y = .14 - (Math.sin(t * 1.4) > .85 ? .05 : 0);
     // coin
-    coin.rotation.y = Math.sin(t * .6) * .9 * m + ptr.sx * 1.4; coin.rotation.x = ptr.sy * .6; coin.position.y = 2.5 + Math.sin(t * 1.2) * .12 * m; orbit.rotation.y = t * .25 * m; orbit.rotation.z = .3;
+    coin.rotation.y = Math.sin(t * .6) * .9 * m + ptr.sx * 1.4; coin.rotation.x = ptr.sy * .6; coin.position.y = 3.75 + Math.sin(t * 1.2) * .12 * m; orbit.rotation.y = t * .25 * m; orbit.rotation.z = .3;
     renderer.render(scene, camera);
     if (!ready) { ready = true; root.classList.add('gl-ready'); }
   }
