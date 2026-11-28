@@ -82,6 +82,13 @@ async function main() {
         const proofImage = proof && proof.querySelector('img');
         const proofRect = proof && proof.getBoundingClientRect();
         const imageRect = proofImage && proofImage.getBoundingClientRect();
+        const proofStyle = proof && getComputedStyle(proof);
+        const proofContent = proofRect && proofStyle ? {
+          left: proofRect.left + parseFloat(proofStyle.borderLeftWidth),
+          top: proofRect.top + parseFloat(proofStyle.borderTopWidth),
+          right: proofRect.right - parseFloat(proofStyle.borderRightWidth),
+          bottom: proofRect.bottom - parseFloat(proofStyle.borderBottomWidth)
+        } : null;
         const tiles = [...document.querySelectorAll('.room-tile')].map(tile => {
           const image = tile.querySelector('img');
           const rect = tile.getBoundingClientRect();
@@ -98,8 +105,13 @@ async function main() {
           }).filter(item => item.width > 0 && (item.right > innerWidth + 1 || item.left < -1)).slice(0, 12),
           placeholderRemoved: !document.body.innerText.includes('STUDIO PREVIEW SLOT') && !document.body.innerText.includes('Studio screenshot slot'),
           proofImageLoaded: !!proofImage && proofImage.complete && proofImage.naturalWidth > 0,
-          proofImageFillsPanel: !!proofRect && !!imageRect && imageRect.width >= proofRect.width - 1 && imageRect.height >= proofRect.height - 1,
+          proofImageFillsPanel: !!proofContent && !!imageRect
+            && Math.abs(imageRect.left - proofContent.left) <= 1
+            && Math.abs(imageRect.top - proofContent.top) <= 1
+            && Math.abs(imageRect.right - proofContent.right) <= 1
+            && Math.abs(imageRect.bottom - proofContent.bottom) <= 1,
           proofRect: proofRect && { left: Math.round(proofRect.left), top: Math.round(proofRect.top), width: Math.round(proofRect.width), height: Math.round(proofRect.height) },
+          proofContentRect: proofContent && { left: Math.round(proofContent.left), top: Math.round(proofContent.top), width: Math.round(proofContent.right - proofContent.left), height: Math.round(proofContent.bottom - proofContent.top) },
           proofImageRect: imageRect && { left: Math.round(imageRect.left), top: Math.round(imageRect.top), width: Math.round(imageRect.width), height: Math.round(imageRect.height) },
           proofObjectFit: proofImage && getComputedStyle(proofImage).objectFit,
           galleryTiles: tiles,
@@ -110,6 +122,10 @@ async function main() {
       console.log('LAYOUT ' + viewport.name + ' ' + JSON.stringify(layout));
       await page.screenshot({ path: path.join(OUT, 'genesis-landing-' + viewport.name + '-debug.png'), fullPage: true, animations: 'disabled' });
       fs.writeFileSync(path.join(OUT, 'layout-' + viewport.name + '.json'), JSON.stringify(layout, null, 2));
+      await page.locator('#rooms').scrollIntoViewIfNeeded();
+      await page.waitForTimeout(900);
+      await page.screenshot({ path: path.join(OUT, 'genesis-landing-' + viewport.name + '-room-stage.png'), animations: 'disabled' });
+      await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
       assert(layout.noHorizontalOverflow, viewport.name + ' has no horizontal overflow', { viewportWidth: layout.viewportWidth, documentWidth: layout.documentWidth, overflowOffenders: layout.overflowOffenders });
       assert(layout.placeholderRemoved, 'Studio screenshot placeholder is removed', viewport.name);
       assert(layout.proofImageLoaded && layout.proofImageFillsPanel && layout.proofObjectFit === 'cover', 'Creator image fills the entire preview panel', { viewport: viewport.name, proofObjectFit: layout.proofObjectFit });
@@ -120,9 +136,6 @@ async function main() {
       const suffix = viewport.name;
       await page.screenshot({ path: path.join(OUT, 'genesis-landing-' + suffix + '-full.png'), fullPage: true, animations: 'disabled' });
       await page.locator('#room-gallery').screenshot({ path: path.join(OUT, 'genesis-landing-' + suffix + '-rooms.png'), animations: 'disabled' });
-      await page.locator('#rooms').scrollIntoViewIfNeeded();
-      await page.waitForTimeout(900);
-      await page.screenshot({ path: path.join(OUT, 'genesis-landing-' + suffix + '-room-stage.png'), animations: 'disabled' });
       results.push({ viewport, layout, assetResults, pageErrors });
       await context.close();
     }
