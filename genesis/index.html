@@ -395,7 +395,7 @@ var top=document.getElementById('top'),bar=document.getElementById('prog');
 var dialog=document.getElementById('comingSoon'),closeBtn=document.getElementById('soonClose'),returnFocus=null;
 function openSoon(trigger){if(!dialog||dialog.open)return;returnFocus=trigger||document.activeElement;dialog.showModal();closeBtn.focus();}
 function closeSoon(){if(dialog&&dialog.open)dialog.close();}
-document.querySelectorAll('.js-open-soon').forEach(function(b){b.addEventListener('click',function(){location.href='auth.html?next=studio.html';});});
+document.querySelectorAll('.js-open-soon').forEach(function(b){b.addEventListener('click',function(){location.href='auth.html';});});
 closeBtn.addEventListener('click',closeSoon);
 dialog.addEventListener('click',function(e){if(e.target===dialog)closeSoon();});
 dialog.addEventListener('close',function(){if(returnFocus&&returnFocus.isConnected)returnFocus.focus();returnFocus=null;});
