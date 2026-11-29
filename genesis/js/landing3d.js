@@ -147,7 +147,15 @@ function boot() {
   const beamTex = canvasTex(8, 256, (g, w, h) => { const l = g.createLinearGradient(0, 0, 0, h); l.addColorStop(0, 'rgba(255,255,255,.9)'); l.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = l; g.fillRect(0, 0, w, h); });
   [[-1.6, 10, 1.2, -.12], [2.4, 10, -1.5, .1]].forEach(([x, y, z, rz]) => { const b = mesh(new THREE.CylinderGeometry(.15, 2.4, 10, 36, 1, true), new THREE.MeshBasicMaterial({ map: beamTex, color: 0xffe2bd, transparent: true, opacity: .12, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }), x, 5.2, z, hero); b.rotation.z = rz; });
   const orbs = [];
-  [[-.4, 1.3, 4.6, .4], [1.4, 3.6, 3.2, .24], [4.4, .5, 4.0, .36]].forEach(([x, y, z, r], i) => { const o = sph(hero, r, i % 2 ? champ : chrome, x, y, z); o.castShadow = true; o.userData = { y, i }; orbs.push(o); });
+  /* host desk: turns the loose props into one believable set (replaces the three floating spheres) */
+  const desk = new THREE.Group(); desk.position.set(1.1, 0, 2.3); hero.add(desk);
+  const deskTop = bx(desk, 5.2, .12, 1.6, M(0x5a4230, .38, .2), 0, 1.0, 0); deskTop.castShadow = true; deskTop.receiveShadow = true;
+  bx(desk, 5.24, .035, 1.64, champ, 0, .93, 0);
+  bx(desk, 5.0, .92, .08, M(0x3b3028, .45, .3), 0, .46, .7);
+  bx(desk, 4.6, .05, .02, E(0xD6AD70, 1.6), 0, .8, .75);
+  [-2.4, 2.4].forEach((x) => bx(desk, .1, .92, 1.3, M(0x3b3028, .45, .3), x, .46, -.05));
+  const note = bx(desk, .9, .03, .62, M(0x15171a, .3, .6), -1.5, 1.07, .1, .35);
+  bx(desk, .5, .02, .3, E(0xD6AD70, .55), -1.5, 1.09, .1, .35);
   hero.children.forEach((c) => c.traverse((o) => { if (o.isMesh && o !== wall && o !== disp && o !== sheen) o.castShadow = o.castShadow || false; }));
 
   /* ---------- 2. PHOTO ROOM GALLERY ---------- */
@@ -178,7 +186,7 @@ function boot() {
     tex.anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), coarse ? 2 : 4);
     const outer = mesh(
       new THREE.CylinderGeometry(3.52, 3.52, 2.28, 52, 1, true, -.48, .96),
-      new THREE.MeshStandardMaterial({ color: 0x25292e, metalness: .72, roughness: .3, side: THREE.DoubleSide }),
+      new THREE.MeshStandardMaterial({ color: 0x25292e, metalness: .72, roughness: .3, side: THREE.BackSide }),
       0, 1.3, 0, g
     );
     const photo = mesh(
@@ -249,7 +257,7 @@ function boot() {
     T = secs.map((s) => clamp(s.offsetTop + (s.offsetHeight - h) / 2, 0, max)); T[0] = 0; T[T.length - 1] = max;
     const z = port ? 1.55 : 1;
     K = [
-      { p: V(.5, 1.9, 8.8 * z + (port ? 2 : 0)), l: V(port ? 1.4 : 1.2, 1.9, 0), fov: port ? 52 : 40, oy: port ? .2 : 0, ox: port ? 0 : -.12 },
+      { p: V(port ? 2.6 : .5, 1.9, 8.8 * z + (port ? 2 : 0)), l: V(port ? 3.0 : 1.2, 1.9, 0), fov: port ? 52 : 40, oy: port ? .2 : 0, ox: port ? 0 : -.12 },
       { p: V(0, 4.6, -34 + 12.5 * (port ? 1.5 : 1)), l: V(0, 1.1, -34 + 1.2), fov: port ? 52 : 42, oy: port ? .05 : 0, ox: 0 },
       { p: V(0, 3.3, -62 + 10.5 * (port ? 1.4 : 1)), l: V(0, 3.1, -62), fov: port ? 56 : 44, oy: port ? .2 : 0, ox: port ? 0 : -.2 },
       { p: V(port ? 0 : .6, 2.6, -88 + 9.5 * (port ? 1.5 : 1)), l: V(port ? 0 : 1.4, 2.4, -88), fov: port ? 56 : 44, oy: port ? .16 : 0, ox: port ? 0 : .14 },
