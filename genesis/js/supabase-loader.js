@@ -7,6 +7,7 @@
 (function () {
   var c = window.VS && window.VS.config;
   if (c && c.supabaseUrl && c.supabaseAnonKey) {
-    document.write('<script src="https://unpkg.com/@supabase/supabase-js@2.57.4"><\/script>');
+    // Self-hosted copy (supabase-js 2.57.4, MIT): no dependency on a third-party CDN, and it works on slow or blocked networks.
+    document.write('<script src="vendor/supabase/supabase.js"><\/script>');
   }
 })();
