@@ -161,7 +161,7 @@ function boot() {
   /* ---------- 2. PHOTO ROOM GALLERY ---------- */
   const rooms = new THREE.Group(); rooms.position.set(0, 0, -34); scene.add(rooms);
   const platform = cyl(rooms, 7.05, 7.2, .3, M(0x191c20, .24, .86), 0, .15, 0, 96);
-  tor(platform, 7.04, .035, E(0xD6AD70, 1.05), 0, .16, 0, Math.PI / 2);
+  const platRim = tor(platform, 7.04, .035, E(0xD6AD70, 1.05), 0, .16, 0, Math.PI / 2);
   const floorHalo = halo(0xD6AD70, 16, .16, rooms); floorHalo.position.set(0, .55, 0);
   const ring = new THREE.Group(); rooms.add(ring);
   const glareTex = canvasTex(256, 256, (g, w, h) => {
@@ -179,11 +179,27 @@ function boot() {
     terrace: 'assets/landing/room-terrace.webp',
   };
   const loader = new THREE.TextureLoader();
+  /* per-room accent: podcast, talkshow, classroom, library, tech, terrace */
+  const ACCENTS = [0xE8A050, 0x6FA8E8, 0x9AD08A, 0xC48A45, 0x8A6BFF, 0xF08A5A];
+  const accent = new THREE.Color(ACCENTS[0]), accentTgt = new THREE.Color(ACCENTS[0]), accTmp = new THREE.Color();
+  /* depth parallax: shift each pixel by its depth (255 = near) */
+  const roomVert = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
+  const roomFrag = [
+    'uniform sampler2D map; uniform sampler2D depthMap; uniform vec2 uShift; varying vec2 vUv;',
+    'void main(){',
+    '  float d = texture2D(depthMap, vUv).r;',
+    '  vec2 uv = (vUv - .5) * .92 + .5 + uShift * (d - .35);',
+    '  gl_FragColor = texture2D(map, clamp(uv, .002, .998));',
+    '#include <colorspace_fragment>',
+    '}'].join('\n');
   const rItems = ROOMS.map(([id], i) => {
     const pivot = new THREE.Group(), g = new THREE.Group(); pivot.add(g);
     const tex = loader.load(roomPaths[id], undefined, undefined, () => { g.userData.textureFailed = true; });
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), coarse ? 2 : 4);
+    const depthTex = loader.load('assets/environments/scene-premium-' + id + '-depth.png');
+    depthTex.colorSpace = THREE.NoColorSpace;
+    const photoMat = new THREE.ShaderMaterial({ uniforms: { map: { value: tex }, depthMap: { value: depthTex }, uShift: { value: new THREE.Vector2() } }, vertexShader: roomVert, fragmentShader: roomFrag, side: THREE.DoubleSide });
     const outer = mesh(
       new THREE.CylinderGeometry(3.52, 3.52, 2.28, 52, 1, true, -.48, .96),
       new THREE.MeshStandardMaterial({ color: 0x25292e, metalness: .72, roughness: .3, side: THREE.BackSide }),
@@ -191,13 +207,13 @@ function boot() {
     );
     const photo = mesh(
       new THREE.CylinderGeometry(3.43, 3.43, 2.17, 52, 1, true, -.48, .96),
-      new THREE.MeshBasicMaterial({ map: tex, toneMapped: false, side: THREE.DoubleSide }),
+      photoMat,
       0, 1.3, .015, g
     );
-    const topLine = tor(g, 3.48, .018, E(0xD6AD70, .9), 0, 2.44, 0);
-    topLine.rotation.x = Math.PI / 2;
-    const bottomLine = tor(g, 3.48, .012, E(0xF4F0E8, .65), 0, .16, 0);
-    bottomLine.rotation.x = Math.PI / 2;
+    /* edge lines follow the panel's arc only (they were full circles before) */
+    const arcLine = (r, mat, y) => { const m = mesh(new THREE.TorusGeometry(3.48, r, 8, 40, .96), mat, 0, y, 0, g); m.rotation.set(Math.PI / 2, 0, Math.PI / 2 - .48); return m; };
+    const topLine = arcLine(.018, E(0xD6AD70, .9), 2.44);
+    arcLine(.012, E(0xF4F0E8, .65), .16);
     const glare = mesh(
       new THREE.CylinderGeometry(3.455, 3.455, 2.17, 52, 1, true, -.48, .96),
       new THREE.MeshBasicMaterial({ map: glareTex, color: 0xffedcf, transparent: true, opacity: .13, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }),
@@ -214,7 +230,7 @@ function boot() {
     const a = i * TAU / 6;
     pivot.position.set(Math.sin(a) * 4.55, .32, Math.cos(a) * 4.55);
     ring.add(pivot);
-    return { pivot, g, hit, photo, glare, reflection, a, lift: 0, s: 1 };
+    return { pivot, g, hit, photo, photoMat, topLine, glare, reflection, a, lift: 0, s: 1 };
   });
     /* ---------- 3. IRIS ---------- */
   const iris = new THREE.Group(); iris.position.set(0, 3.2, -62); scene.add(iris);
@@ -295,7 +311,7 @@ function boot() {
   ROOMS.forEach(([id, name], i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = name; b.dataset.i = i; b.setAttribute('aria-pressed', 'false'); chips.appendChild(b); });
   function select(i) {
     idx = i; $$('.chip', chips).forEach((c, j) => { c.setAttribute('aria-pressed', j === i ? 'true' : 'false'); });
-    nameEl.textContent = ROOMS[i][1]; descEl.textContent = ROOMS[i][2]; openEl.setAttribute('aria-label', 'Explore Genesis in the ' + ROOMS[i][1] + ' room');
+    accentTgt.set(ACCENTS[i]); nameEl.textContent = ROOMS[i][1]; descEl.textContent = ROOMS[i][2]; openEl.setAttribute('aria-label', 'Explore Genesis in the ' + ROOMS[i][1] + ' room');
   }
   function goto(i) { const cur0 = ((Math.round(-ringTgt / STEP) % 6) + 6) % 6; let d = ((i - cur0 + 9) % 6) - 3; kSel = Math.round(-ringTgt / STEP) + d; ringTgt = -kSel * STEP; select(i); }
   chips.addEventListener('click', (e) => { const b = e.target.closest('.chip'); if (b) goto(+b.dataset.i); });
@@ -348,7 +364,13 @@ function boot() {
       it.pivot.rotation.y = -ring.rotation.y - Math.sin(a) * .38 + (isH ? Math.sin(t * 1.6) * .035 : 0);
       it.glare.position.x = ptr.sx * .5; it.glare.position.y = 1.3 - ptr.sy * .25; it.glare.material.opacity = .09 + Math.min(.08, Math.abs(ptr.sx) * .09);
       it.reflection.material.opacity = coarse ? .055 : .105;
+      it.photoMat.uniforms.uShift.value.set(
+        ptr.sx * .016 + Math.sin(a) * .022 + Math.sin(t * .6 + i) * .008 * m,
+        -ptr.sy * .012 + Math.cos(t * .5 + i * 1.7) * .005 * m);
+      it.topLine.material.color.copy(accTmp.copy(accent).multiplyScalar(.9));
     });
+    accent.lerp(accentTgt, reduce ? 1 : .06);
+    floorHalo.material.color.copy(accent); platRim.material.color.copy(accTmp.copy(accent).multiplyScalar(1.05));
     // iris
     const openT = (stopIdx === 2 || prog > 1.5 && prog < 2.6) ? 1 : 0;
     const ia = clamp(1 - Math.abs(prog - 2) * 1.1, 0, 1), pulse = reduce ? 0 : (Math.sin(t * .8) * .5 + .5);
