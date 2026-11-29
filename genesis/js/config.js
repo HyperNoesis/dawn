@@ -17,10 +17,8 @@ window.VS.config = {
   business: { name: '', email: '', jurisdiction: 'Nigeria', effectiveDate: '', whatsapp: '' },
   // Optional hosted payment links (e.g. a Paystack payment page). Empty = the pricing buttons say "Join the pilot" instead.
   payLinks: { pro: '' },
-  // TEMPORARY (Supabase not finished): empty = local, device-only accounts so sign-up and sign-in work now.
-  // To restore Supabase later, put these back: supabaseUrl 'https://fjeutowxlscqgjcobqmd.supabase.co' and the same project's anon key (see git history).
-  supabaseUrl: '',
-  supabaseAnonKey: '',
+  supabaseUrl: 'https://fjeutowxlscqgjcobqmd.supabase.co',
+  supabaseAnonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZqZXV0b3d4bHNjcWdqY29icW1kIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU4MDU3NTgsImV4cCI6MjExMTM4MTc1OH0.DMHSmhIhoVpkZcDio43ZTsrjbsRAX4fjWZeEsNJPIGE',  // public anon key (safe in the browser; protected by row-level security)
 
   // Live calling (call.html) needs a signaling server — see server/README.md
   // to deploy one (free options included). Leave empty and Live calling
