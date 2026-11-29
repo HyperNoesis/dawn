@@ -4,7 +4,7 @@
 (function (root) {
   'use strict';
   const VS = root.VS = root.VS || {};
-  const DEFAULTS = { colourSnap: 0.8, ppmattingBeta: 1, promotePPMatting: 0, ultraDefault: 1 };   // v1.01 ultraDefault: 1 = Genesis UltraMatte is the default engine and the governor never leaves it (only the picture size steps down); 0 = old Automatic behaviour (kill switch)
+  const DEFAULTS = { colourSnap: 0.8, ppmattingBeta: 1, promotePPMatting: 0, ultraDefault: 0 };   // v1.02 ultraDefault: 0 = Automatic (instant light start, then the strongest engine that measures fast enough is promoted in the background). 1 = force UltraMatte as the start engine (slow to start; kept only as an opt-in)
   //   // v0.89 colour-line edge correction strength (0 = off); v0.94 ppmattingBeta: show the PP-MattingV2 beta engine in the picker (1) or hide it for everyone (0); promotePPMatting: 1 lets a PASSING release gate make it the default (stays 0)
   const LIMITS = { colourSnap: [0, 1], ppmattingBeta: [0, 1], promotePPMatting: [0, 1], ultraDefault: [0, 1] };
 
@@ -39,4 +39,12 @@
 
   VS.Flags = { DEFAULTS, sanitize, get, apply, load, ready: Promise.resolve(current) };
   if (typeof document !== 'undefined' && typeof root.fetch === 'function') VS.Flags.ready = load();
+
+  // v1.02 instant start: on the Studio page only, load the instant-start shim right now, before app.js runs (this script is
+  // parser-blocking, so document.write inserts the shim ahead of the scripts that follow). Any failure changes nothing.
+  try {
+    if (typeof document !== 'undefined' && document.getElementById && document.getElementById('previewFrame') && !VS.InstantStart) {
+      if (document.readyState === 'loading') document.write('<script src="js/instant-start.js"><\/script>');
+    }
+  } catch (e) { /* the old start path still works */ }
 })(typeof self !== 'undefined' ? self : this);
