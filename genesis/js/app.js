@@ -3690,6 +3690,20 @@
     try { localStorage.setItem('vs_autostart', els.autoStartToggle.checked ? '1' : '0'); } catch (e) {}
   });
   setTimeout(() => preloadProvider(), 50);
+  // v1.02: warm the download cache for UltraMatte while the person is still on the start screen (files only, nothing is initialised, so the page
+  // stays light). Skipped on data saver / slow links so it never costs data silently. Later Starts read these from Cache Storage.
+  setTimeout(async () => {
+    try {
+      const c = navigator.connection || {};
+      if (c.saveData || /^(slow-2g|2g|3g)$/.test(c.effectiveType || '') || localStorage.getItem('vs_prefetch') === '0') return;
+      const V = window.VS;
+      if (!V.ModelStore || !V.MatteEngines || V.MatteEngines.pref() === 'modnet') return;
+      for (const id of ['ppmatting-v2', navigator.gpu ? 'edgetam' : 'edgetam-fp32']) {
+        if (running) return;   // never compete with a live camera session
+        await V.ModelStore.load(id);
+      }
+    } catch (e) { /* best effort: Start downloads on demand */ }
+  }, 4000);
   (async () => {
     try {
       if (localStorage.getItem('vs_autostart') !== '1') return;
