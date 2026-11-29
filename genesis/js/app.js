@@ -105,7 +105,8 @@
     return (V.MODNetWorkerProvider && V.MODNetWorkerProvider.isSupported()) ? new V.MODNetWorkerProvider() : new V.MODNetSegmentationProvider();
   }
   let upgrading = false;
-  let benchBusy = false;       // true while a candidate is measured: skip competing baseline inference when a cached mask exists, but keep camera rendering live
+  let instantStartActive = false;   // v1.02: this Start began on the bundled MODNet on purpose; the wanted engine is promoted in the background
+  let benchBusy = false;      // true while a candidate is measured: skip competing baseline inference when a cached mask exists, but keep camera rendering live
   let ladderRetries = 0;       // automatic second looks after a runtime step-down to the light model (max 2 per camera session)
   let upgradeRetried = false;  // one automatic re-test per camera session after a slow verdict
   /** Load MODNet while the camera is already live; swap it in only if this device runs it fast enough. */
@@ -174,6 +175,7 @@
     // temporary MediaPipe fallback as permission to try unrelated engines.
     if (legacy === 'rvm' || legacy === 'light') return false;
     if (window.VS.MediaPipeSegmentationProvider && provider instanceof window.VS.MediaPipeSegmentationProvider) return true;
+    if (instantStartActive && /MODNet/.test(provider.label || '')) return true;
     const matte = window.VS.MatteEngines;
     return !!(matte && matte.isAutomaticDefault && matte.isAutomaticDefault() && /MODNet/.test(provider.label || ''));
   }
@@ -281,7 +283,7 @@
             ? 'No advanced route met this device’s live budget. Keeping the safe live fallback; Diagnostics records each measured route.'
             : c.name + ' needs ' + Math.round(ms) + ' ms per mask here. Trying the next matting route...');
           if (V.MatteEngines && V.MatteEngines.pref && V.MatteEngines.pref() === c.key && c.key !== 'rvm') {
-            V.MatteEngines.reportActive(segProvider, 'Selected engine ' + c.name + ' measured ' + Math.round(ms) + ' ms per mask, above this device\'s live budget of ' + Math.round(maxMs()) + ' ms. MediaPipe remains active for this session.');
+            V.MatteEngines.reportActive(segProvider, 'Selected engine ' + c.name + ' measured ' + Math.round(ms) + ' ms per mask, above this device\'s live budget of ' + Math.round(maxMs()) + ' ms. ' + String((segProvider && (segProvider.current || segProvider.label)) || 'The safe live engine') + ' stays active for this session.');
           }
           cand.dispose?.(); cand = null;
         } catch (e) {
@@ -1209,6 +1211,15 @@
       if (w === 'timeout') console.warn('Engine router was not ready after 5 s; continuing without waiting.');
     }
     let matteChoice = VSNS.MatteEngines && VSNS.MatteEngines.pref ? VSNS.MatteEngines.pref() : 'modnet';
+    // v1.02 INSTANT START. Start never waits for, or depends on, the heavy engine (UltraMatte / Hybrid / EdgeTAM, 60+ MB). Before this, an
+    // Automatic start on a phone picked the MediaPipe provider and then demanded EdgeTAM from it, which always threw; the person saw their
+    // camera and then a black screen. Now: start on the bundled MODNet (same origin, cached), show the cutout, and let backgroundUpgrade()
+    // promote the wanted engine once it has loaded and proven fast enough. A failed upgrade can no longer take the live picture down.
+    const modelPickAuto = ((els.modelSelect && els.modelSelect.value) || 'auto') === 'auto';
+    const wantedEngine = matteChoice;
+    const instantBase = modelPickAuto && wantedEngine !== 'modnet' && !!(VSNS.MatteEngines && VSNS.MatteEngines.createProvider) && legacyLivePreference() !== 'rvm' && legacyLivePreference() !== 'light';
+    instantStartActive = instantBase;
+    if (instantBase) matteChoice = 'modnet';
     if (VSNS.MatteEngines && matteChoice !== 'modnet') {
       const prepared = await softWait(VSNS.MatteEngines.ensureEngine(matteChoice), 20000);
       if (prepared === 'timeout' || !prepared || !prepared.ok) {
@@ -1225,6 +1236,8 @@
     // and upgrades to MODNet in the background. Only an explicit "MODNet" choice waits for it.
     if (pref === 'rvm' && VSNS.RVMSegmentationProvider) {
       segProvider = new VSNS.RVMSegmentationProvider();
+    } else if (instantBase && VSNS.MODNetSegmentationProvider) {
+      try { segProvider = VSNS.MatteEngines.createProvider('modnet'); } catch (e) { segProvider = makeModnet(); }   // plain bundled MODNet, never the router's UltraMatte
     } else if ((pref === 'modnet' || (pref === 'auto' && qualityFirst())) && VSNS.MODNetSegmentationProvider) {
       segProvider = makeModnet();
     } else if (warm && VSNS.MediaPipeSegmentationProvider) {
@@ -1433,7 +1446,7 @@
   }
 
   // ---- v0.13: raw camera first, then fade into the cutout. Never an empty scene, never a blank screen.
-  let rawStartAt = 0, revealed = true, rawHoldTimer = null;
+  let rawStartAt = 0, revealed = true, rawHoldTimer = null, rawFrames0 = 0;
   // v0.89: a camera that is "on" but gives a black picture (another tab or app holds it, or the lens is covered) looked exactly like a broken app.
   let blackWatchTimer = null, blackWarned = false;
   function watchBlackCamera() {
@@ -1462,6 +1475,7 @@
   }
   function showRawCamera() {
     rawStartAt = performance.now();
+    rawFrames0 = totalFrames;
     revealed = false;
     els.previewFrame.classList.remove('revealing');
     els.previewFrame.classList.add('raw-first');
@@ -1474,6 +1488,14 @@
   }
   function revealCutout(why) {
     if (revealed) return;
+    // v1.02: the 6 s watchdog used to fade in the canvas even when nothing had been drawn on it (model still loading, or failed), which covered
+    // the live camera with an empty black canvas for ever. The watchdog may now only reveal a canvas that has really rendered a frame since Start;
+    // otherwise the raw camera stays on screen and the check repeats.
+    if (why === 'timeout' && !(running && totalFrames > rawFrames0)) {
+      clearTimeout(rawHoldTimer);
+      rawHoldTimer = setTimeout(() => revealCutout('timeout'), 1000);
+      return;
+    }
     revealed = true;
     clearTimeout(rawHoldTimer);
     if (window.__vsT) { window.__vsT.cutoutVisible = performance.now(); window.__vsT.revealWhy = why; }
