@@ -400,14 +400,14 @@ button,input{font:inherit}
 <h2 id="h-faq">Questions.</h2>
 <details><summary>Do I install anything?</summary><p>No. Genesis runs in your browser. On a phone you can add it to your home screen.</p></details>
 <details><summary>Does my video get uploaded?</summary><p>No. The cutout and the recording happen on your device. Nothing leaves it unless you choose a cloud option yourself.</p></details>
-<details><summary>When can I use it?</summary><p>Genesis is in pre-launch. It is not open yet.</p></details>
+<details><summary>When can I use it?</summary><p>Genesis is in early testing. Create an account to try the studio.</p></details>
 </div></section>
 
 <section class="sec sec-close" id="close" aria-labelledby="h-end"><div class="w">
 <h2 id="h-end" class="rv">A studio built around your next video.</h2>
 <button class="btn btn-p rv js-open-soon" type="button">Explore Genesis <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
 <form class="early rv" data-early hidden><label class="sr" for="earlyContact">WhatsApp number or email</label><input id="earlyContact" name="contact" type="text" inputmode="email" autocomplete="email" placeholder="WhatsApp number or email" required><button class="btn btn-p" type="submit">Join the early list</button></form>
-<p class="rv">Genesis is in pre-launch.</p>
+<p class="rv">Genesis is in early testing.</p>
 </div></section>
 </main>
 
@@ -427,7 +427,7 @@ var top=document.getElementById('top'),bar=document.getElementById('prog');
 var dialog=document.getElementById('comingSoon'),closeBtn=document.getElementById('soonClose'),returnFocus=null;
 function openSoon(trigger){if(!dialog||dialog.open)return;returnFocus=trigger||document.activeElement;dialog.showModal();closeBtn.focus();}
 function closeSoon(){if(dialog&&dialog.open)dialog.close();}
-document.querySelectorAll('.js-open-soon').forEach(function(b){b.addEventListener('click',function(){openSoon(b);});});
+document.querySelectorAll('.js-open-soon').forEach(function(b){b.addEventListener('click',function(){if(((window.VS||{}).config||{}).studioOpen===true){location.href='auth.html';return;}openSoon(b);});});
 closeBtn.addEventListener('click',closeSoon);
 dialog.addEventListener('click',function(e){if(e.target===dialog)closeSoon();});
 dialog.addEventListener('close',function(){if(returnFocus&&returnFocus.isConnected)returnFocus.focus();returnFocus=null;});

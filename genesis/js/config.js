@@ -13,12 +13,14 @@ window.VS = window.VS || {};
 window.VS.config = {
   // M5 business details. The Privacy and Terms pages fill these in; while any is empty they show a visible "not ready to publish" banner.
   // Set studioOpen to true the day the studio is ready: until then every "Open Studio" button on the landing page shows "Coming soon".
-  studioOpen: false,
+  studioOpen: true,
   business: { name: '', email: '', jurisdiction: 'Nigeria', effectiveDate: '', whatsapp: '' },
   // Optional hosted payment links (e.g. a Paystack payment page). Empty = the pricing buttons say "Join the pilot" instead.
   payLinks: { pro: '' },
-  supabaseUrl: 'https://fjeutowxlscqgjcobqmd.supabase.co',      // e.g. 'https://xxxxx.supabase.co'
-  supabaseAnonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZqZXV0b3d4bHNjcWdqY29icW1kIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU4MDU3NTgsImV4cCI6MjExMTM4MTc1OH0.DMHSmhIhoVpkZcDio43ZTsrjbsRAX4fjWZeEsNJPIGE',  // the "anon public" key from Project Settings > API
+  // TEMPORARY (Supabase not finished): empty = local, device-only accounts so sign-up and sign-in work now.
+  // To restore Supabase later, put these back: supabaseUrl 'https://fjeutowxlscqgjcobqmd.supabase.co' and the same project's anon key (see git history).
+  supabaseUrl: '',
+  supabaseAnonKey: '',
 
   // Live calling (call.html) needs a signaling server — see server/README.md
   // to deploy one (free options included). Leave empty and Live calling
