@@ -5,7 +5,7 @@
 2. On phones, Start used the light MediaPipe engine, but `MatteEngines.validateProvider('genesis-hybrid-tam', mediapipe)` demands EdgeTAM. It threw, `modelFailedKeepCamera` ran and the loop never started: "studio not working even though models are there".
 3. Even with a ready engine, the first frame waited for one full inference before anything was drawn.
 
-## What changed (3 files, `app.js` untouched)
+## What changed (4 implementation files, `app.js` untouched)
 - `js/instant-start.js` (new): replaces `VS.MediaPipeSegmentationProvider` with an instant provider. `initialize()` returns within 450 ms. The first tick draws the person over the chosen background using a soft head-and-shoulders prior, then the real engine takes over with a 0.35 s cross-fade. A failed engine download retries (1.5 s, 5 s, 12 s). It also makes `validateProvider` accept the instant provider and holds heavy-engine dependency loads until the live picture has settled (about 2 s after the first real mask).
 - `js/flags.js`: `ultraDefault` default 0, and it loads the shim before `app.js` on the Studio page (no `studio.html` edit needed).
 - `flags.json`: `ultraDefault: 0`.
