@@ -1,8 +1,409 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Genesis</title><meta name="theme-color" content="#0a0713">
-<link rel="icon" href="assets/genesis-logo.png"><link rel="manifest" href="manifest.json">
-<meta http-equiv="refresh" content="0;url=landing.html">
-<style>html{background:#0a0713;color:#f4eefb;font:16px system-ui}body{display:grid;place-items:center;min-height:100vh;margin:0}a{color:#33e0d6}</style>
-<script>location.replace('landing.html'+location.search+location.hash)</script></head>
-<body><a href="landing.html">Continue to Genesis</a></body></html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Genesis. Great video. Made easy.</title>
+<meta name="description" content="A virtual video production studio for creators, educators and teams.">
+<meta name="theme-color" content="#0F1114">
+<link rel="icon" href="assets/genesis-logo-atelier.png"><link rel="manifest" href="manifest.json">
+<link rel="preload" href="assets/fonts/SpaceGrotesk-Variable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="modulepreload" href="vendor/three/three.module.min.js">
+<link rel="preload" href="assets/hero-vr.jpg" as="image" fetchpriority="high">
+<link rel="preload" href="assets/landing/person.webp" as="image">
+<script>document.documentElement.classList.add('js')</script>
+<style>
+@font-face{font-family:"Space Grotesk";font-style:normal;font-weight:300 700;font-display:swap;src:url("assets/fonts/SpaceGrotesk-Variable.woff2") format("woff2")}
+:root{--ink:#0F1114;--ink2:#191C20;--panel:#23272B;--line:rgba(244,240,232,.14);--txt:#F4F0E8;--mut:#B9B3A9;--key:#D6AD70;--key2:#E8C690;--on-key:#17130D;
+--f:'Space Grotesk',system-ui,sans-serif;--ease:cubic-bezier(.2,.7,.2,1);color-scheme:dark;box-sizing:border-box}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--ink);color:var(--txt);font:400 17px/1.6 var(--f);overflow-x:hidden;-webkit-font-smoothing:antialiased}
+a{color:inherit}img{max-width:100%;display:block}
+.w{width:min(1240px,100% - 48px);margin-inline:auto}
+:focus-visible{outline:2px solid var(--key);outline-offset:3px;border-radius:8px}
+.skip{position:absolute;left:-9999px;top:8px;background:var(--key);color:var(--on-key);padding:10px 16px;border-radius:10px;z-index:100;font-weight:600}.skip:focus{left:12px}
+
+/* the 3D world sits behind everything */
+#gl{position:fixed;inset:0;width:100vw;height:100vh;height:100lvh;z-index:0;display:block;opacity:0;transition:opacity 1.4s ease;pointer-events:none}
+.gl-ready #gl{opacity:1}
+.fb{display:none;filter:saturate(.88) contrast(1.03)}
+.nogl #gl{display:none}
+.nogl .fb{display:block;position:absolute;right:0;top:0;width:min(60vw,820px);height:100svh;object-fit:cover;object-position:70% 20%;opacity:.7;z-index:-1;-webkit-mask-image:linear-gradient(90deg,transparent,#000 50%);mask-image:linear-gradient(90deg,transparent,#000 50%)}
+main,footer,.top{position:relative;z-index:2}
+.prog{position:fixed;top:0;left:0;right:0;height:2px;z-index:40;background:var(--key);transform-origin:0 50%;transform:scaleX(var(--p,0));pointer-events:none}
+.vig{position:fixed;inset:0;z-index:1;pointer-events:none;background:radial-gradient(120% 90% at 50% 50%,transparent 55%,rgba(15,17,20,.75))}
+
+/* header */
+.top{position:fixed;inset:0 0 auto 0;z-index:30;border-bottom:1px solid transparent;transition:background .3s,border-color .3s,backdrop-filter .3s}
+.top.s{background:rgba(15,17,20,.78);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-color:var(--line)}
+.top .w{display:flex;align-items:center;justify-content:space-between;height:72px;gap:16px}
+.brand{display:flex;gap:10px;align-items:center;text-decoration:none;font:600 22px/1 var(--f);letter-spacing:-.01em}
+.brand img{width:28px;height:30px;object-fit:contain}
+.nav{display:flex;gap:32px;font-size:14px;color:var(--mut)}
+.nav a{text-decoration:none;transition:color .2s}.nav a:hover{color:var(--txt)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:54px;padding:0 32px;border-radius:999px;font:600 16px var(--f);text-decoration:none;border:0;cursor:pointer;transition:transform .25s var(--ease),box-shadow .25s,background .2s}
+.btn-p{background:var(--key);color:var(--on-key);box-shadow:0 16px 44px -14px rgba(214,173,112,.75)}
+.btn-p:hover{background:var(--key2);box-shadow:0 22px 52px -14px rgba(214,173,112,.9)}
+.btn-p svg{transition:transform .25s var(--ease)}.btn-p:hover svg{transform:translateX(4px)}
+.top .btn{min-height:42px;padding:0 20px;font-size:14px}
+
+/* sections */
+.sec{min-height:100vh;min-height:100svh;display:flex;flex-direction:column;justify-content:center;padding:96px 0 64px;position:relative}
+h1{font:600 clamp(54px,8.4vw,132px)/.93 var(--f);letter-spacing:-.05em;margin:0 0 28px;max-width:6.6em;text-shadow:0 8px 60px rgba(0,0,0,.6)}
+h1 em{font-style:normal;color:var(--key)}
+h2{font:600 clamp(36px,5.2vw,76px)/.98 var(--f);letter-spacing:-.04em;margin:0 0 14px;max-width:13ch;text-wrap:balance;text-shadow:0 6px 40px rgba(0,0,0,.6)}
+.lead{font-size:clamp(18px,1.6vw,22px);color:#d8d2c7;max-width:30ch;margin:0 0 34px;line-height:1.5;text-shadow:0 2px 24px rgba(0,0,0,.7)}
+.sub{color:#d8d2c7;max-width:40ch;margin:0;font-size:18px;text-shadow:0 2px 24px rgba(0,0,0,.7)}
+.cta{display:flex;flex-wrap:wrap;align-items:center;gap:14px 28px}
+.more{display:inline-flex;align-items:center;gap:8px;text-decoration:none;font-weight:500;padding:12px 0;border-bottom:1px solid var(--line);transition:border-color .2s,color .2s}
+.more:hover{border-color:var(--key);color:var(--key)}
+.cue{position:absolute;left:50%;bottom:28px;translate:-50% 0;display:flex;flex-direction:column;align-items:center;gap:8px;font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--mut)}
+.cue i{width:1px;height:42px;background:linear-gradient(var(--key),transparent);animation:cue 2s ease-in-out infinite;transform-origin:top}
+@keyframes cue{0%{transform:scaleY(0)}50%{transform:scaleY(1)}100%{transform:scaleY(1);opacity:0}}
+.in{animation:up 1s var(--ease) both}.d1{animation-delay:.15s}.d2{animation-delay:.3s}.d3{animation-delay:.45s}
+@keyframes up{from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:none}}
+.rv{transition:opacity .9s var(--ease),transform .9s var(--ease)}
+.js .rv:not(.on){opacity:0;transform:translateY(30px)}
+
+/* rooms: the 3D picker */
+.sec-rooms{justify-content:space-between;gap:12px}
+#stage{flex:1;min-height:340px;margin:0 -24px;touch-action:pan-y;cursor:grab;outline:none;-webkit-tap-highlight-color:transparent}
+#stage:active{cursor:grabbing}
+.pick{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:20px 32px}
+.pick h3{font:600 clamp(28px,3.4vw,44px)/1 var(--f);letter-spacing:-.03em;margin:0 0 6px}
+.pick p{margin:0;color:#d8d2c7;max-width:34ch;font-size:16px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 18px}
+.chip{font:500 14px var(--f);color:var(--txt);background:rgba(15,17,20,.6);border:1px solid var(--line);border-radius:999px;padding:9px 16px;cursor:pointer;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);transition:background .2s,border-color .2s,color .2s}
+.chip:hover{border-color:rgba(214,173,112,.6)}
+.chip[aria-pressed="true"]{background:var(--key);color:var(--on-key);border-color:var(--key)}
+.hint{font-size:13px;color:var(--mut);letter-spacing:.04em;margin:0 0 6px}
+
+/* steps + features */
+.sec-how{justify-content:space-between}
+.glass{background:rgba(15,17,20,.58);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid var(--line);border-radius:22px}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:0;padding:0;list-style:none}
+.steps li{padding:26px 28px 28px}
+.n{display:block;font:600 56px/1 var(--f);letter-spacing:-.05em;color:transparent;-webkit-text-stroke:1px var(--key);margin-bottom:14px}
+h3{font:600 24px/1.1 var(--f);letter-spacing:-.025em;margin:0 0 8px}
+.steps p,.feat p{color:var(--mut);margin:0;font-size:16px}
+.feat{list-style:none;margin:30px 0 0;padding:0;display:grid;grid-template-columns:repeat(2,1fr);gap:14px;max-width:700px}
+.feat li{padding:20px 22px}
+.feat h3{font-size:20px}
+.sec-close{align-items:center;text-align:center;justify-content:flex-end;padding-bottom:110px}
+.sec-close h2{max-width:15ch;margin:0 auto 32px;font-size:clamp(40px,6.4vw,96px)}
+.sec-close p{color:var(--mut);margin:20px 0 0;font-size:15px}
+footer{border-top:1px solid var(--line);padding:30px 0;font-size:14px;color:var(--mut);background:var(--ink)}
+footer .w{display:flex;flex-wrap:wrap;gap:16px 32px;justify-content:space-between;align-items:center}
+footer nav{display:flex;gap:26px}footer a{text-decoration:none}footer a:hover{color:var(--txt)}
+
+@media(max-width:900px){
+ .nav{display:none}
+ .sec{padding:84px 0 40px}
+ #hero{justify-content:flex-end;padding-bottom:56px}
+ #hero .lead,#hero h1{max-width:100%}
+ h1{font-size:clamp(46px,14vw,76px);margin-bottom:18px}
+ .lead{margin-bottom:24px}
+ #stage{margin:0 -24px;min-height:44vh}
+ .steps{grid-template-columns:1fr}
+ .steps li{padding:18px 22px}.n{font-size:40px;margin-bottom:6px}
+ .feat{grid-template-columns:1fr;margin-top:18px}
+ .feat li{padding:14px 18px}
+ .sec-how{justify-content:flex-start;gap:20px}
+ .sec-feat{justify-content:flex-end}
+ .chips{flex-wrap:nowrap;overflow-x:auto;margin-inline:-24px;padding-inline:24px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
+ .chip{white-space:nowrap}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+ .js .rv:not(.on){opacity:1;transform:none}
+}
+
+/* Landing 10 — product clarity, proof slot, dialog and responsive polish */
+:root{--line:rgba(244,240,232,.16);--shadow:0 28px 90px rgba(0,0,0,.42)}
+html{scroll-behavior:smooth;scroll-padding-top:84px}
+body{overflow-x:clip;background:#0F1114}
+button,input{font:inherit}
+.btn{min-height:52px;padding-inline:26px;letter-spacing:-.015em}
+.btn-p{box-shadow:0 9px 28px rgba(214,173,112,.19)}
+.btn-p:hover{box-shadow:0 12px 34px rgba(214,173,112,.28)}
+.btn:focus-visible,.chip:focus-visible,.nav a:focus-visible,.more:focus-visible,footer a:focus-visible,.skip:focus-visible,#stage:focus-visible{outline:3px solid #D6AD70;outline-offset:4px}
+#stage:focus-visible{border-radius:14px}
+#hero{min-height:100svh;min-height:100dvh;padding-top:110px;isolation:isolate}
+#hero:before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(90deg,rgba(15,17,20,.96) 0%,rgba(15,17,20,.82) 34%,rgba(15,17,20,.18) 78%),linear-gradient(0deg,#0F1114 0%,transparent 36%);opacity:.9}
+#hero .w{position:relative;z-index:3}
+#hero h1{max-width:8.2em;font-size:clamp(54px,8.1vw,118px);line-height:.94;text-wrap:balance}
+#hero .lead{max-width:32ch;color:#F4F0E8;text-shadow:0 3px 26px rgba(0,0,0,.9)}
+.cta{gap:14px}
+.more{border-bottom-color:rgba(244,240,232,.28)}
+.cue{z-index:4}
+.proof-band{position:relative;z-index:3;padding:30px 0 68px;background:linear-gradient(180deg,#0F1114,#15181b 70%,#0F1114)}
+.proof-grid{display:grid;grid-template-columns:minmax(260px,.95fr) minmax(340px,1.05fr);align-items:center;gap:clamp(28px,5vw,76px);padding:clamp(20px,3vw,38px);border:1px solid rgba(244,240,232,.14);border-radius:26px;background:linear-gradient(130deg,rgba(35,39,43,.96),rgba(25,28,32,.94));box-shadow:var(--shadow)}
+.proof-visual{aspect-ratio:16/10;min-height:210px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;border:1px dashed rgba(214,173,112,.52);border-radius:18px;background:radial-gradient(ellipse at 50% 30%,rgba(214,173,112,.13),transparent 60%),#101215;color:#B9B3A9;text-align:center}
+.proof-kicker,.eyebrow{font-size:11px;letter-spacing:.18em;font-weight:600;color:#D6AD70}
+.proof-placeholder{font-size:14px;color:#B9B3A9}
+.proof-copy h2{font-size:clamp(30px,3.4vw,48px);max-width:12ch;margin:8px 0 22px;text-shadow:none}
+.proof-benefits{list-style:none;margin:0;padding:0;display:grid;gap:14px}
+.proof-benefits li{display:flex;align-items:flex-start;gap:14px;color:#F4F0E8;font-size:15px;line-height:1.45}
+.proof-benefits li>span:first-child{flex:none;color:#D6AD70;font-size:12px;letter-spacing:.1em;padding-top:2px}
+.sec-rooms{padding-top:104px}
+#stage{min-height:clamp(300px,43vw,510px)}
+.pick{align-items:center}
+.pick .btn{flex:none}
+.chips{gap:8px}
+.chip{min-height:48px;padding:11px 18px;font-size:14px}
+.chip[aria-pressed=true]{font-weight:650}
+.sec-how,.sec-feat{isolation:isolate}
+.glass{background:rgba(25,28,32,.84);border-color:rgba(244,240,232,.14);box-shadow:0 18px 60px rgba(0,0,0,.2)}
+.steps p,.feat p{color:#C9C3B9}
+.sec-close{padding-top:130px;padding-bottom:150px;isolation:isolate}
+.sec-close:before{content:"";position:absolute;inset:16% 0 9%;z-index:-1;background:radial-gradient(ellipse at 50% 42%,rgba(15,17,20,.96) 0%,rgba(15,17,20,.82) 42%,rgba(15,17,20,.3) 100%)}
+.sec-close h2{max-width:12ch;margin-bottom:26px;text-shadow:0 6px 34px rgba(0,0,0,.8)}
+.sec-close>.w{transform:translateY(3vh)}
+.sec-close .btn{position:relative;z-index:2}
+.sec-close p{color:#D1CBC1}
+.soon-dialog{width:min(92vw,390px);padding:0;border:1px solid rgba(214,173,112,.36);border-radius:22px;background:#191C20;color:#F4F0E8;box-shadow:0 34px 120px rgba(0,0,0,.7);overflow:visible}
+.soon-dialog::backdrop{background:rgba(5,6,8,.74);backdrop-filter:blur(9px)}
+.soon-dialog[open]{animation:dialog-in .22s ease-out}
+.soon-card{padding:30px 28px 26px;text-align:center}
+.soon-card h2{font:600 26px/1.1 var(--f);letter-spacing:-.03em;margin:0 0 22px;max-width:none;text-shadow:none}
+.soon-card .btn{width:100%;min-height:50px;background:#23272B;border:1px solid rgba(244,240,232,.2);color:#F4F0E8;box-shadow:none}.soon-card .btn:hover{background:#30353a;box-shadow:none}
+@keyframes dialog-in{from{opacity:0;transform:translateY(8px) scale(.985)}to{opacity:1;transform:none}}
+@media(max-width:900px){
+  #hero{justify-content:flex-end;min-height:90svh;padding-bottom:72px}
+  #hero:before{background:linear-gradient(0deg,rgba(15,17,20,.98) 0%,rgba(15,17,20,.84) 38%,rgba(15,17,20,.16) 100%)}
+  #hero h1{font-size:clamp(50px,12.8vw,82px);max-width:8.3em}
+  .proof-grid{grid-template-columns:1fr;gap:24px}
+  .proof-visual{min-height:170px}
+  .proof-copy h2{max-width:17ch}
+  .sec-rooms{padding-top:82px}
+  #stage{min-height:48vh;min-height:360px}
+  .pick{align-items:flex-start}
+  .pick .btn{width:100%;max-width:320px}
+  .chips{flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-inline:contain;scroll-snap-type:x proximity}
+  .chip{scroll-snap-align:start;flex:none}
+  .sec-close{padding-bottom:100px}
+}
+@media(max-width:520px){
+ .nogl .fb{left:0;right:0;width:100%;height:62svh;object-position:64% 18%;mask-image:linear-gradient(180deg,#000 56%,transparent 100%);-webkit-mask-image:linear-gradient(180deg,#000 56%,transparent 100%)} 
+  .w{width:min(100% - 36px,1240px)}
+  .top .w{height:66px}
+  .top .btn{min-height:48px;padding:0 16px}
+  .brand{font-size:20px}
+  #hero{min-height:calc(100svh - 12px);padding-top:95px;padding-bottom:80px}
+  #hero h1{font-size:clamp(49px,13vw,64px);max-width:7.4em}
+  #hero .lead{font-size:18px;max-width:28ch}
+  .btn{width:auto;min-height:52px}
+  .cta .btn{width:100%;max-width:300px}
+  .proof-band{padding:12px 0 38px}
+  .proof-grid{padding:16px;border-radius:20px}
+  .proof-visual{aspect-ratio:16/10;min-height:145px}
+  .proof-benefits li{font-size:14px}
+  #stage{min-height:320px;margin-inline:-18px}
+  .pick .btn{max-width:none}
+  .steps li{padding:20px}
+  .feat li{padding:18px}
+  .soon-card{padding:26px 22px 22px}
+  footer .w{align-items:flex-start}
+}
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  .soon-dialog[open]{animation:none}
+  .cue i,.in{animation:none!important}
+  .rv{transition:none!important}
+  #gl{transition:none}
+}
+
+
+/* Landing image integration — every visual slot is backed by a real local asset. */
+.proof-visual{position:relative;isolation:isolate;overflow:hidden;border:1px solid rgba(214,173,112,.3);background:#111418}
+.proof-visual>img{position:absolute;inset:0;width:100%;height:100%;max-width:100%;object-fit:cover;object-position:52% 24%;display:block}
+.proof-visual:after{content:"";position:absolute;inset:0;z-index:0;background:linear-gradient(90deg,rgba(8,10,12,.04) 0%,rgba(8,10,12,.02) 42%,rgba(8,10,12,.62) 100%),linear-gradient(0deg,rgba(8,10,12,.75),transparent 58%);pointer-events:none}
+.proof-visual-caption{position:absolute;z-index:1;left:clamp(18px,3vw,30px);right:18px;bottom:clamp(18px,3vw,28px);display:grid;gap:7px;text-align:left}
+.proof-visual-caption strong{font:600 clamp(21px,2.4vw,32px)/1.05 var(--f);letter-spacing:-.035em;color:#fff;text-shadow:0 3px 20px rgba(0,0,0,.5)}
+.proof-visual-caption .proof-kicker{color:#f0c987}
+.room-fallback-grid{display:none}
+.room-showcase{position:relative;padding:clamp(76px,10vw,132px) 0;background:linear-gradient(180deg,#0f1114 0%,#171a1e 48%,#0f1114 100%);overflow:hidden}
+.room-showcase-heading{max-width:680px;margin:0 0 clamp(26px,4vw,46px)}
+.room-showcase-heading h2{margin:9px 0 16px;text-shadow:none}
+.room-showcase-heading .sub{max-width:48ch}
+.room-gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.room-tile{position:relative;isolation:isolate;overflow:hidden;margin:0;min-width:0;aspect-ratio:16/9;border-radius:20px;background:#202328;border:1px solid rgba(244,240,232,.12);box-shadow:0 18px 54px rgba(0,0,0,.23)}
+.room-tile img{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover;object-position:center;transition:transform .65s cubic-bezier(.2,.7,.2,1);background:#202328}
+.room-tile:after{content:"";position:absolute;inset:0;z-index:0;background:linear-gradient(0deg,rgba(7,9,12,.82),rgba(7,9,12,.02) 68%);pointer-events:none}
+.room-tile figcaption{position:absolute;z-index:1;left:22px;bottom:19px;display:grid;gap:6px;color:#fff}
+.room-tile figcaption span{font-size:10px;letter-spacing:.18em;font-weight:650;color:#e9c38b}
+.room-tile figcaption strong{font:600 clamp(19px,2.3vw,27px)/1.05 var(--f);letter-spacing:-.025em;text-shadow:0 2px 14px rgba(0,0,0,.5)}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){.room-tile:hover img{transform:scale(1.045)}}
+.nogl #stage{height:auto;min-height:0;display:block;cursor:default}
+.nogl .room-fallback-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:14px 24px}
+.room-fallback-grid img{display:block;width:100%;height:100%;min-width:0;aspect-ratio:16/10;object-fit:cover;border-radius:14px;background:#22262b}
+@media(max-width:900px){.room-showcase{padding:76px 0}.room-tile{border-radius:16px}.room-tile figcaption{left:17px;bottom:15px}.nogl .room-fallback-grid{grid-template-columns:repeat(2,minmax(0,1fr));padding-inline:18px}}
+@media(max-width:520px){.room-gallery{grid-template-columns:1fr;gap:12px}.room-tile{aspect-ratio:16/10}.room-showcase-heading h2{font-size:clamp(34px,9vw,48px)}.proof-visual{min-height:210px}.proof-visual>img{object-position:50% 20%}.nogl .room-fallback-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;padding:10px 18px}.room-fallback-grid img{border-radius:11px}}
+@media(prefers-reduced-motion:reduce){.room-tile img{transition:none}}
+
+
+/* The canvas is fixed to the viewport; its interaction surface must stay inside the page width. */
+#stage{margin-inline:0}
+
+
+/* Keep the room selector's horizontal chip rail inside the phone viewport. */
+.pick>div{min-width:0;width:min(100%,680px);max-width:100%}
+.pick #roomName,.pick #roomDesc{max-width:100%;overflow-wrap:anywhere}
+.pick .chips{min-width:0;width:100%;max-width:100%;box-sizing:border-box}
+.pick .chip{flex:0 0 auto}
+@media(max-width:900px){
+  .pick>div{width:100%;max-width:100%}
+  .pick .chips{width:100%;max-width:100%;margin-inline:0;padding-inline:0;overflow-x:auto}
+}
+
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="prog" id="prog" aria-hidden="true"></div>
+<canvas id="gl" aria-hidden="true"></canvas>
+<img class="fb" src="assets/hero-vr.jpg" alt="" width="736" height="977" aria-hidden="true">
+<div class="vig" aria-hidden="true"></div>
+
+<header class="top" id="top"><div class="w">
+<a class="brand" href="landing.html" aria-label="Genesis home"><img src="assets/genesis-logo-atelier.png" alt="" width="28" height="30">Genesis</a>
+<nav class="nav" aria-label="Page"><a href="#rooms">Rooms</a><a href="#how">How it works</a><a href="#features">What you get</a></nav>
+<button class="btn btn-p js-open-soon" type="button">Explore Genesis</button>
+</div></header>
+
+<main id="main">
+<section class="sec" id="hero" aria-labelledby="t"><div class="w"><div>
+<h1 id="t" class="in">Great video. <em>Made easy.</em></h1>
+<p class="lead in d1">A virtual video production studio for creators, educators and teams.</p>
+<div class="cta in d2">
+<button class="btn btn-p js-open-soon" type="button">Explore Genesis <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+<a class="more" href="#rooms">See the rooms</a>
+</div>
+</div></div>
+<div class="cue" aria-hidden="true">Scroll<i></i></div>
+</section>
+
+<section class="proof-band" aria-labelledby="proof-title">
+  <div class="w proof-grid">
+    <div class="proof-visual">
+      <img src="assets/landing/person.webp" alt="A creator wearing a virtual reality headset, ready to step into a Genesis studio" width="512" height="768" fetchpriority="high">
+      <div class="proof-visual-caption"><span class="proof-kicker">YOUR PRESENCE. YOUR SET.</span><strong>Step into the frame.</strong></div>
+    </div>
+    <div class="proof-copy">
+      <p class="eyebrow">MADE FOR THE WORK</p><h2 id="proof-title">A video studio, not another video call.</h2>
+      <ul class="proof-benefits">
+        <li><span aria-hidden="true">01</span><span>Choose a virtual room that fits your format.</span></li>
+        <li><span aria-hidden="true">02</span><span>Build the frame with graphics and on-screen elements.</span></li>
+        <li><span aria-hidden="true">03</span><span>Bring cameras, sound and recording into one workspace.</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="sec sec-rooms" id="rooms" aria-labelledby="h-rooms"><div class="w">
+<h2 id="h-rooms" class="rv">Pick your room.</h2>
+<p class="sub rv">Choose the atmosphere that fits your next video.</p>
+</div>
+<div id="stage" tabindex="0" role="group" aria-label="Room stage. Use the left and right arrow keys, or the buttons below, to change room.">
+  <div class="room-fallback-grid" aria-label="Genesis room previews">
+    <img src="assets/landing/room-podcast.webp" alt="Podcast room preview" width="640" height="360">
+    <img src="assets/landing/room-talkshow.webp" alt="Talk show room preview" width="640" height="360">
+    <img src="assets/landing/room-classroom.webp" alt="Classroom room preview" width="640" height="360">
+    <img src="assets/landing/room-library.webp" alt="Library room preview" width="640" height="360">
+    <img src="assets/landing/room-tech.webp" alt="Tech desk room preview" width="640" height="360">
+    <img src="assets/landing/room-terrace.webp" alt="Terrace room preview" width="640" height="360">
+  </div>
+</div>
+<div class="w pick">
+<div><p class="hint">Drag to spin &middot; tap a room to select it</p><div class="chips" id="roomChips" role="group" aria-label="Rooms"></div>
+<h3 id="roomName" aria-live="polite"></h3><p id="roomDesc"></p></div>
+<button class="btn btn-p js-open-soon" id="roomOpen" type="button">Explore Genesis</button>
+</div>
+</section>
+
+<section class="room-showcase" id="room-gallery" aria-labelledby="room-gallery-title">
+  <div class="w">
+    <div class="room-showcase-heading">
+      <p class="eyebrow">MORE WAYS TO SHOW UP</p>
+      <h2 id="room-gallery-title">A room for every kind of story.</h2>
+      <p class="sub">From a clean talking-head setup to a full show floor, choose the atmosphere that helps your message land.</p>
+    </div>
+    <div class="room-gallery">
+      <figure class="room-tile">
+        <img src="assets/landing/room-stage.webp" alt="Wide presentation stage with a large screen and audience seating" width="640" height="360" loading="lazy" decoding="async">
+        <figcaption><span>01 / PRESENT</span><strong>The stage</strong></figcaption>
+      </figure>
+      <figure class="room-tile">
+        <img src="assets/landing/room-sports.webp" alt="Sports broadcast desk in a modern television studio" width="640" height="360" loading="lazy" decoding="async">
+        <figcaption><span>02 / BROADCAST</span><strong>Sports desk</strong></figcaption>
+      </figure>
+      <figure class="room-tile">
+        <img src="assets/landing/room-living.webp" alt="Bright, calm living-room set with a sofa and coffee table" width="640" height="360" loading="lazy" decoding="async">
+        <figcaption><span>03 / CONVERSATION</span><strong>Living room</strong></figcaption>
+      </figure>
+      <figure class="room-tile">
+        <img src="assets/landing/room-minimal.webp" alt="Minimal studio desk against a softly lit neutral wall" width="640" height="360" loading="lazy" decoding="async">
+        <figcaption><span>04 / FOCUS</span><strong>Minimal set</strong></figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section class="sec sec-how" id="how" aria-labelledby="h-how"><div class="w">
+<h2 id="h-how" class="rv">Three steps. Then you are on.</h2>
+<p class="sub rv">A straightforward path from choosing a room to recording.</p></div>
+<div class="w"><ol class="steps">
+<li class="glass rv"><span class="n" aria-hidden="true">1</span><h3>Pick a room</h3><p>Choose from the library, or bring your own picture.</p></li>
+<li class="glass rv" style="transition-delay:.12s"><span class="n" aria-hidden="true">2</span><h3>Find your frame</h3><p>Start your camera, check your light and sound, and step in.</p></li>
+<li class="glass rv" style="transition-delay:.24s"><span class="n" aria-hidden="true">3</span><h3>Record</h3><p>Start a recording from the Studio when your frame is ready.</p></li>
+</ol></div>
+</section>
+
+<section class="sec sec-feat" id="features" aria-labelledby="h-feat"><div class="w">
+<h2 id="h-feat" class="rv">Everything for the show.</h2>
+<p class="sub rv">Rooms, graphics, sound and a second camera, all in one place.</p>
+<ul class="feat">
+<li class="glass rv"><h3>Rooms</h3><p>Newsroom, podcast, classroom, office, library and more.</p></li>
+<li class="glass rv" style="transition-delay:.08s"><h3>Your name on screen</h3><p>Lower thirds, tickers, countdowns and QR codes in your colours.</p></li>
+<li class="glass rv" style="transition-delay:.16s"><h3>Run the show</h3><p>One Next button moves graphics, scene and teleprompter, even from a second phone.</p></li>
+<li class="glass rv" style="transition-delay:.24s"><h3>Clean sound</h3><p>Voice polish, optional noise removal, and music that dips when you talk.</p></li>
+<li class="glass rv" style="transition-delay:.32s"><h3>Safe recording</h3><p>A safety copy is kept as you record.</p></li>
+<li class="glass rv" style="transition-delay:.4s"><h3>A second camera</h3><p>Scan a code and another phone becomes a new angle.</p></li>
+</ul>
+</div></section>
+
+<section class="sec sec-close" id="close" aria-labelledby="h-end"><div class="w">
+<h2 id="h-end" class="rv">A studio built around your next video.</h2>
+<button class="btn btn-p rv js-open-soon" type="button">Explore Genesis <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+<p class="rv">Genesis is in pre-launch.</p>
+</div></section>
+</main>
+
+<footer><div class="w"><a class="brand" href="landing.html"><img src="assets/genesis-logo-atelier.png" alt="" width="28" height="30">Genesis</a><nav aria-label="Footer"><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="auth.html">Sign in</a></nav><span>Genesis by Rejuvini</span></div></footer>
+
+<dialog class="soon-dialog" id="comingSoon" aria-labelledby="soon-title">
+  <div class="soon-card"><h2 id="soon-title">Coming soon</h2><button class="btn" id="soonClose" type="button">Close</button></div>
+</dialog>
+
+<script>
+(function(){
+var els=[].slice.call(document.querySelectorAll('.rv'));
+if('IntersectionObserver' in window){var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('on');io.unobserve(e.target)}})},{rootMargin:'0px 0px -6% 0px',threshold:.06});els.forEach(function(el){io.observe(el)})}
+else els.forEach(function(el){el.classList.add('on')});
+var top=document.getElementById('top'),bar=document.getElementById('prog');
+var dialog=document.getElementById('comingSoon'),closeBtn=document.getElementById('soonClose'),returnFocus=null;
+function openSoon(trigger){if(!dialog||dialog.open)return;returnFocus=trigger||document.activeElement;dialog.showModal();closeBtn.focus();}
+function closeSoon(){if(dialog&&dialog.open)dialog.close();}
+document.querySelectorAll('.js-open-soon').forEach(function(b){b.addEventListener('click',function(){openSoon(b);});});
+closeBtn.addEventListener('click',closeSoon);
+dialog.addEventListener('click',function(e){if(e.target===dialog)closeSoon();});
+dialog.addEventListener('close',function(){if(returnFocus&&returnFocus.isConnected)returnFocus.focus();returnFocus=null;});
+window.GenesisLanding={openComingSoon:openSoon};
+function sc(){top.classList.toggle('s',scrollY>40);var m=document.documentElement.scrollHeight-innerHeight;bar.style.setProperty('--p',m>0?(scrollY/m).toFixed(4):0)}sc();addEventListener('scroll',sc,{passive:true});
+if('serviceWorker' in navigator)addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})});
+})();
+</script>
+<script type="module" src="js/landing3d.js"></script>
+</body>
+</html>
