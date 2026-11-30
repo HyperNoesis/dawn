@@ -89,15 +89,53 @@
     } catch (e) { /* cosmetic only */ }
   }
   function hideStageLoading() { clearInterval(loadOverlayTimer); loadOverlayTimer = null; if (loadOverlayEl && loadOverlayEl.parentElement) loadOverlayEl.parentElement.removeChild(loadOverlayEl); loadOverlayEl = null; }
-  // ---- Preload: load + warm the segmentation engine while the page is idle, so Start feels instant ----
-  let warm = null;
-  function preloadProvider() {
-    const V = window.VS;
-    const pref = (els.modelSelect && els.modelSelect.value) || 'auto';
-    if (!V.MediaPipeSegmentationProvider || pref === 'rvm' || pref === 'modnet' || warm) return;
-    const p = new V.MediaPipeSegmentationProvider();
-    p.lowLightBoost = true;
-    warm = { provider: p, promise: p.initialize('balanced').then(() => true).catch((e) => { console.warn('Genesis: preload failed, will retry on Start.', e); return false; }) };
+  // ---- UltraMatte-first boot: download and initialise the complete advanced route BEFORE camera permission is requested ----
+  const ULTRAMATTE_ENGINE = 'genesis-hybrid-tam';
+  let ultraMattePromise = null;
+  let ultraMatteProvider = null;
+  function preloadUltraMatte() {
+    if (ultraMatteProvider) return Promise.resolve(ultraMatteProvider);
+    if (ultraMattePromise) return ultraMattePromise;
+    ultraMattePromise = (async () => {
+      const V = window.VS;
+      let candidate = null;
+      try {
+        if (V.matteEnginesReady) {
+          const ready = await V.matteEnginesReady;
+          if (ready && ready.ready === false) throw new Error(ready.error || 'The matting engine router did not load.');
+        }
+        if (!V.MatteEngines) throw new Error('The advanced matting engine router is unavailable.');
+        try { localStorage.setItem('vs_pp_beta', '1'); } catch (e) {}
+        V.MatteEngines.setPref(ULTRAMATTE_ENGINE);
+        showBenchNote('Preparing Genesis UltraMatte. Downloading and verifying its complete model package; camera remains off.');
+        const dependencies = await V.MatteEngines.ensureEngine(ULTRAMATTE_ENGINE);
+        if (!dependencies || !dependencies.ok) throw new Error((dependencies && dependencies.error) || 'UltraMatte dependencies are incomplete.');
+        candidate = V.MatteEngines.createProvider(ULTRAMATTE_ENGINE);
+        candidate.lowLightBoost = false;
+        candidate.onProgress = (fraction, label) => {
+          const pct = Math.max(0, Math.min(100, Math.round((Number(fraction) || 0) * 100)));
+          const note = 'Preparing Genesis UltraMatte · ' + (label || 'model files') + ' · ' + pct + '%';
+          showBenchNote(note);
+          if (!running && els.overlaySub) els.overlaySub.textContent = note + '. Your camera is still off.';
+        };
+        await candidate.initialize('quality', { threads: 1 });
+        V.MatteEngines.validateProvider(ULTRAMATTE_ENGINE, candidate);
+        candidate.__genesisUltraMatteLocked = true;
+        V.MatteEngines.reportActive(candidate, null);
+        ultraMatteProvider = candidate;
+        showBenchNote('Genesis UltraMatte is downloaded, verified and initialised. Camera remains off until you press Start.');
+        if (!running && els.overlaySub) els.overlaySub.textContent = 'Genesis UltraMatte is ready. Your camera will only start when you press Start.';
+        return ultraMatteProvider;
+      } catch (error) {
+        try { candidate && candidate.dispose && candidate.dispose(); } catch (e) {}
+        ultraMattePromise = null;
+        const message = String(error && error.message || error);
+        showBenchNote('Genesis UltraMatte is not ready: ' + message + '. Camera has not been started.');
+        if (!running && els.overlaySub) els.overlaySub.textContent = 'UltraMatte could not be prepared. Your camera has not been started. ' + message;
+        throw error;
+      }
+    })();
+    return ultraMattePromise;
   }
   /** High-quality matting in a background worker when allowed (page never freezes); in-page provider otherwise. */
   function makeModnet() {
@@ -137,6 +175,7 @@
   function upgradeCandidates() {
     const V = window.VS, livePref = legacyLivePreference();
     const list = [];
+    if (segProvider && segProvider.__genesisUltraMatteLocked) return list;
     if (livePref === 'light') return list;
 
     const matte = V.MatteEngines;
@@ -184,7 +223,7 @@
     return list;
   }
   function canProbeAdaptiveUpgrade(provider) {
-    if (!provider) return false;
+    if (!provider || provider.__genesisUltraMatteLocked) return false;
     const legacy = legacyLivePreference();
     // Never bypass an older explicit RVM or "light" preference by treating a
     // temporary MediaPipe fallback as permission to try unrelated engines.
@@ -1044,6 +1083,20 @@
       return;
     }
 
+    // Hard gate: the entire UltraMatte package and both model stages must be ready before getUserMedia is called.
+    // A slow or unsupported phone waits here; it is never silently switched to a weaker model.
+    let requiredUltraMatte;
+    try {
+      showOverlay('preparing', { message: 'Preparing Genesis UltraMatte. Your camera is still off.' });
+      requiredUltraMatte = await preloadUltraMatte();
+    } catch (error) {
+      showOverlay('error', {
+        title: 'Genesis UltraMatte is not ready',
+        message: 'The camera was not started and no lower-quality model was substituted. ' + String(error && error.message || error)
+      });
+      return;
+    }
+
     localStorage.setItem('vs_seen_camera_explainer', '1');
     if (window.__vsT) { window.__vsT.camStart = performance.now(); window.__vsT.cameraVisible = 0; window.__vsT.cutoutVisible = 0; }
     showOverlay('preparing', { message: 'Starting\u2026' });
@@ -1228,107 +1281,33 @@
     // enough (one-time speed test, remembered), otherwise MediaPipe (Apache-2.0, lightest).
     // RVM is GPL-3.0, so it only runs if someone explicitly picks it (personal use).
     const VSNS = window.VS;
-    // Wait for the optional engine router and its selected model dependencies.
-    // A rapid Start tap must not race the dynamic loader and start on the base model.
-    // Never let the optional engine router block Start: a stuck loader used to leave the camera step on "2" with a black preview.
-    // Each wait is time-limited; on timeout the light built-in model runs and the reason goes to Diagnostics.
-    const softWait = (p, ms) => Promise.race([Promise.resolve(p).catch(() => null), new Promise((r) => setTimeout(() => r('timeout'), ms))]);
-    if (VSNS.matteEnginesReady) {
-      const w = await softWait(VSNS.matteEnginesReady, 5000);
-      if (w === 'timeout') console.warn('Engine router was not ready after 5 s; continuing without waiting.');
-    }
-    let matteChoice = VSNS.MatteEngines && VSNS.MatteEngines.pref ? VSNS.MatteEngines.pref() : 'modnet';
-    if (VSNS.MatteEngines && matteChoice !== 'modnet') {
-      const prepared = await softWait(VSNS.MatteEngines.ensureEngine(matteChoice), 20000);
-      if (prepared === 'timeout' || !prepared || !prepared.ok) {
-        const why = prepared === 'timeout' ? 'Selected engine took too long to prepare; using the standard engine for this start.' : (prepared && prepared.error) || 'Selected engine could not be prepared.';
-        VSNS.MatteEngines.reportActive(null, why);
-        try { showBenchNote(why); } catch (e) {}
-        matteChoice = 'modnet';
-      }
-    }
-    const pref = (els.modelSelect && els.modelSelect.value) || 'auto';
+    // UltraMatte was downloaded, checksum-checked, and fully initialised before camera permission was requested.
+    // Reuse that exact provider. No benchmark ladder, light-model bootstrap, or silent fallback is permitted.
+    const VSNS = window.VS;
+    const matteChoice = ULTRAMATTE_ENGINE;
+    const pref = 'ultra';
     const knownBench = readBench();
-    let warmPromise = null;
-    // INSTANT START: Auto always starts on the light MediaPipe model (small, cached after first load)
-    // and upgrades to MODNet in the background. Only an explicit "MODNet" choice waits for it.
-    if (pref === 'rvm' && VSNS.RVMSegmentationProvider) {
-      segProvider = new VSNS.RVMSegmentationProvider();
-    } else if ((pref === 'modnet' || (pref === 'auto' && qualityFirst())) && VSNS.MODNetSegmentationProvider) {
-      segProvider = makeModnet();
-    } else if (warm && VSNS.MediaPipeSegmentationProvider) {
-      segProvider = warm.provider;      // already downloaded and warmed up while the page was idle
-      warmPromise = warm.promise;
-      warm = null;
-    } else {
-      segProvider = new (VSNS.MediaPipeSegmentationProvider || VSNS.MODNetSegmentationProvider || VSNS.RVMSegmentationProvider)();
-    }
-    const cn0 = navigator.connection || {};
-    const slowNet = /^(slow-2g|2g|3g)$/.test(cn0.effectiveType || '') || (cn0.downlink > 0 && cn0.downlink < 5) || cn0.saveData === true;
-    // v0.89: a hard 15 s limit made every first start on a slow phone connection fail ("Timed out ... Press Stop"). The one-time engine download now
-    // gets up to 3 minutes on a slow link (progress is shown on the stage) and 30 s on a fast one; it carries on by itself as soon as it finishes.
-    const loadTimeout = (VSNS.MODNetSegmentationProvider && segProvider instanceof VSNS.MODNetSegmentationProvider) ? (slowNet ? 180000 : MODNET_LOAD_TIMEOUT_MS) : (slowNet ? 180000 : 30000);
-    segProvider.lowLightBoost = lowLightBoostEnabled;
-    if (els.previewHint) els.previewHint.textContent = 'Camera on · loading cutout model';
-    showStageLoading('Camera is on. Loading the cutout engine...');
+    segProvider = requiredUltraMatte;
     try {
-      await withTimeout(
-        warmPromise ? warmPromise.then((ok) => (ok ? undefined : segProvider.initialize(quality))) : segProvider.initialize(quality),
-        loadTimeout,
-        `Timed out after ${loadTimeout / 1000}s loading the high-quality model — your connection may be slow.`
-      );
+      if (!segProvider || !segProvider.__genesisUltraMatteLocked) throw new Error('The prepared UltraMatte provider is missing.');
       if (VSNS.MatteEngines && typeof VSNS.MatteEngines.validateProvider === 'function') {
         VSNS.MatteEngines.validateProvider(matteChoice, segProvider);
       }
-      // Quality-first sizing was introduced for MODNet's expensive live path.
-      // Do not apply that legacy clamp to PP-MattingV2, RVM or Genesis Hybrid:
-      // each provider owns its own trained resolution ladder.
-      if (qualityFirst() && /MODNet/.test(segProvider.label || '') && !/PP-Matting|RVM|Genesis UltraMatte/.test(segProvider.label || '') &&
-          typeof segProvider.longEdge === 'number' && segProvider.longEdge > 0) {
-        segProvider.longEdge = QF_EDGE; resetSegCache();
-      }
+      if (typeof segProvider.resetTemporal === 'function') segProvider.resetTemporal();
       updateStudioChrome();
       if (VSNS.MatteEngines && VSNS.MatteEngines.reportActive) VSNS.MatteEngines.reportActive(segProvider, null);
     } catch (err) {
-      const edgeOnlyFailure = VSNS.MatteEngines && typeof VSNS.MatteEngines.hasUsableMatteFallback === 'function' &&
-        VSNS.MatteEngines.hasUsableMatteFallback(matteChoice, segProvider);
-      if (edgeOnlyFailure) {
-        // The base MODNet/Hybrid provider finished initialising; only the
-        // optional EdgeTAM cleanup failed. Keep the soft matte instead of
-        // replacing it with the much coarser emergency semantic mask.
-        const reason = 'EdgeTAM is unavailable; continuing with ' +
-          (segProvider.hy ? 'Genesis Hybrid' : 'the base matting provider') +
-          ' without subject-gate cleanup. ' + (err && err.message ? err.message : err);
-        if (VSNS.MatteEngines && VSNS.MatteEngines.reportActive) VSNS.MatteEngines.reportActive(segProvider, reason);
-        showBenchNote(reason);
-      } else {
-        if (VSNS.MatteEngines && VSNS.MatteEngines.reportActive) VSNS.MatteEngines.reportActive(null, 'Selected engine initialisation failed: ' + (err && err.message ? err.message : err));
-        // A genuinely unavailable base model still uses the emergency local
-        // provider rather than leaving the person with no camera.
-        if (!(window.VS.MediaPipeSegmentationProvider && segProvider instanceof window.VS.MediaPipeSegmentationProvider) && window.VS.MediaPipeSegmentationProvider) {
-        console.warn('Segmentation model failed to initialize, falling back to MediaPipe:', err.message);
-        if (els.previewHint) els.previewHint.textContent = 'Camera on · switching to a lighter model';
-        segProvider.dispose?.();
-        segProvider = new window.VS.MediaPipeSegmentationProvider();
-        segProvider.lowLightBoost = lowLightBoostEnabled;
-        try {
-          await withTimeout(
-            segProvider.initialize(quality),
-            MODEL_LOAD_TIMEOUT_MS,
-            `Timed out after ${MODEL_LOAD_TIMEOUT_MS / 1000}s loading the fallback model — check your connection and try again.`
-          );
-          updateStudioChrome();
-          if (VSNS.MatteEngines && VSNS.MatteEngines.reportActive) VSNS.MatteEngines.reportActive(segProvider, 'Requested engine failed; using MediaPipe fallback: ' + (err && err.message ? err.message : err));
-          showBenchNote('The selected engine could not start. MediaPipe is active instead. Reason: ' + (err && err.message ? err.message : err));
-        } catch (fallbackErr) {
-          modelFailedKeepCamera(fallbackErr.message);
-          return;
-        }
-        } else {
-          modelFailedKeepCamera(err.message);
-          return;
-        }
-      }
+      try { segProvider && segProvider.dispose && segProvider.dispose(); } catch (e) {}
+      if (stream) { try { stream.getTracks().forEach((track) => track.stop()); } catch (e) {} }
+      stream = null;
+      try { els.video.srcObject = null; } catch (e) {}
+      setPill(els.camPill, false);
+      setPill(els.micPill, false);
+      showOverlay('error', {
+        title: 'Genesis UltraMatte could not start',
+        message: 'The camera has been stopped. No lower-quality model was used. ' + String(err && err.message || err)
+      });
+      return;
     }
 
     running = true;
@@ -1390,7 +1369,7 @@
       renderOverlayList();
       updateOverlayUploadState();
     }
-    if (segProvider) segProvider.dispose();
+    if (segProvider && segProvider !== ultraMatteProvider) segProvider.dispose();
     if (window.VS.audioChain) { window.VS.audioChain.dispose(); window.VS.audioChain = null; }
     clearRawCamera(); clearTimeout(selfCheckTimer); droppedFrames = 0; runSince = 0;
     els.stopBtn.disabled = true;
@@ -2596,6 +2575,13 @@
   /** @returns {boolean} true when the governor handled this tick (skip the older banner logic). */
   function runLadder() {
     const V = window.VS;
+    // UltraMatte lock: keep the selected advanced model on every device. The only adaptation allowed is
+    // inference cadence; the quality governor may not replace it with MODNet, MediaPipe, or another engine.
+    if (segProvider && segProvider.__genesisUltraMatteLocked) {
+      const wantStride = segMsEma > 1200 ? 8 : segMsEma > 700 ? 5 : segMsEma > 350 ? 3 : 1;
+      if (wantStride !== segStride) { segStride = wantStride; strideTick = 0; }
+      return true;
+    }
     if (qualityFirst() && !(segProvider instanceof V.MediaPipeSegmentationProvider) && segProvider && /MODNet/.test(segProvider.label || '')) {
       // v0.98: never step down below 256 px and never swap to the weak engine. Adapt the refresh rate to the model instead.
       if (!upgrading && !benchBusy && segMsEma > 0 && !saverOn) {
@@ -3720,24 +3706,11 @@
     try { localStorage.removeItem(BENCH_KEY); } catch (e) {}
     showBenchNote('Speed test cleared. It will run again the next time you start the camera (Auto mode).');
   });
-  // ---- Start automatically when Studio opens (only if the camera is already allowed on this device) ----
+  // Studio entry is always camera-off. Prepare UltraMatte in the background, but never request camera/mic here.
   window.__vsT = { pageStart: performance.timeOrigin };
-  try { if (els.autoStartToggle) els.autoStartToggle.checked = localStorage.getItem('vs_autostart') === '1'; } catch (e) { if (els.autoStartToggle) els.autoStartToggle.checked = false; }
-  if (els.autoStartToggle) els.autoStartToggle.addEventListener('change', () => {
-    try { localStorage.setItem('vs_autostart', els.autoStartToggle.checked ? '1' : '0'); } catch (e) {}
-  });
-  setTimeout(() => preloadProvider(), 50);
-  (async () => {
-    try {
-      if (localStorage.getItem('vs_autostart') !== '1') return;
-      if (!navigator.permissions || !navigator.permissions.query) return;
-      const cameraPermission = await navigator.permissions.query({ name: 'camera' });
-      const microphonePermission = await navigator.permissions.query({ name: 'microphone' });
-      // Auto-start is opt-in and only runs when BOTH devices were already granted.
-      // If either permission is missing or unsupported, wait for a deliberate tap.
-      if (cameraPermission.state === 'granted' && microphonePermission.state === 'granted' && !running) { window.__vsT.autoStart = performance.now(); els.startBtn.click(); }
-    } catch (e) { /* not supported: user taps Start as before */ }
-  })();
+  try { localStorage.setItem('vs_autostart', '0'); } catch (e) {}
+  if (els.autoStartToggle) { els.autoStartToggle.checked = false; els.autoStartToggle.disabled = true; }
+  setTimeout(() => { preloadUltraMatte().catch(() => {}); }, 50);
   els.sharpMatteToggle.addEventListener('change', () => {
     matteState.mode = els.sharpMatteToggle.checked ? 'gl' : 'legacy';
     pushMatte();
@@ -4735,7 +4708,7 @@
       if (last && [...els.envSelect.options].some((o) => o.value === last)) { els.envSelect.value = last; renderEnvMiniGrid(); }
     }
     pushEnvironment(els.envSelect.value); // covers the plain-default case; redundant (harmless) if a branch above already pushed one
-    if (requestedAction === 'start') setTimeout(() => startCamera(), 250);
+    // Deep links may focus Studio, but never start the camera automatically.
     if (requestedAction === 'focus') toggleFocusMode();
   });
 })();
