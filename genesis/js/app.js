@@ -107,6 +107,15 @@
         if (!V.MatteEngines) throw new Error('The advanced matting engine router is unavailable.');
         try { localStorage.setItem('vs_pp_beta', '1'); } catch (e) {}
         V.MatteEngines.setPref(ULTRAMATTE_ENGINE);
+        if (els.modelSelect) {
+          els.modelSelect.value = 'auto';
+          els.modelSelect.disabled = true;
+          els.modelSelect.title = 'UltraMatte-only test mode: lower live engines are disabled.';
+        }
+        if (els.rebenchBtn) {
+          els.rebenchBtn.disabled = true;
+          els.rebenchBtn.title = 'Adaptive engine benchmarking is disabled while UltraMatte-only mode is active.';
+        }
         const enginePicker = document.getElementById('matteEngineSelect');
         if (enginePicker) {
           if (![...enginePicker.options].some((option) => option.value === ULTRAMATTE_ENGINE)) {
