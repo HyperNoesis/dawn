@@ -109,6 +109,12 @@
         V.MatteEngines.setPref(ULTRAMATTE_ENGINE);
         const enginePicker = document.getElementById('matteEngineSelect');
         if (enginePicker) {
+          if (![...enginePicker.options].some((option) => option.value === ULTRAMATTE_ENGINE)) {
+            const option = document.createElement('option');
+            option.value = ULTRAMATTE_ENGINE;
+            option.textContent = 'Genesis UltraMatte (locked test mode)';
+            enginePicker.appendChild(option);
+          }
           enginePicker.value = ULTRAMATTE_ENGINE;
           enginePicker.disabled = true;
           enginePicker.title = 'UltraMatte-only test mode: no automatic downgrade or alternate live engine.';
