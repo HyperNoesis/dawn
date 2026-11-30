@@ -1283,7 +1283,6 @@
     const VSNS = window.VS;
     // UltraMatte was downloaded, checksum-checked, and fully initialised before camera permission was requested.
     // Reuse that exact provider. No benchmark ladder, light-model bootstrap, or silent fallback is permitted.
-    const VSNS = window.VS;
     const matteChoice = ULTRAMATTE_ENGINE;
     const pref = 'ultra';
     const knownBench = readBench();
@@ -1298,6 +1297,8 @@
       if (VSNS.MatteEngines && VSNS.MatteEngines.reportActive) VSNS.MatteEngines.reportActive(segProvider, null);
     } catch (err) {
       try { segProvider && segProvider.dispose && segProvider.dispose(); } catch (e) {}
+      ultraMatteProvider = null;
+      ultraMattePromise = null;
       if (stream) { try { stream.getTracks().forEach((track) => track.stop()); } catch (e) {} }
       stream = null;
       try { els.video.srcObject = null; } catch (e) {}
