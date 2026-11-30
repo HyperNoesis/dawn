@@ -50,7 +50,7 @@
       webgpu: !!navigator.gpu,
       online: navigator.onLine,
       connection: navigator.connection ? (navigator.connection.effectiveType + ' / ' + (navigator.connection.downlink || '?') + ' Mbps' + (navigator.connection.saveData ? ' / saveData' : '')) : 'n/a',
-      rememberedEngine: (function () { try { return localStorage.getItem('vs_seg_backend') || 'none yet'; } catch (e) { return 'storage blocked'; } })(),
+      rememberedEngine: (function () { try { return localStorage.getItem('vs_matte_engine') || localStorage.getItem('vs_live_engine') || localStorage.getItem('vs_seg_backend') || 'none yet'; } catch (e) { return 'storage blocked'; } })(),
       selfCheck: (function () { try { return localStorage.getItem('vs_selfcheck') || 'not run yet'; } catch (e) { return 'storage blocked'; } })(),
       thermal: 'no browser thermal API; see fps trend and pressure below',
       pressure: window.__vsPressure || ('PressureObserver' in window ? 'no reading yet' : 'not supported'),
