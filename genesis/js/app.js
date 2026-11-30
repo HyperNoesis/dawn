@@ -791,6 +791,7 @@
   const frameGate = window.VS.FrameEpoch ? window.VS.FrameEpoch.create() : null;   // rejects late/foreign async mattes (frame identity)
   let asyncSegBusy = false, asyncSegPromise = null, asyncSegLastAt = 0, asyncSegDone = 0, asyncSegMinGap = 150;
   let cachedMaskBitmap = null;     // last full-size mask, reused while async inference is in flight
+  let cachedMaskTraceId = null;    // trace id of the inference that produced the cached mask
   const maskMotion = window.VS.MaskMotion ? new window.VS.MaskMotion.MaskMotion() : null;
   // Tracks timed-out inference jobs so snapshots remain valid until the underlying provider truly settles.
   const segmentationFlight = window.VS.SegmentationFlight.create();
@@ -1966,7 +1967,7 @@
       const fresh = await createImageBitmap(r.segmentationMask);
       if (token !== loopToken || (frameGate && ticket && ticket.epoch !== frameGate.stats().epoch)) { fresh.close(); return; }   // reset during the bitmap copy
       seedMaskMotion(fresh, sourceFrame, t0);
-      const old = cachedMaskBitmap; cachedMaskBitmap = fresh; asyncSegDone++;
+      const old = cachedMaskBitmap; cachedMaskBitmap = fresh; cachedMaskTraceId = traceId; asyncSegDone++;
       if (old) setTimeout(() => { try { old.close(); } catch (e) {} }, 400);
       maskWatchdog();
     }).catch((err) => { traceSeg('inference-error', { frameId: traceId, mode: 'async', error: String(err && err.message || err) }); }).finally(() => {
@@ -2003,6 +2004,7 @@
       catch (e) { /* preserve the legacy live-video path if snapshotting is unavailable */ }
     }
     let inferenceSnapshot = initialSegFrame;
+    if (initialSegFrame) traceSeg('source-snapshot', { frameId: traceId, mode: 'sync', width: initialSegFrame.width, height: initialSegFrame.height });
     const sampleFrame = camFrames();
     const personSource = initialSegFrame || els.video;
     const bitmapStart = performance.now();
@@ -2071,6 +2073,7 @@
     // to redraw or clear between calls. The copy is full-size (no crop) so the
     // crop rectangle below means the same thing for both sources.
     let maskSource;
+    let maskSourceTraceId = null;
     if (segStride > 1 || useAsync) {
       if (results) {
         try {
@@ -2078,12 +2081,14 @@
           if (myLoop !== loopToken) { fresh.close(); dropPerson(); return; }
           if (cachedMaskBitmap) cachedMaskBitmap.close();
           cachedMaskBitmap = fresh;
+          cachedMaskTraceId = traceId;
           seedMaskMotion(fresh, inferenceSnapshot, initialSegAt);
           releaseSegmentationFrame(inferenceSnapshot);
           inferenceSnapshot = initialSegFrame = null;
         } catch (err) { /* keep whatever cached mask we already have */ }
       }
       maskSource = cachedMaskBitmap;
+      maskSourceTraceId = cachedMaskTraceId;
       if (useAsync && !results && maskMotion && maskMotionEnabled()) {
         try {
           const aligned = maskMotion.advance(els.video, frameStart);
@@ -2110,7 +2115,8 @@
       }
       if (!maskSource) { dropPerson(); scheduleNext(); return; }
     } else {
-      if (!results || !results.segmentationMask) { dropPerson(); scheduleNext(); return; }   // result discarded (stale provider/epoch) or empty: render the next frame instead of throwing
+      if (!results || !results.segmentationMask) { dropPerson(); scheduleNext(); return; }
+      maskSourceTraceId = traceId;   // result discarded (stale provider/epoch) or empty: render the next frame instead of throwing
       maskSource = results.segmentationMask;
     }
 
@@ -2171,7 +2177,7 @@
     const thisFrameToken = ++frameToken;
     const framePromise = frameDonePromise(thisFrameToken);
     traceSeg('render-dispatch', { frameId: traceId, token: thisFrameToken, outputWidth: w, outputHeight: h, maskWidth: maskBitmap.width, maskHeight: maskBitmap.height });
-    rendererSend({ type: 'frame', token: thisFrameToken, traceId, personBitmap, maskBitmap, w, h }, [personBitmap, maskBitmap]);
+    rendererSend({ type: 'frame', token: thisFrameToken, traceId, maskFrameId: maskSourceTraceId, personBitmap, maskBitmap, w, h }, [personBitmap, maskBitmap]);
 
     // Live screen-share overlays: grab one frame per tick from each shared
     // stream's hidden <video> and hand it to the worker through the exact
