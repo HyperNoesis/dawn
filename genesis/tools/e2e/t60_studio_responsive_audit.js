@@ -17,7 +17,7 @@ const VIEWS = [['phone', 390, 844], ['tablet', 820, 1180], ['desktop', 1440, 900
   const report = { label, views: {} }; let fail = 0;
   for (const [name, w, h] of VIEWS) {
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, serviceWorkers: 'block', permissions: ['camera', 'microphone'], hasTouch: name !== 'desktop', isMobile: name === 'phone', reducedMotion: 'reduce' });
-    await ctx.addInitScript(() => { localStorage.setItem('vs_users', JSON.stringify({ 't@t.com': { name: 'Tester', password: 'x' } })); localStorage.setItem('vs_session', JSON.stringify({ email: 't@t.com' })); localStorage.setItem('vs_autostart', '0'); localStorage.setItem('vs_try_modnet', '0'); });
+    await ctx.addInitScript(() => { localStorage.setItem('vs_guest', '1'); localStorage.setItem('vs_autostart', '0'); localStorage.setItem('vs_try_modnet', '0'); });
     const page = await ctx.newPage(); const errs = [];
     page.on('pageerror', (e) => errs.push(e.message)); page.on('console', (m) => { if (m.type() === 'error') errs.push('console: ' + m.text()); });
     await page.goto(base + '/studio.html'); await page.waitForSelector('#startBtn'); await page.waitForTimeout(1500);
