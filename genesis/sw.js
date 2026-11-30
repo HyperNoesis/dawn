@@ -89,11 +89,12 @@ self.addEventListener('install', (event) => {
   );
 });
 
+// Downloaded model weights live in 'genesis-models-v1' (model-store.js). They are keyed by hash, so they stay valid across app versions and must survive updates.
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
       .then((names) => Promise.all(
-        names.filter((n) => n !== SHELL_CACHE && n !== RUNTIME_CACHE).map((n) => caches.delete(n))
+        names.filter((n) => n !== SHELL_CACHE && n !== RUNTIME_CACHE && n !== 'genesis-models-v1').map((n) => caches.delete(n))
       ))
       .then(() => self.clients.claim())
   );
