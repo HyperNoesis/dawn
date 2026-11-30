@@ -96,6 +96,30 @@
       'Self-check: ' + r.selfCheck,
       'Last errors (' + r.errors.length + '):',
     ].filter(Boolean);
+    const trace = s.segmentationTrace;
+    if (trace) {
+      lines.push('SEGMENTATION PIPELINE TRACE (local memory, ' + trace.retained + '/' + trace.limit + ' events):');
+      Object.keys(trace.stages || {}).forEach((name) => {
+        const v = trace.stages[name];
+        lines.push('  STAGE ' + name + ': n=' + v.n + ' mean=' + v.meanMs + ' ms max=' + v.maxMs + ' ms');
+      });
+      (trace.events || []).slice(-40).forEach((e) => {
+        const fields = ['frame=' + (e.frameId == null ? '-' : e.frameId)];
+        if (e.personFrameId != null) fields.push('person=' + e.personFrameId);
+        if (e.maskFrameId != null) fields.push('mask=' + e.maskFrameId);
+        if (e.token != null) fields.push('token=' + e.token);
+        if (e.mode) fields.push('mode=' + e.mode);
+        if (e.ms != null) fields.push('ms=' + e.ms);
+        if (e.route) fields.push('route=' + e.route);
+        if (e.width || e.height) fields.push('size=' + e.width + 'x' + e.height);
+        if (e.maskWidth || e.maskHeight) fields.push('maskSize=' + e.maskWidth + 'x' + e.maskHeight);
+        if (e.engine) fields.push('engine=' + e.engine);
+        if (e.alpha) fields.push('alpha=' + JSON.stringify(e.alpha));
+        if (e.error) fields.push('error=' + String(e.error).slice(0, 140));
+        lines.push('  TRACE ' + e.stage + ' ' + fields.join(' | '));
+      });
+      lines.push('End segmentation trace. Enable optional alpha sampling only for a short run; it adds readback overhead.');
+    }
     r.errors.forEach((e) => lines.push('  ' + e));
     try { const fx = window.VS.fxSpeed && window.VS.fxSpeed.last(); if (fx) lines.push(window.VS.fxSpeed.fmt(fx)); else lines.push('Effects speed test: not run yet'); } catch (e) {}
     try { if (window.__studioCheck && window.VS.studioCheck) lines.push(window.VS.studioCheck.format(window.__studioCheck)); else lines.push('Studio Check: not run yet'); } catch (e) { lines.push('Studio Check: format error'); }
