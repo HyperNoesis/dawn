@@ -130,16 +130,18 @@
           const pickerNote = enginePicker.parentElement && enginePicker.parentElement.querySelector('.honesty-note');
           if (pickerNote) pickerNote.textContent = 'UltraMatte-only test mode. Every device starts with PP-MattingV2 + EdgeTAM + boundary refinement; no lower live engine is substituted.';
         }
-        showBenchNote('Preparing Genesis UltraMatte. Downloading and verifying its complete model package; camera remains off.');
+        showBenchNote('Preparing Genesis UltraMatte. Camera remains off.');
         const dependencies = await V.MatteEngines.ensureEngine(ULTRAMATTE_ENGINE);
         if (!dependencies || !dependencies.ok) throw new Error((dependencies && dependencies.error) || 'UltraMatte dependencies are incomplete.');
+        // Ask first when a download is needed. "Not now" leaves the camera off and nothing is downloaded.
+        const installUi = V.UltraMatteInstall || null;
+        if (installUi) await installUi.confirm();
+        if (installUi) installUi.begin();
         candidate = V.MatteEngines.createProvider(ULTRAMATTE_ENGINE);
         candidate.lowLightBoost = false;
         candidate.onProgress = (fraction, label) => {
           const pct = Math.max(0, Math.min(100, Math.round((Number(fraction) || 0) * 100)));
-          const note = 'Preparing Genesis UltraMatte · ' + (label || 'model files') + ' · ' + pct + '%';
-          showBenchNote(note);
-          if (!running && els.overlaySub) els.overlaySub.textContent = note + '. Your camera is still off.';
+          showBenchNote('Preparing Genesis UltraMatte · ' + (label || 'model files') + ' · ' + pct + '%');
         };
         await candidate.initialize('quality', { threads: 1 });
         V.MatteEngines.validateProvider(ULTRAMATTE_ENGINE, candidate);
@@ -147,14 +149,14 @@
         V.MatteEngines.reportActive(candidate, null);
         ultraMatteProvider = candidate;
         showBenchNote('Genesis UltraMatte is downloaded, verified and initialised. Camera remains off until you press Start.');
-        if (!running && els.overlaySub) els.overlaySub.textContent = 'Genesis UltraMatte is ready. Your camera will only start when you press Start.';
+        if (installUi) installUi.finish();
         return ultraMatteProvider;
       } catch (error) {
         try { candidate && candidate.dispose && candidate.dispose(); } catch (e) {}
         ultraMattePromise = null;
         const message = String(error && error.message || error);
-        showBenchNote('Genesis UltraMatte is not ready: ' + message + '. Camera has not been started.');
-        if (!running && els.overlaySub) els.overlaySub.textContent = 'UltraMatte could not be prepared. Your camera has not been started. ' + message;
+        showBenchNote(error && error.code === 'declined' ? message : 'Genesis UltraMatte is not ready: ' + message + '. Camera has not been started.');
+        if (error && error.code !== 'declined' && window.VS.UltraMatteInstall) window.VS.UltraMatteInstall.fail(message);
         throw error;
       }
     })();
@@ -1119,9 +1121,12 @@
       showOverlay('preparing', { message: 'Preparing Genesis UltraMatte. Your camera is still off.' });
       requiredUltraMatte = await preloadUltraMatte();
     } catch (error) {
+      const declined = !!(error && error.code === 'declined');
       showOverlay('error', {
-        title: 'Genesis UltraMatte is not ready',
-        message: 'The camera was not started and no lower-quality model was substituted. ' + String(error && error.message || error)
+        title: declined ? 'UltraMatte is not installed yet' : 'Genesis UltraMatte is not ready',
+        message: declined
+          ? 'No problem. Nothing was downloaded and your camera is still off. Tap Try again when you are ready to install it.'
+          : 'The camera was not started and no lower-quality model was substituted. ' + String(error && error.message || error)
       });
       return;
     }

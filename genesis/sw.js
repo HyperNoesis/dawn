@@ -6,7 +6,7 @@
 
 // Bump on every deploy that touches js/*, css/*, or SHELL_ASSETS — this is
 // what forces an already-installed client to drop stale cached files.
-const SHELL_CACHE = 'genesis-shell-v168';
+const SHELL_CACHE = 'genesis-shell-v169';
 const RUNTIME_CACHE = 'genesis-runtime-v10';
 
 const SHELL_ASSETS = [
@@ -51,7 +51,7 @@ const SHELL_ASSETS = [
   'call.html', 'cam.html', 'components.html', 'css/genesis-system.css', 'css/atelier-tokens.css', 'css/landing-atelier.css', 'css/prelaunch.css', 'js/prelaunch.js',
   'design.html', 'desklabel.html', 'docs/PRIVACY.md', 'docs/TERMS.md',
   'editor.html', 'environments.html', 'home.html', 'index.html',
-  'js/app.js', 'js/audio-chain.js', 'js/audio-mix.js', 'js/audio-studio.js',
+  'js/app.js', 'js/ultramatte-install.js', 'js/audio-chain.js', 'js/audio-mix.js', 'js/audio-studio.js',
   'js/audio-ui.js', 'js/auth.js', 'js/ba-capture.js', 'js/benchmark.js',
   'js/blindtest.js', 'js/brand-core.js', 'js/call.js', 'js/cam.js',
   'js/camera-bridge-client.js', 'js/camera-control.js', 'js/config.example.js', 'js/config.js',
