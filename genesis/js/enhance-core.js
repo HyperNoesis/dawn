@@ -17,6 +17,9 @@
     'ben2-base': { id: 'ben2-base', name: 'BEN2 base', licence: 'MIT', licenceUrl: 'https://github.com/PramaLLC/BEN2/blob/main/LICENSE',
       url: 'https://huggingface.co/PramaLLC/BEN2/resolve/main/BEN2_Base.onnx', bytes: 0, sha256: '', longEdge: 1024, runner: null, minMemoryGb: 8, needsWebGpu: true,
       note: 'Not measured: the ONNX file is hosted on Hugging Face, which the build sandbox cannot reach.' },
+    // After-recording full route: PP-MattingV2 + EdgeTAM + edge-band refinement, with no live time limit.
+    'ultramatte-full': { id: 'ultramatte-full', name: 'UltraMatte Full (after recording, slow)', licence: 'Apache-2.0', licenceUrl: 'https://github.com/PaddlePaddle/PaddleSeg/blob/release/2.9/LICENSE',
+      url: '', bytes: 0, sha256: '', longEdge: 512, runner: 'ultramatte-full', optIn: true, minMemoryGb: 2, needsWebGpu: false, note: 'Beta. Not yet measured on phones.' },
     // v0.94: opt-in export engine (Apache-2.0). Never the default and never offered unless the caller passes sig.ppmatting (flags.json ppmattingBeta).
     // Its weights are fetched and SHA-256 verified by VS.ModelStore (models/registry.json 'ppmatting-hrnet'), not by Enhance's own ModelStore.
     'ppmatting-hrnet-hq': { id: 'ppmatting-hrnet-hq', registryId: 'ppmatting-hrnet', name: 'PP-Matting HRNet (offline export, beta)', licence: 'Apache-2.0', licenceUrl: 'https://github.com/PaddlePaddle/PaddleSeg/blob/release/2.9/LICENSE',

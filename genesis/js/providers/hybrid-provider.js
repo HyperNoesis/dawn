@@ -196,7 +196,7 @@
       // coarseMs can set the initial estimate above the entire detail allowance
       // on a slow phone, leaving no tile to measure and therefore no way to learn.
       if (!this._tileMs) this._tileMs = 24;
-      let budget = B.tileBudget({ budgetMs: target, tileMs: this._tileMs, maxTiles });
+      let budget = this.offline ? 8 : B.tileBudget({ budgetMs: target, tileMs: this._tileMs, maxTiles });   // offline: no live time limit
       // Keep a very occasional one-tile probe when the measured tile cost is
       // above the allowance. Without exploration, a pessimistic estimate could
       // permanently switch refinement off for the rest of the session.

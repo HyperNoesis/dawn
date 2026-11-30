@@ -219,7 +219,7 @@
         own.frame++; own.gateAge++;
         const grid = fitAlpha(alpha, w, h, G);
         const first = own.frame === 1, due = own.gateAge >= o.refreshEvery;
-        if (first || (due && !own.busy)) { const p = refresh(video, grid); if (first) await p; }
+        if (first || (due && !own.busy)) { const p = refresh(video, grid); if (first || o.blocking) await p; }
         if (!own.gate) return false;
         const keep = C().componentGate(grid, own.gate, G, G, 128, o.minOverlap);
         if (C().keptFraction(grid, keep, 128) < 0.5) { own.gate = null; own.gateAge = o.refreshEvery; own.staleDrops = (own.staleDrops || 0) + 1; own.frame = 0; return false; }   // stale gate: re-seed next frame

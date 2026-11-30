@@ -53,7 +53,8 @@
     const model = C.MODELS[o.model || C.DEFAULT_MODEL]; if (!model || !model.runner) throw new Error('This enhance engine is not enabled: ' + (model && model.note));
     const prog = (phase, done, total) => { try { o.onProgress && o.onProgress({ phase, done, total }); } catch (e) {} };
     const viaPP = model.runner === 'ppmatting-export';   // v0.94 opt-in engine: weights are fetched + SHA-256 verified by VS.ModelStore inside VS.PPMattingExport.create
-    if (!viaPP) await ModelStore.ensure(model.id, { signal: o.signal, onProgress: (f) => prog('model', Math.round(f * 100), 100) });
+    const viaUM = model.runner === 'ultramatte-full';
+    if (!viaPP && !viaUM) await ModelStore.ensure(model.id, { signal: o.signal, onProgress: (f) => prog('model', Math.round(f * 100), 100) });
     // 1. open the raw clip
     const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'auto'; const url = URL.createObjectURL(o.blob); v.src = url;
     try {
@@ -63,7 +64,19 @@
       const seekTo = async (i) => { v.currentTime = Math.min(v.duration - 0.001, (i + 0.5) / plan.fps); await once(v, 'seeked'); };
       // 2. pass 1 - matte every frame with MODNet at the enhance size (resumable)
       let seg;
-      if (viaPP) {   // adapter: same {segment(v) -> {segmentationMask: canvas with the matte in its alpha}} shape as the MODNet provider, at the network's fixed size
+      const stats = { frames: 0, refinedTiles: 0, trackedFrames: 0 };
+      if (viaUM) {
+        await VS.loadScript('js/providers/matte-engines.js');
+        const loaded = await VS.MatteEngines.loadEngine('genesis-hybrid-tam');
+        if (!loaded.ok) throw new Error('UltraMatte files did not load');
+        const base = new VS.GenesisHybridProvider(); base.offline = true;
+        const um = VS.EdgeTAMGate.create(base, { refreshEvery: 4, blocking: true });
+        um.onProgress = (f) => prog('model', Math.round((f || 0) * 100), 100);
+        await um.initialize('quality', { threads: 1 }); um.longEdge = model.longEdge;
+        if (um.edgetam.status !== 'ready') throw new Error('The tracker could not start: ' + um.edgetam.error);
+        const fc = document.createElement('canvas'); fc.width = W; fc.height = H; fc.__vsSegmentationFrame = true; Object.defineProperties(fc, { videoWidth: { value: W }, videoHeight: { value: H }, readyState: { value: 4 } }); const fx = fc.getContext('2d');
+        seg = { async segment(src) { fx.drawImage(src, 0, 0, W, H); const r = await um.segment(fc); if (base.hy.off) throw new Error('Edge refinement failed: ' + base.hy.lastError); stats.frames++; stats.refinedTiles += base.hy.refined || 0; if (base.hy.tracked) stats.trackedFrames++; return r; }, dispose() { um.dispose(); } };
+      } else if (viaPP) {   // adapter: same {segment(v) -> {segmentationMask: canvas with the matte in its alpha}} shape as the MODNet provider, at the network's fixed size
         if (!VS.PPMattingExport) await VS.loadScript('js/providers/ppmatting-export.js');
         const ex = await VS.PPMattingExport.create({ model: model.registryId, onProgress: (f) => prog('model', Math.round(f * 100), 100) });
         const mcv = document.createElement('canvas'), mcx = mcv.getContext('2d');
@@ -77,7 +90,7 @@
       const rd = document.createElement('canvas'), rx = rd.getContext('2d', { willReadFrequently: true });
       for (let i = 0; i < N; i++) {
         abortCheck(o.signal); if (alphas[i]) { prog('matting', i + 1, N); continue; }
-        await seekTo(i); const res = await seg.segment(v); const mc = res.segmentationMask; mw = mc.width; mh = mc.height; rd.width = mw; rd.height = mh; rx.clearRect(0, 0, mw, mh); rx.drawImage(mc, 0, 0);
+        await seekTo(i); const res = await seg.segment(v); const mc = res.segmentationMask; if (!mw) { mw = mc.width; mh = mc.height; } rd.width = mw; rd.height = mh; rx.clearRect(0, 0, mw, mh); rx.drawImage(mc, 0, 0, mw, mh);
         const d = rx.getImageData(0, 0, mw, mh).data, a = new Uint8Array(mw * mh); for (let k = 0; k < a.length; k++) a[k] = d[k * 4 + 3]; alphas[i] = a;
         await Jobs.putMask(jobId, i, a).catch(() => {}); if (i === 0 || i % 5 === 0) await Jobs.putJob(jobId, { n: N, mw, mh, fps: plan.fps }).catch(() => {}); prog('matting', i + 1, N);
       }
@@ -87,7 +100,8 @@
       // 4. render through the live compositor + encode with exact timestamps
       const out = document.createElement('canvas'); out.width = W; out.height = H; const post = (m) => { if (m.type === 'frameDone' && waiter) { const w2 = waiter; waiter = null; w2.res(); } else if (m.type === 'error' && waiter) { const w2 = waiter; waiter = null; w2.rej(new Error(m.message || 'render error')); } }; let waiter = null;
       const core = VS.createRenderCore(post); core.dispatch({ type: 'init', canvas: out, assetsBase: location.href }); core.dispatch({ type: 'resize', w: W, h: H });
-      const S = o.states || {}; core.dispatch({ type: 'selectEnvironment', id: o.envId });
+      const S = o.states || {}; if (o.envBitmap) core.dispatch({ type: 'customEnvironmentBitmap', id: o.envId, bitmap: o.envBitmap });
+      core.dispatch({ type: 'selectEnvironment', id: o.envId });
       if (S.realism) core.dispatch({ type: 'setRealism', state: S.realism }); if (S.mask) core.dispatch({ type: 'setMask', state: S.mask });
       core.dispatch({ type: 'setMatte', state: Object.assign({ mode: 'gl' }, S.matte || {}) }); if (S.scene) core.dispatch({ type: 'setScene', state: S.scene }); if (S.grade) core.dispatch({ type: 'setGrade', state: S.grade });
       // audio (optional): decode the raw clip's audio and re-encode to Opus
@@ -112,7 +126,7 @@
         await ae.flush(); ae.close(); if (aerr) throw aerr; } catch (e) { audioBuf = null; } }
       muxer.finalize(); const blob = new Blob([target.buffer], { type: 'video/webm' });
       if (!o.keepJob) await Jobs.clear(jobId, N).catch(() => {});
-      return { blob, frames: N, fps: plan.fps, width: W, height: H, durationSec: plan.durationSec, audio: !!audioBuf, model: model.id, resumedFrames: resumed, masks: { raw: alphas, smooth }, truncated: plan.truncated };
+      return { blob, stats, frames: N, fps: plan.fps, width: W, height: H, durationSec: plan.durationSec, audio: !!audioBuf, model: model.id, resumedFrames: resumed, masks: { raw: alphas, smooth }, truncated: plan.truncated };
     } finally { URL.revokeObjectURL(url); }
   }
 

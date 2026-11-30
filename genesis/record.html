@@ -1,0 +1,31 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Genesis · Camera &amp; Edit</title>
+<style>body{margin:0;padding:16px;font-family:system-ui,sans-serif;background:#101114;color:#eee;max-width:640px}video{width:100%;max-height:60vh;background:#000;border-radius:12px}button,select,input,a{font:inherit;margin:6px 6px 0 0;max-width:100%}button,select{padding:10px 14px;border-radius:8px}a{color:#9cc4ff}li{margin:10px 0}[hidden]{display:none}</style></head><body>
+<a href="studio.html">Back to Studio</a><h2>Camera</h2><p>No background and no AI model.</p>
+<video id="live" muted playsinline autoplay></video><div><button id="cam">Start camera</button><button id="rec" disabled>Record</button></div><p id="msg" role="status"></p>
+<h2>Saved recordings</h2><ul id="list"></ul>
+<section id="edit" hidden><h2>Add background</h2><p id="picked"></p><video id="src" controls playsinline></video>
+<div><select id="scene" aria-label="Background"></select></div><label>Or your own picture <input id="pic" type="file" accept="image/*"></label>
+<div><button id="go">Process with UltraMatte Full</button></div><p id="status" role="status"></p><video id="out" controls playsinline hidden></video><div id="done"></div></section>
+<script src="js/loader.js"></script>
+<script src="js/ort-loader.js"></script>
+<script src="js/providers/storage-provider.js"></script>
+<script src="js/storage.js"></script>
+<script src="js/providers/segmentation-provider.js"></script>
+<script src="js/providers/roi-track.js"></script>
+<script src="js/providers/modnet-provider.js"></script>
+<script src="js/providers/scene-meta.js"></script>
+<script src="js/providers/scene-library.js"></script>
+<script src="js/providers/environment-provider.js"></script>
+<script src="js/providers/composition-engine.js"></script>
+<script src="js/providers/realism-engine.js"></script>
+<script src="js/providers/mask-refine.js"></script>
+<script src="js/providers/gl-matte.js"></script>
+<script src="js/providers/scene-engine.js"></script>
+<script src="js/providers/pose-gate.js"></script>
+<script src="js/grade-core.js"></script>
+<script src="js/render-core.js"></script>
+<script src="js/flags.js"></script>
+<script src="js/enhance-core.js"></script>
+<script src="vendor/webm-muxer/webm-muxer.js"></script>
+<script src="js/enhance.js"></script>
+<script src="js/after-edit.js"></script></body></html>
