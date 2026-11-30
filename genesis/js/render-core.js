@@ -532,7 +532,7 @@ function paintScene(targetCtx, cw, ch, applyRealism) {
   drawGraphics(targetCtx, cw, ch);
 }
 
-function renderFrame(personBitmap, maskBitmap, token, traceId) {
+function renderFrame(personBitmap, maskBitmap, token, traceId, maskFrameId) {
   const traceStart = typeof performance !== 'undefined' ? performance.now() : Date.now();
   let matteStage = 'legacy';
   let matteMs = 0;
@@ -605,9 +605,9 @@ function renderFrame(personBitmap, maskBitmap, token, traceId) {
 
   const finishedAt = typeof performance !== 'undefined' ? performance.now() : Date.now();
   if (traceId != null) {
-    notify({ type: 'segTrace', event: { stage: 'matte-compose', frameId: traceId, token, ms: +matteMs.toFixed(2), route: matteStage, width: w, height: h } });
-    notify({ type: 'segTrace', event: { stage: 'scene-compose', frameId: traceId, token, ms: +(finishedAt - compositeStart).toFixed(2), width: w, height: h } });
-    notify({ type: 'segTrace', event: { stage: 'render-total', frameId: traceId, token, ms: +(finishedAt - traceStart).toFixed(2), width: w, height: h } });
+    notify({ type: 'segTrace', event: { stage: 'matte-compose', frameId: traceId, personFrameId: traceId, maskFrameId: maskFrameId == null ? traceId : maskFrameId, token, ms: +matteMs.toFixed(2), route: matteStage, width: w, height: h } });
+    notify({ type: 'segTrace', event: { stage: 'scene-compose', frameId: traceId, personFrameId: traceId, maskFrameId: maskFrameId == null ? traceId : maskFrameId, token, ms: +(finishedAt - compositeStart).toFixed(2), width: w, height: h } });
+    notify({ type: 'segTrace', event: { stage: 'render-total', frameId: traceId, personFrameId: traceId, maskFrameId: maskFrameId == null ? traceId : maskFrameId, token, ms: +(finishedAt - traceStart).toFixed(2), width: w, height: h } });
   }
   personBitmap.close();
   maskBitmap.close();
@@ -629,7 +629,7 @@ function renderFrame(personBitmap, maskBitmap, token, traceId) {
         resize(msg.w, msg.h);
         break;
       case 'frame':
-        renderFrame(msg.personBitmap, msg.maskBitmap, msg.token, msg.traceId);
+        renderFrame(msg.personBitmap, msg.maskBitmap, msg.token, msg.traceId, msg.maskFrameId);
         break;
       case 'clear':
         if (outCtx) outCtx.clearRect(0, 0, outCanvas.width, outCanvas.height);
