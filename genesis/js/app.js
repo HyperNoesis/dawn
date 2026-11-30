@@ -107,6 +107,14 @@
         if (!V.MatteEngines) throw new Error('The advanced matting engine router is unavailable.');
         try { localStorage.setItem('vs_pp_beta', '1'); } catch (e) {}
         V.MatteEngines.setPref(ULTRAMATTE_ENGINE);
+        const enginePicker = document.getElementById('matteEngineSelect');
+        if (enginePicker) {
+          enginePicker.value = ULTRAMATTE_ENGINE;
+          enginePicker.disabled = true;
+          enginePicker.title = 'UltraMatte-only test mode: no automatic downgrade or alternate live engine.';
+          const pickerNote = enginePicker.parentElement && enginePicker.parentElement.querySelector('.honesty-note');
+          if (pickerNote) pickerNote.textContent = 'UltraMatte-only test mode. Every device starts with PP-MattingV2 + EdgeTAM + boundary refinement; no lower live engine is substituted.';
+        }
         showBenchNote('Preparing Genesis UltraMatte. Downloading and verifying its complete model package; camera remains off.');
         const dependencies = await V.MatteEngines.ensureEngine(ULTRAMATTE_ENGINE);
         if (!dependencies || !dependencies.ok) throw new Error((dependencies && dependencies.error) || 'UltraMatte dependencies are incomplete.');
