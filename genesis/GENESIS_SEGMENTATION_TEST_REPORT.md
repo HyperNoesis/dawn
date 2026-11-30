@@ -101,3 +101,12 @@ npm run test:unit
 ```
 
 **Scope limitation:** this is a unit regression for the existing `MatteRefine.compare` diagnostic. It does not execute the WebGL compositor, prove that the production render path currently loses a particular percentage of real hair pixels, evaluate a neural model, or qualify real-person video. The previously recorded raw-vs-studio soft-pixel percentages are synthetic-fixture observations and must not be presented as a real-world hair-quality score. Browser/WebGL and consented real-video qualification remain separate gates.
+
+
+## Milestone 0 — live pipeline trace instrumentation (2026-11-30)
+
+Added a bounded, local-only trace collector and instrumentation across camera-loop, source snapshot, model inference, bitmap preparation, matte composition, scene composition, and render acknowledgement. Render events carry both person-frame and mask-frame identifiers so cached-mask age can be inspected. The collector stores at most 600 in-memory events and does not store camera pixels or upload diagnostics. Optional alpha-distribution sampling is disabled by default and can be enabled briefly with `localStorage.setItem('vs_seg_trace_alpha','1')`.
+
+Access the report with `VS.segTraceReport()`, clear it with `VS.segTraceClear()`, and retrieve the regular diagnostic state with `VS.diagState()`. Full instructions and limitations are in [GENESIS_MILESTONE_0_TRACE.md](GENESIS_MILESTONE_0_TRACE.md).
+
+**Qualification status:** instrumentation code is published, but it has not yet been verified in a deployed browser or on a physical Android device. No real-person quality conclusion is claimed from these traces alone. GitHub Actions must pass and a real camera session must be captured before Milestone 0 can be considered complete.
