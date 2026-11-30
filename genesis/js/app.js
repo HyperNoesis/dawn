@@ -137,6 +137,12 @@
     })();
     return ultraMattePromise;
   }
+  // Public, read-only boot status for diagnostics and deterministic browser gates.
+  window.VS.UltraMatteBoot = {
+    engine: ULTRAMATTE_ENGINE,
+    ready: preloadUltraMatte,
+    status: () => ({ ready: !!ultraMatteProvider, loading: !!ultraMattePromise, engine: ULTRAMATTE_ENGINE })
+  };
   /** High-quality matting in a background worker when allowed (page never freezes); in-page provider otherwise. */
   function makeModnet() {
     const V = window.VS;
