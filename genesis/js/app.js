@@ -1715,6 +1715,8 @@
     else if (action === 'suggest-saver') setPerfBanner('saver-suggest', 'Battery is under 20%. Battery saver keeps you at about 20 frames per second and runs cooler.', 'Turn on Battery saver', () => { setSaver(true, 'manual'); hidePerfBanner(); });
   }, 5000);
   window.VS = window.VS || {};
+  window.VS.segTraceReport = function () { return window.VS.SegTrace ? window.VS.SegTrace.snapshot() : null; };
+  window.VS.segTraceClear = function () { if (window.VS.SegTrace) window.VS.SegTrace.clear(); };
   window.VS.diagState = function () {
     const t = window.__vsT || {};
     const cov = segProvider && segProvider.lastCoverage;
@@ -1741,6 +1743,7 @@
       seat: sceneState && sceneState.enabled && sceneState.seat ? ('guide ' + seatAlign + ' | light ' + seatLight + ' | pose reported: ' + (seatPose ? seatPose.status : 'n/a') + ' | live: ' + (seatPose && seatPose.dbg ? seatPose.dbg : 'n/a')) : null,
       msToCamera: t.cameraVisible && t.camStart ? Math.round(t.cameraVisible - t.camStart) : null,
       msToCutout: t.cutoutVisible && t.camStart ? Math.round(t.cutoutVisible - t.camStart) : null,
+      segmentationTrace: window.VS.SegTrace ? window.VS.SegTrace.snapshot() : null,
     };
   };
   let lastMaskSize = null;
