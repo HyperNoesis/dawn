@@ -81,3 +81,23 @@ npm run www
 ## Interpretation
 
 The current build has passed code-level and synthetic fixture validation, including execution of the real bundled live ONNX models. It has not been quality-certified on people or real cameras. Do not mark segmentation production-complete until the blocked tests above pass on supported browsers and target Android devices, and the export model dependencies are restored and verified.
+
+## Soft-edge preservation regression detector (2026-11-30)
+
+Added `tools/unit/matte-soft-edge-preservation.test.js`, automatically discovered by `tools/unit/run-all.js`.
+
+What it verifies:
+- A deterministic synthetic matte contains a non-empty fractional-alpha edge band.
+- An identity post-processing pass retains 100% of the raw fractional-alpha pixels.
+- A deliberately destructive hard-threshold control is detected as retaining 0% of those pixels.
+- The A/B diagnostic reports changed pixels and non-zero mean alpha difference.
+- The comparison is observational and does not mutate the raw model alpha.
+
+Run from `genesis/`:
+
+```bash
+node tools/unit/matte-soft-edge-preservation.test.js
+npm run test:unit
+```
+
+**Scope limitation:** this is a unit regression for the existing `MatteRefine.compare` diagnostic. It does not execute the WebGL compositor, prove that the production render path currently loses a particular percentage of real hair pixels, evaluate a neural model, or qualify real-person video. The previously recorded raw-vs-studio soft-pixel percentages are synthetic-fixture observations and must not be presented as a real-world hair-quality score. Browser/WebGL and consented real-video qualification remain separate gates.
