@@ -40,11 +40,6 @@
   VS.Flags = { DEFAULTS, sanitize, get, apply, load, ready: Promise.resolve(current) };
   if (typeof document !== 'undefined' && typeof root.fetch === 'function') VS.Flags.ready = load();
 
-  // v1.02 instant start: on the Studio page only, load the instant-start shim right now, before app.js runs (this script is
-  // parser-blocking, so document.write inserts the shim ahead of the scripts that follow). Any failure changes nothing.
-  try {
-    if (typeof document !== 'undefined' && document.getElementById && document.getElementById('previewFrame') && !VS.InstantStart) {
-      if (document.readyState === 'loading') document.write('<script src="js/instant-start.js"><\/script>');
-    }
-  } catch (e) { /* the old start path still works */ }
+  // UltraMatte-first mode intentionally does not load the instant-start shim:
+  // it must not inject a lightweight mask or defer advanced-engine preparation until after camera startup.
 })(typeof self !== 'undefined' ? self : this);
