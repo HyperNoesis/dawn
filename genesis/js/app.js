@@ -578,6 +578,9 @@
   let pendingFrameResolve = null;
   let pendingFrameToken = -1;
   let frameToken = 0;
+  // Correlate dispatch and worker acknowledgement so diagnostics can separate
+  // compositor execution time from queue/worker round-trip delay.
+  const renderDispatchTimes = new Map();
   // Live screen-share overlays — id -> { videoEl, stream }. Populated by the
   // Content panel's "Share your screen" button below; captured into the
   // same overlay pipeline as static slides every frame in processLoop.
@@ -589,7 +592,11 @@
   // regardless of which path is actually rendering.
   function handleRendererMessage(data) {
     if (data.type === 'segTrace' && data.event) { traceSeg(data.event.stage, data.event); }
-    if (data.type === 'frameDone' && data.traceId != null) traceSeg('render-ack', { frameId: data.traceId, token: data.token });
+    if (data.type === 'frameDone' && data.traceId != null) {
+      const sentAt = renderDispatchTimes.get(data.token);
+      renderDispatchTimes.delete(data.token);
+      traceSeg('render-ack', { frameId: data.traceId, token: data.token, ms: sentAt == null ? null : +(performance.now() - sentAt).toFixed(2) });
+    }
     if (data.type === 'frameDone' && data.seatAlign) seatAlign = data.seatAlign;
     if (data.type === 'frameDone') { seatPose = data.seatPose || null; seatLight = data.seatLight || 'ok'; }
     if (data.type === 'frameDone' && window.__vsT && !window.__vsT.firstFrame) window.__vsT.firstFrame = performance.now();
@@ -2022,9 +2029,13 @@
     // frames between reuse that mask against a FRESH camera image, so the
     // picture stays live and only the cutout edge refreshes less often.
     let runInference = true;
+    let asyncInferenceStartedThisLoop = false;
     if (useAsync && cachedMaskBitmap) {
       runInference = false;   // never wait for the model here: reuse the latest mask on this fresh camera frame
-      if (!asyncSegBusy && performance.now() - asyncSegLastAt >= asyncSegMinGap && !benchBusy) startAsyncSeg(myLoop);
+      if (!asyncSegBusy && performance.now() - asyncSegLastAt >= asyncSegMinGap && !benchBusy) {
+        startAsyncSeg(myLoop);
+        asyncInferenceStartedThisLoop = true;
+      }
     } else if (segStride > 1 && cachedMaskBitmap) runInference = (strideTick++ % segStride) === 0;
     // A candidate benchmark is isolated from baseline inference once a usable
     // mask exists, but the render loop continues. MaskMotion keeps that cached
@@ -2177,6 +2188,8 @@
     if (prevRender) { await prevRender; if (myLoop !== loopToken) { personBitmap.close(); maskBitmap.close(); return; } }
     const thisFrameToken = ++frameToken;
     const framePromise = frameDonePromise(thisFrameToken);
+    renderDispatchTimes.set(thisFrameToken, performance.now());
+    if (renderDispatchTimes.size > 120) renderDispatchTimes.delete(renderDispatchTimes.keys().next().value);
     traceSeg('render-dispatch', { frameId: traceId, token: thisFrameToken, outputWidth: w, outputHeight: h, maskWidth: maskBitmap.width, maskHeight: maskBitmap.height });
     rendererSend({ type: 'frame', token: thisFrameToken, traceId, maskFrameId: maskSourceTraceId, personBitmap, maskBitmap, w, h }, [personBitmap, maskBitmap]);
 
@@ -2214,7 +2227,9 @@
       lastRenderMs = Math.round((performance.now() - frameStart) * 10) / 10;
       stg.frame = ema(stg.frame, performance.now() - frameStart);
       totalFrames++;
-      stg.infRatio = ema(stg.infRatio, runInference ? 1 : 0);
+      // Include asynchronous mask refreshes; runInference is false on the
+      // display loop by design when the latest cached mask is being reused.
+      stg.infRatio = ema(stg.infRatio, (runInference || asyncInferenceStartedThisLoop) ? 1 : 0);
       maybeReveal();
 
       compositionEngine.drawGuides(guideCtx, w, h);
