@@ -1400,6 +1400,7 @@
   function resetSegCache(reason) {
     if (frameGate) frameGate.bump(reason || 'cache-reset');   // any inference still in flight belongs to a previous state
     if (cachedMaskBitmap) { cachedMaskBitmap.close(); cachedMaskBitmap = null; }
+    cachedMaskTraceId = null;
     if (maskMotion) maskMotion.reset();
     strideTick = 0;
     segMsEma = 0;
