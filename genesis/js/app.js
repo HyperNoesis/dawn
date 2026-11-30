@@ -117,6 +117,22 @@
     return v;
   }
 
+  /** v1.03: never start the heavy background matting upgrade (model load + speed test) on a phone that cannot carry it next to the live preview.
+   *  On a 4 GB Mali-G52 phone the upgrade ran for the whole session and held the preview at ~2 FPS (render wait 741 ms while the render itself took 29 ms).
+   *  Returns a short reason when the upgrade should be skipped, '' when it may run. localStorage vs_force_upgrade=1 overrides. */
+  function weakDeviceReason() {
+    try { if (localStorage.getItem('vs_force_upgrade') === '1') return ''; } catch (e) {}
+    try {
+      const ua = navigator.userAgent || '';
+      const mobile = /Android|iPhone|iPad|iPod|Mobile/i.test(ua);
+      if (mobile && navigator.deviceMemory && navigator.deviceMemory <= 4) return 'low-memory phone';
+      const cam = (typeof camRate !== 'undefined' && camRate) || window.__camFps || 0;
+      if (cam > 0 && cam < 15) return 'camera under 15 fps';
+      const net = navigator.connection;
+      if (net && (net.saveData || /^(slow-2g|2g|3g)$/.test(net.effectiveType || ''))) return 'slow connection';
+    } catch (e) {}
+    return '';
+  }
   /** Which live matting engines may be tried, best first. Legacy explicit rvm/modnet/light choices remain honoured; otherwise Automatic benchmarks the advanced local routes. */
   function upgradeCandidates() {
     const V = window.VS, livePref = legacyLivePreference();
@@ -313,7 +329,7 @@
         showBenchNote(reason);
       }
       if (Object.keys(results).length) writeBench(results);   // remember per-route timings for this device and code version
-      if (!upgradeRetried && !stale() && running) { upgradeRetried = true; setTimeout(() => { if (running && sessionToken === loopToken && !upgrading && canProbeAdaptiveUpgrade(segProvider)) backgroundUpgrade(quality, sessionToken); }, 45000); }   // second look once the camera loop has settled
+      if (!upgradeRetried && !stale() && running) { upgradeRetried = true; setTimeout(() => { if (running && sessionToken === loopToken && !upgrading && !weakDeviceReason() && canProbeAdaptiveUpgrade(segProvider)) backgroundUpgrade(quality, sessionToken); }, 45000); }   // second look once the camera loop has settled
     } finally {
       try { cand && cand.dispose && cand.dispose(); } catch (e3) {}
       benchBusy = false; upgrading = false;
@@ -1338,7 +1354,9 @@
     upgradeRetried = false; ladderRetries = 0;
     let tryModnet = true; try { tryModnet = localStorage.getItem('vs_try_modnet') !== '0'; } catch (e) {}   // Prompt 1: default ON; the bench (<=70 ms/mask) and the ladder keep weak phones on the light model
     const upCands = upgradeCandidates();
-    if (tryModnet && pref === 'auto' && upCands.length && canProbeAdaptiveUpgrade(segProvider) &&
+    const weakWhy = weakDeviceReason();
+    if (weakWhy && upCands.length) segLogPush('upgrade-skipped', { reason: weakWhy });
+    if (tryModnet && pref === 'auto' && upCands.length && canProbeAdaptiveUpgrade(segProvider) && !weakWhy &&
         !benchSaysSlow(knownBench, upCands)) {
       backgroundUpgrade(quality, loopToken);
     } else if (tryModnet && pref === 'auto' && benchSaysSlow(knownBench, upCands)) {
@@ -2351,7 +2369,7 @@
       setTimeout(() => { try { old.dispose?.(); } catch (e) {} }, 1000);
       segLogPush('light-active'); showBenchNote('Light model active: this device could not hold a steady frame rate with the high-quality model.');
       // A short dip (camera exposure change, a notification, a hot moment) must not cost the whole session its good cut-out: look again after 90 s, at most twice per camera session.
-      if (ladderRetries < 2) { ladderRetries++; setTimeout(() => { if (running && token === loopToken && !upgrading && !(recorder && recorder.state !== 'inactive') && !liveActive && segProvider instanceof window.VS.MediaPipeSegmentationProvider) { upgradeRetried = true; backgroundUpgrade(runningQuality, token); } }, 90000); }
+      if (ladderRetries < 2) { ladderRetries++; setTimeout(() => { if (running && token === loopToken && !upgrading && !weakDeviceReason() && !(recorder && recorder.state !== 'inactive') && !liveActive && segProvider instanceof window.VS.MediaPipeSegmentationProvider) { upgradeRetried = true; backgroundUpgrade(runningQuality, token); } }, 90000); }
     } catch (e) {
       showBenchNote('Could not switch to the light model (' + (e && e.message ? e.message : e) + '). Staying as is.');
       try { cand && cand.dispose && cand.dispose(); } catch (e2) {}
