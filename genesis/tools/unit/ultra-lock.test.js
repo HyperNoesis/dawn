@@ -1,4 +1,4 @@
-// UltraMatte feature flag stays gated by real-video qualification; explicit governor lock is tested separately.
+// UltraMatte is the explicit all-device test default; the governor lock remains covered below.
 const assert = require('assert');
 global.self = global; global.window = global; global.VS = global.VS || {};
 require('../../js/flags.js');
@@ -21,7 +21,7 @@ function run(cfg) {
   }
   return { seen, emergency, state: g.state() };
 }
-assert.strictEqual(global.VS.Flags.get('ultraDefault'), 0, 'UltraMatte remains off by default until real-video qualification');
+assert.strictEqual(global.VS.Flags.get('ultraDefault'), 1, 'UltraMatte is enabled as the all-device test default');
 const locked = run({ lockEngine: true });
 assert.deepStrictEqual([...locked.seen], ['genesis-hybrid-tam'], 'locked governor never leaves UltraMatte: ' + [...locked.seen]);
 assert.strictEqual(locked.emergency, false, 'locked governor never goes to the light model');
