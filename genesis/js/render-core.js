@@ -532,15 +532,21 @@ function paintScene(targetCtx, cw, ch, applyRealism) {
   drawGraphics(targetCtx, cw, ch);
 }
 
-function renderFrame(personBitmap, maskBitmap, token) {
+function renderFrame(personBitmap, maskBitmap, token, traceId) {
+  const traceStart = typeof performance !== 'undefined' ? performance.now() : Date.now();
+  let matteStage = 'legacy';
+  let matteMs = 0;
   // Sharp path: guided GPU upsample of the (small) model mask against the
   // full-res camera frame. Manual brush correction still needs the legacy
   // canvas path, so it takes over while correction is enabled.
   let usedGL = false;
   if (matteMode === 'gl' && glMatte && glMatte.ok && !maskRefiner.correctionEnabled) {
     try {
+      const matteStart = typeof performance !== 'undefined' ? performance.now() : Date.now();
       const fg = glMatte.process(personBitmap, maskBitmap, w, h);
+      matteMs = (typeof performance !== 'undefined' ? performance.now() : Date.now()) - matteStart;
       if (fg) {
+        matteStage = 'gl';
         personCtx.clearRect(0, 0, w, h);
         personCtx.drawImage(fg, 0, 0, w, h);   // premultiplied foreground, alpha already applied
         maskFinalCtx.clearRect(0, 0, w, h);    // keeps bounds/shadow logic working
@@ -555,6 +561,8 @@ function renderFrame(personBitmap, maskBitmap, token) {
   }
 
   if (!usedGL) {
+    const matteStart = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    matteStage = 'legacy';
     personCtx.clearRect(0, 0, w, h);
     personCtx.drawImage(personBitmap, 0, 0, w, h);
 
@@ -567,8 +575,10 @@ function renderFrame(personBitmap, maskBitmap, token) {
     personCtx.globalCompositeOperation = 'destination-in';
     personCtx.drawImage(maskFinalCanvas, 0, 0, w, h);
     personCtx.restore();
+    matteMs = (typeof performance !== 'undefined' ? performance.now() : Date.now()) - matteStart;
   }
 
+  const compositeStart = typeof performance !== 'undefined' ? performance.now() : Date.now();
   applyPersonGrade();
   if (gradeState.auto && gradeFrame % 6 === 0) {
     const b = computeMaskBounds(maskFinalCanvas, w, h);
@@ -593,9 +603,15 @@ function renderFrame(personBitmap, maskBitmap, token) {
     paintScene(outCtx, w, h, realismEngine.enabled);
   }
 
+  const finishedAt = typeof performance !== 'undefined' ? performance.now() : Date.now();
+  if (traceId != null) {
+    notify({ type: 'segTrace', event: { stage: 'matte-compose', frameId: traceId, token, ms: +matteMs.toFixed(2), route: matteStage, width: w, height: h } });
+    notify({ type: 'segTrace', event: { stage: 'scene-compose', frameId: traceId, token, ms: +(finishedAt - compositeStart).toFixed(2), width: w, height: h } });
+    notify({ type: 'segTrace', event: { stage: 'render-total', frameId: traceId, token, ms: +(finishedAt - traceStart).toFixed(2), width: w, height: h } });
+  }
   personBitmap.close();
   maskBitmap.close();
-  notify({ type: 'frameDone', token, seatAlign: lastSeatAlign, seatPose: seatPoseWanted ? lastSeatPose : null, seatLight: seatPoseWanted ? seatLight : null });
+  notify({ type: 'frameDone', token, traceId, seatAlign: lastSeatAlign, seatPose: seatPoseWanted ? lastSeatPose : null, seatLight: seatPoseWanted ? seatLight : null });
 }
 
 
@@ -613,7 +629,7 @@ function renderFrame(personBitmap, maskBitmap, token) {
         resize(msg.w, msg.h);
         break;
       case 'frame':
-        renderFrame(msg.personBitmap, msg.maskBitmap, msg.token);
+        renderFrame(msg.personBitmap, msg.maskBitmap, msg.token, msg.traceId);
         break;
       case 'clear':
         if (outCtx) outCtx.clearRect(0, 0, outCanvas.width, outCanvas.height);
