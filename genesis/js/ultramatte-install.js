@@ -35,7 +35,10 @@
 
   // ---------- plan: which files, how big, what is already on the device ----------
   const FRIENDLY = { 'ppmatting-v2': 'Matting engine (PP-MattingV2)', 'edgetam': 'Subject tracker (EdgeTAM)', 'edgetam-fp32': 'Subject tracker (EdgeTAM)' };
-  function plannedIds() { return ['ppmatting-v2', navigator.gpu ? 'edgetam' : 'edgetam-fp32']; }
+  function plannedIds() {
+    let noTam = false; try { noTam = localStorage.getItem('vs_um_tam') === '0'; } catch (e) {}
+    return noTam ? ['ppmatting-v2'] : ['ppmatting-v2', navigator.gpu ? 'edgetam' : 'edgetam-fp32'];
+  }
 
   async function plan() {
     const reg = await V.ModelStore.registry();

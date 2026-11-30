@@ -91,6 +91,21 @@
   function hideStageLoading() { clearInterval(loadOverlayTimer); loadOverlayTimer = null; if (loadOverlayEl && loadOverlayEl.parentElement) loadOverlayEl.parentElement.removeChild(loadOverlayEl); loadOverlayEl = null; }
   // ---- UltraMatte-first boot: download and initialise the complete advanced route BEFORE camera permission is requested ----
   const ULTRAMATTE_ENGINE = 'genesis-hybrid-tam';
+  // Bottleneck lab (for finding what slows a phone, one switch at a time). Open Studio with  ?um=threads:2,tam:0,hy:0,edge:512  or  ?um=reset
+  // threads = WASM threads (default 1), tam:0 = run UltraMatte without the EdgeTAM tracker, hy:0 = no edge-band refinement, edge = matte input long edge.
+  try {
+    const m = /[?&]um=([^&]*)/.exec(location.search);
+    if (m) {
+      const keys = { threads: 'vs_um_threads', tam: 'vs_um_tam', hy: 'vs_hy', edge: 'vs_um_edge' };
+      decodeURIComponent(m[1]).split(',').forEach((kv) => {
+        const [k, v] = kv.split(':');
+        if (k === 'reset') Object.keys(keys).forEach((n) => localStorage.removeItem(keys[n]));
+        else if (keys[k] && v != null) localStorage.setItem(keys[k], v);
+      });
+    }
+  } catch (e) { /* lab is optional */ }
+  const lsGet = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  function ultraEngineId() { return lsGet('vs_um_tam') === '0' ? 'genesis-hybrid' : ULTRAMATTE_ENGINE; }
   let ultraMattePromise = null;
   let ultraMatteProvider = null;
   let umEdgeAt = 0;
@@ -138,14 +153,14 @@
         const installUi = V.UltraMatteInstall || null;
         if (installUi) await installUi.confirm();
         if (installUi) installUi.begin();
-        candidate = V.MatteEngines.createProvider(ULTRAMATTE_ENGINE);
+        candidate = V.MatteEngines.createProvider(ultraEngineId());
         candidate.lowLightBoost = false;
         candidate.onProgress = (fraction, label) => {
           const pct = Math.max(0, Math.min(100, Math.round((Number(fraction) || 0) * 100)));
           showBenchNote('Preparing Genesis UltraMatte · ' + (label || 'model files') + ' · ' + pct + '%');
         };
-        await candidate.initialize('quality', {});   // thread count: provider default (cross-origin isolated phones get 2), never a forced 1
-        V.MatteEngines.validateProvider(ULTRAMATTE_ENGINE, candidate);
+        await candidate.initialize('quality', { threads: parseInt(lsGet('vs_um_threads') || '', 10) > 0 ? parseInt(lsGet('vs_um_threads'), 10) : 1 });   // 1 thread unless the lab says otherwise: 3 threads dropped this phone from 13 fps to 3
+        V.MatteEngines.validateProvider(ultraEngineId(), candidate);
         candidate.__genesisUltraMatteLocked = true;
         V.MatteEngines.reportActive(candidate, null);
         ultraMatteProvider = candidate;
@@ -1318,7 +1333,7 @@
     const VSNS = window.VS;
     // UltraMatte was downloaded, checksum-checked, and fully initialised before camera permission was requested.
     // Reuse that exact provider. No benchmark ladder, light-model bootstrap, or silent fallback is permitted.
-    const matteChoice = ULTRAMATTE_ENGINE;
+    const matteChoice = ultraEngineId();
     const pref = 'ultra';
     const knownBench = readBench();
     segProvider = requiredUltraMatte;
