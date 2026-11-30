@@ -588,6 +588,8 @@
   // notify callback, so 'frameDone'/'error'/'fatal' behave identically
   // regardless of which path is actually rendering.
   function handleRendererMessage(data) {
+    if (data.type === 'segTrace' && data.event) { traceSeg(data.event.stage, data.event); }
+    if (data.type === 'frameDone' && data.traceId != null) traceSeg('render-ack', { frameId: data.traceId, token: data.token });
     if (data.type === 'frameDone' && data.seatAlign) seatAlign = data.seatAlign;
     if (data.type === 'frameDone') { seatPose = data.seatPose || null; seatLight = data.seatLight || 'ok'; }
     if (data.type === 'frameDone' && window.__vsT && !window.__vsT.firstFrame) window.__vsT.firstFrame = performance.now();
@@ -773,6 +775,9 @@
   let liveTimerInterval = null;
   const streamProvider = new window.VS.WHIPStreamProvider();
   let frameCount = 0;
+  let segTraceSeq = 0;
+  function traceSeg(stage, data) { try { const T = window.VS && window.VS.SegTrace; if (T) T.record(stage, data); } catch (e) {} }
+  function traceAlpha(mask) { try { if (localStorage.getItem('vs_seg_trace_alpha') === '1' && window.VS.SegTrace) return window.VS.SegTrace.alphaStats(mask); } catch (e) {} return null; }
   let lastFpsTime = performance.now();
   let recentFps = 60;
   let consecutiveLowFps = 0;
@@ -1933,18 +1938,22 @@
   }
 
   function startAsyncSeg(token) {
+    const traceId = ++segTraceSeq;
     // A timed-out provider remains quarantined until its underlying promise
     // settles or the governor swaps it out; do not enqueue work on it.
     if (segmentationFlight.isBusy(segProvider)) return;
     asyncSegBusy = true; asyncSegLastAt = performance.now();
     const t0 = asyncSegLastAt;
     let sourceFrame = null;
-    try { sourceFrame = captureSegmentationFrame(els.video); }
-    catch (e) { if (maskMotion) maskMotion.reset(); }
+    try { sourceFrame = captureSegmentationFrame(els.video); traceSeg('source-snapshot', { frameId: traceId, mode: 'async', ms: +(performance.now() - t0).toFixed(2), width: sourceFrame.width, height: sourceFrame.height }); }
+    catch (e) { if (maskMotion) maskMotion.reset(); traceSeg('source-snapshot-error', { frameId: traceId, mode: 'async', error: String(e && e.message || e) }); }
     const geomNow = () => ({ width: videoNativeW || 0, height: videoNativeH || 0, orientation: (screen.orientation && screen.orientation.angle) || 0 });
     const ticket = frameGate ? frameGate.begin({ loopToken: token, provider: segProvider, geometry: geomNow(), now: t0 }) : null;
     const stillCurrent = () => !frameGate || frameGate.accept(ticket, { loopToken: loopToken, provider: segProvider, geometry: geomNow() }).ok;
     asyncSegPromise = Promise.resolve().then(() => segWithWatchdog(segProvider, sourceFrame || els.video)).then(async (r) => {
+      const inferenceMs = performance.now() - t0;
+      if (r && r.segmentationMask) traceSeg('inference', { frameId: traceId, mode: 'async', ms: +inferenceMs.toFixed(2), engine: segProvider && (segProvider.current || segProvider.label), maskWidth: r.segmentationMask.width || null, maskHeight: r.segmentationMask.height || null, alpha: traceAlpha(r.segmentationMask) });
+      else traceSeg('inference-empty', { frameId: traceId, mode: 'async', ms: +inferenceMs.toFixed(2) });
       if (token !== loopToken || !r || !r.segmentationMask) return;
       if (!stillCurrent()) return;        // provider/orientation/epoch changed while the worker was busy: drop, never display
       const ms = performance.now() - t0;
@@ -1957,7 +1966,7 @@
       const old = cachedMaskBitmap; cachedMaskBitmap = fresh; asyncSegDone++;
       if (old) setTimeout(() => { try { old.close(); } catch (e) {} }, 400);
       maskWatchdog();
-    }).catch(() => {}).finally(() => {
+    }).catch((err) => { traceSeg('inference-error', { frameId: traceId, mode: 'async', error: String(err && err.message || err) }); }).finally(() => {
       releaseSegmentationFrame(sourceFrame);
       asyncSegBusy = false;
     });
@@ -1969,6 +1978,8 @@
     if (!renderHealthy) return; // worker crashed fatally — stop hammering a dead worker; see 'fatal' handler above for why this can't self-recover
     const myLoop = loopToken;
     const frameStart = performance.now();
+    const traceId = ++segTraceSeq;
+    traceSeg('loop-frame', { frameId: traceId, mode: 'loop', width: videoNativeW || null, height: videoNativeH || null, outputWidth: outW || null, outputHeight: outH || null });
     // v0.13 Battery saver: cap the loop rate. Skipped ticks cost almost nothing.
     if (saverOn && lastLoopAt && frameStart - lastLoopAt < window.VS.PerfProfile.SAVER_FRAME_MS - 4) { requestAnimationFrame(processLoop); return; }
     lastLoopAt = frameStart;
@@ -1991,6 +2002,7 @@
     let inferenceSnapshot = initialSegFrame;
     const sampleFrame = camFrames();
     const personSource = initialSegFrame || els.video;
+    const bitmapStart = performance.now();
     const personP = createImageBitmap(personSource, crop.sx, crop.sy, crop.sw, crop.sh, { resizeWidth: w, resizeHeight: h, resizeQuality: 'medium' });
     personP.catch(() => {});                                   // a failure is handled where it is awaited below; never an unhandled rejection
     const dropPerson = () => {
@@ -2026,6 +2038,7 @@
         return;
       }
       const segStart = performance.now(); maskFrame = camFrames();
+      traceSeg('inference-start', { frameId: traceId, mode: 'sync', cameraFrame: maskFrame, sourceWidth: (inferenceSnapshot && inferenceSnapshot.width) || videoNativeW || null, sourceHeight: (inferenceSnapshot && inferenceSnapshot.height) || videoNativeH || null, engine: segProvider && (segProvider.current || segProvider.label) });
       const syncProvider = segProvider, syncEpoch = frameGate ? frameGate.stats().epoch : 0;
       try {
         results = await segWithWatchdog(segProvider, inferenceSnapshot || els.video);
@@ -2040,6 +2053,7 @@
       }
       if (myLoop !== loopToken) { dropPerson(); return; }
       const segMs = performance.now() - segStart;
+      traceSeg(results && results.segmentationMask ? 'inference' : 'inference-empty', { frameId: traceId, mode: 'sync', ms: +segMs.toFixed(2), cameraFrame: maskFrame, engine: segProvider && (segProvider.current || segProvider.label), maskWidth: results && results.segmentationMask && results.segmentationMask.width || null, maskHeight: results && results.segmentationMask && results.segmentationMask.height || null, alpha: results && results.segmentationMask ? traceAlpha(results.segmentationMask) : null });
       if (results && results.segmentationMask) {
         lastMaskSize = (results.segmentationMask.width || '?') + 'x' + (results.segmentationMask.height || '?');
         try { publishSegmentationPreview(inferenceSnapshot || els.video, results.segmentationMask); } catch (previewError) { /* diagnostics only */ }
@@ -2133,6 +2147,7 @@
       ]);
       pipeFailCount = 0;
       stg.bmp = ema(stg.bmp, performance.now() - tB0);
+      traceSeg('bitmap-prepare', { frameId: traceId, ms: +(performance.now() - bitmapStart).toFixed(2), outputWidth: w, outputHeight: h, maskWidth: maskBitmap.width, maskHeight: maskBitmap.height });
     } catch (err) {
       // Never fail silently: a blank preview with no message is the worst outcome.
       pipeFailCount++; dropPerson();   // release the person copy if only the mask copy failed
@@ -2152,7 +2167,8 @@
     if (prevRender) { await prevRender; if (myLoop !== loopToken) { personBitmap.close(); maskBitmap.close(); return; } }
     const thisFrameToken = ++frameToken;
     const framePromise = frameDonePromise(thisFrameToken);
-    rendererSend({ type: 'frame', token: thisFrameToken, personBitmap, maskBitmap, w, h }, [personBitmap, maskBitmap]);
+    traceSeg('render-dispatch', { frameId: traceId, token: thisFrameToken, outputWidth: w, outputHeight: h, maskWidth: maskBitmap.width, maskHeight: maskBitmap.height });
+    rendererSend({ type: 'frame', token: thisFrameToken, traceId, personBitmap, maskBitmap, w, h }, [personBitmap, maskBitmap]);
 
     // Live screen-share overlays: grab one frame per tick from each shared
     // stream's hidden <video> and hand it to the worker through the exact
