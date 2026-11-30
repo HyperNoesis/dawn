@@ -93,6 +93,7 @@
   const ULTRAMATTE_ENGINE = 'genesis-hybrid-tam';
   let ultraMattePromise = null;
   let ultraMatteProvider = null;
+  let umEdgeAt = 0;
   function preloadUltraMatte() {
     if (ultraMatteProvider) return Promise.resolve(ultraMatteProvider);
     if (ultraMattePromise) return ultraMattePromise;
@@ -143,7 +144,7 @@
           const pct = Math.max(0, Math.min(100, Math.round((Number(fraction) || 0) * 100)));
           showBenchNote('Preparing Genesis UltraMatte · ' + (label || 'model files') + ' · ' + pct + '%');
         };
-        await candidate.initialize('quality', { threads: 1 });
+        await candidate.initialize('quality', {});   // thread count: provider default (cross-origin isolated phones get 2), never a forced 1
         V.MatteEngines.validateProvider(ULTRAMATTE_ENGINE, candidate);
         candidate.__genesisUltraMatteLocked = true;
         V.MatteEngines.reportActive(candidate, null);
@@ -1773,6 +1774,12 @@
       maskSize: lastMaskSize,
       maskMotion: maskMotion ? (maskMotionEnabled() ? maskMotion.getMetrics() : { status: 'disabled' }) : null,
       segMs: segMsEma ? Math.round(segMsEma * 10) / 10 : null,
+      ultra: (segProvider && segProvider.__genesisUltraMatteLocked) ? (function () {
+        try {
+          const et = segProvider.edgetam || {}, hy = segProvider.hy || {};
+          return 'threads ' + (segProvider.threads || 1) + ' | input long edge ' + segProvider.longEdge + ' px | matting net last ' + Math.round(segProvider.lastMs || 0) + ' ms | edge-band refine last ' + Math.round(hy.ms || 0) + ' ms (' + (hy.refined || 0) + '/' + (hy.tiles || 0) + ' tiles) | EdgeTAM ' + (et.status || 'n/a') + ' on ' + (et.runtime || 'n/a') + ', last pass ' + (et.lastRefreshMs == null ? 'n/a' : et.lastRefreshMs + ' ms') + ', every ' + (et.refreshEvery || 'n/a') + ' inferences | mask max age ' + (maskMotion && maskMotion.options ? maskMotion.options.maxMaskAgeMs : 'n/a') + ' ms';
+        } catch (e) { return 'unavailable (' + e.message + ')'; }
+      })() : null,
       renderMs: lastRenderMs,
       fps: running ? recentFps : null,
       dropped: droppedFrames,
@@ -2617,6 +2624,19 @@
       if (wantStride !== segStride) { segStride = wantStride; strideTick = 0; }
       // A slow phone delivers a matte every few seconds. The default 1.5 s expiry made the compositor fall back to the raw camera
       // (no cutout, no scene). Keep the matte alive, motion-warped, for about 2.5 inference periods instead.
+      // Same model, smaller input: PP-MattingV2 was trained at short side <= 512, so 512 -> 384 -> 320 long edge keeps the engine and cuts the work.
+      // At most one rung change per 20 s so the average can settle. localStorage vs_um_edge = 512 (or 384 / 320) pins the size.
+      try {
+        const pin = parseInt(localStorage.getItem('vs_um_edge') || '', 10);
+        const now = performance.now();
+        if (typeof segProvider.longEdge === 'number') {
+          if (pin >= 256 && segProvider.longEdge !== pin) { segProvider.longEdge = pin; umEdgeAt = now; }
+          else if (!(pin >= 256) && segMsEma > 0 && now - umEdgeAt > 20000) {
+            const cur = segProvider.longEdge, next = segMsEma > 2000 ? (cur > 384 ? 384 : cur > 320 ? 320 : cur) : (segMsEma < 600 && cur < 512 ? (cur < 384 ? 384 : 512) : cur);
+            if (next !== cur) { segProvider.longEdge = next; umEdgeAt = now; if (typeof segProvider.resetTemporal === 'function') segProvider.resetTemporal(); }
+          }
+        }
+      } catch (e) { /* sizing is best effort */ }
       if (maskMotion && maskMotion.options && segMsEma > 0) maskMotion.options.maxMaskAgeMs = Math.max(1500, Math.min(15000, Math.round(segMsEma * 2.5)));
       return true;
     }

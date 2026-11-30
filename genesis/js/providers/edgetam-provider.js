@@ -174,7 +174,9 @@
         own.frameCtx.fillRect(0, 0, 1024, 1024);
         own.frameCtx.drawImage(video, 0, 0, rect.width, rect.height);
         const rgba = own.frameCtx.getImageData(0, 0, 1024, 1024).data;
+        const tEt = performance.now();
         const r = await C().refreshGate(own.ortRef, own.enc, own.dec, rgba, baseAlpha, G, G);
+        own.lastRefreshMs = Math.round(performance.now() - tEt);
         if (!r) { own.gate = null; return; }
         const grown = C().softGate(r.gate, G, G, o.dilate, 0);          // the SAME mask that is used every frame, so the safety check matches reality
         const keep = C().componentGate(baseAlpha, grown, G, G, 128, o.minOverlap);
@@ -276,7 +278,7 @@
       get edgetam() {
         return {
           status: own.status, error: own.gateError, gateActive: !!own.gate,
-          refreshEvery: o.refreshEvery, modelId: own.modelId,
+          refreshEvery: o.refreshEvery, modelId: own.modelId, lastRefreshMs: own.lastRefreshMs == null ? null : own.lastRefreshMs,
           runtime: own.usingWebGPU ? 'webgpu-encoder+wasm-decoder' : (own.modelId ? 'wasm' : null),
           precisionFallback: own.precisionFallback, info: own.info, staleGateDrops: own.staleDrops || 0
         };

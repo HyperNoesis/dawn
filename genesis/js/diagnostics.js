@@ -88,6 +88,7 @@
         } catch (e) { return 'unavailable (' + e.message + ')'; }
       })(),
       'Mask coverage: ' + (s.coveragePct == null ? 'n/a' : s.coveragePct + '%') + ' | mask size: ' + (s.maskSize || 'n/a'),
+      s.ultra && ('ULTRAMATTE BREAKDOWN: ' + s.ultra),
       'Segmentation ms (avg): ' + (s.segMs == null ? 'n/a' : s.segMs) + ' | render ms (frame): ' + (s.renderMs == null ? 'n/a' : s.renderMs),
       'FPS: ' + (s.fps == null ? 'n/a' : s.fps) + ' | dropped/stalled frames: ' + (s.dropped == null ? 'n/a' : s.dropped) + ' | loop: ' + (s.loopMode || 'n/a') + ' | battery saver: ' + (s.batterySaver ? 'ON' : 'off'),
       'Camera track reports: ' + (s.camera || 'n/a') + '  (if loop period is far above frame total, the camera is the limit: add light, or this phone caps it)',
