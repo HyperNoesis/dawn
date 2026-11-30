@@ -1,0 +1,13 @@
+const assert = require('assert');
+const trace = require('../../js/providers/seg-trace.js');
+trace.clear();
+trace.record('inference', { ms: 12, frameId: 7 });
+trace.record('render', { ms: 8, frameId: 7 });
+const s = trace.snapshot();
+assert.strictEqual(s.retained, 2);
+assert.strictEqual(s.stages.inference.n, 1);
+assert.strictEqual(s.stages.inference.meanMs, 12);
+assert.strictEqual(s.events[0].frameId, 7);
+trace.clear();
+assert.strictEqual(trace.snapshot().retained, 0);
+console.log('seg-trace: bounded event and stage aggregation assertions passed');
