@@ -77,6 +77,7 @@
       'Battery: ' + r.battery + ' | Compute pressure: ' + r.pressure,
       'Where this runs: ' + (/; wv\)/.test(navigator.userAgent) ? 'ANDROID WEBVIEW (the Genesis app or another app\u2019s in-app browser) - browsers inside a WebView usually cannot become cross-origin isolated, so the models run on ONE thread and the app falls back to the light engine. Open ' + location.origin + location.pathname.replace(/[^\/]*$/, '') + 'studio.html in Chrome instead.' : (self.crossOriginIsolated ? 'a normal browser, cross-origin isolated (multi-thread matting available)' : 'a normal browser but NOT isolated yet - reload once; if this stays, the host is blocking the service worker')),
       'Engine now: ' + (s.engine || 'not running') + ' | delegate/backend: ' + (s.delegate || 'n/a') + ' | remembered: ' + r.rememberedEngine,
+      'ENGINE ROUTER: ' + (s.matteRoute ? 'selected=' + s.matteRoute.selected + ' | active=' + (s.matteRoute.active || 'n/a') + ' | automatic=' + !!s.matteRoute.automatic + ' | fallback=' + !!s.matteRoute.fallback + (s.matteRoute.fallbackReason ? ' | reason=' + s.matteRoute.fallbackReason : '') : 'router status unavailable'),
       'LIVE MATTING: ' + (function () {
         try {
           const b = JSON.parse(localStorage.getItem('vs_model_bench') || 'null'), pref = localStorage.getItem('vs_live_engine') || 'auto';
