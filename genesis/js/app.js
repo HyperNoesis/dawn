@@ -2615,6 +2615,9 @@
     if (segProvider && segProvider.__genesisUltraMatteLocked) {
       const wantStride = segMsEma > 1200 ? 8 : segMsEma > 700 ? 5 : segMsEma > 350 ? 3 : 1;
       if (wantStride !== segStride) { segStride = wantStride; strideTick = 0; }
+      // A slow phone delivers a matte every few seconds. The default 1.5 s expiry made the compositor fall back to the raw camera
+      // (no cutout, no scene). Keep the matte alive, motion-warped, for about 2.5 inference periods instead.
+      if (maskMotion && maskMotion.options && segMsEma > 0) maskMotion.options.maxMaskAgeMs = Math.max(1500, Math.min(15000, Math.round(segMsEma * 2.5)));
       return true;
     }
     if (qualityFirst() && !(segProvider instanceof V.MediaPipeSegmentationProvider) && segProvider && /MODNet/.test(segProvider.label || '')) {
