@@ -3,7 +3,7 @@ services:
     runtime: static
     name: genesis-studio
     repo: https://github.com/HyperNoesis/dawn
-    branch: claude/final-studio-segmentation
+    branch: main
     rootDir: genesis
     buildCommand: sh scripts/build-site.sh
     staticPublishPath: www
