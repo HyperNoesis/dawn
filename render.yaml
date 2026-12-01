@@ -4,9 +4,8 @@ services:
     name: genesis-studio
     repo: https://github.com/HyperNoesis/dawn
     branch: main
-    rootDir: genesis
-    buildCommand: sh scripts/build-site.sh
-    staticPublishPath: www
+    buildCommand: cd genesis && sh scripts/build-site.sh
+    staticPublishPath: genesis/www
     headers:
       - path: /sw.js
         name: Cache-Control
