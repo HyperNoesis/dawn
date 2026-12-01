@@ -523,6 +523,11 @@ video { display: none; }
    so the camera <video> stays "rendered" but invisible (1px, near-zero opacity) whenever the raw view is off. */
 #video { display: block; position: absolute; left: 0; top: 0; width: 1px; height: 1px; opacity: 0.01; pointer-events: none; z-index: 0; }
 #canvas { transition: opacity .3s ease; }
+/* A pending private matte must never expose the live <video>, including on devices
+   that previously tuned themselves to the full-size video-under-canvas mode. */
+.preview-frame.matte-pending #video { inset: 0 auto auto 0 !important; width: 1px !important; height: 1px !important; opacity: 0.01 !important; z-index: 0 !important; object-fit: contain !important; }
+.preview-frame.matte-pending #canvas { opacity: 1 !important; position: relative; z-index: 2; }
+.preview-frame.matte-pending .preview-hint { opacity: 1; }
 /* Auto-tune option: full-size video UNDER the canvas (still presented, so rVFC is not throttled). */
 .preview-frame.vid-under #video { inset: 0; width: 100%; height: 100%; opacity: 1; object-fit: cover; z-index: 0; }
 .preview-frame.vid-under #canvas { position: relative; z-index: 1; }
