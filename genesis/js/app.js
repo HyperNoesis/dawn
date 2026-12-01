@@ -871,6 +871,8 @@
   // Tracks timed-out inference jobs so snapshots remain valid until the underlying provider truly settles.
   const segmentationFlight = window.VS.SegmentationFlight.create();
   let segMsEma = 0;                // smoothed wall-clock cost of one segmentation call, ms
+  let modnetRecoveryBusy = false, modnetRecoveryFailed = false, modnetRecoveryAttempts = 0;
+  let modnetEmptyMaskWarned = false;
   let loopToken = 0;               // bumped on every start/stop: a superseded processLoop iteration exits instead of racing the new loop
   let perfBannerShown = false;     // true only while the degrade banner is showing a PERFORMANCE message (not camera-lost / crash)
   let perfBannerKey = '';
@@ -1264,7 +1266,7 @@
     videoNativeW = els.video.videoWidth || dims.width;
     videoNativeH = els.video.videoHeight || dims.height;
     setCanvasSize(quality); // re-derive real output size now that native video dims are known
-    showRawCamera(); // v0.13: the person sees themselves NOW; the cutout fades in when it is ready
+    showMattePending(); // private preview stays hidden until a composited frame is ready
     watchBlackCamera();
 
     // Per-run FAST state. Every camera start begins at full mask refresh and
@@ -1317,6 +1319,7 @@
     }
 
     running = true;
+    modnetRecoveryBusy = false; modnetRecoveryFailed = false; modnetRecoveryAttempts = 0; modnetEmptyMaskWarned = false;
     hideStageLoading();      // v0.89: the loading message used to stay on screen over a working studio
     updateStudioChrome();
     els.stopBtn.disabled = false;
@@ -1449,7 +1452,8 @@
     }, 120);
   }
 
-  // ---- v0.13: raw camera first, then fade into the cutout. Never an empty scene, never a blank screen.
+  // The live Studio is privacy-first: the unprocessed camera is never placed over the scene.
+  // Keep the compositor visible while the first verified matte is prepared.
   let rawStartAt = 0, revealed = true, rawHoldTimer = null;
   // v0.89: a camera that is "on" but gives a black picture (another tab or app holds it, or the lens is covered) looked exactly like a broken app.
   let blackWatchTimer = null, blackWarned = false;
@@ -1477,25 +1481,29 @@
       } catch (e) { /* cosmetic watchdog only */ }
     }, 1000);
   }
-  function showRawCamera() {
+  function showMattePending() {
     rawStartAt = performance.now();
     revealed = false;
-    els.previewFrame.classList.remove('revealing');
-    els.previewFrame.classList.add('raw-first');
+    // Do not show the hidden camera video as a temporary "preview". If inference
+    // or rendering is stalled, a raw camera image is still a privacy failure.
+    els.previewFrame.classList.remove('raw-first', 'revealing');
+    els.previewFrame.classList.add('matte-pending');
     if (window.__vsT) window.__vsT.cameraVisible = rawStartAt;
     hideOverlay(); hideStageLoading();
-    if (els.previewHint) els.previewHint.textContent = 'Camera on · getting your cutout ready';
+    if (els.previewHint) els.previewHint.textContent = 'Camera connected · preparing private cutout';
     clearTimeout(rawHoldTimer);
-    // If the cutout has not produced a sane person mask within 6 s, reveal anyway (watchdog banner explains why).
-    rawHoldTimer = setTimeout(() => revealCutout('timeout'), 6000);
+    rawHoldTimer = setTimeout(() => {
+      if (revealed || !running) return;
+      if (els.previewHint) els.previewHint.textContent = 'Cutout is taking longer than expected · raw camera remains hidden';
+      showMaskBanner('The camera is connected, but Genesis has not completed a cutout yet. The unprocessed camera remains hidden. Open Diagnostics (tap the Genesis logo 5 times) for the exact pipeline stage.');
+    }, 8000);
   }
   function revealCutout(why) {
     if (revealed) return;
     revealed = true;
     clearTimeout(rawHoldTimer);
     if (window.__vsT) { window.__vsT.cutoutVisible = performance.now(); window.__vsT.revealWhy = why; }
-    els.previewFrame.classList.add('revealing');           // 300 ms opacity fade on the canvas (see css)
-    setTimeout(() => { if (revealed && running) els.previewFrame.classList.remove('raw-first', 'revealing'); }, 340);
+    els.previewFrame.classList.remove('matte-pending', 'raw-first', 'revealing');
     if (els.previewHint) els.previewHint.textContent = '';
   }
   function maybeReveal() {
@@ -1508,17 +1516,19 @@
   function clearRawCamera() {
     clearTimeout(rawHoldTimer);
     revealed = true;
-    els.previewFrame.classList.remove('raw-first', 'revealing');
+    els.previewFrame.classList.remove('matte-pending', 'raw-first', 'revealing');
   }
-  // A model failure must still leave the person seeing themselves, with one plain sentence.
+  // A model failure must not expose an unprocessed camera frame in the live Studio.
   function modelFailedKeepCamera(message) {
     running = false; updateStudioChrome();
     els.stopBtn.disabled = false;
     perfBannerShown = false; perfBannerKey = '';
     els.degradeBanner.classList.add('show');
-    els.degradeBanner.textContent = 'The cutout could not start (' + message + '). Showing your camera. Press Stop, check your connection, then Start again.';
+    els.degradeBanner.textContent = 'The cutout could not start (' + message + '). Your unprocessed camera remains hidden. Press Stop, then Start to retry.';
     hideStageLoading();
-    if (els.previewHint) els.previewHint.textContent = 'Camera on · cutout unavailable';
+    els.previewFrame.classList.remove('raw-first', 'revealing');
+    els.previewFrame.classList.add('matte-pending');
+    if (els.previewHint) els.previewHint.textContent = 'Private preview unavailable · raw camera hidden';
     if (window.VS.logError) window.VS.logError('model failed: ' + message);
   }
 
@@ -1805,10 +1815,19 @@
       emptyRun++;
     } else if (cov > 0.02) {
       emptyRun = 0;
+      modnetEmptyMaskWarned = false;
       if (noPersonMode) { noPersonMode = false; els.degradeBanner.classList.remove('show'); }
       if (!backendConfirmed && segProvider.confirmBackend) { backendConfirmed = true; segProvider.confirmBackend(); }
     }
     if (emptyRun >= 45 && !repairingMask && !noPersonMode) {
+      if (segProvider && segProvider.__genesisModnetLocked) {
+        emptyRun = 0;
+        if (!modnetEmptyMaskWarned) {
+          modnetEmptyMaskWarned = true;
+          showMaskBanner('MODNet is not finding a clear subject yet. The unprocessed camera remains hidden. Improve the light and make sure your upper body is in frame; diagnostics can show the mask coverage.');
+        }
+        return;
+      }
       repairingMask = true;
       if (window.__vsT) window.__vsT.watchdogFired = performance.now();
       showMaskBanner('Fixing the camera cutout...');
@@ -1987,7 +2006,12 @@
       const old = cachedMaskBitmap; cachedMaskBitmap = fresh; cachedMaskTraceId = traceId; asyncSegDone++;
       if (old) setTimeout(() => { try { old.close(); } catch (e) {} }, 400);
       maskWatchdog();
-    }).catch((err) => { traceSeg('inference-error', { frameId: traceId, mode: 'async', error: String(err && err.message || err) }); }).finally(() => {
+    }).catch(async (err) => {
+      traceSeg('inference-error', { frameId: traceId, mode: 'async', error: String(err && err.message || err) });
+      if (err && err.code === 'SEGMENTATION_TIMEOUT' && segProvider && segProvider.__genesisModnetLocked) {
+        await recoverLockedModnet(err.message, token);
+      }
+    }).finally(() => {
       releaseSegmentationFrame(sourceFrame);
       asyncSegBusy = false;
     });
@@ -1996,6 +2020,8 @@
   async function processLoop() {
     if (!running) return;
     if (checkPaused) { scheduleNext(); return; }   // Studio Check owns the CPU/GPU; a background model benchmark must never freeze the camera/render loop
+    if (modnetRecoveryBusy) { scheduleNext(); return; }
+    if (modnetRecoveryFailed || !segProvider) return; // keep the raw camera hidden if the locked matting worker cannot recover
     if (!renderHealthy) return; // worker crashed fatally — stop hammering a dead worker; see 'fatal' handler above for why this can't self-recover
     const myLoop = loopToken;
     const frameStart = performance.now();
@@ -2074,6 +2100,9 @@
         dropPerson();
         if (myLoop !== loopToken) return; // stopped/restarted while waiting — whoever restarted owns the loop now
         els.statsEl.textContent = 'Segmentation error: ' + err.message;
+        if (err && err.code === 'SEGMENTATION_TIMEOUT' && segProvider && segProvider.__genesisModnetLocked) {
+          void recoverLockedModnet(err.message, myLoop);
+        }
         scheduleNext();
         return;
       }
@@ -2115,22 +2144,23 @@
           const aligned = maskMotion.advance(els.video, frameStart);
           if (aligned) {
             const motion = maskMotion.getMetrics();
-            const policy = window.VS.MaskMotion.compositionPolicy(motion.status, motion.reason);
+            const lockedMatte = !!(segProvider && segProvider.__genesisModnetLocked);
+      const policy = window.VS.MaskMotion.compositionPolicy(motion.status, motion.reason, { holdOnUncertain: lockedMatte });
             // Warp only when motion is reliable. On low confidence hold the
             // last model matte unchanged; after a scene cut, stale result or
             // capture gap, pass through the real camera until a fresh matte
             // is delivered. Unknown states fail closed rather than reusing a
             // silhouette whose frame relationship is no longer trustworthy.
             if (policy === 'warp') maskSource = aligned;
-            else if (policy === 'hold') maskSource = cachedMaskBitmap;
+            else if (policy === 'hold' || lockedMatte) maskSource = cachedMaskBitmap;
             else maskSource = passCanvas;
           } else {
             // No valid source/motion pair exists. Do not reuse a potentially
             // stale cached silhouette while the propagation stage is enabled.
-            maskSource = passCanvas;
+            maskSource = lockedMatte ? cachedMaskBitmap : passCanvas;
           }
         } catch (e) {
-          maskSource = passCanvas;
+          maskSource = lockedMatte ? cachedMaskBitmap : passCanvas;
           if (window.VS.logError) window.VS.logError('Mask motion alignment skipped safely: ' + (e && e.message ? e.message : e));
         }
       }
@@ -2533,11 +2563,71 @@
     governor.applied({ emergency: true, rungIndex: -1, type: 'emergency' }, performance.now());
     govProvider = segProvider; govLight = true;
   }
+
+  async function recoverLockedModnet(reason, token) {
+    if (!running || !segProvider || !segProvider.__genesisModnetLocked || token !== loopToken) return false;
+    if (modnetRecoveryBusy) return false;
+    if (modnetRecoveryFailed) return false;
+    if (modnetRecoveryAttempts >= 2) {
+      modnetRecoveryFailed = true;
+      showMaskBanner('MODNet stopped responding after two automatic restarts. Your unprocessed camera remains hidden. Press Stop and Start to retry the private cutout.');
+      return false;
+    }
+    const previous = segProvider;
+    modnetRecoveryBusy = true;
+    modnetRecoveryAttempts++;
+    showBenchNote('MODNet stopped responding. Restarting the same model worker — no UltraMatte or lower-engine substitution.');
+    try {
+      // Terminating the worker also rejects its pending request, releasing the
+      // segmentation-flight lease and the source frame that the timed-out job held.
+      try { if (previous && previous.dispose) previous.dispose(); } catch (disposeError) { /* best effort */ }
+      const candidate = makeModnet();
+      candidate.onProgress = (fraction) => {
+        showBenchNote('Restarting MODNet · ' + Math.round((Number(fraction) || 0) * 100) + '%');
+      };
+      await withTimeout(candidate.initialize(runningQuality === 'fast' ? 'fast' : 'quality'), 120000, 'MODNet worker restart exceeded 120 seconds');
+      candidate.longEdge = modnetEdge();
+      candidate.__genesisModnetLocked = true;
+      if (!running || token !== loopToken || segProvider !== previous) {
+        try { candidate.dispose && candidate.dispose(); } catch (e) {}
+        return false;
+      }
+      segProvider = candidate;
+      modnetProvider = candidate;
+      modnetPromise = Promise.resolve(candidate);
+      if (window.VS.MatteEngines && window.VS.MatteEngines.reportActive) window.VS.MatteEngines.reportActive(candidate, null);
+      resetSegCache('modnet-worker-restart');
+      if (maskMotion) maskMotion.reset();
+      emptyRun = 0; noPersonMode = false; repairingMask = false; backendConfirmed = false; modnetEmptyMaskWarned = false;
+      rendererSend({ type: 'setMatte', state: {} });
+      updateStudioChrome();
+      updateCostInfo();
+      showBenchNote('MODNet recovered and is running again. The live Studio remains locked to MODNet.');
+      return true;
+    } catch (error) {
+      if (segProvider === previous) segProvider = null;
+      modnetProvider = null;
+      modnetPromise = null;
+      modnetRecoveryFailed = true;
+      showMaskBanner('MODNet could not recover (' + String(error && error.message || error) + '). The unprocessed camera remains hidden. Press Stop and Start to retry.');
+      if (window.VS.logError) window.VS.logError('MODNet recovery failed: ' + String(error && error.message || error));
+      return false;
+    } finally {
+      modnetRecoveryBusy = false;
+    }
+  }
+
   function segWithWatchdog(p, video) {
     // A mask that never comes back is not "slow", it is hung: bound the wait, count it, and let the governor restart the engine one size down.
     const lim = segMsEma > 0 ? Math.max(4000, Math.min(15000, segMsEma * 12)) : 10000;
     let timer;
-    const guard = new Promise((_, rej) => { timer = setTimeout(() => { if (!ladderSwapping && !upgrading && !benchBusy) govStalls++; rej(new Error('the matting engine did not answer within ' + Math.round(lim / 1000) + ' s')); }, lim); });
+    const guard = new Promise((_, rej) => { timer = setTimeout(() => {
+      if (!ladderSwapping && !upgrading && !benchBusy) govStalls++;
+      const error = new Error('the matting engine did not answer within ' + Math.round(lim / 1000) + ' s');
+      error.code = 'SEGMENTATION_TIMEOUT';
+      traceSeg('inference-timeout', { engine: p && (p.current || p.label), timeoutMs: lim });
+      rej(error);
+    }, lim); });
     const run = segmentationFlight.run(p, video, () => p.segment(video));
     run.catch(() => {});
     return Promise.race([run, guard]).finally(() => clearTimeout(timer));
