@@ -95,9 +95,48 @@
   // Keep the same 512px quality input on every device. We constrain the worker
   // to one WASM thread instead of silently reducing phone matte resolution.
   function modnetEdge() { return 512; }
+  // Phone Lite (MediaPipe selfie segmenter, self-hosted in vendor/mediapipe). Measured on a 4 GB Mali-G52 phone: MODNet needs 2.4-4.3 s per mask (about 5 fps preview),
+  // so on weak phones the live studio starts on the light engine instead. Edges are softer than MODNet; that is the price of a usable frame rate.
+  // localStorage vs_phone_lite: '1' = force on (any device), '0' = force MODNet-only (old v1.05 behaviour). Unset = automatic: on for phones reporting <= 4 GB.
+  function phoneLiteOn() {
+    try { const v = localStorage.getItem('vs_phone_lite'); if (v === '1') return true; if (v === '0') return false; } catch (e) {}
+    try {
+      const mobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '');
+      return !!(mobile && navigator.deviceMemory && navigator.deviceMemory <= 4 && window.VS && window.VS.MediaPipeSegmentationProvider);
+    } catch (e) { return false; }
+  }
+  async function preloadPhoneLite() {
+    const V = window.VS;
+    let candidate = null;
+    try {
+      if (els.modelSelect) { els.modelSelect.disabled = true; els.modelSelect.title = 'Phone Lite is active on this device.'; }
+      if (els.rebenchBtn) els.rebenchBtn.disabled = true;
+      const picker = document.getElementById('matteEngineSelect');
+      if (picker) {
+        picker.disabled = true; picker.title = 'Phone Lite is active on this device.';
+        const note = picker.parentElement && picker.parentElement.querySelector('.honesty-note');
+        if (note) note.textContent = 'Phone Lite (MediaPipe) is active because this phone is too slow for MODNet. Set localStorage vs_phone_lite=0 to force MODNet.';
+      }
+      showBenchNote('Preparing Phone Lite cutout. Camera remains off.');
+      candidate = new V.MediaPipeSegmentationProvider();
+      candidate.lowLightBoost = lowLightBoostEnabled;
+      await withTimeout(candidate.initialize('fast'), 60000, 'Phone Lite took more than 60 seconds to load');
+      candidate.__genesisPhoneLite = true;
+      if (V.MatteEngines && V.MatteEngines.reportActive) V.MatteEngines.reportActive(candidate, 'Phone Lite: this phone is too slow for MODNet (measured 2.4-4.3 s per mask).');
+      modnetProvider = candidate;
+      showBenchNote('Phone Lite is ready. Camera remains off until you press Start.');
+      return modnetProvider;
+    } catch (error) {
+      try { candidate && candidate.dispose && candidate.dispose(); } catch (e) {}
+      modnetPromise = null;
+      showBenchNote('Phone Lite is not ready: ' + String(error && error.message || error) + '. Camera has not been started.');
+      throw error;
+    }
+  }
   function preloadModnet() {
     if (modnetProvider) return Promise.resolve(modnetProvider);
     if (modnetPromise) return modnetPromise;
+    if (phoneLiteOn()) { modnetPromise = preloadPhoneLite(); return modnetPromise; }
     modnetPromise = (async () => {
       const V = window.VS;
       let candidate = null;
@@ -1103,7 +1142,7 @@
     // Hard gate: MODNet must be loaded before getUserMedia is called. No other model is ever substituted.
     let requiredModnet;
     try {
-      showOverlay('preparing', { message: 'Preparing MODNet. Your camera is still off.' });
+      showOverlay('preparing', { message: phoneLiteOn() ? 'Preparing Phone Lite. Your camera is still off.' : 'Preparing MODNet. Your camera is still off.' });
       requiredModnet = await preloadModnet();
     } catch (error) {
       showOverlay('error', { title: 'MODNet is not ready', message: 'The camera was not started and no other model was substituted. ' + String(error && error.message || error) });
@@ -1300,7 +1339,7 @@
     const knownBench = readBench();
     segProvider = requiredModnet;
     try {
-      if (!segProvider || !segProvider.__genesisModnetLocked) throw new Error('The prepared MODNet provider is missing.');
+      if (!segProvider || !(segProvider.__genesisModnetLocked || segProvider.__genesisPhoneLite)) throw new Error('The prepared matting provider is missing.');
       if (typeof segProvider.resetTemporal === 'function') segProvider.resetTemporal();
       updateStudioChrome();
       if (VSNS.MatteEngines && VSNS.MatteEngines.reportActive) VSNS.MatteEngines.reportActive(segProvider, null);
