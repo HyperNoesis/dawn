@@ -42,6 +42,7 @@ function createScratchCanvas(width, height) {
 let outCanvas = null, outCtx = null;
 let assetsBase = null;
 let w = 0, h = 0;
+let activeRenderStage = 'idle';
 
 // Working buffers — mirrors the set that used to live on the main thread in
 // app.js, just as OffscreenCanvas instead of <canvas>.
@@ -533,6 +534,7 @@ function paintScene(targetCtx, cw, ch, applyRealism) {
 }
 
 function renderFrame(personBitmap, maskBitmap, token, traceId, maskFrameId) {
+  activeRenderStage = 'matte-compose';
   const traceStart = typeof performance !== 'undefined' ? performance.now() : Date.now();
   let matteStage = 'legacy';
   let matteMs = 0;
@@ -578,6 +580,7 @@ function renderFrame(personBitmap, maskBitmap, token, traceId, maskFrameId) {
     matteMs = (typeof performance !== 'undefined' ? performance.now() : Date.now()) - matteStart;
   }
 
+  activeRenderStage = 'scene-compose';
   const compositeStart = typeof performance !== 'undefined' ? performance.now() : Date.now();
   applyPersonGrade();
   if (gradeState.auto && gradeFrame % 6 === 0) {
@@ -609,9 +612,11 @@ function renderFrame(personBitmap, maskBitmap, token, traceId, maskFrameId) {
     notify({ type: 'segTrace', event: { stage: 'scene-compose', frameId: traceId, personFrameId: traceId, maskFrameId: maskFrameId == null ? traceId : maskFrameId, token, ms: +(finishedAt - compositeStart).toFixed(2), width: w, height: h } });
     notify({ type: 'segTrace', event: { stage: 'render-total', frameId: traceId, personFrameId: traceId, maskFrameId: maskFrameId == null ? traceId : maskFrameId, token, ms: +(finishedAt - traceStart).toFixed(2), width: w, height: h } });
   }
+  activeRenderStage = 'frame-cleanup';
   personBitmap.close();
   maskBitmap.close();
   notify({ type: 'frameDone', token, traceId, seatAlign: lastSeatAlign, seatPose: seatPoseWanted ? lastSeatPose : null, seatLight: seatPoseWanted ? seatLight : null });
+  activeRenderStage = 'idle';
 }
 
 
@@ -770,12 +775,17 @@ function renderFrame(personBitmap, maskBitmap, token, traceId, maskFrameId) {
         break;
     }
   } catch (err) {
-    // HARDENING: always report a token back, even on failure — the main
-    // thread's frame watchdog is waiting on this token specifically, and
-    // without it a single thrown error here would hang the render loop
-    // forever (see the "frame watchdog" note in app.js). This is a
-    // per-frame self-heal, not a fix for whatever actually threw.
-    notify({ type: 'error', message: err && err.message ? err.message : String(err), token: msg && msg.token });
+    // Always return the frame token and identify the exact compositor stage.
+    // The caller can keep the camera alive while exposing the actual failure.
+    const stage = activeRenderStage || 'dispatch';
+    const message = err && err.message ? err.message : String(err);
+    if (msg && msg.type === 'frame') {
+      try { msg.personBitmap && msg.personBitmap.close && msg.personBitmap.close(); } catch (e) {}
+      try { msg.maskBitmap && msg.maskBitmap.close && msg.maskBitmap.close(); } catch (e) {}
+    }
+    notify({ type: 'segTrace', event: { stage: 'render-error', frameId: msg && msg.traceId, token: msg && msg.token, renderStage: stage, error: String(message).slice(0, 240) } });
+    notify({ type: 'error', message: message, stage, traceId: msg && msg.traceId, token: msg && msg.token });
+    activeRenderStage = 'idle';
   }
 };
   return { dispatch };
