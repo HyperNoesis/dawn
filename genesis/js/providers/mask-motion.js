@@ -25,10 +25,14 @@
   // Explicit allow-list for frame-safe mask composition. Low-confidence motion
   // holds the last model result; scene changes, stale mattes, frame gaps and
   // any unknown state must pass through the real camera.
-  function compositionPolicy(status, reason) {
+  function compositionPolicy(status, reason, options) {
     if (status === 'warped') return 'warp';
     if (status === 'static' || status === 'low-confidence' ||
         (status === 'awaiting-new-mask' && reason === 'low-confidence')) return 'hold';
+    // The live Studio is a private cutout surface. When requested by its
+    // locked local-matting route, uncertain motion must reuse the last valid
+    // matte instead of substituting an opaque camera pass-through mask.
+    if (options && options.holdOnUncertain) return 'hold';
     return 'passthrough';
   }
 
