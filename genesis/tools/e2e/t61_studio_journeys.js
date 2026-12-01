@@ -16,15 +16,15 @@ const seed = () => { localStorage.setItem('vs_users', JSON.stringify({ 't@t.com'
   let ctx = await browser.newContext({ viewport: { width: 1200, height: 900 }, serviceWorkers: 'block', permissions: ['camera', 'microphone'] });
   await ctx.addInitScript(seed); let errs = [];
   const open = async () => { const p = await ctx.newPage(); p.setDefaultTimeout(180000); p.on('pageerror', (e) => errs.push(e.message)); await p.goto(base + '/studio.html'); await p.waitForSelector('#startBtn'); return p; };
-  const waitUltraMatte = async (p) => {
-    await p.waitForFunction(() => window.VS && window.VS.UltraMatteBoot && typeof window.VS.UltraMatteBoot.ready === 'function', null, { timeout: 180000 });
-    await p.evaluate(() => window.VS.UltraMatteBoot.ready());
+  const waitModnet = async (p) => {
+    await p.waitForFunction(() => window.VS && window.VS.ModnetBoot && typeof window.VS.ModnetBoot.ready === 'function', null, { timeout: 180000 });
+    await p.evaluate(() => window.VS.ModnetBoot.ready());
   };
   let page = await open();
   const camOn = () => page.evaluate(() => { const v = document.querySelector('video'); return !!(v && v.videoWidth > 0 && !v.paused); });
   ok('J0 Studio opens with camera off', await page.evaluate(() => { const v = document.querySelector('video'); return !v || !v.srcObject; }));
-  await waitUltraMatte(page);
-  ok('J0 UltraMatte is ready before camera start', await page.evaluate(() => window.VS.UltraMatteBoot.status().ready));
+  await waitModnet(page);
+  ok('J0 MODNet is ready before camera start', await page.evaluate(() => window.VS.ModnetBoot.status().ready));
   await page.click('#startBtn'); await page.waitForFunction(() => { const v = document.querySelector('video'); return !!(v && v.videoWidth > 0 && !v.paused); }, null, { timeout: 60000 });
   ok('J1 camera starts from a user click', await camOn());
   // choose a scene (second environment card) and remember which
@@ -41,7 +41,7 @@ const seed = () => { localStorage.setItem('vs_users', JSON.stringify({ 't@t.com'
   const saved = await page.evaluate(async () => { const l = await window.VS.storage.listRecordings(); if (!l.length) return null; const r = await window.VS.storage.getRecording(l[0].id); const b = r.blob || r; return { n: l.length, size: b.size, type: b.type }; });
   ok('J1 recording saved with real bytes', saved && saved.size > 10000, saved);
   // J2 reload: recording persists, scene setup restored, no duplicate
-  await page.reload(); await page.waitForSelector('#startBtn'); await waitUltraMatte(page);
+  await page.reload(); await page.waitForSelector('#startBtn'); await waitModnet(page);
   const after = await page.evaluate(async () => ({ n: (await window.VS.storage.listRecordings()).length, env: document.getElementById('envSelect').value }));
   ok('J2 reload keeps exactly the saved recording (no loss, no duplicate)', after.n === saved.n, after);
   ok('J2 reload restores the chosen scene', after.env === envAfter, after);
@@ -61,7 +61,7 @@ const seed = () => { localStorage.setItem('vs_users', JSON.stringify({ 't@t.com'
   const lost = await page.evaluate(() => ({ btn: document.getElementById('startBtn').textContent.trim(), disabled: document.getElementById('startBtn').disabled }));
   ok('J3 lost camera track leaves Start usable (no stuck/disabled button)', !lost.disabled, lost);
   // J6 Go Live: bad scheme is caught, a rejecting server never shows as connected, camera keeps working
-  await page.reload(); await page.waitForSelector('#startBtn'); await waitUltraMatte(page); await page.click('#startBtn'); await page.waitForFunction(() => { const v = document.querySelector('video'); return !!(v && v.videoWidth > 0 && !v.paused); }, null, { timeout: 60000 });
+  await page.reload(); await page.waitForSelector('#startBtn'); await waitModnet(page); await page.click('#startBtn'); await page.waitForFunction(() => { const v = document.querySelector('video'); return !!(v && v.videoWidth > 0 && !v.paused); }, null, { timeout: 60000 });
   await page.click('.tool-tab[data-target="panel-live"]'); await page.waitForTimeout(500);
   await page.click('.wizard-choice[data-dest="whip"]'); await page.click('.wizard-to-step3'); await page.waitForTimeout(300);
   await page.fill('#whipEndpointInput', 'rtmp://example.com/live/key');
@@ -83,7 +83,7 @@ const seed = () => { localStorage.setItem('vs_users', JSON.stringify({ 't@t.com'
   // ---- denied browser: no fake-ui flag + no permission => getUserMedia rejects
   browser = await chromium.launch({ ...exe, args: ARGS });
   ctx = await browser.newContext({ viewport: { width: 1200, height: 900 }, serviceWorkers: 'block', permissions: [] }); await ctx.addInitScript(seed);
-  errs = []; page = await ctx.newPage(); page.setDefaultTimeout(180000); page.on('pageerror', (e) => errs.push(e.message)); await page.goto(base + '/studio.html'); await page.waitForSelector('#startBtn'); await waitUltraMatte(page);
+  errs = []; page = await ctx.newPage(); page.setDefaultTimeout(180000); page.on('pageerror', (e) => errs.push(e.message)); await page.goto(base + '/studio.html'); await page.waitForSelector('#startBtn'); await waitModnet(page);
   await page.evaluate(() => { navigator.mediaDevices.getUserMedia = () => Promise.reject(Object.assign(new Error('Permission denied'), { name: 'NotAllowedError' })); });
   await page.click('#startBtn'); await page.waitForTimeout(1500);
   const den = await page.evaluate(() => ({ disabled: document.getElementById('startBtn').disabled, text: document.body.innerText.toLowerCase() }));

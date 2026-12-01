@@ -1,4 +1,4 @@
-// UltraMatte is the explicit all-device test default; the governor lock remains covered below.
+// UltraMatte is no longer the default; the governor lock remains covered below.
 const assert = require('assert');
 global.self = global; global.window = global; global.VS = global.VS || {};
 require('../../js/flags.js');
@@ -21,7 +21,7 @@ function run(cfg) {
   }
   return { seen, emergency, state: g.state() };
 }
-assert.strictEqual(global.VS.Flags.get('ultraDefault'), 1, 'UltraMatte is enabled as the all-device test default');
+assert.strictEqual(global.VS.Flags.get('ultraDefault'), 0, 'UltraMatte is off; the studio is MODNet only');
 const locked = run({ lockEngine: true });
 assert.deepStrictEqual([...locked.seen], ['genesis-hybrid-tam'], 'locked governor never leaves UltraMatte: ' + [...locked.seen]);
 assert.strictEqual(locked.emergency, false, 'locked governor never goes to the light model');

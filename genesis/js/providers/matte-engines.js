@@ -11,7 +11,7 @@
   const V = root.VS = root.VS || {};
   const KEY = 'vs_matte_engine';
   const ENGINES = [
-    ['modnet', 'MODNet (safe fallback)'],
+    ['modnet', 'MODNet'],
     ['edgetam', 'MODNet + EdgeTAM cleanup (Apache-2.0, +30 MB)'],
     ['birefnet', 'BiRefNet lite (WebGPU, +115 MB, MIT)'],
     ['ppmatting-v2', 'PP-MattingV2 (BETA, +34 MB, Apache-2.0)'],

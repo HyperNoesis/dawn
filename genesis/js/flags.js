@@ -4,7 +4,7 @@
 (function (root) {
   'use strict';
   const VS = root.VS = root.VS || {};
-  const DEFAULTS = { colourSnap: 0.8, ppmattingBeta: 1, promotePPMatting: 0, ultraDefault: 1 };   // UltraMatte-first: download and initialise the advanced route before camera start; never auto-promote or silently downgrade.
+  const DEFAULTS = { colourSnap: 0.8, ppmattingBeta: 1, promotePPMatting: 0, ultraDefault: 0 };   // MODNet-only studio; never auto-promote or silently downgrade.
   //   // v0.89 colour-line edge correction strength (0 = off); v0.94 ppmattingBeta: show the PP-MattingV2 beta engine in the picker (1) or hide it for everyone (0); promotePPMatting: 1 lets a PASSING release gate make it the default (stays 0)
   const LIMITS = { colourSnap: [0, 1], ppmattingBeta: [0, 1], promotePPMatting: [0, 1], ultraDefault: [0, 1] };
 
