@@ -1807,7 +1807,7 @@
     els.degradeBanner.classList.add('show');
     els.degradeBanner.textContent = text;
   }
-  function clearMaskBanner() { if (noPersonMode || repairingMask) return; if (/^(No person|Switched|Fixing)/.test(els.degradeBanner.textContent || '')) els.degradeBanner.classList.remove('show'); }
+  function clearMaskBanner() { if (noPersonMode || repairingMask) return; if (/^(No person|Switched|Fixing|MODNet is not finding)/.test(els.degradeBanner.textContent || '')) els.degradeBanner.classList.remove('show'); }
   function maskWatchdog() {
     const cov = segProvider && segProvider.lastCoverage;
     if (cov === null || cov === undefined) return;
@@ -1817,6 +1817,7 @@
       emptyRun = 0;
       modnetEmptyMaskWarned = false;
       if (noPersonMode) { noPersonMode = false; els.degradeBanner.classList.remove('show'); }
+      if (modnetEmptyMaskWarned && (els.degradeBanner.textContent || '').startsWith('MODNet is not finding')) els.degradeBanner.classList.remove('show');
       if (!backendConfirmed && segProvider.confirmBackend) { backendConfirmed = true; segProvider.confirmBackend(); }
     }
     if (emptyRun >= 45 && !repairingMask && !noPersonMode) {
@@ -1994,7 +1995,11 @@
       const inferenceMs = performance.now() - t0;
       if (r && r.segmentationMask) traceSeg('inference', { frameId: traceId, mode: 'async', ms: +inferenceMs.toFixed(2), engine: segProvider && (segProvider.current || segProvider.label), maskWidth: r.segmentationMask.width || null, maskHeight: r.segmentationMask.height || null, alpha: traceAlpha(r.segmentationMask) });
       else traceSeg('inference-empty', { frameId: traceId, mode: 'async', ms: +inferenceMs.toFixed(2) });
-      if (token !== loopToken || !r || !r.segmentationMask) return;
+      if (token !== loopToken) return;
+      if (!r || !r.segmentationMask) {
+        if (segProvider && segProvider.__genesisModnetLocked) showMaskBanner('MODNet returned an empty mask. The unprocessed camera remains hidden while the next inference is attempted.');
+        return;
+      }
       if (!stillCurrent()) return;        // provider/orientation/epoch changed while the worker was busy: drop, never display
       const ms = performance.now() - t0;
       segMsEma = segMsEma ? segMsEma * 0.8 + ms * 0.2 : ms;
@@ -2008,8 +2013,11 @@
       maskWatchdog();
     }).catch(async (err) => {
       traceSeg('inference-error', { frameId: traceId, mode: 'async', error: String(err && err.message || err) });
-      if (err && err.code === 'SEGMENTATION_TIMEOUT' && segProvider && segProvider.__genesisModnetLocked) {
-        await recoverLockedModnet(err.message, token);
+      if (segProvider && segProvider.__genesisModnetLocked) {
+        const message = String(err && err.message || err);
+        const recoverable = err && err.code === 'SEGMENTATION_TIMEOUT' || /worker.*(crash|fail|not ready|disposed)|postmessage/i.test(message);
+        if (recoverable) await recoverLockedModnet(message, token);
+        else showMaskBanner('MODNet could not produce a cutout (' + message + '). The unprocessed camera remains hidden. Check Diagnostics for the inference stage.');
       }
     }).finally(() => {
       releaseSegmentationFrame(sourceFrame);
@@ -2100,8 +2108,11 @@
         dropPerson();
         if (myLoop !== loopToken) return; // stopped/restarted while waiting — whoever restarted owns the loop now
         els.statsEl.textContent = 'Segmentation error: ' + err.message;
-        if (err && err.code === 'SEGMENTATION_TIMEOUT' && segProvider && segProvider.__genesisModnetLocked) {
-          void recoverLockedModnet(err.message, myLoop);
+        if (segProvider && segProvider.__genesisModnetLocked) {
+          const message = String(err && err.message || err);
+          const recoverable = err && err.code === 'SEGMENTATION_TIMEOUT' || /worker.*(crash|fail|not ready|disposed)|postmessage/i.test(message);
+          if (recoverable) void recoverLockedModnet(message, myLoop);
+          else showMaskBanner('MODNet could not produce a cutout (' + message + '). The unprocessed camera remains hidden. Check Diagnostics for the inference stage.');
         }
         scheduleNext();
         return;
@@ -2567,7 +2578,7 @@
     if (modnetRecoveryAttempts >= 2) {
       const failed = segProvider;
       try { failed && failed.dispose && failed.dispose(); } catch (e) {}
-      segProvider = null;
+      segProvider = null; modnetProvider = null; modnetPromise = null;
       modnetRecoveryFailed = true;
       showMaskBanner('MODNet stopped responding after two automatic restarts. Your unprocessed camera remains hidden. Press Stop and Start to retry the private cutout.');
       return false;
@@ -2590,6 +2601,9 @@
       candidate.__genesisModnetLocked = true;
       if (!running || token !== loopToken || segProvider !== previous) {
         try { candidate.dispose && candidate.dispose(); } catch (e) {}
+        if (segProvider === previous) segProvider = null;
+        if (modnetProvider === previous) modnetProvider = null;
+        modnetPromise = null;
         return false;
       }
       segProvider = candidate;
