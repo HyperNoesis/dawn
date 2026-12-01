@@ -654,7 +654,22 @@
     if (data.type === 'frameDone') { seatPose = data.seatPose || null; seatLight = data.seatLight || 'ok'; }
     if (data.type === 'frameDone' && window.__vsT && !window.__vsT.firstFrame) window.__vsT.firstFrame = performance.now();
     if (data.type === 'frameDone' || data.type === 'error') {
-      if (data.type === 'error') console.warn('Render pipeline error:', data.message);
+      if (data.type === 'error') {
+        console.warn('Render pipeline error:', data.message);
+        const stage = data.stage || 'render';
+        const detail = 'Studio render error (' + stage + '): ' + String(data.message || 'Unknown rendering failure');
+        traceSeg('render-error', { frameId: data.traceId == null ? null : data.traceId, token: data.token == null ? null : data.token, stage, error: String(data.message || 'Unknown rendering failure') });
+        if (els.degradeBanner && els.degradeBanner.textContent !== detail) {
+          els.degradeBanner.classList.add('show');
+          els.degradeBanner.textContent = detail;
+        }
+        if (els.previewHint) els.previewHint.textContent = 'Studio could not finish this frame. See the render error above.';
+        if (window.VS.logError) window.VS.logError(detail);
+      } else if (data.type === 'frameDone' && els.degradeBanner && (els.degradeBanner.textContent || '').startsWith('Studio render error (')) {
+        els.degradeBanner.classList.remove('show');
+        els.degradeBanner.textContent = '';
+        if (els.previewHint) els.previewHint.textContent = '';
+      }
       // Only resolve if this reply matches the frame we're actually still
       // waiting on — a reply for a frame the watchdog already timed out
       // on must be ignored, or it would incorrectly resolve the NEXT
