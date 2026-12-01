@@ -1,4 +1,5 @@
 'use strict';
+const assert = require('assert');
 // Drives the real provider with mocked DOM/ORT and a fake clock: slow masks must shrink the input, and the size must be remembered.
 function mkCanvas() { const c = { width: 0, height: 0, getContext() { return { filter: 'none', drawImage() {}, getImageData(x, y, w, h) { return { data: new Uint8ClampedArray(w * h * 4).fill(128), width: w, height: h }; }, createImageData(w, h) { return { data: new Uint8ClampedArray(w * h * 4), width: w, height: h }; }, putImageData() {}, clearRect() {} }; } }; return c; }
 const store = {};
