@@ -55,6 +55,8 @@ class MODNetSegmentationProvider {
     this.lastBoostApplied = false;
     this.usingWebGPU = false;
     this.onProgress = null;
+    this.lastCoverage = null;
+    this.lastMs = 0;
 
     this._inputName = 'input';
     this._outputName = 'output';
@@ -253,6 +255,7 @@ class MODNetSegmentationProvider {
   }
 
   async segment(videoElement) {
+    const startedAt = performance.now();
     const vw = videoElement.videoWidth, vh = videoElement.videoHeight;
     if (!vw || !vh) throw new Error('Video has no dimensions yet');
     this._configure(vw, vh);
@@ -280,12 +283,17 @@ class MODNetSegmentationProvider {
     const pha = t.data;
     const rgba = this._outImageData.data;
     const n = ow * oh;
+    let covered = 0;
     for (let i = 0; i < n; i++) {
       const o = i * 4;
       rgba[o] = 255; rgba[o + 1] = 255; rgba[o + 2] = 255;
       const v = pha[i];
-      rgba[o + 3] = v <= 0 ? 0 : v >= 1 ? 255 : (v * 255 + 0.5) | 0;
+      const alpha = v <= 0 ? 0 : v >= 1 ? 255 : (v * 255 + 0.5) | 0;
+      rgba[o + 3] = alpha;
+      if (alpha > 16) covered++;
     }
+    this.lastCoverage = n ? covered / n : 0;
+    this.lastMs = performance.now() - startedAt;
     this._outCtx.putImageData(this._outImageData, 0, 0);
     return { segmentationMask: this._emit() };
   }
@@ -364,6 +372,7 @@ class MODNetWorkerProvider extends MODNetSegmentationProvider {
   }
   async profileGet() { const r = await this._send({ type: 'profile-get' }); return r.records || []; }
   async segment(videoElement) {
+    const startedAt = performance.now();
     const vw = videoElement.videoWidth, vh = videoElement.videoHeight;
     if (!vw || !vh) throw new Error('Video has no dimensions yet');
     if (!this._ready) throw new Error('MODNet worker not ready');
@@ -374,10 +383,23 @@ class MODNetWorkerProvider extends MODNetSegmentationProvider {
     const ow = r.w, oh = r.h;
     if (this._outCanvas.width !== ow || this._outCanvas.height !== oh || !this._outImageData) { this._outCanvas.width = ow; this._outCanvas.height = oh; this._outImageData = this._outCtx.createImageData(ow, oh); }
     const a = new Uint8Array(r.alpha), rgba = this._outImageData.data;
-    for (let i = 0, n = ow * oh; i < n; i++) { const o = i * 4; rgba[o] = 255; rgba[o + 1] = 255; rgba[o + 2] = 255; rgba[o + 3] = a[i]; }
+    let covered = 0;
+    for (let i = 0, n = ow * oh; i < n; i++) { const o = i * 4; rgba[o] = 255; rgba[o + 1] = 255; rgba[o + 2] = 255; rgba[o + 3] = a[i]; if (a[i] > 16) covered++; }
+    this.lastCoverage = ow * oh ? covered / (ow * oh) : 0;
+    this.lastMs = performance.now() - startedAt;
     this._outCtx.putImageData(this._outImageData, 0, 0);
     return { segmentationMask: this._emit() };
   }
-  dispose() { try { this._worker && this._worker.postMessage({ type: 'dispose' }); this._worker && this._worker.terminate(); } catch (e) { /* ignore */ } this._worker = null; this._ready = false; this.session = null; }
+  dispose() {
+    // A watchdog can time out while the worker still owns an inference request.
+    // Reject every waiter before termination so SegmentationFlight releases its
+    // frame lease and the same model can be restarted without a permanent lock.
+    const error = new Error('MODNet worker was disposed');
+    for (const pending of this._pending.values()) { try { pending.reject(error); } catch (e) {} }
+    this._pending.clear();
+    try { this._worker && this._worker.postMessage({ type: 'dispose' }); } catch (e) { /* ignore */ }
+    try { this._worker && this._worker.terminate(); } catch (e) { /* ignore */ }
+    this._worker = null; this._ready = false; this.session = null;
+  }
 }
 window.VS.MODNetWorkerProvider = MODNetWorkerProvider;
