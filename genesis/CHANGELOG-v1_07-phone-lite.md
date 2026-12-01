@@ -12,3 +12,9 @@ Owner's phone report 2026-12-01 (Android 10, Mali-G52, 4 GB, 3G): MODNet 2.4 to 
 ## NOT verified
 - Not run on a real phone. Expected: much higher fps than MODNet, with softer edges and weaker hair detail than MODNet.
 - Behaviour of the existing MediaPipe branches (ladder, governor, mask repair) with the v1.05 loop is untested here; please check Diagnostics after one run.
+
+## Added in the same release
+- Self-pick: while MODNet runs, its measured mask time is saved (`vs_modnet_ms`). Next start, a measurement over 300 ms chooses Phone Lite and one at or under 300 ms keeps MODNet, on any device. Without a fresh measurement the 4 GB phone rule applies.
+- Phone Lite devices default to FAST quality (smaller camera frame) unless a default quality was set in Settings.
+- Checked by reading the code: the step-down ladder and quality governor skip MediaPipe (no `longEdge`), so they cannot swap the engine away from Phone Lite.
+- Still not run on a real phone.

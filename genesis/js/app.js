@@ -100,6 +100,11 @@
   // localStorage vs_phone_lite: '1' = force on (any device), '0' = force MODNet-only (old v1.05 behaviour). Unset = automatic: on for phones reporting <= 4 GB.
   function phoneLiteOn() {
     try { const v = localStorage.getItem('vs_phone_lite'); if (v === '1') return true; if (v === '0') return false; } catch (e) {}
+    // Self-pick: a real MODNet measurement from this device (written by recordModnetSpeed below, fresh for 14 days) beats the memory guess.
+    try {
+      const m = JSON.parse(localStorage.getItem('vs_modnet_ms') || 'null');
+      if (m && m.ms > 0 && Date.now() - m.at < 14 * 86400000 && window.VS && window.VS.MediaPipeSegmentationProvider) return m.ms > 300;
+    } catch (e) {}
     try {
       const mobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '');
       return !!(mobile && navigator.deviceMemory && navigator.deviceMemory <= 4 && window.VS && window.VS.MediaPipeSegmentationProvider);
@@ -133,6 +138,14 @@
       throw error;
     }
   }
+  // Remember how fast MODNet really is on this device so the next start can choose Phone Lite (or stay on MODNet) from a measurement.
+  setInterval(() => {
+    try {
+      if (running && segProvider && segProvider.__genesisModnetLocked && segMsEma > 0 && totalFrames >= 30) {
+        localStorage.setItem('vs_modnet_ms', JSON.stringify({ ms: Math.round(segMsEma), at: Date.now(), frames: totalFrames }));
+      }
+    } catch (e) { /* storage unavailable: the memory-based guess still applies */ }
+  }, 5000);
   function preloadModnet() {
     if (modnetProvider) return Promise.resolve(modnetProvider);
     if (modnetPromise) return modnetPromise;
@@ -964,6 +977,9 @@
       els.deviceTierNote.style.display = 'block';
     }
   }
+
+  // Phone Lite devices start in FAST (smaller camera frames, lighter render) unless the person chose a default quality themselves.
+  if (!hasExplicitDefault && phoneLiteOn()) { els.qualitySelect.value = 'fast'; autoPickedFast = true; }
 
   const urlParams = new URLSearchParams(window.location.search);
   const requestedEnv = urlParams.get('env');
