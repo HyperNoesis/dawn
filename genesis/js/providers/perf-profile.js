@@ -218,7 +218,28 @@
     return Math.max(1, Math.min(mobile ? 3 : 4, Math.max(2, c - 1)));
   }
 
+  /** v1.06 MODNet input-size rule. A fresh mask at a smaller size beats a big stale one (the edge stage snaps edges to the camera frame).
+   *  st = {edge, ema, n, fast, upBlock}; call once per finished mask with its wall-clock ms. Returns the new edge, or 0 for "no change". */
+  const MODNET_RUNGS = [512, 384, 320, 256], MODNET_DOWN_MS = 190, MODNET_UP_MS = 110, MODNET_UP_AFTER = 24, MODNET_MIN_SAMPLES = 3, MODNET_UP_BLOCK = 120;
+  function modnetEdgeStep(st, ms) {
+    if (!(ms > 0) || !isFinite(ms)) return 0;
+    st.n = (st.n | 0) + 1; st.upBlock = Math.max(0, (st.upBlock | 0) - 1);
+    st.ema = st.n === 1 ? ms : st.ema * 0.7 + ms * 0.3;
+    const cost = (to) => st.ema * (to / st.edge) * (to / st.edge);
+    const idx = MODNET_RUNGS.indexOf(st.edge);
+    if (idx < 0) return 0;
+    if (st.n >= MODNET_MIN_SAMPLES && st.ema > MODNET_DOWN_MS && idx < MODNET_RUNGS.length - 1) {
+      let to = MODNET_RUNGS[idx + 1];
+      for (let i = idx + 1; i < MODNET_RUNGS.length; i++) { to = MODNET_RUNGS[i]; if (cost(to) <= MODNET_DOWN_MS) break; }
+      st.edge = to; st.n = 0; st.fast = 0; st.upBlock = MODNET_UP_BLOCK; return to;
+    }
+    if (idx > 0 && st.upBlock === 0 && cost(MODNET_RUNGS[idx - 1]) < MODNET_UP_MS) {
+      if (++st.fast >= MODNET_UP_AFTER) { st.edge = MODNET_RUNGS[idx - 1]; st.n = 0; st.fast = 0; return st.edge; }
+    } else st.fast = 0;
+    return 0;
+  }
   VS.PerfProfile = {
+    modnetEdgeStep, MODNET_RUNGS,
     lowQuartile, measuredFrameMs, benchFresh, wasmThreads, BENCH_MAX_AGE_MS,
     HOPELESS_SEG_MS, HOPELESS_SECONDS, modelIsBottleneck, CAM_BOUND_SHARE, LADDER_LOW_SECONDS_CAM, MEDIAPIPE_MIN_SEG_MS,
     classifyDevice, readSignals, detect, decideDegradeAction, decideSaver, decideLadderStep, decideLadderStepUp, startRung, LADDER, LADDER_UP_FPS, LADDER_UP_SECONDS, LADDER_MAX_UPS, LADDER_FLOOR_FPS, LADDER_LOW_SECONDS, SAVER_BATTERY_LEVEL, SAVER_FRAME_MS,
