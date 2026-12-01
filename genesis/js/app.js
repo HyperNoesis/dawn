@@ -92,7 +92,9 @@
   // ---- MODNet-only boot: load MODNet BEFORE camera permission is requested. No other engine, no fallback. ----
   let modnetPromise = null;
   let modnetProvider = null;
-  function modnetEdge() { return /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '') ? 256 : 512; }
+  // Keep the same 512px quality input on every device. We constrain the worker
+  // to one WASM thread instead of silently reducing phone matte resolution.
+  function modnetEdge() { return 512; }
   function preloadModnet() {
     if (modnetProvider) return Promise.resolve(modnetProvider);
     if (modnetPromise) return modnetPromise;
@@ -113,7 +115,7 @@
         showBenchNote('Preparing MODNet. Camera remains off.');
         candidate = makeModnet();
         candidate.onProgress = (f) => showBenchNote('Preparing MODNet \u00b7 ' + Math.round((Number(f) || 0) * 100) + '%');
-        await withTimeout(candidate.initialize('quality'), 120000, 'MODNet took more than 120 seconds to load');
+        await withTimeout(candidate.initialize('quality', { threads: 1 }), 120000, 'MODNet took more than 120 seconds to load');
         candidate.longEdge = modnetEdge();
         candidate.__genesisModnetLocked = true;
         if (V.MatteEngines) V.MatteEngines.reportActive(candidate, null);
@@ -2596,7 +2598,7 @@
       candidate.onProgress = (fraction) => {
         showBenchNote('Restarting MODNet · ' + Math.round((Number(fraction) || 0) * 100) + '%');
       };
-      await withTimeout(candidate.initialize(runningQuality === 'fast' ? 'fast' : 'quality'), 120000, 'MODNet worker restart exceeded 120 seconds');
+      await withTimeout(candidate.initialize(runningQuality === 'fast' ? 'fast' : 'quality', { threads: 1 }), 120000, 'MODNet worker restart exceeded 120 seconds');
       candidate.longEdge = modnetEdge();
       candidate.__genesisModnetLocked = true;
       if (!running || token !== loopToken || segProvider !== previous) {
