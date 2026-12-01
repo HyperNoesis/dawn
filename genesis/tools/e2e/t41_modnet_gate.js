@@ -20,7 +20,13 @@ const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
     const gt = await new Promise((res) => { const i = new Image(); i.onload = () => res(i); i.src = gtUrl; });
     const stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 } }); const v = document.createElement('video'); v.muted = true; v.srcObject = stream; await v.play(); await new Promise((r2) => setTimeout(r2, 500));
     let worst = 0, last = performance.now(); const tick = setInterval(() => { const n = performance.now(); worst = Math.max(worst, n - last); last = n; }, 10);
-    const w = new window.VS.MODNetWorkerProvider(); const t0 = performance.now(); await w.initialize('balanced'); const loadMs = Math.round(performance.now() - t0);
+    // The app loads matte-engines.js asynchronously. Wait for the same router
+    // readiness that Start Camera awaits, then test the preserved base provider
+    // directly so the gate measures MODNet rather than racing the router slot.
+    if (window.VS.matteEnginesReady) await window.VS.matteEnginesReady;
+    const Provider = window.VS.MatteEnginesOriginal || window.VS.MODNetWorkerProvider;
+    if (typeof Provider !== 'function') throw new Error('MODNet base provider is unavailable after matte-engine boot');
+    const w = new Provider(); const t0 = performance.now(); await w.initialize('balanced', { threads: 1 }); const loadMs = Math.round(performance.now() - t0);
     const SW = 160, SH = 120, rd = (src, a) => { const k = document.createElement('canvas'); k.width = SW; k.height = SH; const x = k.getContext('2d', { willReadFrequently: true }); x.drawImage(src, 0, 0, SW, SH); const d = x.getImageData(0, 0, SW, SH).data; const o = new Float32Array(SW * SH); for (let i = 0; i < SW * SH; i++) o[i] = d[i * 4 + (a ? 3 : 0)]; return o; };
     const G = rd(gt, false); const masks = []; const segMs = [];
     for (let i = 0; i < N; i++) { const t1 = performance.now(); const res = await w.segment(v); segMs.push(performance.now() - t1); masks.push(rd(res.segmentationMask, true)); await new Promise((r2) => setTimeout(r2, 120)); }
