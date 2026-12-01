@@ -2140,23 +2140,19 @@
       maskSource = cachedMaskBitmap;
       maskSourceTraceId = cachedMaskTraceId;
       if (useAsync && !results && maskMotion && maskMotionEnabled()) {
+        const lockedMatte = !!(segProvider && segProvider.__genesisModnetLocked);
         try {
           const aligned = maskMotion.advance(els.video, frameStart);
           if (aligned) {
             const motion = maskMotion.getMetrics();
-            const lockedMatte = !!(segProvider && segProvider.__genesisModnetLocked);
-      const policy = window.VS.MaskMotion.compositionPolicy(motion.status, motion.reason, { holdOnUncertain: lockedMatte });
-            // Warp only when motion is reliable. On low confidence hold the
-            // last model matte unchanged; after a scene cut, stale result or
-            // capture gap, pass through the real camera until a fresh matte
-            // is delivered. Unknown states fail closed rather than reusing a
-            // silhouette whose frame relationship is no longer trustworthy.
+            const policy = window.VS.MaskMotion.compositionPolicy(motion.status, motion.reason, { holdOnUncertain: lockedMatte });
+            // Warp only when motion is reliable. For the locked private route,
+            // uncertain motion holds the last valid model matte; it never swaps
+            // in an opaque camera pass-through mask.
             if (policy === 'warp') maskSource = aligned;
             else if (policy === 'hold' || lockedMatte) maskSource = cachedMaskBitmap;
             else maskSource = passCanvas;
           } else {
-            // No valid source/motion pair exists. Do not reuse a potentially
-            // stale cached silhouette while the propagation stage is enabled.
             maskSource = lockedMatte ? cachedMaskBitmap : passCanvas;
           }
         } catch (e) {
@@ -2569,11 +2565,15 @@
     if (modnetRecoveryBusy) return false;
     if (modnetRecoveryFailed) return false;
     if (modnetRecoveryAttempts >= 2) {
+      const failed = segProvider;
+      try { failed && failed.dispose && failed.dispose(); } catch (e) {}
+      segProvider = null;
       modnetRecoveryFailed = true;
       showMaskBanner('MODNet stopped responding after two automatic restarts. Your unprocessed camera remains hidden. Press Stop and Start to retry the private cutout.');
       return false;
     }
     const previous = segProvider;
+    let candidate = null;
     modnetRecoveryBusy = true;
     modnetRecoveryAttempts++;
     showBenchNote('MODNet stopped responding. Restarting the same model worker — no UltraMatte or lower-engine substitution.');
@@ -2581,7 +2581,7 @@
       // Terminating the worker also rejects its pending request, releasing the
       // segmentation-flight lease and the source frame that the timed-out job held.
       try { if (previous && previous.dispose) previous.dispose(); } catch (disposeError) { /* best effort */ }
-      const candidate = makeModnet();
+      candidate = makeModnet();
       candidate.onProgress = (fraction) => {
         showBenchNote('Restarting MODNet · ' + Math.round((Number(fraction) || 0) * 100) + '%');
       };
@@ -2605,6 +2605,7 @@
       showBenchNote('MODNet recovered and is running again. The live Studio remains locked to MODNet.');
       return true;
     } catch (error) {
+      try { candidate && candidate.dispose && candidate.dispose(); } catch (disposeError) {}
       if (segProvider === previous) segProvider = null;
       modnetProvider = null;
       modnetPromise = null;
