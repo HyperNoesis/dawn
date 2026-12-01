@@ -294,10 +294,41 @@ class MODNetSegmentationProvider {
     }
     this.lastCoverage = n ? covered / n : 0;
     this.lastMs = performance.now() - startedAt;
+    this._autoEdge(this.lastMs);
     this._outCtx.putImageData(this._outImageData, 0, 0);
     return { segmentationMask: this._emit() };
   }
 
+  /** v1.06 fresh-mask governor (MODNet stays the only engine; only the model input size moves). A mask that arrives late no longer matches the moving
+   *  person, so on a slow phone a smaller, fresh mask beats a big stale one. The rule lives in VS.PerfProfile.modnetEdgeStep (unit-tested).
+   *  Only runs on the locked studio provider. localStorage vs_auto_edge = 0 turns it off. Last good size is remembered per device for 30 days. */
+  _autoEdge(ms) {
+    try {
+      if (!this.__genesisModnetLocked || localStorage.getItem('vs_auto_edge') === '0') return;
+      const PP = window.VS && window.VS.PerfProfile; if (!PP || !PP.modnetEdgeStep) return;
+      const key = (navigator.userAgent || '') + '|' + (navigator.gpu ? 'gpu' : 'nogpu');
+      if (!this._edgeSt) {
+        this._edgeSt = { edge: this.longEdge, ema: 0, n: 0, fast: 0, upBlock: 0 };
+        try {
+          const sv = JSON.parse(localStorage.getItem('vs_modnet_edge') || 'null');
+          if (sv && sv.key === key && PP.MODNET_RUNGS.indexOf(sv.edge) >= 0 && sv.edge < this.longEdge && Date.now() - sv.at < 30 * 86400000) {
+            this.longEdge = sv.edge; this._edgeSt.edge = sv.edge; this._edgeSkip = 1; return;
+          }
+        } catch (e) { /* no saved size */ }
+      }
+      const st = this._edgeSt;
+      if (st.edge !== this.longEdge) {
+        if (PP.MODNET_RUNGS.indexOf(this.longEdge) < 0) return;
+        st.edge = this.longEdge; st.n = 0; st.fast = 0; this._edgeSkip = 1; return;
+      }
+      if (this._edgeSkip) { this._edgeSkip = 0; return; }
+      const to = PP.modnetEdgeStep(st, ms);
+      if (to) {
+        this.longEdge = to; this._edgeSkip = 1;
+        try { localStorage.setItem('vs_modnet_edge', JSON.stringify({ key, edge: to, at: Date.now() })); } catch (e) { /* storage is optional */ }
+      }
+    } catch (e) { /* never let tuning break matting */ }
+  }
   dispose() {
     if (this.session && this.session.release) this.session.release();
     this.session = null;
@@ -387,6 +418,7 @@ class MODNetWorkerProvider extends MODNetSegmentationProvider {
     for (let i = 0, n = ow * oh; i < n; i++) { const o = i * 4; rgba[o] = 255; rgba[o + 1] = 255; rgba[o + 2] = 255; rgba[o + 3] = a[i]; if (a[i] > 16) covered++; }
     this.lastCoverage = ow * oh ? covered / (ow * oh) : 0;
     this.lastMs = performance.now() - startedAt;
+    this._autoEdge(this.lastMs);
     this._outCtx.putImageData(this._outImageData, 0, 0);
     return { segmentationMask: this._emit() };
   }
