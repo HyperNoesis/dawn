@@ -70,7 +70,6 @@ async function destroyGraph() {
 async function createGraph(tier, portrait) {
   await destroyGraph();
   const cfg = tierConfig(tier, portrait);
-  const canvas = new OffscreenCanvas(cfg.canvasRes.w, cfg.canvasRes.h);
   let created = null;
   let backendName = null;
   let f16 = false;
@@ -157,7 +156,7 @@ async function createGraph(tier, portrait) {
 }
 async function handleInit(message) {
   const api = await loadApi();
-  const portrait = false;
+  const portrait = !!message.portrait;
   const tier = message.tier || 'xs';
   await createGraph(tier, portrait);
   return { backend: activeBackend, tier: activeTier };
