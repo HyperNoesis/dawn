@@ -87,7 +87,12 @@
       if (this.sdk.WebGPUBackend && await this.sdk.WebGPUBackend.isAvailable()) {
         try {
           const f16 = await this.sdk.WebGPUBackend.hasF16Support();
-          backend = await this.sdk.WebGPUBackend.create({ canvas, dtype: f16 ? 'f16' : 'f32' });
+          if (f16) {
+            try { backend = await this.sdk.WebGPUBackend.create({ canvas, dtype: 'f16' }); }
+            catch (_) { backend = await this.sdk.WebGPUBackend.create({ canvas, dtype: 'f32' }); }
+          } else {
+            backend = await this.sdk.WebGPUBackend.create({ canvas, dtype: 'f32' });
+          }
           backendKind = 'webgpu';
         } catch (error) { backendError = error; }
       }
