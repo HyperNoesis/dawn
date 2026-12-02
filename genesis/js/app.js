@@ -149,22 +149,51 @@
     } catch (e) { /* storage unavailable: the memory-based guess still applies */ }
   }, 5000);
   function preloadModnet() {
-    if (modnetProvider) return Promise.resolve(modnetProvider);
-    if (modnetPromise) return modnetPromise;
-    if (phoneLiteOn()) { modnetPromise = preloadPhoneLite(); return modnetPromise; }
+    const selectedNow = window.VS && window.VS.MatteEngines && window.VS.MatteEngines.pref
+      ? window.VS.MatteEngines.pref() : 'modnet';
+    const wantsLongpipe = selectedNow === 'longpipe';
+    const selectedTierNow = (function () { try { return localStorage.getItem('vs_longpipe_tier') || (/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || '') ? 'medium' : 'large'); } catch (_) { return 'medium'; } })();
+    if (modnetProvider && ((wantsLongpipe && modnetProvider.__genesisLongpipeLocked && modnetProvider.tier === selectedTierNow) || (!wantsLongpipe && !modnetProvider.__genesisLongpipeLocked))) return Promise.resolve(modnetProvider);
+    if (modnetProvider) { try { modnetProvider.dispose && modnetProvider.dispose(); } catch (_) {} modnetProvider = null; }
+    if (modnetPromise) {
+      const pending = modnetPromise;
+      return pending.then(() => {
+        if (modnetPromise === pending) modnetPromise = null;
+        return preloadModnet();
+      }, () => {
+        if (modnetPromise === pending) modnetPromise = null;
+        return preloadModnet();
+      });
+    }
     modnetPromise = (async () => {
       const V = window.VS;
       let candidate = null;
       try {
         if (V.matteEnginesReady) await V.matteEnginesReady;
+        if (V.MatteEngines && V.MatteEngines.pref && V.MatteEngines.pref() === 'longpipe') {
+          showBenchNote('Preparing Longpipe ' + ((localStorage.getItem('vs_longpipe_tier') || 'medium').toUpperCase()) + '. The camera remains off while the official model and GPU backend are loaded and warmed.');
+          candidate = V.MatteEngines.createProvider('longpipe');
+          await withTimeout(candidate.initialize('quality'), 150000, 'Longpipe model preparation exceeded 150 seconds');
+          candidate.__genesisLongpipeLocked = true;
+          if (V.MatteEngines.reportActive) V.MatteEngines.reportActive(candidate, null);
+          modnetProvider = candidate;
+          showBenchNote('Longpipe is ready. Camera remains off until you press Start.');
+          return modnetProvider;
+        }
+        if (phoneLiteOn()) { candidate = await preloadPhoneLite(); return candidate; }
         if (V.MatteEngines) V.MatteEngines.setPref('modnet');
         if (els.modelSelect) { els.modelSelect.value = 'modnet'; els.modelSelect.disabled = true; els.modelSelect.title = 'MODNet only.'; }
         if (els.rebenchBtn) els.rebenchBtn.disabled = true;
         const picker = document.getElementById('matteEngineSelect');
         if (picker) {
-          picker.value = 'modnet'; picker.disabled = true; picker.title = 'MODNet only.';
+          // Keep the advanced engine picker live. MODNet is the prepared
+          // baseline, but the person may still select Longpipe or another
+          // explicit route; preloadModnet() will prepare that choice on Start.
+          picker.value = 'modnet';
+          picker.disabled = false;
+          picker.title = 'Choose the high-quality segmentation engine';
           const note = picker.parentElement && picker.parentElement.querySelector('.honesty-note');
-          if (note) note.textContent = 'MODNet only. No other engine and no fallback.';
+          if (note) note.textContent = 'MODNet is ready as the current baseline. You can choose another engine; Genesis prepares the selected model before camera start.';
         }
         showBenchNote('Preparing MODNet. Camera remains off.');
         candidate = makeModnet();
@@ -179,7 +208,8 @@
       } catch (error) {
         try { candidate && candidate.dispose && candidate.dispose(); } catch (e) {}
         modnetPromise = null;
-        showBenchNote('MODNet is not ready: ' + String(error && error.message || error) + '. Camera has not been started.');
+        const failedEngine = V.MatteEngines && V.MatteEngines.pref && V.MatteEngines.pref() === 'longpipe' ? 'Longpipe' : 'MODNet';
+        showBenchNote(failedEngine + ' is not ready: ' + String(error && error.message || error) + '. Camera has not been started.');
         throw error;
       }
     })();
@@ -229,7 +259,7 @@
   function upgradeCandidates() {
     const V = window.VS, livePref = legacyLivePreference();
     const list = [];
-    if (segProvider && segProvider.__genesisModnetLocked) return list;
+    if (segProvider && (segProvider.__genesisModnetLocked || segProvider.__genesisLongpipeLocked)) return list;
     if (livePref === 'light') return list;
 
     const matte = V.MatteEngines;
@@ -383,7 +413,7 @@
             updateStudioChrome();
             updateCostInfo();
             setTimeout(() => { try { old.dispose?.(); } catch (e) {} }, 1000);
-            showBenchNote('High-quality matting is active (' + c.name + ', ' + usedEdge + ' px, ' + Math.round(ms) + ' ms per mask' + (segProvider.threads > 1 ? ', ' + segProvider.threads + ' threads' : '') + ').');
+            showBenchNote('High-quality matting is active (' + c.name + ', ' + (segProvider && segProvider.tier ? segProvider.tier.toUpperCase() : (usedEdge + ' px')) + ', ' + Math.round(ms) + ' ms per mask' + (segProvider.threads > 1 ? ', ' + segProvider.threads + ' threads' : '') + ').');
             return;
           }
           showBenchNote(isLast
@@ -1162,10 +1192,10 @@
     // Hard gate: MODNet must be loaded before getUserMedia is called. No other model is ever substituted.
     let requiredModnet;
     try {
-      showOverlay('preparing', { message: phoneLiteOn() ? 'Preparing Phone Lite. Your camera is still off.' : 'Preparing MODNet. Your camera is still off.' });
+      showOverlay('preparing', { message: (window.VS.MatteEngines && window.VS.MatteEngines.pref && window.VS.MatteEngines.pref() === 'longpipe') ? 'Preparing Longpipe. Your camera is still off.' : (phoneLiteOn() ? 'Preparing Phone Lite. Your camera is still off.' : 'Preparing MODNet. Your camera is still off.') });
       requiredModnet = await preloadModnet();
     } catch (error) {
-      showOverlay('error', { title: phoneLiteOn() ? 'Phone Lite is not ready' : 'MODNet is not ready', message: 'The camera was not started and no other model was substituted. ' + String(error && error.message || error) });
+      showOverlay('error', { title: (window.VS.MatteEngines && window.VS.MatteEngines.pref && window.VS.MatteEngines.pref() === 'longpipe') ? 'Longpipe is not ready' : (phoneLiteOn() ? 'Phone Lite is not ready' : 'MODNet is not ready'), message: 'The camera was not started and no other model was substituted. ' + String(error && error.message || error) });
       return;
     }
 
@@ -1359,7 +1389,7 @@
     const knownBench = readBench();
     segProvider = requiredModnet;
     try {
-      if (!segProvider || !(segProvider.__genesisModnetLocked || segProvider.__genesisPhoneLite)) throw new Error('The prepared matting provider is missing.');
+      if (!segProvider || !(segProvider.__genesisModnetLocked || segProvider.__genesisPhoneLite || segProvider.__genesisLongpipeLocked)) throw new Error('The prepared matting provider is missing.');
       if (typeof segProvider.resetTemporal === 'function') segProvider.resetTemporal();
       updateStudioChrome();
       if (VSNS.MatteEngines && VSNS.MatteEngines.reportActive) VSNS.MatteEngines.reportActive(segProvider, null);
@@ -1811,6 +1841,7 @@
       modelLongEdge: segProvider && typeof segProvider.longEdge === 'number' ? segProvider.longEdge : null,
       threads: segProvider && segProvider.threads ? segProvider.threads : 1,
       delegate: impl && impl.gpu !== undefined ? (impl.gpu ? 'GPU' : 'CPU') : (segProvider && segProvider.backend) || null,
+      longpipe: segProvider && segProvider.__genesisLongpipeLocked ? { tier: segProvider.tier, backend: segProvider.backend, lastMs: Math.round(segProvider.lastMs || 0), coverage: segProvider.lastCoverage == null ? null : Math.round(segProvider.lastCoverage * 1000) / 10 } : null,
       coveragePct: cov == null ? null : Math.round(cov * 1000) / 10,
       maskSize: lastMaskSize,
       maskMotion: maskMotion ? (maskMotionEnabled() ? maskMotion.getMetrics() : { status: 'disabled' }) : null,
@@ -1882,6 +1913,11 @@
       if (!backendConfirmed && segProvider.confirmBackend) { backendConfirmed = true; segProvider.confirmBackend(); }
     }
     if (emptyRun >= 45 && !repairingMask && !noPersonMode) {
+      if (segProvider && segProvider.__genesisLongpipeLocked) {
+        emptyRun = 0;
+        showMaskBanner('Longpipe is not finding a clear subject yet. The unprocessed camera remains hidden. Improve lighting and framing; Diagnostics shows Longpipe mask coverage.');
+        return;
+      }
       if (segProvider && segProvider.__genesisModnetLocked) {
         emptyRun = 0;
         if (!modnetEmptyMaskWarned) {
@@ -2083,6 +2119,8 @@
         const recoverable = err && err.code === 'SEGMENTATION_TIMEOUT' || /worker.*(crash|fail|not ready|disposed)|postmessage/i.test(message);
         if (recoverable) await recoverLockedModnet(message, token);
         else showMaskBanner('MODNet could not produce a cutout (' + message + '). The unprocessed camera remains hidden. Check Diagnostics for the inference stage.');
+      } else if (segProvider && segProvider.__genesisLongpipeLocked) {
+        showMaskBanner('Longpipe could not produce a cutout (' + String(err && err.message || err) + '). The unprocessed camera remains hidden. Check Diagnostics and restart the camera after the model is ready.');
       } else if (segProvider && segProvider.__genesisPhoneLite) {
         showMaskBanner('Phone Lite could not produce a cutout (' + String(err && err.message || err) + '). The unprocessed camera remains hidden. Check Diagnostics for the inference stage.');
       }
@@ -2180,6 +2218,8 @@
           const recoverable = err && err.code === 'SEGMENTATION_TIMEOUT' || /worker.*(crash|fail|not ready|disposed)|postmessage/i.test(message);
           if (recoverable) void recoverLockedModnet(message, myLoop);
           else showMaskBanner('MODNet could not produce a cutout (' + message + '). The unprocessed camera remains hidden. Check Diagnostics for the inference stage.');
+        } else if (segProvider && segProvider.__genesisLongpipeLocked) {
+          showMaskBanner('Longpipe could not produce a cutout (' + String(err && err.message || err) + '). The unprocessed camera remains hidden. Check Diagnostics and restart the camera after the model is ready.');
         } else if (segProvider && segProvider.__genesisPhoneLite) {
           showMaskBanner('Phone Lite could not produce a cutout (' + String(err && err.message || err) + '). The unprocessed camera remains hidden. Check Diagnostics for the inference stage.');
         }
@@ -2220,7 +2260,7 @@
       maskSource = cachedMaskBitmap;
       maskSourceTraceId = cachedMaskTraceId;
       if (useAsync && !results && maskMotion && maskMotionEnabled()) {
-        const lockedMatte = !!(segProvider && segProvider.__genesisModnetLocked);
+        const lockedMatte = !!(segProvider && (segProvider.__genesisModnetLocked || segProvider.__genesisLongpipeLocked));
         try {
           const aligned = maskMotion.advance(els.video, frameStart);
           if (aligned) {
@@ -2761,6 +2801,13 @@
   /** @returns {boolean} true when the governor handled this tick (skip the older banner logic). */
   function runLadder() {
     const V = window.VS;
+    // Longpipe keeps its selected neural tier; adapt inference cadence rather than silently swapping to a different model.
+    if (segProvider && segProvider.__genesisLongpipeLocked) {
+      const wantStride = segMsEma > 900 ? 6 : segMsEma > 600 ? 4 : segMsEma > 300 ? 3 : segMsEma > 140 ? 2 : 1;
+      if (wantStride !== segStride) { segStride = wantStride; strideTick = 0; }
+      if (maskMotion && maskMotion.options && segMsEma > 0) maskMotion.options.maxMaskAgeMs = Math.max(1200, Math.min(9000, Math.round(segMsEma * 3)));
+      return true;
+    }
     // MODNet lock: never swap engines. Only the refresh cadence adapts, and a slow matte is kept alive instead of showing the raw camera.
     if (segProvider && segProvider.__genesisModnetLocked) {
       const wantStride = segMsEma > 1200 ? 8 : segMsEma > 700 ? 5 : segMsEma > 260 ? 3 : segMsEma > 110 ? 2 : 1;

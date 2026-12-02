@@ -6,7 +6,7 @@
 
 // Bump on every deploy that touches js/*, css/*, or SHELL_ASSETS — this is
 // what forces an already-installed client to drop stale cached files.
-const SHELL_CACHE = 'genesis-shell-v178';
+const SHELL_CACHE = 'genesis-shell-v179';
 const RUNTIME_CACHE = 'genesis-runtime-v10';
 
 const SHELL_ASSETS = [
@@ -146,11 +146,11 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Cross-origin: only cache known static-library CDNs (jsdelivr/unpkg),
+  // Cross-origin: cache the static SDK module and versioned Longpipe model weights
   // so the shell can boot offline after a first load. Live API hosts
   // (Groq, Pollinations, Supabase) are left untouched — a cached
   // "successful" response there would mean serving stale data offline.
-  if (!/jsdelivr\.net|unpkg\.com|huggingface\.co|(^|\.)hf\.co$|storage\.googleapis\.com/.test(url.hostname)) return;
+  if (!/jsdelivr\.net|unpkg\.com|cdn\.longpipe\.dev|huggingface\.co|(^|\.)hf\.co$|storage\.googleapis\.com/.test(url.hostname)) return;
 
   event.respondWith(
     caches.match(req).then((cached) => cached || fetch(req).then((res) => {

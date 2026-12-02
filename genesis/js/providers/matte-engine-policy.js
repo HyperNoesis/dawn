@@ -5,6 +5,11 @@
   'use strict';
 
   const SPECS = {
+    'longpipe': {
+      label: 'Longpipe neural matting',
+      scripts: [],
+      requires: ['LongpipeSegmentationProvider']
+    },
     modnet: {
       label: 'MODNet',
       scripts: [],

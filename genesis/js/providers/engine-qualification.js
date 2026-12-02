@@ -15,6 +15,7 @@
   const EVIDENCE_REQUIRED = { kind: 'real-video-heldout', minParticipants: 5, minClips: 20 };
 
   const REGISTRY = {
+    'longpipe':           { status: 'experimental', models: ['longpipe'], note: 'Official Longpipe weights and runtime are integrated; independent held-out Genesis real-video quality and device benchmarks are not yet recorded.' },
     'modnet':             { status: 'baseline',     models: ['modnet'], note: 'Shipped default since v0.17; the comparison baseline, not a quality claim.' },
     'ppmatting-v2':       { status: 'experimental', models: ['ppmatting-v2'], note: 'Real-still P3M sample (research-only, non-commercial data) only; no video or phone evidence.' },
     'genesis-hybrid':     { status: 'experimental', models: ['ppmatting-v2'], note: 'Tile re-run of PP-MattingV2, not a learned hair matting network; synthetic gates only.' },

@@ -11,6 +11,7 @@
   const V = root.VS = root.VS || {};
   const KEY = 'vs_matte_engine';
   const ENGINES = [
+    ['longpipe', 'Longpipe neural matting (MIT · WebGPU / WebGL2)'],
     ['modnet', 'MODNet'],
     ['edgetam', 'MODNet + EdgeTAM cleanup (Apache-2.0, +30 MB)'],
     ['birefnet', 'BiRefNet lite (WebGPU, +115 MB, MIT)'],
@@ -157,6 +158,7 @@
       const readiness = policy && policy.resolve ? policy.resolve(engine, V) : null;
       if (!readiness || !readiness.ok) throw new Error(describeMissing(readiness));
     }
+    if (engine === 'longpipe') return new V.LongpipeSegmentationProvider();
     if (engine === 'modnet') return originalProvider(Original);
     if (engine === 'edgetam') return V.EdgeTAMGate.create(originalProvider(Original));
     if (engine === 'birefnet') return new V.BiRefNetSegmentationProvider();
@@ -280,6 +282,26 @@
     }
     select.value = isAutomaticDefault() ? 'auto' : pref();
 
+    const tierWrap = document.createElement('div');
+    tierWrap.className = 'field';
+    tierWrap.style.marginTop = '8px';
+    const tierLabel = document.createElement('label');
+    tierLabel.htmlFor = 'longpipeTierSelect';
+    tierLabel.textContent = 'Longpipe model tier';
+    const tierSelect = document.createElement('select');
+    tierSelect.id = 'longpipeTierSelect';
+    tierSelect.setAttribute('aria-label', 'Longpipe model tier');
+    [['xs','XS · lightest'],['small','Small'],['medium','Medium'],['large','Large'],['xl','XL · highest capacity']].forEach(([value,label]) => {
+      const option = document.createElement('option'); option.value = value; option.textContent = label; tierSelect.appendChild(option);
+    });
+    try { tierSelect.value = localStorage.getItem('vs_longpipe_tier') || (/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || '') ? 'medium' : 'large'); } catch (_) { tierSelect.value = 'medium'; }
+    const updateTierVisibility = () => { tierWrap.style.display = select.value === 'longpipe' ? '' : 'none'; };
+    tierSelect.addEventListener('change', () => {
+      try { localStorage.setItem('vs_longpipe_tier', tierSelect.value); } catch (_) {}
+      if (select.value === 'longpipe') note.textContent = 'Longpipe ' + tierSelect.value.toUpperCase() + ' saved. It will be loaded and warmed before the next camera start.';
+    });
+    tierWrap.appendChild(tierLabel); tierWrap.appendChild(tierSelect);
+
     const note = document.createElement('div');
     note.className = 'honesty-note';
     note.style.marginTop = '6px';
@@ -288,6 +310,7 @@
 
     const explain = () => {
       if (select.value === 'auto') return 'Advanced Adaptive starts immediately with a safe local matte, then tests Genesis UltraMatte (PP-MattingV2 + EdgeTAM + boundary tiles), Hybrid and PP-MattingV2. It promotes the strongest route this device can sustain and keeps a safe fallback if performance or startup conditions change.';
+      if (select.value === 'longpipe') return 'Longpipe is the official MIT-licensed neural matting model. Genesis loads the selected tier before camera start, uses WebGPU when available with WebGL2 fallback, and passes its alpha mask through Genesis’ existing motion-aware compositor. Optical-flow stabilisation from Longpipe’s private pipeline is not claimed by this adapter.';
       if (select.value === 'birefnet' && !(navigator.gpu)) return 'BiRefNet requires WebGPU. This browser may not be able to run it.';
       if (select.value === 'genesis-hybrid-tam') return 'Experimental. Runs PP-MattingV2, EdgeTAM subject gating and local boundary refinement. Quality and speed still require real-device validation.';
       if (select.value === 'genesis-hybrid') return 'Experimental. Uses PP-MattingV2 with local boundary refinement. Quality and speed still require real-device validation.';
@@ -297,11 +320,13 @@
     };
 
     note.textContent = explain();
-    wrap.appendChild(lab); wrap.appendChild(select); wrap.appendChild(note);
+    updateTierVisibility();
+    wrap.appendChild(lab); wrap.appendChild(select); wrap.appendChild(tierWrap); wrap.appendChild(note);
     field.parentNode.insertBefore(wrap, field.nextSibling);
 
     select.addEventListener('change', async () => {
       const chosen = select.value;
+      updateTierVisibility();
       if (chosen === 'auto') {
         setPref('auto');
         fallbackReason = null;
