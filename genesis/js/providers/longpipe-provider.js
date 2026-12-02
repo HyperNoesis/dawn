@@ -122,6 +122,20 @@
       this._worker.onerror = (event) => {
         const error = new Error('Longpipe worker crashed: ' + (event && event.message || 'unknown error'));
         this.lastError = error.message;
+        this._ready = false;
+        const worker = this._worker;
+        this._worker = null;
+        try { worker && worker.terminate(); } catch (e) {}
+        for (const pending of this._pending.values()) {
+          clearTimeout(pending.timer);
+          pending.reject(error);
+        }
+        this._pending.clear();
+      };
+      this._worker.onmessageerror = () => {
+        const error = new Error('Longpipe worker returned a message that could not be decoded.');
+        this.lastError = error.message;
+        this._ready = false;
         for (const pending of this._pending.values()) {
           clearTimeout(pending.timer);
           pending.reject(error);
@@ -163,7 +177,7 @@
           bitmap,
           sourceWidth: bitmap.width,
           sourceHeight: bitmap.height
-        }, [bitmap], 30000);
+        }, [bitmap], 60000);
         bitmap = null; // ownership transferred to the worker
         const alpha = reply.alpha instanceof Uint8Array ? reply.alpha : new Uint8Array(reply.alpha);
         const width = reply.width | 0, height = reply.height | 0;
