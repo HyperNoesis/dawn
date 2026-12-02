@@ -3,7 +3,6 @@ let API = null;
 let backend = null;
 let input = null;
 let model = null;
-let weights = null;
 let activeTier = null;
 let activePortrait = null;
 let activeBackend = null;
@@ -123,7 +122,6 @@ async function createGraph(tier, portrait) {
     backend = created;
     input = x;
     model = net;
-    weights = w;
     activeTier = tier;
     activePortrait = portrait;
     activeBackend = backendName;
