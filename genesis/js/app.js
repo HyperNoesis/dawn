@@ -203,7 +203,8 @@
       } catch (error) {
         try { candidate && candidate.dispose && candidate.dispose(); } catch (e) {}
         modnetPromise = null;
-        showBenchNote('MODNet is not ready: ' + String(error && error.message || error) + '. Camera has not been started.');
+        const failedEngine = V.MatteEngines && V.MatteEngines.pref && V.MatteEngines.pref() === 'longpipe' ? 'Longpipe' : 'MODNet';
+        showBenchNote(failedEngine + ' is not ready: ' + String(error && error.message || error) + '. Camera has not been started.');
         throw error;
       }
     })();
@@ -407,7 +408,7 @@
             updateStudioChrome();
             updateCostInfo();
             setTimeout(() => { try { old.dispose?.(); } catch (e) {} }, 1000);
-            showBenchNote('High-quality matting is active (' + c.name + ', ' + usedEdge + ' px, ' + Math.round(ms) + ' ms per mask' + (segProvider.threads > 1 ? ', ' + segProvider.threads + ' threads' : '') + ').');
+            showBenchNote('High-quality matting is active (' + c.name + ', ' + (segProvider && segProvider.tier ? segProvider.tier.toUpperCase() : (usedEdge + ' px')) + ', ' + Math.round(ms) + ' ms per mask' + (segProvider.threads > 1 ? ', ' + segProvider.threads + ' threads' : '') + ').');
             return;
           }
           showBenchNote(isLast
