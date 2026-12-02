@@ -186,9 +186,14 @@
         if (els.rebenchBtn) els.rebenchBtn.disabled = true;
         const picker = document.getElementById('matteEngineSelect');
         if (picker) {
-          picker.value = 'modnet'; picker.disabled = true; picker.title = 'MODNet only.';
+          // Keep the advanced engine picker live. MODNet is the prepared
+          // baseline, but the person may still select Longpipe or another
+          // explicit route; preloadModnet() will prepare that choice on Start.
+          picker.value = 'modnet';
+          picker.disabled = false;
+          picker.title = 'Choose the high-quality segmentation engine';
           const note = picker.parentElement && picker.parentElement.querySelector('.honesty-note');
-          if (note) note.textContent = 'MODNet only. No other engine and no fallback.';
+          if (note) note.textContent = 'MODNet is ready as the current baseline. You can choose another engine; Genesis prepares the selected model before camera start.';
         }
         showBenchNote('Preparing MODNet. Camera remains off.');
         candidate = makeModnet();
