@@ -18,7 +18,7 @@ async function loadApi() {
   if (API) return API;
   // The package exposes the alpha-producing model layer as a distinct entry.
   try {
-    const localBundle = new URL('../../vendor/longpipe/model.js', import.meta.url).href;
+    const localBundle = new URL('../../vendor/longpipe/model.js', self.location.href).href;
     API = await import(localBundle);
   } catch (localError) {
     // Offline APK builds can carry the bundle locally; when the build could not
