@@ -23,4 +23,4 @@ Owner's phone report 2026-12-01 (Android 10, Mali-G52, 4 GB, 3G): MODNet 2.4 to 
 - Start-up overlay, "not ready" and "could not start" errors, empty-mask banner and top-bar engine label now say "Phone Lite" when Phone Lite is the engine. MODNet wording is unchanged for MODNet.
 - Cutout errors on Phone Lite now show a "Phone Lite could not produce a cutout" banner (before, they were silent).
 - sw.js shell cache v177.
-- Known, not changed: if Phone Lite finds no person for a long time and its backup engines also fail, the older MediaPipe "no person" pass-through can still show the camera. MODNet mode never does.
+- Fixed (v1.07.1, cache v178): if Phone Lite finds no person and its backup MediaPipe engines also fail, it no longer falls through to the raw camera. It keeps the cutout engine running and shows "Phone Lite is not finding a clear subject yet". Same privacy rule as MODNet.
