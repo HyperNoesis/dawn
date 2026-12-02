@@ -154,8 +154,16 @@
     const wantsLongpipe = selectedNow === 'longpipe';
     if (modnetProvider && ((wantsLongpipe && modnetProvider.__genesisLongpipeLocked) || (!wantsLongpipe && !modnetProvider.__genesisLongpipeLocked))) return Promise.resolve(modnetProvider);
     if (modnetProvider) { try { modnetProvider.dispose && modnetProvider.dispose(); } catch (_) {} modnetProvider = null; }
-    if (modnetPromise) { modnetPromise = null; }
-    if (modnetPromise) return modnetPromise;
+    if (modnetPromise) {
+      const pending = modnetPromise;
+      return pending.then(() => {
+        if (modnetPromise === pending) modnetPromise = null;
+        return preloadModnet();
+      }, () => {
+        if (modnetPromise === pending) modnetPromise = null;
+        return preloadModnet();
+      });
+    }
     if (phoneLiteOn()) { modnetPromise = preloadPhoneLite(); return modnetPromise; }
     modnetPromise = (async () => {
       const V = window.VS;
