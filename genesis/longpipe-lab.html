@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101116">
+<title>Genesis · Longpipe Engine Lab</title>
+<style>
+:root{color-scheme:dark;--bg:#101116;--panel:#191b23;--line:#303340;--text:#f4f3f7;--muted:#a7a7b5;--accent:#b9a0ff;--good:#75d6ae;--bad:#ff8f9b}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#29233d 0,transparent 55%),var(--bg);color:var(--text);font:15px/1.5 system-ui,sans-serif}
+main{width:min(960px,100%);margin:auto;padding:22px 18px 48px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:24px}.top a{color:var(--accent);text-decoration:none}.eyebrow{color:var(--accent);font-size:12px;letter-spacing:.14em;text-transform:uppercase;font-weight:700}h1{font-size:clamp(26px,6vw,42px);line-height:1.08;margin:8px 0}p{color:var(--muted)}.video{position:relative;background:#050507;border:1px solid var(--line);border-radius:18px;overflow:hidden;aspect-ratio:16/9;margin:22px 0 8px}.video video{width:100%;height:100%;object-fit:contain;display:block}.hud{position:absolute;top:12px;right:12px;background:#111c;color:#fff;border:1px solid #ffffff22;border-radius:10px;padding:7px 10px;font:12px/1.5 ui-monospace,monospace;white-space:pre-line}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:16px}.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:17px}.card h2{font-size:13px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin:0 0 12px}.actions{display:flex;gap:9px;flex-wrap:wrap}button,select,input{font:inherit}button,select{border:1px solid var(--line);border-radius:10px;background:#222530;color:var(--text);padding:11px 14px}button.primary{background:#7356c9;border-color:#9276e9;color:white;font-weight:650}button:disabled{opacity:.45}button:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}.field{display:flex;flex-direction:column;gap:6px;margin:10px 0}.field label{color:var(--muted);font-size:13px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.stat{padding:10px;border-radius:10px;background:#11131a}.stat strong{display:block;font-size:21px;font-variant-numeric:tabular-nums}.stat span{font-size:11px;color:var(--muted)}#status{min-height:24px;color:var(--good)}#status.error{color:var(--bad)}.note{font-size:12px;color:var(--muted)}@media(max-width:620px){main{padding:16px 12px 32px}.grid{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}.video{aspect-ratio:4/3}}
+</style>
+</head>
+<body><main>
+<div class="top"><a href="studio.html">← Back to Genesis Studio</a><span class="eyebrow">Engine qualification · Experimental</span></div>
+<div class="eyebrow">Longpipe integration sandbox</div><h1>Test the new live matting engine.</h1>
+<p>This isolated test runs Longpipe's own GPU pipeline on your device. It does not replace Genesis's production camera pipeline yet. Camera frames are processed locally by the browser; model weights are fetched from Longpipe's versioned CDN on first use.</p>
+<div class="video"><video id="output" autoplay muted playsinline></video><div class="hud" id="hud">Waiting for camera</div></div>
+<div id="status" role="status" aria-live="polite">Camera is off. Choose settings, then start the test.</div>
+<div class="grid">
+<section class="card"><h2>Engine controls</h2>
+<div class="field"><label for="preset">Quality preset</label><select id="preset"><option value="auto">Auto (recommended)</option><option value="fast">Fast</option><option value="balanced">Balanced</option><option value="quality">Quality</option></select></div>
+<div class="field"><label for="background">Background</label><select id="background"><option value="blur">Blur</option><option value="none">None</option><option value="color">Solid colour</option><option value="image">Test image</option></select></div>
+<div class="field" id="colorField" hidden><label for="color">Background colour</label><input id="color" type="color" value="#25364f"></div>
+<div class="actions"><button class="primary" id="start">Start camera &amp; test</button><button id="stop" disabled>Stop</button></div>
+</section>
+<section class="card"><h2>Live measurements</h2><div class="stats">
+<div class="stat"><strong id="fps">—</strong><span>Pipeline FPS</span></div><div class="stat"><strong id="modelFps">—</strong><span>Model runs / sec</span></div><div class="stat"><strong id="modelMs">—</strong><span>Model median ms</span></div><div class="stat"><strong id="latency">—</strong><span>Pipeline latency ms</span></div><div class="stat"><strong id="backend">—</strong><span>GPU backend</span></div><div class="stat"><strong id="tier">—</strong><span>Active model tier</span></div>
+</div></section>
+</div>
+<section class="card" style="margin-top:14px"><h2>Qualification notes</h2><p class="note">Record edge quality during stillness, slow movement, fast head turns, hand movement near hair, and low light. Check performance after 2–3 minutes for thermal slowdown. The displayed FPS is not the same as model inference frequency.</p><p class="note">This page is an evaluation harness, not a production integration. Genesis recording, scene layers, overlays, and live-stream output are intentionally untouched until the SDK's composited output can be connected and tested end-to-end.</p></section>
+</main>
+<script type="module">
+import { EffectsPipeline } from 'https://esm.sh/longpipe@0.0.16';
+const $=id=>document.getElementById(id);
+let camera=null,pipeline=null,statsTimer=null,starting=false;
+function status(message,error=false){$('status').textContent=message;$('status').classList.toggle('error',error)}
+function bgValue(){const v=$('background').value;if(v==='color')return {color:$('color').value};if(v==='image')return 'https://images.unsplash.com/photo-1511818966892-d7d671e672a2?w=1280&q=80';return v}
+function resetStats(){['fps','modelFps','modelMs','latency','backend','tier'].forEach(id=>$(id).textContent='—');$('hud').textContent='Starting…'}
+async function start(){
+ if(starting||pipeline)return;starting=true;$('start').disabled=true;resetStats();status('Requesting camera permission…');
+ try{
+  camera=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'user'},width:{ideal:640},height:{ideal:480},frameRate:{ideal:30}}});
+  status('Initialising Longpipe GPU pipeline and loading model weights…');
+  pipeline=new EffectsPipeline(camera,{background:bgValue(),preset:$('preset').value,audio:'drop',adaptive:$('preset').value==='auto',onError:e=>status('Longpipe error: '+(e?.message||String(e)),true)});
+  $('output').srcObject=pipeline.stream;await $('output').play();const ready=await pipeline.ready;
+  status('Longpipe is live. Move naturally and test the edges. Backend: '+ready.backend+' · preset: '+ready.preset);
+  $('backend').textContent=ready.backend;$('tier').textContent=ready.preset||'—';$('stop').disabled=false;
+  statsTimer=setInterval(async()=>{if(!pipeline)return;try{const s=await pipeline.getStats();$('fps').textContent=Number(s.fps||0).toFixed(1);$('modelFps').textContent=Number(s.modelFps||0).toFixed(1);$('modelMs').textContent=Number(s.modelMs||0).toFixed(0);$('latency').textContent=Number(s.latencyMs||0).toFixed(0);$('backend').textContent=s.backend||ready.backend;$('tier').textContent=s.preset||ready.preset||'—';$('hud').textContent=Number(s.fps||0).toFixed(0)+' fps\n'+Number(s.modelFps||0).toFixed(1)+'/s model';}catch(e){/* telemetry is best-effort */}},1000);
+ }catch(e){await stop();status('Could not start Longpipe: '+(e?.message||String(e)),true)}
+ finally{starting=false;$('start').disabled=!!pipeline}
+}
+async function stop(){
+ if(statsTimer){clearInterval(statsTimer);statsTimer=null}
+ const p=pipeline;pipeline=null;
+ if(p){try{p.destroy()}catch(e){}}
+ if(camera){camera.getTracks().forEach(t=>t.stop());camera=null}
+ $('output').srcObject=null;$('stop').disabled=true;$('start').disabled=false;$('hud').textContent='Camera stopped';
+}
+$('start').addEventListener('click',start);$('stop').addEventListener('click',stop);
+$('background').addEventListener('change',async()=>{$('colorField').hidden=$('background').value!=='color';if(pipeline){try{await pipeline.setBackground(bgValue());status('Background updated without restarting the model.')}catch(e){status('Background change failed: '+e.message,true)}}});
+$('color').addEventListener('input',async()=>{if(pipeline&&$('background').value==='color'){try{await pipeline.setBackground(bgValue())}catch(e){status(e.message,true)}}});
+$('preset').addEventListener('change',()=>{if(pipeline)status('Stop and restart to apply a different preset.')});
+window.addEventListener('pagehide',()=>{void stop()});
+if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia){$('start').disabled=true;status('Camera access requires HTTPS and a supported browser.',true)}
+</script></body></html>
