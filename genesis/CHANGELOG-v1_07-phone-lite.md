@@ -24,3 +24,10 @@ Owner's phone report 2026-12-01 (Android 10, Mali-G52, 4 GB, 3G): MODNet 2.4 to 
 - Cutout errors on Phone Lite now show a "Phone Lite could not produce a cutout" banner (before, they were silent).
 - sw.js shell cache v177.
 - Fixed (v1.07.1, cache v178): if Phone Lite finds no person and its backup MediaPipe engines also fail, it no longer falls through to the raw camera. It keeps the cutout engine running and shows "Phone Lite is not finding a clear subject yet". Same privacy rule as MODNet.
+
+## v1.08 Native MODNet on the phone GPU (Android app only)
+- New: `android/.../GenesisMattingPlugin.java` (Capacitor plugin, LiteRT 1.4.0 Interpreter API) + `models/modnet_256.tflite` (the repo's MODNet converted with onnx2tf at a fixed 1x3x256x256 input; 26 MB float32; output matched the ONNX model to 8e-6 on a test tensor, CPU, Python).
+- At load the plugin times BOTH the GPU and CPU interpreter on the phone and keeps the faster one; Diagnostics "PHONE ENGINE" line shows `gpuMs`, `cpuMs`, the chosen delegate and the per-frame native and bridge milliseconds.
+- `js/providers/native-matting-provider.js` feeds it 256x256 frames and gets a 256x256 mask back. Used first inside the Android app; if it cannot start, the app uses Phone Lite / MODNet as before and says so. `vs_native_matting=0` turns it off.
+- Browser builds are unchanged.
+- NOT verified: never run on a phone (this sandbox cannot build or run Android). The GPU delegate may refuse some operators on Mali phones; that is what the load-time timing is for. The 256x256 stretched input is a first version.

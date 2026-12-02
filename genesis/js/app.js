@@ -110,8 +110,52 @@
       return !!(mobile && navigator.deviceMemory && navigator.deviceMemory <= 4 && window.VS && window.VS.MediaPipeSegmentationProvider);
     } catch (e) { return false; }
   }
+  // Native MODNet (Android app only): MODNet runs through LiteRT on the phone's GPU when that is faster than its CPU (measured at load).
+  // localStorage vs_native_matting = '0' turns it off. If it fails to load, the app falls back to Phone Lite / MODNet below, with a visible note.
+  let nativeFailed = false;
+  function nativeMattingOn() {
+    try { if (localStorage.getItem('vs_native_matting') === '0') return false; } catch (e) {}
+    return !nativeFailed && !!(window.VS && window.VS.NativeMattingProvider && window.VS.NativeMattingProvider.available());
+  }
+  async function preloadNative() {
+    const V = window.VS;
+    let candidate = null;
+    try {
+      if (els.modelSelect) { els.modelSelect.disabled = true; els.modelSelect.title = 'Native MODNet is active in this app.'; }
+      if (els.rebenchBtn) els.rebenchBtn.disabled = true;
+      const picker = document.getElementById('matteEngineSelect');
+      if (picker) {
+        picker.disabled = true; picker.title = 'Native MODNet is active in this app.';
+        const note = picker.parentElement && picker.parentElement.querySelector('.honesty-note');
+        if (note) note.textContent = 'Native MODNet (LiteRT) is active in this app. Set localStorage vs_native_matting=0 to turn it off.';
+      }
+      showBenchNote('Preparing native MODNet. Camera remains off.');
+      candidate = new V.NativeMattingProvider();
+      await withTimeout(candidate.initialize(), 60000, 'Native MODNet took more than 60 seconds to load');
+      if (V.MatteEngines && V.MatteEngines.reportActive) V.MatteEngines.reportActive(candidate, null);
+      modnetProvider = candidate;
+      showBenchNote('Native MODNet is ready (' + candidate.delegate.toUpperCase() + ': GPU ' + Math.round(candidate.loadInfo.gpuMs) + ' ms, CPU ' + Math.round(candidate.loadInfo.cpuMs) + ' ms per mask). Camera remains off until you press Start.');
+      return modnetProvider;
+    } catch (error) {
+      try { candidate && candidate.dispose && candidate.dispose(); } catch (e) {}
+      nativeFailed = true; modnetPromise = null;
+      showBenchNote('Native MODNet could not start (' + String(error && error.message || error) + '). Using the web engine instead.');
+      throw error;
+    }
+  }
+  window.VS.phoneEngineInfo = function () {
+    const p = segProvider || modnetProvider, n = p && p.__genesisNative ? p : null;
+    let cached = null; try { cached = JSON.parse(localStorage.getItem('vs_modnet_ms') || 'null'); } catch (e) {}
+    return {
+      engine: n ? 'native MODNet (' + n.delegate + ')' : (p && p.__genesisPhoneLite) ? 'Phone Lite (MediaPipe ' + (p.current || '?') + ')' : (p && p.__genesisModnetLocked) ? 'MODNet web' : 'other',
+      nativeAvailable: !!(window.VS.NativeMattingProvider && window.VS.NativeMattingProvider.available()), nativeFailed,
+      nativeLoad: n && n.loadInfo ? { gpuMs: Math.round(n.loadInfo.gpuMs), cpuMs: Math.round(n.loadInfo.cpuMs), note: n.loadInfo.note || '' } : null,
+      nativeLastMs: n ? Math.round(n.lastNativeMs) : null, nativeBridgeMs: n ? Math.round(n.lastBridgeMs) : null,
+      phoneLiteOn: phoneLiteOn(), savedModnetMs: cached && cached.ms || null
+    };
+  };
   /** Name of the engine the person is actually running, for messages. Phone Lite is MediaPipe; everything else in the live studio is MODNet. */
-  function liveEngineName() { return (segProvider && segProvider.__genesisPhoneLite) ? 'Phone Lite' : 'MODNet'; }
+  function liveEngineName() { return (segProvider && segProvider.__genesisNative) ? 'Native MODNet' : (segProvider && segProvider.__genesisPhoneLite) ? 'Phone Lite' : 'MODNet'; }
   async function preloadPhoneLite() {
     const V = window.VS;
     let candidate = null;
@@ -151,6 +195,11 @@
   function preloadModnet() {
     if (modnetProvider) return Promise.resolve(modnetProvider);
     if (modnetPromise) return modnetPromise;
+    if (nativeMattingOn()) {
+      // If the native engine cannot start, fall through to the web engines (Phone Lite or MODNet) instead of leaving the camera off.
+      modnetPromise = preloadNative().catch(() => { nativeFailed = true; modnetPromise = null; return preloadModnet(); });
+      return modnetPromise;
+    }
     if (phoneLiteOn()) { modnetPromise = preloadPhoneLite(); return modnetPromise; }
     modnetPromise = (async () => {
       const V = window.VS;
@@ -1001,7 +1050,7 @@
       } else if (segProvider instanceof window.VS.RVMSegmentationProvider) {
         renderLabel = segProvider.usingWebGPU ? 'RVM · WebGPU' : 'RVM · WASM';
       } else if (segProvider && segProvider.__genesisPhoneLite) {
-        renderLabel = 'Phone Lite \u00b7 ' + (segProvider.current === 'tasks-gpu' ? 'GPU' : 'CPU');
+        renderLabel = segProvider.__genesisNative ? 'MODNet \u00b7 native ' + (segProvider.delegate === 'gpu' ? 'GPU' : 'CPU') : 'Phone Lite \u00b7 ' + (segProvider.current === 'tasks-gpu' ? 'GPU' : 'CPU');
       } else if (segProvider) {
         renderLabel = segProvider.backend === 'tasks' ? (segProvider.label.includes('GPU') ? 'Local GPU' : 'Local CPU') : 'Compatibility';
       }
@@ -1162,10 +1211,10 @@
     // Hard gate: MODNet must be loaded before getUserMedia is called. No other model is ever substituted.
     let requiredModnet;
     try {
-      showOverlay('preparing', { message: phoneLiteOn() ? 'Preparing Phone Lite. Your camera is still off.' : 'Preparing MODNet. Your camera is still off.' });
+      showOverlay('preparing', { message: nativeMattingOn() ? 'Preparing native MODNet. Your camera is still off.' : phoneLiteOn() ? 'Preparing Phone Lite. Your camera is still off.' : 'Preparing MODNet. Your camera is still off.' });
       requiredModnet = await preloadModnet();
     } catch (error) {
-      showOverlay('error', { title: phoneLiteOn() ? 'Phone Lite is not ready' : 'MODNet is not ready', message: 'The camera was not started and no other model was substituted. ' + String(error && error.message || error) });
+      showOverlay('error', { title: nativeMattingOn() ? 'Native MODNet is not ready' : phoneLiteOn() ? 'Phone Lite is not ready' : 'MODNet is not ready', message: 'The camera was not started and no other model was substituted. ' + String(error && error.message || error) });
       return;
     }
 
@@ -1373,7 +1422,7 @@
       setPill(els.camPill, false);
       setPill(els.micPill, false);
       showOverlay('error', {
-        title: (phoneLiteOn() ? 'Phone Lite' : 'MODNet') + ' could not start',
+        title: (nativeMattingOn() ? 'Native MODNet' : phoneLiteOn() ? 'Phone Lite' : 'MODNet') + ' could not start',
         message: 'The camera has been stopped. ' + (phoneLiteOn() ? 'No other model was used. ' : 'No lower-quality model was used. ') + String(err && err.message || err)
       });
       return;
@@ -1868,7 +1917,7 @@
     els.degradeBanner.classList.add('show');
     els.degradeBanner.textContent = text;
   }
-  function clearMaskBanner() { if (noPersonMode || repairingMask) return; if (/^(No person|Switched|Fixing|MODNet is not finding|Phone Lite is not finding)/.test(els.degradeBanner.textContent || '')) els.degradeBanner.classList.remove('show'); }
+  function clearMaskBanner() { if (noPersonMode || repairingMask) return; if (/^(No person|Switched|Fixing|MODNet is not finding|Phone Lite is not finding|Native MODNet is not finding)/.test(els.degradeBanner.textContent || '')) els.degradeBanner.classList.remove('show'); }
   function maskWatchdog() {
     const cov = segProvider && segProvider.lastCoverage;
     if (cov === null || cov === undefined) return;
@@ -1904,7 +1953,7 @@
         } else if (segProvider && segProvider.__genesisPhoneLite) {
           // Phone Lite keeps the same privacy rule as MODNet: never fall through to the unprocessed camera. Keep trying and tell the person why.
           emptyRun = 0;
-          showMaskBanner('Phone Lite is not finding a clear subject yet. The unprocessed camera remains hidden. Improve the light and make sure your upper body is in frame.');
+          showMaskBanner(liveEngineName() + ' is not finding a clear subject yet. The unprocessed camera remains hidden. Improve the light and make sure your upper body is in frame.');
         } else {
           noPersonMode = true;
           if (window.__vsT) window.__vsT.noPerson = true;
@@ -2084,7 +2133,7 @@
         if (recoverable) await recoverLockedModnet(message, token);
         else showMaskBanner('MODNet could not produce a cutout (' + message + '). The unprocessed camera remains hidden. Check Diagnostics for the inference stage.');
       } else if (segProvider && segProvider.__genesisPhoneLite) {
-        showMaskBanner('Phone Lite could not produce a cutout (' + String(err && err.message || err) + '). The unprocessed camera remains hidden. Check Diagnostics for the inference stage.');
+        showMaskBanner(liveEngineName() + ' could not produce a cutout (' + String(err && err.message || err) + '). The unprocessed camera remains hidden. Check Diagnostics for the inference stage.');
       }
     }).finally(() => {
       releaseSegmentationFrame(sourceFrame);
@@ -2181,7 +2230,7 @@
           if (recoverable) void recoverLockedModnet(message, myLoop);
           else showMaskBanner('MODNet could not produce a cutout (' + message + '). The unprocessed camera remains hidden. Check Diagnostics for the inference stage.');
         } else if (segProvider && segProvider.__genesisPhoneLite) {
-          showMaskBanner('Phone Lite could not produce a cutout (' + String(err && err.message || err) + '). The unprocessed camera remains hidden. Check Diagnostics for the inference stage.');
+          showMaskBanner(liveEngineName() + ' could not produce a cutout (' + String(err && err.message || err) + '). The unprocessed camera remains hidden. Check Diagnostics for the inference stage.');
         }
         scheduleNext();
         return;
