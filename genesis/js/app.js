@@ -149,7 +149,12 @@
     } catch (e) { /* storage unavailable: the memory-based guess still applies */ }
   }, 5000);
   function preloadModnet() {
-    if (modnetProvider) return Promise.resolve(modnetProvider);
+    const selectedNow = window.VS && window.VS.MatteEngines && window.VS.MatteEngines.pref
+      ? window.VS.MatteEngines.pref() : 'modnet';
+    const wantsLongpipe = selectedNow === 'longpipe';
+    if (modnetProvider && ((wantsLongpipe && modnetProvider.__genesisLongpipeLocked) || (!wantsLongpipe && !modnetProvider.__genesisLongpipeLocked))) return Promise.resolve(modnetProvider);
+    if (modnetProvider) { try { modnetProvider.dispose && modnetProvider.dispose(); } catch (_) {} modnetProvider = null; }
+    if (modnetPromise) { modnetPromise = null; }
     if (modnetPromise) return modnetPromise;
     if (phoneLiteOn()) { modnetPromise = preloadPhoneLite(); return modnetPromise; }
     modnetPromise = (async () => {
@@ -157,6 +162,16 @@
       let candidate = null;
       try {
         if (V.matteEnginesReady) await V.matteEnginesReady;
+        if (V.MatteEngines && V.MatteEngines.pref && V.MatteEngines.pref() === 'longpipe') {
+          showBenchNote('Preparing Longpipe ' + ((localStorage.getItem('vs_longpipe_tier') || 'medium').toUpperCase()) + '. The camera remains off while the official model and GPU backend are loaded and warmed.');
+          candidate = V.MatteEngines.createProvider('longpipe');
+          await withTimeout(candidate.initialize('quality'), 150000, 'Longpipe model preparation exceeded 150 seconds');
+          candidate.__genesisLongpipeLocked = true;
+          if (V.MatteEngines.reportActive) V.MatteEngines.reportActive(candidate, null);
+          modnetProvider = candidate;
+          showBenchNote('Longpipe is ready. Camera remains off until you press Start.');
+          return modnetProvider;
+        }
         if (V.MatteEngines) V.MatteEngines.setPref('modnet');
         if (els.modelSelect) { els.modelSelect.value = 'modnet'; els.modelSelect.disabled = true; els.modelSelect.title = 'MODNet only.'; }
         if (els.rebenchBtn) els.rebenchBtn.disabled = true;
@@ -1162,10 +1177,10 @@
     // Hard gate: MODNet must be loaded before getUserMedia is called. No other model is ever substituted.
     let requiredModnet;
     try {
-      showOverlay('preparing', { message: phoneLiteOn() ? 'Preparing Phone Lite. Your camera is still off.' : 'Preparing MODNet. Your camera is still off.' });
+      showOverlay('preparing', { message: (window.VS.MatteEngines && window.VS.MatteEngines.pref && window.VS.MatteEngines.pref() === 'longpipe') ? 'Preparing Longpipe. Your camera is still off.' : (phoneLiteOn() ? 'Preparing Phone Lite. Your camera is still off.' : 'Preparing MODNet. Your camera is still off.') });
       requiredModnet = await preloadModnet();
     } catch (error) {
-      showOverlay('error', { title: phoneLiteOn() ? 'Phone Lite is not ready' : 'MODNet is not ready', message: 'The camera was not started and no other model was substituted. ' + String(error && error.message || error) });
+      showOverlay('error', { title: (window.VS.MatteEngines && window.VS.MatteEngines.pref && window.VS.MatteEngines.pref() === 'longpipe') ? 'Longpipe is not ready' : (phoneLiteOn() ? 'Phone Lite is not ready' : 'MODNet is not ready'), message: 'The camera was not started and no other model was substituted. ' + String(error && error.message || error) });
       return;
     }
 
@@ -1359,7 +1374,7 @@
     const knownBench = readBench();
     segProvider = requiredModnet;
     try {
-      if (!segProvider || !(segProvider.__genesisModnetLocked || segProvider.__genesisPhoneLite)) throw new Error('The prepared matting provider is missing.');
+      if (!segProvider || !(segProvider.__genesisModnetLocked || segProvider.__genesisPhoneLite || segProvider.__genesisLongpipeLocked)) throw new Error('The prepared matting provider is missing.');
       if (typeof segProvider.resetTemporal === 'function') segProvider.resetTemporal();
       updateStudioChrome();
       if (VSNS.MatteEngines && VSNS.MatteEngines.reportActive) VSNS.MatteEngines.reportActive(segProvider, null);
