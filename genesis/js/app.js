@@ -110,6 +110,8 @@
       return !!(mobile && navigator.deviceMemory && navigator.deviceMemory <= 4 && window.VS && window.VS.MediaPipeSegmentationProvider);
     } catch (e) { return false; }
   }
+  /** Name of the engine the person is actually running, for messages. Phone Lite is MediaPipe; everything else in the live studio is MODNet. */
+  function liveEngineName() { return (segProvider && segProvider.__genesisPhoneLite) ? 'Phone Lite' : 'MODNet'; }
   async function preloadPhoneLite() {
     const V = window.VS;
     let candidate = null;
@@ -998,6 +1000,8 @@
         renderLabel = segProvider.usingWebGPU ? 'MODNet \u00b7 WebGPU' : 'MODNet \u00b7 WASM';
       } else if (segProvider instanceof window.VS.RVMSegmentationProvider) {
         renderLabel = segProvider.usingWebGPU ? 'RVM · WebGPU' : 'RVM · WASM';
+      } else if (segProvider && segProvider.__genesisPhoneLite) {
+        renderLabel = 'Phone Lite \u00b7 ' + (segProvider.current === 'tasks-gpu' ? 'GPU' : 'CPU');
       } else if (segProvider) {
         renderLabel = segProvider.backend === 'tasks' ? (segProvider.label.includes('GPU') ? 'Local GPU' : 'Local CPU') : 'Compatibility';
       }
@@ -1161,7 +1165,7 @@
       showOverlay('preparing', { message: phoneLiteOn() ? 'Preparing Phone Lite. Your camera is still off.' : 'Preparing MODNet. Your camera is still off.' });
       requiredModnet = await preloadModnet();
     } catch (error) {
-      showOverlay('error', { title: 'MODNet is not ready', message: 'The camera was not started and no other model was substituted. ' + String(error && error.message || error) });
+      showOverlay('error', { title: phoneLiteOn() ? 'Phone Lite is not ready' : 'MODNet is not ready', message: 'The camera was not started and no other model was substituted. ' + String(error && error.message || error) });
       return;
     }
 
@@ -1369,8 +1373,8 @@
       setPill(els.camPill, false);
       setPill(els.micPill, false);
       showOverlay('error', {
-        title: 'MODNet could not start',
-        message: 'The camera has been stopped. No lower-quality model was used. ' + String(err && err.message || err)
+        title: (phoneLiteOn() ? 'Phone Lite' : 'MODNet') + ' could not start',
+        message: 'The camera has been stopped. ' + (phoneLiteOn() ? 'No other model was used. ' : 'No lower-quality model was used. ') + String(err && err.message || err)
       });
       return;
     }
@@ -2054,7 +2058,7 @@
       else traceSeg('inference-empty', { frameId: traceId, mode: 'async', ms: +inferenceMs.toFixed(2) });
       if (token !== loopToken) return;
       if (!r || !r.segmentationMask) {
-        if (segProvider && segProvider.__genesisModnetLocked) showMaskBanner('MODNet returned an empty mask. The unprocessed camera remains hidden while the next inference is attempted.');
+        if (segProvider && (segProvider.__genesisModnetLocked || segProvider.__genesisPhoneLite)) showMaskBanner(liveEngineName() + ' returned an empty mask. The unprocessed camera remains hidden while the next inference is attempted.');
         return;
       }
       if (!stillCurrent()) return;        // provider/orientation/epoch changed while the worker was busy: drop, never display
@@ -2075,6 +2079,8 @@
         const recoverable = err && err.code === 'SEGMENTATION_TIMEOUT' || /worker.*(crash|fail|not ready|disposed)|postmessage/i.test(message);
         if (recoverable) await recoverLockedModnet(message, token);
         else showMaskBanner('MODNet could not produce a cutout (' + message + '). The unprocessed camera remains hidden. Check Diagnostics for the inference stage.');
+      } else if (segProvider && segProvider.__genesisPhoneLite) {
+        showMaskBanner('Phone Lite could not produce a cutout (' + String(err && err.message || err) + '). The unprocessed camera remains hidden. Check Diagnostics for the inference stage.');
       }
     }).finally(() => {
       releaseSegmentationFrame(sourceFrame);
@@ -2170,6 +2176,8 @@
           const recoverable = err && err.code === 'SEGMENTATION_TIMEOUT' || /worker.*(crash|fail|not ready|disposed)|postmessage/i.test(message);
           if (recoverable) void recoverLockedModnet(message, myLoop);
           else showMaskBanner('MODNet could not produce a cutout (' + message + '). The unprocessed camera remains hidden. Check Diagnostics for the inference stage.');
+        } else if (segProvider && segProvider.__genesisPhoneLite) {
+          showMaskBanner('Phone Lite could not produce a cutout (' + String(err && err.message || err) + '). The unprocessed camera remains hidden. Check Diagnostics for the inference stage.');
         }
         scheduleNext();
         return;

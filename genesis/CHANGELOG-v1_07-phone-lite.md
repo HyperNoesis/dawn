@@ -18,3 +18,9 @@ Owner's phone report 2026-12-01 (Android 10, Mali-G52, 4 GB, 3G): MODNet 2.4 to 
 - Phone Lite devices default to FAST quality (smaller camera frame) unless a default quality was set in Settings.
 - Checked by reading the code: the step-down ladder and quality governor skip MediaPipe (no `longEdge`), so they cannot swap the engine away from Phone Lite.
 - Still not run on a real phone.
+
+## Wording fixes (so Phone Lite never says MODNet)
+- Start-up overlay, "not ready" and "could not start" errors, empty-mask banner and top-bar engine label now say "Phone Lite" when Phone Lite is the engine. MODNet wording is unchanged for MODNet.
+- Cutout errors on Phone Lite now show a "Phone Lite could not produce a cutout" banner (before, they were silent).
+- sw.js shell cache v177.
+- Known, not changed: if Phone Lite finds no person for a long time and its backup engines also fail, the older MediaPipe "no person" pass-through can still show the camera. MODNet mode never does.
