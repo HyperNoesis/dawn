@@ -1,0 +1,91 @@
+{
+ "source": "https://cdn.longpipe.dev/models/v/0.0.5/",
+ "fetchedAt": "2026-12-02T20:18:07.772Z",
+ "tiers": {
+  "xs": {
+   "file": "model_xs.f16.bin",
+   "bytes": 2153062,
+   "sha256": "f1786bf9ffb03916fd265c253f4928ec4a7576855162aacc856aaf90908899e9",
+   "stored": true,
+   "f32Bytes": 4300564,
+   "dtype": "f16",
+   "topLevel": [
+    "base",
+    "wrapper",
+    "flow",
+    "face"
+   ],
+   "hasFlow": true,
+   "hasFace": true,
+   "headerBytes": 5540
+  },
+  "small": {
+   "file": "model_small.f16.bin",
+   "bytes": 2119038,
+   "sha256": "8fea35e96ee8e37d1b2b6e901a2a7f8df1ce2ec14e1a1227636df6b410e2c11f",
+   "stored": true,
+   "f32Bytes": 4232672,
+   "dtype": "f16",
+   "topLevel": [
+    "base",
+    "wrapper",
+    "flow",
+    "face"
+   ],
+   "hasFlow": true,
+   "hasFace": true,
+   "headerBytes": 5380
+  },
+  "medium": {
+   "file": "model_medium.f16.bin",
+   "bytes": 7040874,
+   "sha256": "7d8bf5d787da24e679193e70db1e7b9ca62f473ef79d8f14db1604dda8d99dd5",
+   "stored": true,
+   "f32Bytes": 14074452,
+   "dtype": "f16",
+   "topLevel": [
+    "base",
+    "wrapper",
+    "flow",
+    "face"
+   ],
+   "hasFlow": true,
+   "hasFace": true,
+   "headerBytes": 7272
+  },
+  "large": {
+   "file": "model_large.f16.bin",
+   "bytes": 7041646,
+   "sha256": "40ad8b9f538cf70b89b09a41f916ab441610c9a92ff4222a27071fa22fe92ae9",
+   "stored": true,
+   "f32Bytes": 14075812,
+   "dtype": "f16",
+   "topLevel": [
+    "base",
+    "wrapper",
+    "flow",
+    "face"
+   ],
+   "hasFlow": true,
+   "hasFace": true,
+   "headerBytes": 7456
+  },
+  "xl": {
+   "file": "model_xl.f16.bin",
+   "bytes": 15236450,
+   "sha256": "4f25cb0c267d8966329ea7882afd42a64856786d5de1a276b67eb20f42043fe4",
+   "stored": true,
+   "f32Bytes": 30463184,
+   "dtype": "f16",
+   "topLevel": [
+    "base",
+    "wrapper",
+    "flow",
+    "face"
+   ],
+   "hasFlow": true,
+   "hasFace": true,
+   "headerBytes": 9692
+  }
+ }
+}
