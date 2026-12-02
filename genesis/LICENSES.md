@@ -6,6 +6,7 @@ projects' own repos/model cards as found in research on 30 Sep 2026.
 | Component | Licence | OK for a paid product? |
 |---|---|---|
 | MODNet (portrait matting model, bootstrap/fallback tier) | Apache-2.0 | Yes, with attribution and the licence text if you redistribute the file |
+| Longpipe (portrait matting runtime + tier weights, vendored in vendor/longpipe, commit 284d3c6) | MIT for code (vendor/longpipe/LICENSE) and weights (vendor/longpipe/WEIGHTS_LICENSE), (c) 2026 Sam Bhattacharyya | Yes, keep both licence files. Read longpipe.dev/docs/licensing on training data before commercial release |
 | MediaPipe Selfie Segmentation (self-hosted in vendor/mediapipe/selfie, light tier) | Apache-2.0 (package @mediapipe/selfie_segmentation) | Yes, with attribution and the licence text. Keep the Apache-2.0 text with the app |
 | MediaPipe Hands + Face Mesh (self-hosted in vendor/mediapipe/hands and vendor/mediapipe/face_mesh) | Apache-2.0 (packages @mediapipe/hands 0.4.1675469240, @mediapipe/face_mesh 0.4.1633559619) | Yes, with attribution and the licence text |
 | RNNoise noise suppression (js/worklets/rnnoise-worklet.js, built from jitsi/rnnoise-wasm commit cb529a59, core xiph/rnnoise) | jitsi/rnnoise-wasm Apache-2.0 (vendor/rnnoise/LICENSE-...); rnnoise core BSD-3-Clause (xiph, verify text before redistribution) | Yes, with attribution |

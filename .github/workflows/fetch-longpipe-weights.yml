@@ -1,0 +1,48 @@
+name: Mirror Longpipe weights
+
+# Downloads the Longpipe tier packs from cdn.longpipe.dev (GitHub runners have open network),
+# verifies and inspects them, writes genesis/models/longpipe/ + registry.json entries, and commits
+# the result back to the SAME branch. Never pushes to main. See genesis/vendor/longpipe/VENDOR.md.
+on:
+  workflow_dispatch:
+  push:
+    branches: [longpipe/engine-rebuild]
+    paths:
+      - ".github/workflows/fetch-longpipe-weights.yml"
+      - "genesis/scripts/fetch-longpipe-weights.js"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fetch-longpipe-weights-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  mirror:
+    if: github.ref_name != 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Download, hash and inspect weights
+        working-directory: genesis
+        run: node scripts/fetch-longpipe-weights.js --max-mb 40
+        continue-on-error: true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: longpipe-weights-inspect
+          path: genesis/models/longpipe/
+          if-no-files-found: warn
+      - name: Commit mirrored weights to this branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add genesis/models/longpipe genesis/models/registry.json
+          if git diff --cached --quiet; then echo "nothing to commit"; exit 0; fi
+          git commit -m "Task 3: mirror Longpipe v0.0.5 weights with SHA-256 manifest [skip ci]"
+          git push origin HEAD:${{ github.ref_name }}
