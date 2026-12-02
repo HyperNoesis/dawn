@@ -7,10 +7,11 @@
   Training data provenance: https://longpipe.dev/docs/licensing (read before commercial release).
 
 ## What is here
-- `src/model/**`, `src/utils/**`, `src/weights_url.ts`, `src/shaders.d.ts`: copied unmodified from upstream `src/`.
-- `reference/renderer.upstream.ts`: upstream `src/pipeline/worker/renderer.ts`, UNMODIFIED, for reading only. Not built. Task 4 re-implements its per-frame logic (stepFlow, Stabilize, orientRes) for Genesis.
+- `src/model/**`, `src/utils/**`, `src/pipeline/**`, `src/audio/**`, `src/index.ts`, `src/weights_url.ts`, `src/shaders.d.ts`: copied unmodified from upstream `src/` (including the renderer, worker and EffectsPipeline).
 - `entry.ts`: Genesis export surface. Adds what upstream's public `longpipe/model` entry omits: `OpticalFlowNet`, `RenderOp`, orientation helpers, weight loaders.
-- `dist/longpipe-runtime.js`: built output, committed so the static site needs no bundler. ESM, no external imports.
+- `dist/longpipe-runtime.js`: model layer + extras, built output (ESM, no external imports).
+- `dist/longpipe-pipeline.js`: upstream's full `EffectsPipeline` with its worker and audio worklet inlined (same as the npm `longpipe` entry), built from `src/index.ts`.
+- Both are committed so the static site needs no bundler.
 - `WEIGHTS_FORMAT.md`: upstream weights layout (read in Task 3).
 
 ## Rebuild
@@ -24,4 +25,4 @@ put Genesis changes in `entry.ts` or Genesis-owned modules.
 
 ## Deviations from the Task 1 spec
 - Upstream is 0.0.24, not 0.0.23. Pinned to the commit above instead of an npm version.
-- Pipeline/worker code is NOT vendored (only the reference renderer). The model layer has no pipeline dependency.
+- Pipeline/worker/audio ARE vendored now (Task 4 decision: reuse upstream's real renderer instead of re-implementing it).

@@ -1,25 +1,48 @@
-// Builds vendor/longpipe/dist/longpipe-runtime.js from the vendored TS source.
+// Builds the vendored Longpipe sources into vendor/longpipe/dist/:
+//   longpipe-runtime.js   model layer + extras (entry.ts)
+//   longpipe-pipeline.js  upstream's full EffectsPipeline with its inlined worker (src/index.ts)
 // Usage (from genesis/):  npm i --no-save esbuild && node scripts/build-longpipe.mjs
+// Or: ESBUILD_DIR=/path/to/node_modules node scripts/build-longpipe.mjs
 import { createRequire } from 'node:module'
 import { resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-// Set ESBUILD_DIR to a node_modules folder holding esbuild if it is not installed locally.
 const req = createRequire(process.env.ESBUILD_DIR ? process.env.ESBUILD_DIR + '/' : import.meta.url)
-const { build } = req('esbuild')
+const esbuild = req('esbuild')
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..', 'vendor', 'longpipe')
+const loader = { '.wgsl': 'text', '.glsl': 'text' }
+
 const tildeAlias = {
   name: 'tilde-alias',
   setup(b) { b.onResolve({ filter: /^~\// }, a => ({ path: resolve(root, 'src', a.path.slice(2)) })) },
 }
-const result = await build({
-  entryPoints: [resolve(root, 'entry.ts')],
-  outfile: resolve(root, 'dist', 'longpipe-runtime.js'),
-  bundle: true, format: 'esm', target: 'es2020', minify: true, legalComments: 'none',
-  banner: { js: '/* Longpipe runtime vendored by Genesis. MIT, (c) 2026 Sam Bhattacharyya. See vendor/longpipe/LICENSE and VENDOR.md. */' },
-  loader: { '.wgsl': 'text', '.glsl': 'text' },
-  plugins: [tildeAlias],
-  metafile: true, logLevel: 'info',
+// Same job as upstream tsup.config.ts: bundle the worker / audio worklet entry into a string export so the
+// pipeline can spawn them from a same-origin Blob URL.
+const inline = (name, filter, entry) => ({
+  name,
+  setup(b) {
+    b.onLoad({ filter }, async () => {
+      const r = await esbuild.build({
+        entryPoints: [resolve(root, entry)], bundle: true, format: 'esm', write: false,
+        target: 'es2020', minify: true, loader, plugins: [tildeAlias],
+      })
+      const exportName = name === 'inline-worker' ? 'WORKER_SOURCE' : 'WORKLET_SOURCE'
+      return { contents: `export const ${exportName} = ${JSON.stringify(r.outputFiles[0].text)};`, loader: 'ts' }
+    })
+  },
 })
-const out = Object.values(result.metafile.outputs)[0]
-console.log('bytes:', out.bytes)
+const banner = { js: '/* Longpipe vendored by Genesis. MIT, (c) 2026 Sam Bhattacharyya. See vendor/longpipe/LICENSE and VENDOR.md. */' }
+
+for (const [entry, out, plugins] of [
+  ['entry.ts', 'longpipe-runtime.js', [tildeAlias]],
+  ['src/index.ts', 'longpipe-pipeline.js', [tildeAlias,
+    inline('inline-worker', /pipeline\/worker_inline\.ts$/, 'src/pipeline/worker/index.ts'),
+    inline('inline-worklet', /audio\/worklet_inline\.ts$/, 'src/audio/worklet/processor.ts')]],
+]) {
+  const r = await esbuild.build({
+    entryPoints: [resolve(root, entry)], outfile: resolve(root, 'dist', out),
+    bundle: true, format: 'esm', target: 'es2020', minify: true, legalComments: 'none',
+    banner, loader, plugins, metafile: true, logLevel: 'warning',
+  })
+  console.log(out, Object.values(r.metafile.outputs)[0].bytes, 'bytes')
+}

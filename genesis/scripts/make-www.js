@@ -15,5 +15,11 @@ function walk(dir, rel) {
   }
 }
 walk(root, '');
+// Longpipe's pipeline asks for model_<tier>.bin when its backend runs f32 and model_<tier>.f16.bin when f16. Our mirror stores the f16 packs
+// only (their header declares dtype, so an f32 backend decodes and converts them correctly). Serve the same bytes under both names.
+{
+  const d = path.join(out, 'models', 'longpipe');
+  if (fs.existsSync(d)) for (const f of fs.readdirSync(d)) { const m = /^(model_[a-z]+)\.f16\.bin$/.exec(f); if (m) fs.copyFileSync(path.join(d, f), path.join(d, m[1] + '.bin')); }
+}
 if (!fs.existsSync(path.join(out, 'index.html'))) throw new Error('index.html missing');
 console.log('www ready');
