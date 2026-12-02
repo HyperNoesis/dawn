@@ -152,7 +152,8 @@
     const selectedNow = window.VS && window.VS.MatteEngines && window.VS.MatteEngines.pref
       ? window.VS.MatteEngines.pref() : 'modnet';
     const wantsLongpipe = selectedNow === 'longpipe';
-    if (modnetProvider && ((wantsLongpipe && modnetProvider.__genesisLongpipeLocked) || (!wantsLongpipe && !modnetProvider.__genesisLongpipeLocked))) return Promise.resolve(modnetProvider);
+    const selectedTierNow = (function () { try { return localStorage.getItem('vs_longpipe_tier') || (/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || '') ? 'medium' : 'large'); } catch (_) { return 'medium'; } })();
+    if (modnetProvider && ((wantsLongpipe && modnetProvider.__genesisLongpipeLocked && modnetProvider.tier === selectedTierNow) || (!wantsLongpipe && !modnetProvider.__genesisLongpipeLocked))) return Promise.resolve(modnetProvider);
     if (modnetProvider) { try { modnetProvider.dispose && modnetProvider.dispose(); } catch (_) {} modnetProvider = null; }
     if (modnetPromise) {
       const pending = modnetPromise;
@@ -164,7 +165,6 @@
         return preloadModnet();
       });
     }
-    if (phoneLiteOn()) { modnetPromise = preloadPhoneLite(); return modnetPromise; }
     modnetPromise = (async () => {
       const V = window.VS;
       let candidate = null;
@@ -180,6 +180,7 @@
           showBenchNote('Longpipe is ready. Camera remains off until you press Start.');
           return modnetProvider;
         }
+        if (phoneLiteOn()) { candidate = await preloadPhoneLite(); return candidate; }
         if (V.MatteEngines) V.MatteEngines.setPref('modnet');
         if (els.modelSelect) { els.modelSelect.value = 'modnet'; els.modelSelect.disabled = true; els.modelSelect.title = 'MODNet only.'; }
         if (els.rebenchBtn) els.rebenchBtn.disabled = true;
@@ -1834,6 +1835,7 @@
       modelLongEdge: segProvider && typeof segProvider.longEdge === 'number' ? segProvider.longEdge : null,
       threads: segProvider && segProvider.threads ? segProvider.threads : 1,
       delegate: impl && impl.gpu !== undefined ? (impl.gpu ? 'GPU' : 'CPU') : (segProvider && segProvider.backend) || null,
+      longpipe: segProvider && segProvider.__genesisLongpipeLocked ? { tier: segProvider.tier, backend: segProvider.backend, lastMs: Math.round(segProvider.lastMs || 0), coverage: segProvider.lastCoverage == null ? null : Math.round(segProvider.lastCoverage * 1000) / 10 } : null,
       coveragePct: cov == null ? null : Math.round(cov * 1000) / 10,
       maskSize: lastMaskSize,
       maskMotion: maskMotion ? (maskMotionEnabled() ? maskMotion.getMetrics() : { status: 'disabled' }) : null,
