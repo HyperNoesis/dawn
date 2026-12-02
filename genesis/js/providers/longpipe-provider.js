@@ -84,7 +84,8 @@
           throw new Error('Longpipe requires Worker, OffscreenCanvas and createImageBitmap support.');
         }
         this._startWorker();
-        const ready = await this._request('init', { tier }, [], 120000);
+        const portrait = !!(window.screen && window.screen.height > window.screen.width);
+        const ready = await this._request('init', { tier, portrait }, [], 120000);
         this.backend = ready.backend || 'unknown';
         this.tier = ready.tier || tier;
         this.label = 'Longpipe matting (' + this.backend + ', ' + this.tier.toUpperCase() + ', local GPU)';
