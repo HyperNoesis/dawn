@@ -1413,8 +1413,10 @@
     // RVM is GPL-3.0, so it only runs if someone explicitly picks it (personal use).
     const VSNS = window.VS;
     // Reuse the provider prepared before camera permission was requested.
-    // Manual routes stay selected; Auto retains the existing measured governor.
-    const pref = requestedEngine === 'auto' ? 'auto' : requestedEngine;
+    // Preserve Genesis' current safe MODNet-only Auto startup; only an explicit
+    // engine selection opts into a different provider. This avoids changing the
+    // default Studio rendering while the new engine is being qualified.
+    const pref = requestedEngine === 'auto' ? 'modnet-only' : requestedEngine;
     const knownBench = readBench();
     segProvider = requiredMatteProvider;
     try {
