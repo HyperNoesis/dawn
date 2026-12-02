@@ -80,7 +80,7 @@
       'ENGINE ROUTER: ' + (s.matteRoute ? 'selected=' + s.matteRoute.selected + ' | active=' + (s.matteRoute.active || 'n/a') + ' | automatic=' + !!s.matteRoute.automatic + ' | fallback=' + !!s.matteRoute.fallback + (s.matteRoute.fallbackReason ? ' | reason=' + s.matteRoute.fallbackReason : '') : 'router status unavailable'),
       'LIVE MATTING: ' + (function () {
         try {
-          const b = JSON.parse(localStorage.getItem('vs_model_bench') || 'null'), pref = localStorage.getItem('vs_live_engine') || 'auto';
+          const b = JSON.parse(localStorage.getItem('vs_model_bench') || 'null'), pref = localStorage.getItem('vs_matte_engine') || localStorage.getItem('vs_live_engine') || 'auto';
           const note = (document.getElementById('modelBenchNote') || {}).textContent || '';
           return 'engine setting ' + pref + ' | cross-origin isolated ' + !!self.crossOriginIsolated + ' | SharedArrayBuffer ' + (typeof SharedArrayBuffer !== 'undefined') +
             ' | threads now ' + (s.threads || 1) + ' | speed test saved: ' + (b ? 'RVM ' + (b.rvmMs == null ? 'n/a' : b.rvmMs + ' ms') + ', MODNet ' + (b.modnetMs == null ? 'n/a' : b.modnetMs + ' ms') + ', size ' + (b.edge || 'n/a') + ' px, chosen ' + (b.engine || 'light model') : 'none yet') +
@@ -89,6 +89,7 @@
       })(),
       'Mask coverage: ' + (s.coveragePct == null ? 'n/a' : s.coveragePct + '%') + ' | mask size: ' + (s.maskSize || 'n/a'),
       s.ultra && ('ULTRAMATTE BREAKDOWN: ' + s.ultra),
+      s.longpipe && ('LONGPIPE ENGINE: tier ' + s.longpipe.tier + ' | backend ' + s.longpipe.backend + ' | model/readback ' + Math.round(s.longpipe.modelMs || 0) + ' ms | matte coverage ' + (s.longpipe.coverage == null ? 'n/a' : Math.round(s.longpipe.coverage * 1000) / 10 + '%') + ' | temporal propagation ' + s.longpipe.temporal + (s.longpipe.error ? ' | last error ' + s.longpipe.error : '')),
       'Segmentation ms (avg): ' + (s.segMs == null ? 'n/a' : s.segMs) + ' | render ms (frame): ' + (s.renderMs == null ? 'n/a' : s.renderMs),
       'FPS: ' + (s.fps == null ? 'n/a' : s.fps) + ' | dropped/stalled frames: ' + (s.dropped == null ? 'n/a' : s.dropped) + ' | loop: ' + (s.loopMode || 'n/a') + ' | battery saver: ' + (s.batterySaver ? 'ON' : 'off'),
       'Camera track reports: ' + (s.camera || 'n/a') + '  (if loop period is far above frame total, the camera is the limit: add light, or this phone caps it)',
