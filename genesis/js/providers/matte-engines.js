@@ -12,6 +12,7 @@
   const KEY = 'vs_matte_engine';
   const ENGINES = [
     ['modnet', 'MODNet'],
+    ['longpipe', 'Longpipe GPU matting (WebGPU / WebGL2, MIT · experimental)'],
     ['edgetam', 'MODNet + EdgeTAM cleanup (Apache-2.0, +30 MB)'],
     ['birefnet', 'BiRefNet lite (WebGPU, +115 MB, MIT)'],
     ['ppmatting-v2', 'PP-MattingV2 (BETA, +34 MB, Apache-2.0)'],
@@ -158,6 +159,7 @@
       if (!readiness || !readiness.ok) throw new Error(describeMissing(readiness));
     }
     if (engine === 'modnet') return originalProvider(Original);
+    if (engine === 'longpipe') return new V.LongpipeSegmentationProvider();
     if (engine === 'edgetam') return V.EdgeTAMGate.create(originalProvider(Original));
     if (engine === 'birefnet') return new V.BiRefNetSegmentationProvider();
     if (engine === 'ppmatting-v2') return new V.PPMattingV2Provider();
@@ -280,6 +282,31 @@
     }
     select.value = isAutomaticDefault() ? 'auto' : pref();
 
+    const tierWrap = document.createElement('div');
+    tierWrap.className = 'field longpipe-tier-field';
+    tierWrap.style.marginTop = '10px';
+    const tierLabel = document.createElement('label');
+    tierLabel.htmlFor = 'longpipeTierSelect';
+    tierLabel.textContent = 'Longpipe model tier';
+    const tierSelect = document.createElement('select');
+    tierSelect.id = 'longpipeTierSelect';
+    tierSelect.setAttribute('aria-label', 'Longpipe model tier');
+    [
+      ['auto', 'Auto · adapt to this device'],
+      ['xs', 'XS · lowest resource use'],
+      ['small', 'Small'],
+      ['medium', 'Medium'],
+      ['large', 'Large'],
+      ['xl', 'XL · highest resource use']
+    ].forEach(([value, label]) => {
+      const option = document.createElement('option');
+      option.value = value; option.textContent = label; tierSelect.appendChild(option);
+    });
+    try { tierSelect.value = localStorage.getItem('vs_longpipe_tier') || 'auto'; } catch (e) { tierSelect.value = 'auto'; }
+    tierWrap.appendChild(tierLabel);
+    tierWrap.appendChild(tierSelect);
+    tierWrap.hidden = select.value !== 'longpipe';
+
     const note = document.createElement('div');
     note.className = 'honesty-note';
     note.style.marginTop = '6px';
@@ -287,7 +314,8 @@
     note.setAttribute('aria-live', 'polite');
 
     const explain = () => {
-      if (select.value === 'auto') return 'Advanced Adaptive starts immediately with a safe local matte, then tests Genesis UltraMatte (PP-MattingV2 + EdgeTAM + boundary tiles), Hybrid and PP-MattingV2. It promotes the strongest route this device can sustain and keeps a safe fallback if performance or startup conditions change.';
+      if (select.value === 'auto') return 'Advanced Adaptive starts with the safe local matte, then tests qualified Genesis engines. Experimental routes are not automatically promoted unless explicitly enabled.';
+      if (select.value === 'longpipe') return 'Experimental Longpipe alpha matting on the device GPU. Its official model weights are cached locally after first download. Genesis keeps its own compositor and uses Genesis MaskMotion between fresh Longpipe mattes; this model-layer route does not include Longpipe’s separate learned optical-flow head.';
       if (select.value === 'birefnet' && !(navigator.gpu)) return 'BiRefNet requires WebGPU. This browser may not be able to run it.';
       if (select.value === 'genesis-hybrid-tam') return 'Experimental. Runs PP-MattingV2, EdgeTAM subject gating and local boundary refinement. Quality and speed still require real-device validation.';
       if (select.value === 'genesis-hybrid') return 'Experimental. Uses PP-MattingV2 with local boundary refinement. Quality and speed still require real-device validation.';
@@ -297,11 +325,17 @@
     };
 
     note.textContent = explain();
-    wrap.appendChild(lab); wrap.appendChild(select); wrap.appendChild(note);
+    wrap.appendChild(lab); wrap.appendChild(select); wrap.appendChild(tierWrap); wrap.appendChild(note);
     field.parentNode.insertBefore(wrap, field.nextSibling);
+
+    tierSelect.addEventListener('change', () => {
+      try { localStorage.setItem('vs_longpipe_tier', tierSelect.value); } catch (e) {}
+      if (select.value === 'longpipe') note.textContent = explain();
+    });
 
     select.addEventListener('change', async () => {
       const chosen = select.value;
+      tierWrap.hidden = chosen !== 'longpipe';
       if (chosen === 'auto') {
         setPref('auto');
         fallbackReason = null;

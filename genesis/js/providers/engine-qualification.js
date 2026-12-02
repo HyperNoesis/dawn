@@ -16,6 +16,7 @@
 
   const REGISTRY = {
     'modnet':             { status: 'baseline',     models: ['modnet'], note: 'Shipped default since v0.17; the comparison baseline, not a quality claim.' },
+    'longpipe':           { status: 'experimental', models: ['longpipe-sdk-0.0.23-model-layer'], note: 'Official Longpipe alpha model running through Genesis MaskMotion; no held-out real-video or physical Android qualification yet.' },
     'ppmatting-v2':       { status: 'experimental', models: ['ppmatting-v2'], note: 'Real-still P3M sample (research-only, non-commercial data) only; no video or phone evidence.' },
     'genesis-hybrid':     { status: 'experimental', models: ['ppmatting-v2'], note: 'Tile re-run of PP-MattingV2, not a learned hair matting network; synthetic gates only.' },
     'genesis-hybrid-tam': { status: 'experimental', models: ['ppmatting-v2', 'edgetam'], note: 'UltraMatte: Hybrid + EdgeTAM gate; synthetic fixture + software-GL CI only.' },

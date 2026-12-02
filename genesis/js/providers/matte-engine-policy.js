@@ -10,6 +10,11 @@
       scripts: [],
       requires: ['MODNetSegmentationProvider']
     },
+    longpipe: {
+      label: 'Longpipe GPU matting',
+      scripts: ['js/providers/longpipe-provider.js'],
+      requires: ['LongpipeSegmentationProvider']
+    },
     edgetam: {
       label: 'MODNet + EdgeTAM',
       scripts: ['js/providers/model-store.js', 'js/providers/edgetam-core.js', 'js/providers/edgetam-provider.js'],

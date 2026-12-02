@@ -92,6 +92,8 @@
   // ---- MODNet-only boot: load MODNet BEFORE camera permission is requested. No other engine, no fallback. ----
   let modnetPromise = null;
   let modnetProvider = null;
+  let selectedMatteProvider = null;
+  let selectedMattePromise = null;
   // Keep the same 512px quality input on every device. We constrain the worker
   // to one WASM thread instead of silently reducing phone matte resolution.
   function modnetEdge() { return 512; }
@@ -111,19 +113,17 @@
     } catch (e) { return false; }
   }
   /** Name of the engine the person is actually running, for messages. Phone Lite is MediaPipe; everything else in the live studio is MODNet. */
-  function liveEngineName() { return (segProvider && segProvider.__genesisPhoneLite) ? 'Phone Lite' : 'MODNet'; }
+  function liveEngineName() {
+    if (segProvider && segProvider.__genesisLongpipe) return 'Longpipe';
+    if (segProvider && segProvider.__genesisSelectedMatteEngine) return String(segProvider.label || segProvider.__genesisSelectedMatteEngine);
+    return (segProvider && segProvider.__genesisPhoneLite) ? 'Phone Lite' : 'MODNet';
+  }
   async function preloadPhoneLite() {
     const V = window.VS;
     let candidate = null;
     try {
       if (els.modelSelect) { els.modelSelect.disabled = true; els.modelSelect.title = 'Phone Lite is active on this device.'; }
       if (els.rebenchBtn) els.rebenchBtn.disabled = true;
-      const picker = document.getElementById('matteEngineSelect');
-      if (picker) {
-        picker.disabled = true; picker.title = 'Phone Lite is active on this device.';
-        const note = picker.parentElement && picker.parentElement.querySelector('.honesty-note');
-        if (note) note.textContent = 'Phone Lite (MediaPipe) is active because this phone is too slow for MODNet. Set localStorage vs_phone_lite=0 to force MODNet.';
-      }
       showBenchNote('Preparing Phone Lite cutout. Camera remains off.');
       candidate = new V.MediaPipeSegmentationProvider();
       candidate.lowLightBoost = lowLightBoostEnabled;
@@ -157,15 +157,8 @@
       let candidate = null;
       try {
         if (V.matteEnginesReady) await V.matteEnginesReady;
-        if (V.MatteEngines) V.MatteEngines.setPref('modnet');
         if (els.modelSelect) { els.modelSelect.value = 'modnet'; els.modelSelect.disabled = true; els.modelSelect.title = 'MODNet only.'; }
         if (els.rebenchBtn) els.rebenchBtn.disabled = true;
-        const picker = document.getElementById('matteEngineSelect');
-        if (picker) {
-          picker.value = 'modnet'; picker.disabled = true; picker.title = 'MODNet only.';
-          const note = picker.parentElement && picker.parentElement.querySelector('.honesty-note');
-          if (note) note.textContent = 'MODNet only. No other engine and no fallback.';
-        }
         showBenchNote('Preparing MODNet. Camera remains off.');
         candidate = makeModnet();
         candidate.onProgress = (f) => showBenchNote('Preparing MODNet \u00b7 ' + Math.round((Number(f) || 0) * 100) + '%');
@@ -194,7 +187,82 @@
   /** High-quality matting in a background worker when allowed (page never freezes); in-page provider otherwise. */
   function makeModnet() {
     const V = window.VS;
-    return (V.MODNetWorkerProvider && V.MODNetWorkerProvider.isSupported()) ? new V.MODNetWorkerProvider() : new V.MODNetSegmentationProvider();
+    // Always instantiate the preserved original MODNet class. The router may
+    // currently represent a different manual selection such as Longpipe.
+    const Original = V.MatteEnginesOriginal || V.MODNetWorkerProvider;
+    return (Original && Original.isSupported && Original.isSupported()) ? new Original() : new V.MODNetSegmentationProvider();
+  }
+
+  // Prepare a manually selected provider through the same engine registry as
+  // PP-MattingV2 and Genesis Hybrid. Auto retains the existing MODNet/Phone Lite
+  // bootstrap and measured promotion policy.
+  async function preloadSelectedMatteProvider() {
+    const router = window.VS && window.VS.MatteEngines;
+    if (window.VS && window.VS.matteEnginesReady) {
+      await withTimeout(window.VS.matteEnginesReady, 20000, 'Matting engine registry took too long to load');
+    }
+    const automatic = !router || router.isAutomaticDefault();
+    const engine = automatic ? 'modnet' : router.pref();
+    let tier;
+    if (engine === 'longpipe') { try { tier = localStorage.getItem('vs_longpipe_tier') || 'auto'; } catch (e) { tier = 'auto'; } }
+    if (engine === 'modnet') {
+      // Switching back to Auto/MODNet must release an idle experimental GPU graph.
+      if (selectedMatteProvider && !running) {
+        try { selectedMatteProvider.dispose && selectedMatteProvider.dispose(); } catch (e) {}
+        selectedMatteProvider = null;
+      }
+      return preloadModnet();
+    }
+    // Free the automatically-prepared fallback before allocating another GPU model
+    // on memory-constrained phones. It can be prepared again if the user switches back.
+    if (modnetProvider && !running) {
+      try { modnetProvider.dispose && modnetProvider.dispose(); } catch (e) {}
+      modnetProvider = null; modnetPromise = null;
+    }
+    if (selectedMatteProvider && selectedMatteProvider.__genesisSelectedMatteEngine === engine &&
+        (engine !== 'longpipe' || selectedMatteProvider.__genesisSelectedMatteTierPreference === tier)) {
+      return selectedMatteProvider;
+    }
+    if (selectedMattePromise) return selectedMattePromise;
+
+    selectedMattePromise = (async () => {
+      let candidate = null;
+      try {
+        const availability = await router.ensureEngine(engine);
+        if (!availability || !availability.ok) throw new Error(availability && availability.error || 'The selected matting engine is unavailable.');
+        if (selectedMatteProvider) {
+          try { selectedMatteProvider.dispose && selectedMatteProvider.dispose(); } catch (e) {}
+          selectedMatteProvider = null;
+        }
+        candidate = router.createProvider(engine);
+        if (!candidate || typeof candidate.initialize !== 'function' || typeof candidate.segment !== 'function') {
+          throw new Error('The selected engine does not implement the Genesis matte-provider contract.');
+        }
+        candidate.onProgress = (fraction, message) => {
+          showBenchNote(message || ('Preparing ' + engine + ' · ' + Math.round((Number(fraction) || 0) * 100) + '%'));
+        };
+        await withTimeout(candidate.initialize(els.qualitySelect.value || 'balanced', { tier }), 120000,
+          engine + ' took more than 120 seconds to initialise');
+        if (router.validateProvider) router.validateProvider(engine, candidate);
+        candidate.__genesisSelectedMatteEngine = engine;
+        if (engine === 'longpipe') {
+          candidate.__genesisLongpipe = true;
+          candidate.__genesisSelectedMatteTierPreference = tier;
+        }
+        if (router.reportActive) router.reportActive(candidate, null);
+        selectedMatteProvider = candidate;
+        showBenchNote((candidate.label || engine) + ' is ready. Camera remains off until you press Start.');
+        return candidate;
+      } catch (error) {
+        try { candidate && candidate.dispose && candidate.dispose(); } catch (e) {}
+        selectedMatteProvider = null;
+        showBenchNote(engine + ' is not ready: ' + String(error && error.message || error) + '. Camera has not been started.');
+        throw error;
+      } finally {
+        selectedMattePromise = null;
+      }
+    })();
+    return selectedMattePromise;
   }
   let upgrading = false;
   let benchBusy = false;       // true while a candidate is measured: skip competing baseline inference when a cached mask exists, but keep camera rendering live
@@ -1159,13 +1227,17 @@
       return;
     }
 
-    // Hard gate: MODNet must be loaded before getUserMedia is called. No other model is ever substituted.
-    let requiredModnet;
+    // Prepare the selected local engine before camera permission is requested.
+    const requestedEngine = window.VS && window.VS.MatteEngines && !window.VS.MatteEngines.isAutomaticDefault()
+      ? window.VS.MatteEngines.pref() : 'auto';
+    let requiredMatteProvider;
     try {
-      showOverlay('preparing', { message: phoneLiteOn() ? 'Preparing Phone Lite. Your camera is still off.' : 'Preparing MODNet. Your camera is still off.' });
-      requiredModnet = await preloadModnet();
+      const prepName = requestedEngine === 'auto' ? (phoneLiteOn() ? 'Phone Lite' : 'MODNet') : (requestedEngine === 'longpipe' ? 'Longpipe GPU matting' : requestedEngine);
+      showOverlay('preparing', { message: 'Preparing ' + prepName + '. Your camera is still off.' });
+      requiredMatteProvider = await preloadSelectedMatteProvider();
     } catch (error) {
-      showOverlay('error', { title: phoneLiteOn() ? 'Phone Lite is not ready' : 'MODNet is not ready', message: 'The camera was not started and no other model was substituted. ' + String(error && error.message || error) });
+      const name = requestedEngine === 'longpipe' ? 'Longpipe' : requestedEngine === 'auto' && phoneLiteOn() ? 'Phone Lite' : (requestedEngine === 'auto' ? 'MODNet' : requestedEngine);
+      showOverlay('error', { title: name + ' is not ready', message: 'The camera was not started and no other model was substituted. ' + String(error && error.message || error) });
       return;
     }
 
@@ -1353,18 +1425,21 @@
     // enough (one-time speed test, remembered), otherwise MediaPipe (Apache-2.0, lightest).
     // RVM is GPL-3.0, so it only runs if someone explicitly picks it (personal use).
     const VSNS = window.VS;
-    // MODNet was fully initialised before camera permission was requested.
-    // Reuse that exact provider. No benchmark ladder, light-model bootstrap, or silent fallback is permitted.
-    const pref = 'modnet-only';
+    // Reuse the provider prepared before camera permission was requested.
+    // Preserve Genesis' current safe MODNet-only Auto startup; only an explicit
+    // engine selection opts into a different provider. This avoids changing the
+    // default Studio rendering while the new engine is being qualified.
+    const pref = requestedEngine === 'auto' ? 'modnet-only' : requestedEngine;
     const knownBench = readBench();
-    segProvider = requiredModnet;
+    segProvider = requiredMatteProvider;
     try {
-      if (!segProvider || !(segProvider.__genesisModnetLocked || segProvider.__genesisPhoneLite)) throw new Error('The prepared matting provider is missing.');
+      if (!segProvider || !(segProvider.__genesisModnetLocked || segProvider.__genesisPhoneLite || segProvider.__genesisLongpipe || segProvider.__genesisSelectedMatteEngine)) throw new Error('The prepared matting provider is missing.');
       if (typeof segProvider.resetTemporal === 'function') segProvider.resetTemporal();
       updateStudioChrome();
       if (VSNS.MatteEngines && VSNS.MatteEngines.reportActive) VSNS.MatteEngines.reportActive(segProvider, null);
     } catch (err) {
       try { segProvider && segProvider.dispose && segProvider.dispose(); } catch (e) {}
+      if (segProvider === selectedMatteProvider) { selectedMatteProvider = null; selectedMattePromise = null; }
       modnetProvider = null;
       modnetPromise = null;
       if (stream) { try { stream.getTracks().forEach((track) => track.stop()); } catch (e) {} }
@@ -1373,8 +1448,8 @@
       setPill(els.camPill, false);
       setPill(els.micPill, false);
       showOverlay('error', {
-        title: (phoneLiteOn() ? 'Phone Lite' : 'MODNet') + ' could not start',
-        message: 'The camera has been stopped. ' + (phoneLiteOn() ? 'No other model was used. ' : 'No lower-quality model was used. ') + String(err && err.message || err)
+        title: (segProvider && segProvider.__genesisLongpipe ? 'Longpipe' : (segProvider && segProvider.label) || (phoneLiteOn() ? 'Phone Lite' : 'MODNet')) + ' could not start',
+        message: 'The camera has been stopped. No other model was substituted. ' + String(err && err.message || err)
       });
       return;
     }
@@ -1439,7 +1514,11 @@
       renderOverlayList();
       updateOverlayUploadState();
     }
-    if (segProvider && segProvider !== modnetProvider) segProvider.dispose();
+    if (segProvider && segProvider !== modnetProvider) {
+      const disposedProvider = segProvider;
+      try { disposedProvider.dispose && disposedProvider.dispose(); } catch (e) {}
+      if (disposedProvider === selectedMatteProvider) { selectedMatteProvider = null; selectedMattePromise = null; }
+    }
     if (window.VS.audioChain) { window.VS.audioChain.dispose(); window.VS.audioChain = null; }
     clearRawCamera(); clearTimeout(selfCheckTimer); droppedFrames = 0; runSince = 0;
     els.stopBtn.disabled = true;
@@ -1807,6 +1886,7 @@
     return {
       engine: segProvider ? (segProvider.current || segProvider.label) : null,
       matteRoute: window.VS.MatteEngines && window.VS.MatteEngines.getStatus ? window.VS.MatteEngines.getStatus(segProvider) : null,
+      longpipe: segProvider && segProvider.__genesisLongpipe ? { tier: segProvider.tier, backend: segProvider.backend, modelMs: segProvider.lastMs, coverage: segProvider.lastCoverage, error: segProvider.lastError, temporal: 'Genesis MaskMotion' } : null,
       hybrid: segProvider && segProvider.hy ? Object.assign({}, segProvider.hy) : null,
       modelLongEdge: segProvider && typeof segProvider.longEdge === 'number' ? segProvider.longEdge : null,
       threads: segProvider && segProvider.threads ? segProvider.threads : 1,
@@ -2062,7 +2142,7 @@
       else traceSeg('inference-empty', { frameId: traceId, mode: 'async', ms: +inferenceMs.toFixed(2) });
       if (token !== loopToken) return;
       if (!r || !r.segmentationMask) {
-        if (segProvider && (segProvider.__genesisModnetLocked || segProvider.__genesisPhoneLite)) showMaskBanner(liveEngineName() + ' returned an empty mask. The unprocessed camera remains hidden while the next inference is attempted.');
+        if (segProvider && (segProvider.__genesisModnetLocked || segProvider.__genesisPhoneLite || segProvider.__genesisLongpipe)) showMaskBanner(liveEngineName() + ' returned an empty mask. The unprocessed camera remains hidden while the next inference is attempted.');
         return;
       }
       if (!stillCurrent()) return;        // provider/orientation/epoch changed while the worker was busy: drop, never display
@@ -2083,8 +2163,8 @@
         const recoverable = err && err.code === 'SEGMENTATION_TIMEOUT' || /worker.*(crash|fail|not ready|disposed)|postmessage/i.test(message);
         if (recoverable) await recoverLockedModnet(message, token);
         else showMaskBanner('MODNet could not produce a cutout (' + message + '). The unprocessed camera remains hidden. Check Diagnostics for the inference stage.');
-      } else if (segProvider && segProvider.__genesisPhoneLite) {
-        showMaskBanner('Phone Lite could not produce a cutout (' + String(err && err.message || err) + '). The unprocessed camera remains hidden. Check Diagnostics for the inference stage.');
+      } else if (segProvider && (segProvider.__genesisPhoneLite || segProvider.__genesisLongpipe)) {
+        showMaskBanner(liveEngineName() + ' could not produce a cutout (' + String(err && err.message || err) + '). The unprocessed camera remains hidden. Check Diagnostics for the inference stage.');
       }
     }).finally(() => {
       releaseSegmentationFrame(sourceFrame);
@@ -2180,8 +2260,8 @@
           const recoverable = err && err.code === 'SEGMENTATION_TIMEOUT' || /worker.*(crash|fail|not ready|disposed)|postmessage/i.test(message);
           if (recoverable) void recoverLockedModnet(message, myLoop);
           else showMaskBanner('MODNet could not produce a cutout (' + message + '). The unprocessed camera remains hidden. Check Diagnostics for the inference stage.');
-        } else if (segProvider && segProvider.__genesisPhoneLite) {
-          showMaskBanner('Phone Lite could not produce a cutout (' + String(err && err.message || err) + '). The unprocessed camera remains hidden. Check Diagnostics for the inference stage.');
+        } else if (segProvider && (segProvider.__genesisPhoneLite || segProvider.__genesisLongpipe)) {
+          showMaskBanner(liveEngineName() + ' could not produce a cutout (' + String(err && err.message || err) + '). The unprocessed camera remains hidden. Check Diagnostics for the inference stage.');
         }
         scheduleNext();
         return;
@@ -2220,7 +2300,7 @@
       maskSource = cachedMaskBitmap;
       maskSourceTraceId = cachedMaskTraceId;
       if (useAsync && !results && maskMotion && maskMotionEnabled()) {
-        const lockedMatte = !!(segProvider && segProvider.__genesisModnetLocked);
+        const lockedMatte = !!(segProvider && (segProvider.__genesisModnetLocked || segProvider.__genesisPhoneLite || segProvider.__genesisLongpipe));
         try {
           const aligned = maskMotion.advance(els.video, frameStart);
           if (aligned) {
@@ -2605,6 +2685,9 @@
   }
   function govSave(a) { try { if (!a.emergency && a.edge > 0) localStorage.setItem('vs_gov_last', JSON.stringify({ engine: a.engine, edge: a.edge, at: Date.now() })); } catch (e) {} }
   function ensureGovernor() {
+    // Longpipe uses a pinned device tier and Genesis MaskMotion. The MODNet/PP
+    // governor must not silently replace an explicitly selected Longpipe engine.
+    if (segProvider && segProvider.__genesisLongpipe) return null;
     const G = window.VS.QualityGovernor;
     if (!G || govOff()) return null;
     if (governor && govProvider === segProvider) return governor;
@@ -3896,7 +3979,7 @@
   window.__vsT = { pageStart: performance.timeOrigin };
   try { localStorage.setItem('vs_autostart', '0'); } catch (e) {}
   if (els.autoStartToggle) { els.autoStartToggle.checked = false; els.autoStartToggle.disabled = true; }
-  setTimeout(() => { preloadModnet().catch(() => {}); }, 50);
+  setTimeout(() => { preloadSelectedMatteProvider().catch(() => {}); }, 50);
   els.sharpMatteToggle.addEventListener('change', () => {
     matteState.mode = els.sharpMatteToggle.checked ? 'gl' : 'legacy';
     pushMatte();
