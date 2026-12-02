@@ -17,36 +17,18 @@ function sendError(id, error) {
 async function loadApi() {
   if (API) return API;
   // The package exposes the alpha-producing model layer as a distinct entry.
-  API = await import('https://esm.sh/longpipe@0.0.23/model?bundle');
+  try {
+    const localBundle = new URL('../../vendor/longpipe/model.js', import.meta.url).href;
+    API = await import(localBundle);
+  } catch (localError) {
+    // Offline APK builds can carry the bundle locally; when the build could not
+    // vendor it, use the same exact pinned package version from the ESM CDN.
+    API = await import('https://esm.sh/longpipe@0.0.23/model?bundle');
+  }
   const required = ['WebGPUBackend', 'WebGLBackend', 'TierModel', 'TIER_CONFIG', 'loadWeightsFromBinary'];
   const missing = required.filter((name) => !API[name]);
   if (missing.length) throw new Error('Longpipe model entry is missing exports: ' + missing.join(', '));
   return API;
-}
-async function getWeights(tier, useF16) {
-  const name = 'model_' + tier + (useF16 ? '.f16' : '') + '.bin';
-  const url = DEFAULT_WEIGHTS + name;
-  if (typeof caches !== 'undefined') {
-    try {
-      const cache = await caches.open(WEIGHTS_CACHE);
-      const cached = await cache.match(url);
-      if (cached) return await cached.arrayBuffer();
-      let response = await fetch(url, { mode: 'cors', credentials: 'omit' });
-      if (!response.ok && useF16) return getWeights(tier, false);
-      if (!response.ok) throw new Error('Model weights request failed: HTTP ' + response.status);
-      const copy = response.clone();
-      const buffer = await response.arrayBuffer();
-      try { await cache.put(url, copy); } catch (e) {}
-      return buffer;
-    } catch (error) {
-      if (/HTTP 404/.test(String(error && error.message || error)) && useF16) return getWeights(tier, false);
-      throw error;
-    }
-  }
-  let response = await fetch(url, { mode: 'cors', credentials: 'omit' });
-  if (!response.ok && useF16) return getWeights(tier, false);
-  if (!response.ok) throw new Error('Model weights request failed: HTTP ' + response.status);
-  return response.arrayBuffer();
 }
 function tierConfig(tier, portrait) {
   const base = API.TIER_CONFIG[tier];
@@ -136,11 +118,9 @@ async function createGraph(tier, portrait) {
       throw new Error('Longpipe weights failed to load: ' + (error && error.message || error));
     }
     const w = API.loadWeightsFromBinary(buffer);
-    const candidate = await API.WebGPUBackend.isAvailable().catch(() => false) && backendName === 'WebGPU'
-      ? created : created;
-    const x = candidate.ops.Input(cfg.canvasRes.h, cfg.canvasRes.w);
-    const net = new API.TierModel(candidate, x.output, w.base, w.wrapper, cfg.wrapper, cfg.base);
-    backend = candidate;
+    const x = created.ops.Input(cfg.canvasRes.h, cfg.canvasRes.w);
+    const net = new API.TierModel(created, x.output, w.base, w.wrapper, cfg.wrapper, cfg.base);
+    backend = created;
     input = x;
     model = net;
     weights = w;
