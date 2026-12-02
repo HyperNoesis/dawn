@@ -229,7 +229,7 @@
   function upgradeCandidates() {
     const V = window.VS, livePref = legacyLivePreference();
     const list = [];
-    if (segProvider && segProvider.__genesisModnetLocked) return list;
+    if (segProvider && (segProvider.__genesisModnetLocked || segProvider.__genesisLongpipeLocked)) return list;
     if (livePref === 'light') return list;
 
     const matte = V.MatteEngines;
@@ -1882,6 +1882,11 @@
       if (!backendConfirmed && segProvider.confirmBackend) { backendConfirmed = true; segProvider.confirmBackend(); }
     }
     if (emptyRun >= 45 && !repairingMask && !noPersonMode) {
+      if (segProvider && segProvider.__genesisLongpipeLocked) {
+        emptyRun = 0;
+        showMaskBanner('Longpipe is not finding a clear subject yet. The unprocessed camera remains hidden. Improve lighting and framing; Diagnostics shows Longpipe mask coverage.');
+        return;
+      }
       if (segProvider && segProvider.__genesisModnetLocked) {
         emptyRun = 0;
         if (!modnetEmptyMaskWarned) {
@@ -2083,6 +2088,8 @@
         const recoverable = err && err.code === 'SEGMENTATION_TIMEOUT' || /worker.*(crash|fail|not ready|disposed)|postmessage/i.test(message);
         if (recoverable) await recoverLockedModnet(message, token);
         else showMaskBanner('MODNet could not produce a cutout (' + message + '). The unprocessed camera remains hidden. Check Diagnostics for the inference stage.');
+      } else if (segProvider && segProvider.__genesisLongpipeLocked) {
+        showMaskBanner('Longpipe could not produce a cutout (' + String(err && err.message || err) + '). The unprocessed camera remains hidden. Check Diagnostics and restart the camera after the model is ready.');
       } else if (segProvider && segProvider.__genesisPhoneLite) {
         showMaskBanner('Phone Lite could not produce a cutout (' + String(err && err.message || err) + '). The unprocessed camera remains hidden. Check Diagnostics for the inference stage.');
       }
@@ -2180,6 +2187,8 @@
           const recoverable = err && err.code === 'SEGMENTATION_TIMEOUT' || /worker.*(crash|fail|not ready|disposed)|postmessage/i.test(message);
           if (recoverable) void recoverLockedModnet(message, myLoop);
           else showMaskBanner('MODNet could not produce a cutout (' + message + '). The unprocessed camera remains hidden. Check Diagnostics for the inference stage.');
+        } else if (segProvider && segProvider.__genesisLongpipeLocked) {
+          showMaskBanner('Longpipe could not produce a cutout (' + String(err && err.message || err) + '). The unprocessed camera remains hidden. Check Diagnostics and restart the camera after the model is ready.');
         } else if (segProvider && segProvider.__genesisPhoneLite) {
           showMaskBanner('Phone Lite could not produce a cutout (' + String(err && err.message || err) + '). The unprocessed camera remains hidden. Check Diagnostics for the inference stage.');
         }
@@ -2220,7 +2229,7 @@
       maskSource = cachedMaskBitmap;
       maskSourceTraceId = cachedMaskTraceId;
       if (useAsync && !results && maskMotion && maskMotionEnabled()) {
-        const lockedMatte = !!(segProvider && segProvider.__genesisModnetLocked);
+        const lockedMatte = !!(segProvider && (segProvider.__genesisModnetLocked || segProvider.__genesisLongpipeLocked));
         try {
           const aligned = maskMotion.advance(els.video, frameStart);
           if (aligned) {
@@ -2761,6 +2770,13 @@
   /** @returns {boolean} true when the governor handled this tick (skip the older banner logic). */
   function runLadder() {
     const V = window.VS;
+    // Longpipe keeps its selected neural tier; adapt inference cadence rather than silently swapping to a different model.
+    if (segProvider && segProvider.__genesisLongpipeLocked) {
+      const wantStride = segMsEma > 900 ? 6 : segMsEma > 600 ? 4 : segMsEma > 300 ? 3 : segMsEma > 140 ? 2 : 1;
+      if (wantStride !== segStride) { segStride = wantStride; strideTick = 0; }
+      if (maskMotion && maskMotion.options && segMsEma > 0) maskMotion.options.maxMaskAgeMs = Math.max(1200, Math.min(9000, Math.round(segMsEma * 3)));
+      return true;
+    }
     // MODNet lock: never swap engines. Only the refresh cadence adapts, and a slow matte is kept alive instead of showing the raw camera.
     if (segProvider && segProvider.__genesisModnetLocked) {
       const wantStride = segMsEma > 1200 ? 8 : segMsEma > 700 ? 5 : segMsEma > 260 ? 3 : segMsEma > 110 ? 2 : 1;
