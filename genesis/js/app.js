@@ -203,14 +203,26 @@
     }
     const automatic = !router || router.isAutomaticDefault();
     const engine = automatic ? 'modnet' : router.pref();
-    if (engine === 'modnet') return preloadModnet();
+    let tier;
+    if (engine === 'longpipe') { try { tier = localStorage.getItem('vs_longpipe_tier') || 'auto'; } catch (e) { tier = 'auto'; } }
+    if (engine === 'modnet') {
+      // Switching back to Auto/MODNet must release an idle experimental GPU graph.
+      if (selectedMatteProvider && !running) {
+        try { selectedMatteProvider.dispose && selectedMatteProvider.dispose(); } catch (e) {}
+        selectedMatteProvider = null;
+      }
+      return preloadModnet();
+    }
     // Free the automatically-prepared fallback before allocating another GPU model
     // on memory-constrained phones. It can be prepared again if the user switches back.
     if (modnetProvider && !running) {
       try { modnetProvider.dispose && modnetProvider.dispose(); } catch (e) {}
       modnetProvider = null; modnetPromise = null;
     }
-    if (selectedMatteProvider && selectedMatteProvider.__genesisSelectedMatteEngine === engine) return selectedMatteProvider;
+    if (selectedMatteProvider && selectedMatteProvider.__genesisSelectedMatteEngine === engine &&
+        (engine !== 'longpipe' || selectedMatteProvider.__genesisSelectedMatteTierPreference === tier)) {
+      return selectedMatteProvider;
+    }
     if (selectedMattePromise) return selectedMattePromise;
 
     selectedMattePromise = (async () => {
@@ -229,13 +241,14 @@
         candidate.onProgress = (fraction, message) => {
           showBenchNote(message || ('Preparing ' + engine + ' · ' + Math.round((Number(fraction) || 0) * 100) + '%'));
         };
-        let tier;
-        if (engine === 'longpipe') { try { tier = localStorage.getItem('vs_longpipe_tier') || 'auto'; } catch (e) { tier = 'auto'; } }
         await withTimeout(candidate.initialize(els.qualitySelect.value || 'balanced', { tier }), 120000,
           engine + ' took more than 120 seconds to initialise');
         if (router.validateProvider) router.validateProvider(engine, candidate);
         candidate.__genesisSelectedMatteEngine = engine;
-        if (engine === 'longpipe') candidate.__genesisLongpipe = true;
+        if (engine === 'longpipe') {
+          candidate.__genesisLongpipe = true;
+          candidate.__genesisSelectedMatteTierPreference = tier;
+        }
         if (router.reportActive) router.reportActive(candidate, null);
         selectedMatteProvider = candidate;
         showBenchNote((candidate.label || engine) + ' is ready. Camera remains off until you press Start.');
