@@ -187,7 +187,10 @@
   /** High-quality matting in a background worker when allowed (page never freezes); in-page provider otherwise. */
   function makeModnet() {
     const V = window.VS;
-    return (V.MODNetWorkerProvider && V.MODNetWorkerProvider.isSupported()) ? new V.MODNetWorkerProvider() : new V.MODNetSegmentationProvider();
+    // Always instantiate the preserved original MODNet class. The router may
+    // currently represent a different manual selection such as Longpipe.
+    const Original = V.MatteEnginesOriginal || V.MODNetWorkerProvider;
+    return (Original && Original.isSupported && Original.isSupported()) ? new Original() : new V.MODNetSegmentationProvider();
   }
 
   // Prepare a manually selected provider through the same engine registry as
@@ -201,6 +204,12 @@
     const automatic = !router || router.isAutomaticDefault();
     const engine = automatic ? 'modnet' : router.pref();
     if (engine === 'modnet') return preloadModnet();
+    // Free the automatically-prepared fallback before allocating another GPU model
+    // on memory-constrained phones. It can be prepared again if the user switches back.
+    if (modnetProvider && !running) {
+      try { modnetProvider.dispose && modnetProvider.dispose(); } catch (e) {}
+      modnetProvider = null; modnetPromise = null;
+    }
     if (selectedMatteProvider && selectedMatteProvider.__genesisSelectedMatteEngine === engine) return selectedMatteProvider;
     if (selectedMattePromise) return selectedMattePromise;
 
@@ -220,7 +229,8 @@
         candidate.onProgress = (fraction, message) => {
           showBenchNote(message || ('Preparing ' + engine + ' · ' + Math.round((Number(fraction) || 0) * 100) + '%'));
         };
-        const tier = engine === 'longpipe' ? (localStorage.getItem('vs_longpipe_tier') || 'auto') : undefined;
+        let tier;
+        if (engine === 'longpipe') { try { tier = localStorage.getItem('vs_longpipe_tier') || 'auto'; } catch (e) { tier = 'auto'; } }
         await withTimeout(candidate.initialize(els.qualitySelect.value || 'balanced', { tier }), 120000,
           engine + ' took more than 120 seconds to initialise');
         if (router.validateProvider) router.validateProvider(engine, candidate);
@@ -1414,6 +1424,7 @@
       if (VSNS.MatteEngines && VSNS.MatteEngines.reportActive) VSNS.MatteEngines.reportActive(segProvider, null);
     } catch (err) {
       try { segProvider && segProvider.dispose && segProvider.dispose(); } catch (e) {}
+      if (segProvider === selectedMatteProvider) { selectedMatteProvider = null; selectedMattePromise = null; }
       modnetProvider = null;
       modnetPromise = null;
       if (stream) { try { stream.getTracks().forEach((track) => track.stop()); } catch (e) {} }
