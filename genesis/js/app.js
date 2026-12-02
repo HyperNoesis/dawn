@@ -1868,7 +1868,7 @@
     els.degradeBanner.classList.add('show');
     els.degradeBanner.textContent = text;
   }
-  function clearMaskBanner() { if (noPersonMode || repairingMask) return; if (/^(No person|Switched|Fixing|MODNet is not finding)/.test(els.degradeBanner.textContent || '')) els.degradeBanner.classList.remove('show'); }
+  function clearMaskBanner() { if (noPersonMode || repairingMask) return; if (/^(No person|Switched|Fixing|MODNet is not finding|Phone Lite is not finding)/.test(els.degradeBanner.textContent || '')) els.degradeBanner.classList.remove('show'); }
   function maskWatchdog() {
     const cov = segProvider && segProvider.lastCoverage;
     if (cov === null || cov === undefined) return;
@@ -1901,6 +1901,10 @@
           if (window.__vsT) window.__vsT.repairedTo = next;
           showMaskBanner('Switched to compatibility mode (' + next + ').');
           setTimeout(clearMaskBanner, 4000);
+        } else if (segProvider && segProvider.__genesisPhoneLite) {
+          // Phone Lite keeps the same privacy rule as MODNet: never fall through to the unprocessed camera. Keep trying and tell the person why.
+          emptyRun = 0;
+          showMaskBanner('Phone Lite is not finding a clear subject yet. The unprocessed camera remains hidden. Improve the light and make sure your upper body is in frame.');
         } else {
           noPersonMode = true;
           if (window.__vsT) window.__vsT.noPerson = true;
