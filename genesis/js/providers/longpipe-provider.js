@@ -42,6 +42,7 @@
       this.label = 'Longpipe neural matting';
       this.costPerFrame = 0;
       this.backend = null;
+      this._backend = null;
       this.backendKind = null;
       this.model = null;
       this.input = null;
@@ -100,7 +101,8 @@
       }
 
       try {
-        this.backend = backend;
+        this._backend = backend;
+        this.backend = backendKind;
         this.backendKind = backendKind;
         this.usingWebGPU = backendKind === 'webgpu';
         this.input = backend.ops.Input(cfg.canvasRes.h, cfg.canvasRes.w);
@@ -136,13 +138,13 @@
         return this;
       } catch (error) {
         try { backend.destroy(); } catch (_) {}
-        this.backend = null; this.model = null; this.input = null;
+        this.backend = null; this._backend = null; this.model = null; this.input = null;
         throw error;
       }
     }
 
     async segment(videoElement) {
-      if (!this.backend || !this.model || !this.input) throw new Error('Longpipe is not initialised.');
+      if (!this._backend || !this.model || !this.input) throw new Error('Longpipe is not initialised.');
       if (this._busy) throw new Error('Longpipe inference is already in flight.');
       const vw = videoElement && videoElement.videoWidth, vh = videoElement && videoElement.videoHeight;
       if (!(vw > 0 && vh > 0)) throw new Error('Longpipe received a camera frame without dimensions.');
@@ -154,7 +156,7 @@
         this.input.setSource(bitmap);
         this.input.run();
         this.model.run();
-        const data = await this.backend.readback(this.model.output);
+        const data = await this._backend.readback(this.model.output);
         const pixels = this._canvas.width * this._canvas.height;
         if (!data || data.length < pixels * 4) throw new Error('Longpipe returned an incomplete alpha tensor.');
 
@@ -177,7 +179,8 @@
 
     dispose() {
       this._busy = false;
-      try { if (this.backend && this.backend.destroy) this.backend.destroy(); } catch (_) {}
+      try { if (this._backend && this._backend.destroy) this._backend.destroy(); } catch (_) {}
+      this._backend = null;
       this.backend = null;
       this.model = null;
       this.input = null;
