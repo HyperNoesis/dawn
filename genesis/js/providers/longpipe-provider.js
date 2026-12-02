@@ -91,7 +91,19 @@
           backendKind = 'webgpu';
         } catch (error) { backendError = error; }
       }
-      if (!backend && this.sdk.WebGLBackend && this.sdk.WebGLBackend.isAvailable()) {
+      let webglAvailable = !!(this.sdk.WebGLBackend && this.sdk.WebGLBackend.isAvailable());
+      // Longpipe's probe uses OffscreenCanvas. Older Safari builds may expose
+      // WebGL2 on HTMLCanvasElement only, so probe that path as well.
+      if (!webglAvailable && typeof OffscreenCanvas === 'undefined' && this.sdk.WebGLBackend) {
+        let probeGl = null;
+        try {
+          const probeCanvas = document.createElement('canvas');
+          probeGl = probeCanvas.getContext('webgl2');
+          webglAvailable = !!(probeGl && probeGl.getExtension('EXT_color_buffer_float'));
+        } catch (_) { webglAvailable = false; }
+        finally { try { probeGl && probeGl.getExtension('WEBGL_lose_context') && probeGl.getExtension('WEBGL_lose_context').loseContext(); } catch (_) {} }
+      }
+      if (!backend && webglAvailable) {
         try {
           backend = await this.sdk.WebGLBackend.create({ canvas, dtype: 'f32' });
           backendKind = 'webgl2';
@@ -158,15 +170,29 @@
         this.input.run();
         this.model.run();
         const data = await this._backend.readback(this.model.output);
-        const pixels = this._canvas.width * this._canvas.height;
-        if (!data || data.length < pixels * 4) throw new Error('Longpipe returned an incomplete alpha tensor.');
+        const outputW = this.model.output.w || this._canvas.width;
+        const outputH = this.model.output.h || this._canvas.height;
+        const rowStride = this.model.output.texW || outputW;
+        const pixels = outputW * outputH;
+        if (this._canvas.width !== outputW || this._canvas.height !== outputH || !this._imageData) {
+          this._canvas.width = outputW; this._canvas.height = outputH;
+          this._imageData = this._ctx.createImageData(outputW, outputH);
+        }
+        if (!data || data.length < rowStride * outputH * 4) throw new Error('Longpipe returned an incomplete alpha tensor.');
 
         const rgba = this._imageData.data;
         let covered = 0;
-        for (let i = 0, p = 0; i < pixels; i++, p += 4) {
-          const alpha = Math.max(0, Math.min(255, Math.round(data[p] * 255)));
-          rgba[p] = 255; rgba[p + 1] = 255; rgba[p + 2] = 255; rgba[p + 3] = alpha;
-          if (alpha > 16) covered++;
+        for (let y = 0; y < outputH; y++) {
+          // WebGL readPixels starts at the bottom row; WebGPU readback is in
+          // tensor row order. Correct the origin before building ImageData.
+          const sourceY = this.backendKind === 'webgl2' ? outputH - 1 - y : y;
+          for (let x = 0; x < outputW; x++) {
+            const source = (sourceY * rowStride + x) * 4;
+            const target = (y * outputW + x) * 4;
+            const alpha = Math.max(0, Math.min(255, Math.round(data[source] * 255)));
+            rgba[target] = 255; rgba[target + 1] = 255; rgba[target + 2] = 255; rgba[target + 3] = alpha;
+            if (alpha > 16) covered++;
+          }
         }
         this._ctx.putImageData(this._imageData, 0, 0);
         this.lastCoverage = pixels ? covered / pixels : 0;
