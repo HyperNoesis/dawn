@@ -3,7 +3,7 @@
   "version": "0.45.0",
   "private": true,
   "scripts": {
-    "www": "node scripts/vendor-tasks.js && node scripts/make-www.js",
+    "www": "node scripts/vendor-tasks.js && node scripts/vendor-longpipe.js && node scripts/make-www.js",
     "sync": "npm run www && npx cap sync android",
     "models": "node scripts/fetch-models.js",
     "test:unit": "node tools/unit/run-all.js",
