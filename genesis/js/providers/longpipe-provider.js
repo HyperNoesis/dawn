@@ -57,6 +57,12 @@
       this._ctx = this._canvas.getContext('2d', { alpha: true, willReadFrequently: true });
       if (!this._ctx) throw new Error('Longpipe could not create its alpha-mask canvas.');
       this._imageData = null;
+      this._inputCanvas = document.createElement('canvas');
+      this._inputCtx = this._inputCanvas.getContext('2d', { alpha: false });
+      if (!this._inputCtx) throw new Error('Longpipe could not create its model-input canvas.');
+      this._fullMaskCanvas = document.createElement('canvas');
+      this._fullMaskCtx = this._fullMaskCanvas.getContext('2d', { alpha: true });
+      if (!this._fullMaskCtx) throw new Error('Longpipe could not create its camera-aspect mask canvas.');
     }
 
     async initialize(qualityMode) {
@@ -130,6 +136,10 @@
         this._canvas.width = cfg.canvasRes.w;
         this._canvas.height = cfg.canvasRes.h;
         this._imageData = this._ctx.createImageData(cfg.canvasRes.w, cfg.canvasRes.h);
+        this._inputCanvas.width = cfg.canvasRes.w;
+        this._inputCanvas.height = cfg.canvasRes.h;
+        this._inputCtx.imageSmoothingEnabled = true;
+        this._inputCtx.imageSmoothingQuality = 'high';
 
         // Warm the compiled graph before the user starts the camera. This
         // catches incompatible shaders/weights during preparation, not live use.
@@ -170,7 +180,16 @@
       const started = performance.now();
       let bitmap = null;
       try {
-        bitmap = await createImageBitmap(videoElement);
+        // Preserve the camera aspect ratio. Longpipe's fixed tier canvases are
+        // landscape; letterbox instead of stretching a portrait phone frame.
+        const modelW = this._inputCanvas.width, modelH = this._inputCanvas.height;
+        const fitScale = Math.min(modelW / vw, modelH / vh);
+        const fitW = vw * fitScale, fitH = vh * fitScale;
+        const fitX = (modelW - fitW) / 2, fitY = (modelH - fitH) / 2;
+        this._inputCtx.fillStyle = '#000';
+        this._inputCtx.fillRect(0, 0, modelW, modelH);
+        this._inputCtx.drawImage(videoElement, fitX, fitY, fitW, fitH);
+        bitmap = await createImageBitmap(this._inputCanvas);
         this.input.setSource(bitmap);
         this.input.run();
         this.model.run();
@@ -186,7 +205,10 @@
         if (!data || data.length < rowStride * outputH * 4) throw new Error('Longpipe returned an incomplete alpha tensor.');
 
         const rgba = this._imageData.data;
-        let covered = 0;
+        let covered = 0, contentPixels = 0;
+        const sx = outputW / this._inputCanvas.width, sy = outputH / this._inputCanvas.height;
+        const contentX = Math.round(fitX * sx), contentY = Math.round(fitY * sy);
+        const contentW = Math.max(1, Math.round(fitW * sx)), contentH = Math.max(1, Math.round(fitH * sy));
         for (let y = 0; y < outputH; y++) {
           // WebGL readPixels starts at the bottom row; WebGPU readback is in
           // tensor row order. Correct the origin before building ImageData.
@@ -196,13 +218,28 @@
             const target = (y * outputW + x) * 4;
             const alpha = Math.max(0, Math.min(255, Math.round(data[source] * 255)));
             rgba[target] = 255; rgba[target + 1] = 255; rgba[target + 2] = 255; rgba[target + 3] = alpha;
-            if (alpha > 16) covered++;
+            if (x >= contentX && x < contentX + contentW && y >= contentY && y < contentY + contentH) {
+              contentPixels++;
+              if (alpha > 16) covered++;
+            }
           }
         }
         this._ctx.putImageData(this._imageData, 0, 0);
-        this.lastCoverage = pixels ? covered / pixels : 0;
+
+        // Reproject the letterboxed matte to the camera's aspect ratio. Genesis
+        // scales/crops masks in camera coordinates, so the returned bitmap must
+        // have the same aspect ratio as the source video.
+        const longest = Math.min(960, Math.max(vw, vh));
+        const maskW = Math.max(1, Math.round(vw * longest / Math.max(vw, vh)));
+        const maskH = Math.max(1, Math.round(vh * longest / Math.max(vw, vh)));
+        if (this._fullMaskCanvas.width !== maskW || this._fullMaskCanvas.height !== maskH) {
+          this._fullMaskCanvas.width = maskW; this._fullMaskCanvas.height = maskH;
+        }
+        this._fullMaskCtx.clearRect(0, 0, maskW, maskH);
+        this._fullMaskCtx.drawImage(this._canvas, contentX, contentY, contentW, contentH, 0, 0, maskW, maskH);
+        this.lastCoverage = contentPixels ? covered / contentPixels : 0;
         this.lastMs = performance.now() - started;
-        return { segmentationMask: this._canvas };
+        return { segmentationMask: this._fullMaskCanvas };
       } finally {
         if (bitmap) { try { bitmap.close(); } catch (_) {} }
         this._busy = false;
