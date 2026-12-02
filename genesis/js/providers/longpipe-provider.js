@@ -70,7 +70,8 @@
       const cfg = this.sdk.TIER_CONFIG && this.sdk.TIER_CONFIG[this.tier];
       if (!cfg) throw new Error('Longpipe did not expose tier configuration for ' + this.tier + '.');
 
-      const weightUrl = WEIGHTS_BASE + 'model_' + this.tier + '.bin';
+      const weightsBase = this.sdk.DEFAULT_WEIGHTS_BASE_URL || WEIGHTS_BASE;
+      const weightUrl = weightsBase + 'model_' + this.tier + '.bin';
       const response = await withTimeout(fetch(weightUrl, { mode: 'cors', credentials: 'omit', cache: 'force-cache' }), 90000, 'Timed out downloading Longpipe ' + this.tier + ' weights.');
       if (!response.ok) throw new Error('Longpipe weights returned HTTP ' + response.status + ' (' + this.tier + ').');
       const weightBuffer = await withTimeout(response.arrayBuffer(), 90000, 'Longpipe weights download did not finish.');
