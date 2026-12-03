@@ -14,7 +14,7 @@ const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/jav
   const exe = process.env.CHROME_PATH || ['/opt/pw-browsers/chromium-1194/chrome-linux/chrome'].find((p) => fs.existsSync(p));
   const browser = await chromium.launch({ ...(exe ? { executablePath: exe } : {}), args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-webgl', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--use-file-for-fake-video-capture=' + path.join(FIX, 'webcam_clip.mjpeg'), '--autoplay-policy=no-user-gesture-required'] });
   const ctx = await browser.newContext({ viewport: { width: 1200, height: 1000 }, serviceWorkers: 'block', permissions: ['camera', 'microphone'] });
-  await ctx.addInitScript(() => { localStorage.setItem('vs_guest', '1'); localStorage.setItem('vs_autostart', '0'); localStorage.setItem('vs_try_modnet', '0'); });
+  await ctx.addInitScript(() => { localStorage.setItem('vs_guest', '1'); localStorage.setItem('vs_autostart', '0'); localStorage.setItem('vs_try_modnet', '0'); localStorage.setItem('vs_lp_route', 'matte'); });   // this gate measures the cut-out compositor; t76 covers the default direct route
   const page = await ctx.newPage(); const errs = [];
   page.on('pageerror', (e) => errs.push(e.message)); await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
   await page.goto(base + '/studio.html'); await page.waitForSelector('#startBtn'); await page.click('#startBtn');

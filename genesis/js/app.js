@@ -159,13 +159,12 @@
       try {
         if (V.matteEnginesReady) await V.matteEnginesReady;
         if (V.MatteEngines && V.MatteEngines.pref && V.MatteEngines.pref() === 'longpipe') {
-          showBenchNote('Preparing Longpipe. The camera stays off while the model loads and the GPU warms up.');
+          showBenchNote('Preparing Longpipe.');
           candidate = V.MatteEngines.createProvider('longpipe');
-          await withTimeout(candidate.initialize('quality'), 150000, 'Longpipe model preparation exceeded 150 seconds');
           candidate.__genesisLongpipeLocked = true;
           if (V.MatteEngines.reportActive) V.MatteEngines.reportActive(candidate, null);
           modnetProvider = candidate;
-          showBenchNote('Longpipe is ready. Camera remains off until you press Start.');
+          showBenchNote('Longpipe starts with the camera. Press Start.');
           return modnetProvider;
         }
         throw new Error('Longpipe is the only matting engine in this build, and it was not selected.');
@@ -1444,6 +1443,7 @@
       renderOverlayList();
       updateOverlayUploadState();
     }
+    longpipeDirect.stop(); lpRoute = null;
     if (segProvider && segProvider !== modnetProvider) segProvider.dispose();
     if (window.VS.audioChain) { window.VS.audioChain.dispose(); window.VS.audioChain = null; }
     clearRawCamera(); clearTimeout(selfCheckTimer); droppedFrames = 0; runSince = 0;
@@ -1806,6 +1806,16 @@
   window.VS.segTraceReport = function () { return window.VS.SegTrace ? window.VS.SegTrace.snapshot() : null; };
   window.VS.segTraceClear = function () { if (window.VS.SegTrace) window.VS.SegTrace.clear(); };
   window.VS.diagState = function () {
+    if (running && lpRoute === 'direct') {
+      const i = longpipeDirect.info || {}, t = window.__vsT || {};
+      return {
+        engine: 'Longpipe', matteRoute: null, delegate: i.backend || 'starting', coveragePct: null, maskSize: null,
+        longpipe: { route: 'direct (Longpipe draws the whole picture)', tier: i.preset || null, backend: i.backend || null, dtype: i.dtype || null, errors: longpipeDirect.errors.slice(-5) },
+        renderMs: lastRenderMs, fps: recentFps, dropped: droppedFrames, batterySaver: saverOn,
+        camera: window.__camSettings || 'n/a',
+        msToCutout: t.cutoutVisible && t.camStart ? Math.round(t.cutoutVisible - t.camStart) : null,
+      };
+    }
     const t = window.__vsT || {};
     const cov = segProvider && segProvider.lastCoverage;
     const impl = segProvider && segProvider.impl;
@@ -2108,9 +2118,111 @@
     });
   }
 
+  // ---- Longpipe Direct (js/providers/longpipe-direct.js): the default route. Longpipe draws the finished picture;
+  // Studio adds overlays. The matte route below is used only while a feature that needs the cut-out is on.
+  const longpipeDirect = new window.VS.LongpipeDirect();
+  let lpRoute = null;
+  function wantedMatteReason() {
+    return window.VS.LongpipeDirect.matteReason({
+      sceneOn: !!(sceneState && sceneState.enabled), layout: els.layoutModeSelect && els.layoutModeSelect.value,
+      brush: maskState.correctionEnabled, abPreview: realismState.abPreview, grade: window.VS.lastGradeState,
+    });
+  }
+  function directBackground(crop) {
+    const id = els.envSelect.value || '';
+    const custom = envProvider.customImages.get(id) || null;
+    const meta = (window.VS.BUILT_IN_ENVIRONMENTS || []).find((e) => e.id === id);
+    const o = { id, custom, colors: meta && meta.colors, vw: videoNativeW, vh: videoNativeH, crop };
+    return { key: [id, o.vw, o.vh, crop.sx, crop.sy, crop.sw, crop.sh].map((v) => typeof v === 'number' ? Math.round(v) : v).join('|'), build: () => window.VS.LongpipeDirect.buildBackground(o) };
+  }
+  function sendLiveOverlays() {
+    liveOverlays.forEach((live, id) => {
+      if (live.videoEl.readyState < 2) return;
+      createImageBitmap(live.videoEl).then((bitmap) => { rendererSend({ type: 'overlaySlides', id, slides: [bitmap] }, [bitmap]); }).catch(() => {});
+    });
+  }
+  function directFailed(err) {
+    const message = String(err && err.message || err);
+    longpipeDirect.stop();
+    rendererSend({ type: 'clear' });
+    if (window.VS.reportError) window.VS.reportError(message);
+    if (liveActive) setLiveStatus('error', 'Longpipe stopped. The picture is blank until you restart the camera.');
+    modelFailedKeepCamera(message);
+  }
+  async function directLoop() {
+    const myLoop = loopToken, frameStart = performance.now();
+    if (saverOn && lastLoopAt && frameStart - lastLoopAt < window.VS.PerfProfile.SAVER_FRAME_MS - 4) { requestAnimationFrame(processLoop); return; }
+    lastLoopAt = frameStart;
+    const w = outW, h = outH;
+    videoNativeW = els.video.videoWidth || videoNativeW; videoNativeH = els.video.videoHeight || videoNativeH;
+    const crop = compositionEngine.computeFrame(videoNativeW || w, videoNativeH || h, Math.max(w, h));
+    let picture;
+    try {
+      if (!longpipeDirect.active(stream)) {
+        if (els.previewHint) els.previewHint.textContent = 'Camera connected \u00b7 starting Longpipe';
+        let tier = 'auto'; try { tier = localStorage.getItem('vs_longpipe_tier') || 'auto'; } catch (e) {}
+        if (!(await longpipeDirect.start(stream, tier, directBackground(crop))) || myLoop !== loopToken) { if (myLoop === loopToken) scheduleNext(); return; }
+      }
+      longpipeDirect.setBackground(directBackground(crop));
+      if (!(await longpipeDirect.nextFrame()) || myLoop !== loopToken) { if (myLoop === loopToken) scheduleNext(); return; }
+      const v = longpipeDirect.video;
+      const kx = v.videoWidth / (videoNativeW || v.videoWidth), ky = v.videoHeight / (videoNativeH || v.videoHeight);
+      picture = await createImageBitmap(v, Math.round(crop.sx * kx), Math.round(crop.sy * ky), Math.max(1, Math.round(crop.sw * kx)), Math.max(1, Math.round(crop.sh * ky)), { resizeWidth: w, resizeHeight: h, resizeQuality: 'medium' });
+    } catch (err) {
+      if (myLoop === loopToken && running) directFailed(err);
+      return;
+    }
+    if (myLoop !== loopToken) { picture.close(); return; }
+    const token = ++frameToken, done = frameDonePromise(token);
+    rendererSend({ type: 'directFrame', token, picture }, [picture]);
+    sendLiveOverlays();
+    const outcome = await done;
+    if (myLoop !== loopToken) return;
+    if (outcome === 'timeout') {
+      droppedFrames++;
+      if (++consecutiveStalls === 3) window.VS.reportError('The render pipeline is stalling (frames aren\u2019t completing in time)');
+      scheduleNext(); return;
+    }
+    consecutiveStalls = 0;
+    if (window.__recFrameHook) { try { window.__recFrameHook(); } catch (e) {} }
+    lastRenderMs = Math.round((performance.now() - frameStart) * 10) / 10;
+    totalFrames++; frameCount++;
+    revealCutout('longpipe-direct');
+    compositionEngine.drawGuides(guideCtx, w, h);
+    const now = performance.now();
+    if (now - lastFpsTime >= 1000) {
+      recentFps = Math.round((frameCount * 1000) / (now - lastFpsTime));
+      const i = longpipeDirect.info || {};
+      els.statsEl.textContent = `FPS: ${recentFps} | Provider: Longpipe ${String(i.preset || '').toUpperCase()} \u00b7 ${String(i.backend || '').toUpperCase()}`;
+      updateStudioChrome();
+      frameCount = 0; lastFpsTime = now;
+    }
+    scheduleNext();
+  }
+  async function switchRoute(next) {
+    const myLoop = loopToken;
+    if (next === 'matte') {
+      longpipeDirect.stop();
+      if (els.previewHint) els.previewHint.textContent = 'Preparing the cut-out for ' + wantedMatteReason() + '\u2026';
+      await withTimeout(segProvider.initialize(), 150000, 'Longpipe model preparation exceeded 150 seconds');
+    } else if (segProvider) segProvider.dispose();
+    if (myLoop !== loopToken) return;
+    resetSegCache('route-' + next);
+    lpRoute = next;
+  }
+
   async function processLoop() {
     if (!running) return;
-    if (checkPaused) { scheduleNext(); return; }   // Studio Check owns the CPU/GPU; a background model benchmark must never freeze the camera/render loop
+    if (checkPaused) { scheduleNext(); return; }
+    if (segProvider && segProvider.__genesisLongpipeLocked) {
+      const next = wantedMatteReason() ? 'matte' : 'direct';
+      if (next !== lpRoute) {
+        const t = loopToken;
+        try { await switchRoute(next); } catch (err) { if (t === loopToken && running) directFailed(err); return; }
+        if (t !== loopToken) return;
+      }
+      if (next === 'direct') { await directLoop(); return; }
+    }   // Studio Check owns the CPU/GPU; a background model benchmark must never freeze the camera/render loop
     if (modnetRecoveryBusy) { scheduleNext(); return; }
     if (modnetRecoveryFailed || !segProvider) return; // keep the raw camera hidden if the locked matting worker cannot recover
     if (!renderHealthy) return; // worker crashed fatally — stop hammering a dead worker; see 'fatal' handler above for why this can't self-recover

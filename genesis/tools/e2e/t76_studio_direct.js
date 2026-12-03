@@ -1,0 +1,55 @@
+// CI GATE: studio.html on its DEFAULT route: Longpipe draws the whole picture inside Studio. Real Chromium (software GL),
+// fake camera, offline. Checks the live preview, a background change, recording, the switch to the cut-out route and back,
+// the diagnostics state and Stop/Start. Speed is printed, not judged.
+const http = require('http'), fs = require('fs'), path = require('path');
+const ROOT = path.resolve(__dirname, '..', '..'), FIX = path.join(__dirname, 'fixtures');
+const { chromium } = require(process.env.PW_LIB || 'playwright');
+const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.wasm': 'application/wasm' };
+(async () => {
+  let bad = 0; const ok = (n, c, x) => { if (!c) bad++; console.log((c ? 'PASS ' : 'FAIL ') + n + (x !== undefined ? '  ' + JSON.stringify(x) : '')); };
+  const srv = http.createServer((q, r) => {
+    let f = path.join(ROOT, decodeURIComponent(q.url.split('?')[0]));
+    if (!fs.existsSync(f) && /model_[a-z]+\.bin$/.test(f)) f = f.replace(/\.bin$/, '.f16.bin');
+    if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); }
+    r.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream', 'Cross-Origin-Opener-Policy': 'same-origin', 'Cross-Origin-Embedder-Policy': 'credentialless', 'Cache-Control': 'no-store' });
+    fs.createReadStream(f).pipe(r);
+  });
+  await new Promise((r) => srv.listen(0, '127.0.0.1', r)); const base = 'http://127.0.0.1:' + srv.address().port;
+  const exe = process.env.CHROME_PATH || ['/opt/pw-browsers/chromium-1194/chrome-linux/chrome'].find((p) => fs.existsSync(p));
+  const browser = await chromium.launch({ ...(exe ? { executablePath: exe } : {}), args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--use-file-for-fake-video-capture=' + path.join(FIX, 'webcam_clip.mjpeg')] });
+  const ctx = await browser.newContext({ viewport: { width: 1200, height: 1000 }, serviceWorkers: 'block', permissions: ['camera', 'microphone'] });
+  await ctx.addInitScript(() => { localStorage.setItem('vs_guest', '1'); localStorage.setItem('vs_autostart', '0'); });
+  const page = await ctx.newPage(); const errs = [], blocked = [];
+  page.on('pageerror', (e) => errs.push(e.message));
+  await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => { blocked.push(r.request().url()); r.abort(); });
+  const stats = () => page.evaluate(() => document.getElementById('stats').textContent);
+  const state = () => page.evaluate(() => window.VS.diagState());
+  const banner = () => page.evaluate(() => { const b = document.getElementById('degradeBanner'); return b.classList.contains('show') ? b.textContent : ''; });
+  const shot = () => page.locator('#canvas').screenshot();
+  const live = async () => page.waitForFunction(() => /Provider: Longpipe [A-Z]+/.test(document.getElementById('stats').textContent), null, { timeout: 180000 });
+  const setEnv = (id) => page.evaluate((id) => { const s = document.getElementById('envSelect'); s.value = id; s.dispatchEvent(new Event('change', { bubbles: true })); }, id);
+  await page.goto(base + '/studio.html'); await page.waitForSelector('#startBtn'); await page.click('#startBtn');
+  try { await live(); } catch (e) { console.log('stats', await stats(), 'banner', await banner(), errs); throw e; }
+  let s = await state();
+  ok('default route is Longpipe direct', s.longpipe && /direct/.test(s.longpipe.route || ''), s.longpipe);
+  await setEnv('concrete-studio'); await page.waitForTimeout(2500); const a = await shot();
+  fs.writeFileSync(path.join(ROOT, 'gate_direct_frame.png'), a);
+  await setEnv('podcast-studio'); await page.waitForTimeout(2500); const b = await shot();
+  ok('background change reaches the picture', !a.equals(b));
+  ok('no banner on the direct route', (await banner()) === '', await banner());
+  await page.click('#recordBtn'); await page.waitForTimeout(4000); await page.click('#recordBtn'); await page.waitForTimeout(3000);
+  ok('recording saved', await page.evaluate(() => document.getElementById('recordingsList').querySelectorAll('a, video, button').length > 0));
+  const toggle = (v) => page.evaluate((v) => { const s = document.getElementById('layoutModeSelect'); s.value = v; s.dispatchEvent(new Event('change', { bubbles: true })); }, v);
+  await toggle('cutout');
+  await page.waitForFunction(() => { const d = window.VS.diagState(); return d.longpipe && !d.longpipe.route && d.coveragePct > 2; }, null, { timeout: 180000 });
+  ok('layout feature switches to the cut-out route', true, (await state()).coveragePct);
+  await toggle('default'); await page.waitForTimeout(500);
+  await page.waitForFunction(() => { const d = window.VS.diagState(); return d.longpipe && /direct/.test(d.longpipe.route || '') && d.longpipe.backend; }, null, { timeout: 180000 });
+  ok('back to the direct route', true);
+  await page.evaluate(() => document.getElementById('stopBtn').click()); await page.waitForTimeout(1500);
+  await page.evaluate(() => { document.getElementById('stats').textContent = ''; document.getElementById('startBtn').click(); });
+  await live(); ok('Stop then Start works', true, await stats());
+  ok('no request left the origin', blocked.filter((u) => /longpipe|jsdelivr|unpkg/.test(u)).length === 0, blocked.slice(0, 4));
+  ok('no uncaught page errors', errs.length === 0, errs.slice(0, 3));
+  await browser.close(); srv.close(); process.exit(bad ? 1 : 0);
+})().catch((e) => { console.error('FAIL gate crashed', e.message); process.exit(1); });

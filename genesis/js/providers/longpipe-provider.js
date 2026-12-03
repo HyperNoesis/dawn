@@ -145,7 +145,13 @@ void main() { float a = texture(u_tex, v_uv).r; o = vec4(a, a, a, a); }`;
       this._calls = 0; this._stopFrames = false;
     }
 
-    async initialize() {
+    initialize() {
+      if (!this._init) this._init = this._initialize().catch((e) => { this._init = null; throw e; });
+      return this._init;
+    }
+
+    async _initialize() {
+      this._stopFrames = false; this._fatal = null;
       if (this._pipe) return this;
       if (!root.document) throw new Error('Longpipe needs a page (document) to run.');
       this._conv = makeConverter();
@@ -263,7 +269,7 @@ void main() { float a = texture(u_tex, v_uv).r; o = vec4(a, a, a, a); }`;
       if (this._conv) { this._conv.dispose(); this._conv = null; }
     }
 
-    dispose() { this._cleanupPipe(); this._inStream = null; }
+    dispose() { this._cleanupPipe(); this._inStream = null; this._init = null; this.backend = null; this._frames = 0; this._served = 0; this._waiters = []; }
   }
 
   LongpipeSegmentationProvider.TIERS = TIERS;

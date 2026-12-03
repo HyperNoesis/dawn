@@ -1,0 +1,153 @@
+/**
+ * Longpipe Direct inside Studio: upstream's EffectsPipeline draws the whole picture (person + background) on the GPU,
+ * exactly as direct.html does. Studio only lays its own overlays on top, so recording and Go Live work unchanged.
+ * Features that need the cut-out itself (Studio Scene, layouts, brush, colour grade, A/B preview) use the matte route
+ * instead (longpipe-provider.js). Errors are thrown, never hidden: upstream fails open to the raw camera, so any
+ * pipeline failure here stops drawing rather than showing the room.
+ */
+(function (root) {
+  'use strict';
+  const V = root.VS = root.VS || {};
+  const PIPE_URL = 'vendor/longpipe/dist/longpipe-pipeline.js?v=284d3c6-m1';
+  const TRIM_TOP = { 'podcast-studio': 32, 'brick-podcast-room': 32, 'color-backdrop-studio': 32, 'gear-room': 32 };   // same as render-core.js
+
+  /** Pure. Why the cut-out route is needed, or null when Longpipe can draw the whole picture. */
+  function matteReason(s) {
+    s = s || {};
+    let forced = null; try { forced = root.localStorage.getItem('vs_lp_route'); } catch (_) {}
+    if (forced === 'matte') return 'forced';
+    if (s.sceneOn) return 'Studio Scene';
+    if (s.layout && s.layout !== 'default') return 'presenter layout';
+    if (s.brush) return 'manual brush';
+    if (s.abPreview) return 'before/after preview';
+    const g = s.grade;
+    if (g && ((g.filter && g.filter !== 'none') || g.tint || g.skin > 0 || g.auto || g.lut || g.assistTint)) return 'colour grade';
+    return null;
+  }
+
+  /** Pure. Source rectangle that covers a dw x dh target without stretching. */
+  function coverRect(sw, sh, dw, dh) {
+    const k = Math.max(dw / sw, dh / sh), w = dw / k, h = dh / k;
+    return { x: (sw - w) / 2, y: (sh - h) / 2, w, h };
+  }
+
+  const imageCache = new Map();
+  async function sceneImage(id, custom) {
+    if (custom) return custom;
+    if (!imageCache.has(id)) {
+      imageCache.set(id, fetch(new URL('assets/environments/' + id + '.jpg', root.document.baseURI).href)
+        .then((r) => (r.ok ? r.blob().then((b) => createImageBitmap(b)) : null))
+        .catch((e) => { imageCache.delete(id); throw new Error('Could not load the background picture (' + e.message + ').'); }));
+    }
+    return imageCache.get(id);
+  }
+
+  /** Background at CAMERA size, laid out so that Studio's zoom/pan crop of the finished picture shows it exactly once, unstretched. */
+  async function buildBackground(o) {
+    const c = root.document.createElement('canvas'); c.width = o.vw; c.height = o.vh;
+    const x = c.getContext('2d');
+    const img = await sceneImage(o.id, o.custom);
+    const paint = (r) => {
+      if (img) {
+        const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
+        const trim = !o.custom && TRIM_TOP[o.id] && ih > TRIM_TOP[o.id] * 4 ? TRIM_TOP[o.id] : 0;
+        const s = coverRect(iw, ih - trim, r.sw, r.sh);
+        x.drawImage(img, s.x, s.y + trim, s.w, s.h, r.sx, r.sy, r.sw, r.sh);
+      } else {
+        const g = x.createLinearGradient(0, r.sy, 0, r.sy + r.sh);
+        const col = o.colors && o.colors.length > 1 ? o.colors : ['#22232b', '#0c0c0f'];
+        g.addColorStop(0, col[0]); g.addColorStop(1, col[col.length - 1]);
+        x.fillStyle = g; x.fillRect(r.sx, r.sy, r.sw, r.sh);
+      }
+    };
+    paint({ sx: 0, sy: 0, sw: o.vw, sh: o.vh });
+    if (o.crop) paint(o.crop);
+    return createImageBitmap(c);
+  }
+
+  class LongpipeDirect {
+    constructor() {
+      this.pipe = null; this.video = null; this.stream = null; this.info = null;
+      this.errors = []; this.fatal = null; this.frames = 0; this.bgKey = null;
+      this._gen = 0; this._starting = null; this._bgBusy = false; this._bgAt = 0;
+    }
+    active(stream) { return !!this.pipe && this.stream === stream; }
+    /** Starts the pipeline on the live camera stream. bg = { key, build() -> Promise<ImageBitmap> }. */
+    start(stream, tier, bg) {
+      if (this._starting) return this._starting;
+      this.stop();
+      const gen = this._gen;
+      const run = (async () => {
+        const mod = await import(new URL(PIPE_URL, root.document.baseURI).href);
+        const image = await bg.build();
+        if (gen !== this._gen) return false;
+        const track = stream.getVideoTracks()[0];
+        if (!track) throw new Error('The camera has no video track.');
+        const opts = { background: { image }, weightsBaseUrl: new URL('models/longpipe/', root.document.baseURI).href, onError: (e) => { if (gen === this._gen) this._onError(e); } };
+        if (tier && tier !== 'auto') opts.preset = tier;
+        const pipe = this.pipe = new mod.EffectsPipeline(new MediaStream([track]), opts);
+        const v = this.video = root.document.createElement('video');
+        v.muted = true; v.playsInline = true; v.autoplay = true; v.setAttribute('aria-hidden', 'true');
+        v.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none;';
+        root.document.body.appendChild(v);
+        v.srcObject = pipe.stream;
+        v.play().catch(() => {});
+        let timer;
+        const info = await Promise.race([pipe.ready, new Promise((_, rej) => { timer = setTimeout(() => rej(new Error('Longpipe was not ready after 150 seconds.')), 150000); })]).finally(() => clearTimeout(timer));
+        if (gen !== this._gen) return false;
+        if (this.fatal) throw this.fatal;
+        if (!info || !info.backend || info.backend === 'none') throw new Error('Longpipe could not start a GPU backend (WebGPU and WebGL2 both unavailable or failed).');
+        this.info = info; this.stream = stream; this.bgKey = bg.key;
+        // frames queued before the model was ready may be the plain camera: skip them
+        for (let i = 0; i < 3; i++) if (!(await this.nextFrame(5000))) return false;
+        return true;
+      })();
+      this._starting = run.catch((e) => { if (gen === this._gen) { const errs = this.errors.slice(); this.stop(); this.errors = errs; } throw e; }).finally(() => { if (gen === this._gen) this._starting = null; });
+      return this._starting;
+    }
+    _onError(e) {
+      const msg = '[' + (e && e.type) + (e && e.fatal ? ' FATAL' : '') + '] ' + ((e && e.message) || '');
+      this.errors.push(msg); if (this.errors.length > 20) this.errors.shift();
+      if (e && (e.fatal || /no-backend|weights|model/i.test(String(e.type)))) this.fatal = new Error('Longpipe failed: ' + msg);
+    }
+    /** Resolves true on the next finished picture, false if the pipeline was stopped; throws on failure or stall. */
+    nextFrame(timeoutMs) {
+      const v = this.video, gen = this._gen;
+      return new Promise((resolve, reject) => {
+        if (this.fatal) return reject(this.fatal);
+        if (!v) return resolve(false);
+        let done = false;
+        const from = v.currentTime;
+        const finish = (fn, a) => { if (done) return; done = true; clearTimeout(t); clearInterval(poll); fn(a); };
+        const got = () => { if (gen !== this._gen) return finish(resolve, false); if (this.fatal) return finish(reject, this.fatal); this.frames++; finish(resolve, true); };
+        const t = setTimeout(() => { if (gen !== this._gen) return finish(resolve, false); finish(reject, this.fatal || new Error('Longpipe produced no new picture (camera paused or GPU stalled).' + (this.errors.length ? ' Last error: ' + this.errors[this.errors.length - 1] : ''))); }, timeoutMs || 3000);
+        let poll = null;
+        if (v.requestVideoFrameCallback) { v.requestVideoFrameCallback(got); poll = setInterval(() => { if (gen !== this._gen) finish(resolve, false); }, 100); }
+        else poll = setInterval(() => { if (v.currentTime !== from) got(); }, 15);
+      });
+    }
+    /** Changes the background without blocking the frame loop; at most 4 changes a second. */
+    setBackground(bg) {
+      if (!this.pipe || !this.info || this._bgBusy || bg.key === this.bgKey || Date.now() - this._bgAt < 250) return;
+      this._bgBusy = true; this._bgAt = Date.now();
+      const pipe = this.pipe, gen = this._gen;
+      bg.build().then((image) => (gen === this._gen ? pipe.setBackground({ image }) : null))
+        .then(() => { if (gen === this._gen) this.bgKey = bg.key; })
+        .catch((e) => { if (gen === this._gen) { this.errors.push('background: ' + (e && e.message || e)); this.bgKey = bg.key; if (V.reportError) V.reportError('Background change failed: ' + (e && e.message || e)); } })
+        .finally(() => { this._bgBusy = false; });
+    }
+    async getStats() { try { return this.pipe ? await this.pipe.getStats() : null; } catch (_) { return null; } }
+    stop() {
+      this._gen++; this._starting = null;
+      try { this.pipe && this.pipe.destroy(); } catch (_) {}
+      if (this.video) { try { this.video.srcObject = null; this.video.remove(); } catch (_) {} }
+      this.pipe = null; this.video = null; this.stream = null; this.info = null; this.bgKey = null; this.fatal = null; this.errors = []; this.frames = 0; this._bgBusy = false;
+    }
+  }
+
+  V.LongpipeDirect = LongpipeDirect;
+  LongpipeDirect.matteReason = matteReason;
+  LongpipeDirect.coverRect = coverRect;
+  LongpipeDirect.buildBackground = buildBackground;
+  if (typeof module !== 'undefined' && module.exports) module.exports = { matteReason, coverRect };
+})(typeof window !== 'undefined' ? window : globalThis);

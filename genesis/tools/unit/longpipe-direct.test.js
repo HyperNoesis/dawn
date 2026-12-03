@@ -1,0 +1,10 @@
+const assert = require('assert');
+const { matteReason, coverRect } = require('../../js/providers/longpipe-direct.js');
+assert.strictEqual(matteReason({ sceneOn: false, layout: 'default', grade: { filter: 'none', tint: null, skin: 0, auto: false, assistB: 1.2 } }), null);
+assert.strictEqual(matteReason({ sceneOn: true }), 'Studio Scene');
+assert.strictEqual(matteReason({ layout: 'bubble' }), 'presenter layout');
+assert.strictEqual(matteReason({ brush: true }), 'manual brush');
+assert.strictEqual(matteReason({ abPreview: true }), 'before/after preview');
+assert.strictEqual(matteReason({ grade: { skin: 0.4 } }), 'colour grade');
+assert.deepStrictEqual(coverRect(200, 100, 100, 100), { x: 50, y: 0, w: 100, h: 100 });
+console.log('longpipe-direct: ok');

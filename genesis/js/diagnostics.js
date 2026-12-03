@@ -66,8 +66,31 @@
     return out;
   }
 
+  /** Short report for the Longpipe engine: only lines that mean something for it. */
+  function formatLongpipe(r, s) {
+    const l = s.longpipe;
+    const lines = [
+      'Genesis diagnostics (Longpipe) ' + r.time,
+      'Device: ' + r.userAgent,
+      'Screen: ' + r.screen + ' | cores ' + r.cores + ' | memory GB ' + r.memoryGB,
+      'GPU: ' + r.gpuRenderer + ' | WebGL2 ' + r.webgl2 + ' | WebGPU ' + r.webgpu,
+      'Network: ' + (r.online ? 'online' : 'OFFLINE') + ' | Battery: ' + r.battery,
+      'Route: ' + (l.route || 'cut-out (a feature that needs the person mask is on)'),
+      'Model: ' + (l.resolvedTier || l.tier || 'starting') + ' | backend ' + (l.backend || 'starting') + (l.dtype ? ' | ' + l.dtype : ''),
+      'FPS: ' + (s.fps == null ? 'n/a' : s.fps) + ' | frame ms: ' + (s.renderMs == null ? 'n/a' : s.renderMs) + ' | dropped: ' + (s.dropped == null ? 'n/a' : s.dropped) + ' | battery saver: ' + (s.batterySaver ? 'ON' : 'off'),
+      'Camera: ' + (s.camera || 'n/a'),
+      'Time to first picture: ' + (s.msToCutout == null ? 'n/a' : s.msToCutout + ' ms'),
+    ];
+    if (!l.route) lines.push('Person in frame: ' + (s.coveragePct == null ? 'n/a' : s.coveragePct + '%') + ' | mask ' + (s.maskSize || 'n/a'));
+    if (l.errors && l.errors.length) { lines.push('Longpipe messages:'); l.errors.forEach((e) => lines.push('  ' + e)); }
+    lines.push('Errors (' + r.errors.length + '):');
+    r.errors.forEach((e) => lines.push('  ' + e));
+    return lines.join('\n');
+  }
+
   function format(r) {
     const s = r.state || {};
+    if (s.longpipe) return formatLongpipe(r, s);
     const lines = [
       'Genesis diagnostics (' + r.build + ') ' + r.time,
       'Device: ' + r.userAgent, r.device && ('  ' + r.device),

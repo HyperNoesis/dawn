@@ -542,6 +542,20 @@ function paintScene(targetCtx, cw, ch, applyRealism) {
   drawGraphics(targetCtx, cw, ch);
 }
 
+// Longpipe Direct: the picture arrives already finished (person + background). Only Studio's own layers go on top.
+function renderDirect(picture, token, traceId) {
+  activeRenderStage = 'direct-compose';
+  outCtx.clearRect(0, 0, w, h);
+  outCtx.drawImage(picture, 0, 0, w, h);
+  drawContentOverlays(outCtx, w, h, null);
+  drawAnnotations(outCtx, w, h);
+  drawWatermark(outCtx, w, h);
+  drawGraphics(outCtx, w, h);
+  picture.close();
+  notify({ type: 'frameDone', token, traceId, seatAlign: 'none', seatPose: null, seatLight: null });
+  activeRenderStage = 'idle';
+}
+
 function renderFrame(personBitmap, maskBitmap, token, traceId, maskFrameId) {
   activeRenderStage = 'matte-compose';
   const traceStart = typeof performance !== 'undefined' ? performance.now() : Date.now();
@@ -641,6 +655,9 @@ function renderFrame(personBitmap, maskBitmap, token, traceId, maskFrameId) {
         break;
       case 'resize':
         resize(msg.w, msg.h);
+        break;
+      case 'directFrame':
+        renderDirect(msg.picture, msg.token, msg.traceId);
         break;
       case 'frame':
         renderFrame(msg.personBitmap, msg.maskBitmap, msg.token, msg.traceId, msg.maskFrameId);
@@ -788,6 +805,7 @@ function renderFrame(personBitmap, maskBitmap, token, traceId, maskFrameId) {
     // The caller can keep the camera alive while exposing the actual failure.
     const stage = activeRenderStage || 'dispatch';
     const message = err && err.message ? err.message : String(err);
+    if (msg && msg.type === 'directFrame') { try { msg.picture.close(); } catch (e) {} notify({ type: 'frameDone', token: msg.token }); }
     if (msg && msg.type === 'frame') {
       try { msg.personBitmap && msg.personBitmap.close && msg.personBitmap.close(); } catch (e) {}
       try { msg.maskBitmap && msg.maskBitmap.close && msg.maskBitmap.close(); } catch (e) {}

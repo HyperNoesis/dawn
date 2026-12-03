@@ -175,4 +175,5 @@ class AIEnvironmentProvider {
 
 window.VS = window.VS || {};
 window.VS.StaticEnvironmentProvider = StaticEnvironmentProvider;
+window.VS.BUILT_IN_ENVIRONMENTS = BUILT_IN_ENVIRONMENTS;
 window.VS.AIEnvironmentProvider = AIEnvironmentProvider;
