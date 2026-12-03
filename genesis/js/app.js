@@ -98,19 +98,7 @@
   // Phone Lite (MediaPipe selfie segmenter, self-hosted in vendor/mediapipe). Measured on a 4 GB Mali-G52 phone: MODNet needs 2.4-4.3 s per mask (about 5 fps preview),
   // so on weak phones the live studio starts on the light engine instead. Edges are softer than MODNet; that is the price of a usable frame rate.
   // localStorage vs_phone_lite: '1' = force on (any device), '0' = force MODNet-only (old v1.05 behaviour). Unset = automatic: on for phones reporting <= 4 GB.
-  function phoneLiteOn() {
-    try { const v = localStorage.getItem('vs_phone_lite'); if (v === '1') return true; if (v === '0') return false; } catch (e) {}
-    // Self-pick: a real MODNet measurement from this device (written by recordModnetSpeed below, fresh for 14 days) beats the memory guess.
-    try {
-      const m = JSON.parse(localStorage.getItem('vs_modnet_ms') || 'null');
-      if (m && m.ms > 0 && Date.now() - m.at < 14 * 86400000 && window.VS && window.VS.MediaPipeSegmentationProvider) return m.ms > 300;
-    } catch (e) {}
-    try {
-      const mobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '');
-      return !!(mobile && navigator.deviceMemory && navigator.deviceMemory <= 4 && window.VS && window.VS.MediaPipeSegmentationProvider);
-    } catch (e) { return false; }
-  }
-  /** Name of the engine the person is actually running, for messages. Phone Lite is MediaPipe; everything else in the live studio is MODNet. */
+  function phoneLiteOn() { return false; }   // single-engine build: Phone Lite (MediaPipe) is never used
   function liveEngineName() { return (segProvider && segProvider.__genesisPhoneLite) ? 'Phone Lite' : 'MODNet'; }
   async function preloadPhoneLite() {
     const V = window.VS;
@@ -152,7 +140,7 @@
     const selectedNow = window.VS && window.VS.MatteEngines && window.VS.MatteEngines.pref
       ? window.VS.MatteEngines.pref() : 'modnet';
     const wantsLongpipe = selectedNow === 'longpipe';
-    const selectedTierNow = (function () { try { return localStorage.getItem('vs_longpipe_tier') || (/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || '') ? 'medium' : 'large'); } catch (_) { return 'medium'; } })();
+    const selectedTierNow = (function () { try { return localStorage.getItem('vs_longpipe_tier') || 'auto'; } catch (_) { return 'auto'; } })();
     if (modnetProvider && ((wantsLongpipe && modnetProvider.__genesisLongpipeLocked && modnetProvider.tier === selectedTierNow) || (!wantsLongpipe && !modnetProvider.__genesisLongpipeLocked))) return Promise.resolve(modnetProvider);
     if (modnetProvider) { try { modnetProvider.dispose && modnetProvider.dispose(); } catch (_) {} modnetProvider = null; }
     if (modnetPromise) {
@@ -171,7 +159,7 @@
       try {
         if (V.matteEnginesReady) await V.matteEnginesReady;
         if (V.MatteEngines && V.MatteEngines.pref && V.MatteEngines.pref() === 'longpipe') {
-          showBenchNote('Preparing Longpipe ' + ((localStorage.getItem('vs_longpipe_tier') || 'medium').toUpperCase()) + '. The camera remains off while the official model and GPU backend are loaded and warmed.');
+          showBenchNote('Preparing Longpipe. The camera stays off while the model loads and the GPU warms up.');
           candidate = V.MatteEngines.createProvider('longpipe');
           await withTimeout(candidate.initialize('quality'), 150000, 'Longpipe model preparation exceeded 150 seconds');
           candidate.__genesisLongpipeLocked = true;
@@ -180,35 +168,11 @@
           showBenchNote('Longpipe is ready. Camera remains off until you press Start.');
           return modnetProvider;
         }
-        if (phoneLiteOn()) { candidate = await preloadPhoneLite(); return candidate; }
-        if (V.MatteEngines) V.MatteEngines.setPref('modnet');
-        if (els.modelSelect) { els.modelSelect.value = 'modnet'; els.modelSelect.disabled = true; els.modelSelect.title = 'MODNet only.'; }
-        if (els.rebenchBtn) els.rebenchBtn.disabled = true;
-        const picker = document.getElementById('matteEngineSelect');
-        if (picker) {
-          // Keep the advanced engine picker live. MODNet is the prepared
-          // baseline, but the person may still select Longpipe or another
-          // explicit route; preloadModnet() will prepare that choice on Start.
-          picker.value = 'modnet';
-          picker.disabled = false;
-          picker.title = 'Choose the high-quality segmentation engine';
-          const note = picker.parentElement && picker.parentElement.querySelector('.honesty-note');
-          if (note) note.textContent = 'MODNet is ready as the current baseline. You can choose another engine; Genesis prepares the selected model before camera start.';
-        }
-        showBenchNote('Preparing MODNet. Camera remains off.');
-        candidate = makeModnet();
-        candidate.onProgress = (f) => showBenchNote('Preparing MODNet \u00b7 ' + Math.round((Number(f) || 0) * 100) + '%');
-        await withTimeout(candidate.initialize('quality', { threads: 1 }), 120000, 'MODNet took more than 120 seconds to load');
-        candidate.longEdge = modnetEdge();
-        candidate.__genesisModnetLocked = true;
-        if (V.MatteEngines) V.MatteEngines.reportActive(candidate, null);
-        modnetProvider = candidate;
-        showBenchNote('MODNet is ready. Camera remains off until you press Start.');
-        return modnetProvider;
+        throw new Error('Longpipe is the only matting engine in this build, and it was not selected.');
       } catch (error) {
         try { candidate && candidate.dispose && candidate.dispose(); } catch (e) {}
         modnetPromise = null;
-        const failedEngine = V.MatteEngines && V.MatteEngines.pref && V.MatteEngines.pref() === 'longpipe' ? 'Longpipe' : 'MODNet';
+        const failedEngine = 'Longpipe';
         showBenchNote(failedEngine + ' is not ready: ' + String(error && error.message || error) + '. Camera has not been started.');
         throw error;
       }

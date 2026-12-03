@@ -26,3 +26,17 @@ put Genesis changes in `entry.ts` or Genesis-owned modules.
 ## Deviations from the Task 1 spec
 - Upstream is 0.0.24, not 0.0.23. Pinned to the commit above instead of an npm version.
 - Pipeline/worker/audio ARE vendored now (Task 4 decision: reuse upstream's real renderer instead of re-implementing it).
+
+## Genesis patch: matte output (patches/0001-matte-output.patch)
+Upstream's EffectsPipeline cannot output the alpha matte (and with background 'none' the model does not run). Genesis
+needs the matte for its own scenes/effects, so `src/` carries one small patch (~34 lines, 8 files): a `CompositeMatte`
+presenter in the WebGL2 and WebGPU backends (passthrough shader with `.rgb`→`.rrr`), `{mode:'matte'}` in RenderOp,
+`{kind:'matte'}` backgrounds, and the input string `'matte'`. Alpha stays on the GPU. Re-apply after upgrading:
+`git apply genesis/vendor/longpipe/patches/0001-matte-output.patch`, then rebuild.
+This replaces the earlier "do not edit src/" rule for these files only.
+
+## Status
+- Longpipe is the single matting engine in the Genesis app (`js/providers/longpipe-provider.js`). The tier defaults to 'auto'.
+- Gate t71: IoU 0.981 vs ground truth on the xs tier (software GL, CI). Phone fps for stock vs matte path is NOT yet measured:
+  run `/longpipe-lab.html` on the phone (Start, Run sweep, Copy report).
+- No browser-side SHA-256 check of the weights yet (known limitation).
