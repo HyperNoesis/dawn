@@ -1,0 +1,13 @@
+const assert = require('assert');
+const P = require('../../js/providers/longpipe-pro.js');
+assert.deepStrictEqual(P.normalize(null), { touchup: false, strength: 0.6, reframe: false, zoom: 1.35, res: '' });
+assert.strictEqual(P.normalize({ strength: 9 }).strength, 1);
+assert.strictEqual(P.normalize({ zoom: 0 }).zoom, 1);
+assert.strictEqual(P.normalize({ res: '4k' }).res, '');
+assert.strictEqual(P.enabled(P.normalize({})), false);
+assert.strictEqual(P.enabled(P.normalize({ reframe: true })), true);
+const o = P.pipelineOptions({ touchup: true, reframe: true, res: '720' }, { tier: 'small', weightsBaseUrl: 'x/' });
+assert.strictEqual(o.background, 'none'); assert.strictEqual(o.preset, 'small'); assert.strictEqual(o.adaptive, false);
+assert.deepStrictEqual(o.outputResolution, { w: 1280, h: 720 }); assert.ok(o.touchup && o.reframe);
+assert.ok(!('touchup' in P.pipelineOptions({}, { weightsBaseUrl: 'x/' })));
+console.log('longpipe-pro.test.js OK');

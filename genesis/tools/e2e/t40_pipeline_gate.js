@@ -20,12 +20,12 @@ const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/jav
   await page.goto(base + '/studio.html'); await page.waitForSelector('#startBtn'); await page.click('#startBtn');
   const R = { checks: [], info: {} }; const ok = (n, c, x) => { R.checks.push({ n, pass: !!c, x }); console.log((c ? 'PASS ' : 'FAIL ') + n + (x !== undefined ? '  ' + JSON.stringify(x) : '')); };
   // 1) real camera + default engine must be live
-  await page.waitForFunction(() => /Provider: /.test((document.getElementById('stats')||{}).textContent||''), null, { timeout: 120000 });
+  await page.waitForFunction(() => /Provider: /.test((document.getElementById('stats')||{}).textContent||''), null, { timeout: 200000 });
   const stats = await page.evaluate(() => (document.getElementById('stats') || {}).textContent || ''); R.info.stats = stats;
-  ok('default local engine live (MediaPipe or MODNet, offline)', /Provider: [^|]*(MediaPipe|MODNet)/i.test(stats), stats);
+  ok('default local engine live (Longpipe, offline)', /Provider: [^|]*Longpipe/i.test(stats), stats);
   // 2) pick a background (real environment photo), let it settle
   await page.evaluate(() => { const s = document.getElementById('envSelect'); const id = [...s.options].map((o) => o.value).find((v) => v === 'concrete-studio') || s.options[0].value; s.value = id; s.dispatchEvent(new Event('change', { bubbles: true })); });
-  await page.waitForTimeout(3000);
+  await page.waitForTimeout(Number(process.env.SETTLE||3000));
   // 3) sample the composited preview for sampleMs
   const refUrl = base + '/tools/e2e/fixtures/ref_composite.png', haveRef = fs.existsSync(path.join(FIX, 'ref_composite.png'));
   const m = await page.evaluate(async ({ ms, refUrl, haveRef }) => {

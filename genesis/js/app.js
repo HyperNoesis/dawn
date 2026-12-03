@@ -1263,6 +1263,17 @@
       }
     }
 
+    // Longpipe Pro camera stage (opt-in: touch-up / auto-reframe / output size). A failure is shown, never hidden.
+    try {
+      if (window.VS.LongpipePro && window.VS.LongpipePro.enabled(window.VS.LongpipePro.load())) {
+        stream = await window.VS.LongpipePro.wrap(stream);
+      }
+    } catch (e) {
+      window.VS.reportError('Longpipe Pro camera: ' + (e && e.message ? e.message : e));
+      els.degradeBanner.classList.add('show');
+      els.degradeBanner.textContent = 'Pro camera features could not start (' + (e && e.message ? e.message : e) + '). Showing the normal camera. Turn them off in settings, or fix the cause, then restart the camera.';
+    }
+
     // v0.13 audio chain (js/audio-chain.js). Falls back to the raw mic if the graph cannot run.
     try {
       if (window.VS.audioChain) window.VS.audioChain.dispose();
@@ -2874,7 +2885,7 @@
 
   function updateCostInfo() {
     els.costEl.textContent = segProvider
-      ? `Active provider: ${segProvider.label} — cost per frame: $${segProvider.costPerFrame.toFixed(4)} (local processing, no cloud bill)`
+      ? `Active provider: ${segProvider.label} — cost per frame: $${(Number(segProvider.costPerFrame) || 0).toFixed(4)} (local processing, no cloud bill)`
       : '';
   }
 

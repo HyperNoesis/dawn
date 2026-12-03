@@ -1,0 +1,53 @@
+{
+  "source": "https://cdn.longpipe.dev/models/v/0.0.5/",
+  "files": {
+    "dfn.wasm": {
+      "feature": "audio",
+      "status": "ok",
+      "bytes": 406259,
+      "sha256": "bb06861ecb54e94c178c80225c99c4b13aa6113943aa2f5c782b341d5ed27998"
+    },
+    "dfn_weights.pack": {
+      "feature": "audio",
+      "status": "ok",
+      "bytes": 13817933,
+      "sha256": "d862ec5889934f16ff83992980c2981a4c67c60fac06dbab9840ea46672a1228"
+    },
+    "dfn_weights_int8.pack": {
+      "feature": "audio",
+      "status": "ok",
+      "bytes": 7950596,
+      "sha256": "57ddb56075bd48ce28876aa3295fbd13f6ee0c5dc50100df2a1af526b1f5f71e"
+    },
+    "rnnoise.wasm": {
+      "feature": "audio",
+      "status": "ok",
+      "bytes": 134856,
+      "sha256": "c2b6449c5f3d3136c9819dd23211907233b6cfd2b2195082463ba26c879e1910"
+    },
+    "model_landmark_mesh.f16.bin": {
+      "feature": "touchup",
+      "status": "ok",
+      "bytes": 1352788,
+      "sha256": "fc2c744abd938fb9b95b0269c0b10631c96bdd81bf6c57548b6edc1921eb1321"
+    },
+    "model_landmark_mesh.bin": {
+      "feature": "touchup",
+      "status": "ok",
+      "bytes": 2704476,
+      "sha256": "ca53474490409326a56246eccce5a21b632c6409307a3772abb4a808730e3b87"
+    },
+    "face_topology.json": {
+      "feature": "touchup",
+      "status": "ok",
+      "bytes": 121482,
+      "sha256": "50edc2aa0073b31c50fc639da0d8cfec2fbd355987f05e35b3cc593d498877d1"
+    },
+    "weight_mask.png": {
+      "feature": "touchup",
+      "status": "ok",
+      "bytes": 44057,
+      "sha256": "6b7221da9423440dc04654fd76533984ee8f9fc41267b41735421e77e9146beb"
+    }
+  }
+}
