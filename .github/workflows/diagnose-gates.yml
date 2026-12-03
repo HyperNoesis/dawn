@@ -24,6 +24,7 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Run each gate, report FAIL lines as annotations
         run: |
+          set +e
           for t in t40_pipeline_gate t41_modnet_gate t43_rvm_gate t44_threads_gate t42_enhance t49_matte_edge_gate t50_ultramatte_gate t70_longpipe_lab_smoke t71_longpipe_provider_gate t73_longpipe_pro_stage; do
             timeout 600 node tools/e2e/$t.js > /tmp/$t.log 2>&1; rc=$?
             echo "== $t exit $rc"
