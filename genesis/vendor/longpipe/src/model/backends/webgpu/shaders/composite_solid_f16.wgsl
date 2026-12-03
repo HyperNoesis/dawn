@@ -44,6 +44,9 @@ fn fs(in: VertexOut) -> @location(0) vec4<f32> {
 
     let fg = vec3<f32>(image[i].rgb);
     let a  = f32(alpha[i].r);
+    // GENESIS PATCH 1: matte mode. bgColor.r < 0 is a sentinel meaning "write
+    // the alpha matte as grey (a,a,a,1)" instead of compositing.
+    if (params.bgColor.r < 0.0) { return vec4<f32>(a, a, a, 1.0); }
     let rgb = fg * a + params.bgColor.rgb * (1.0 - a);
     return vec4<f32>(rgb, 1.0);
 }

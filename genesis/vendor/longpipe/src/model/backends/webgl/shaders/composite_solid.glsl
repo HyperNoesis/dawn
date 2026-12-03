@@ -26,6 +26,9 @@ void main() {
 
     // Straight-alpha composite, then premultiply for the canvas's
     // premultiplied surface format.
+    // GENESIS PATCH 1: matte mode. u_bgColor.r < 0 is a sentinel meaning "write
+    // the alpha matte as grey (a,a,a,1)" instead of compositing.
+    if (u_bgColor.r < 0.0) { fragColor = vec4(a, a, a, 1.0); return; }
     vec3 rgb = fg * a + u_bgColor * (1.0 - a);
     fragColor = vec4(rgb, 1.0);
 }

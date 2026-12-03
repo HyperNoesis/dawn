@@ -1,0 +1,85 @@
+diff --git a/genesis/vendor/longpipe/src/model/backends/webgl/shaders/composite_solid.glsl b/genesis/vendor/longpipe/src/model/backends/webgl/shaders/composite_solid.glsl
+index 8160d5d..d670630 100644
+--- a/genesis/vendor/longpipe/src/model/backends/webgl/shaders/composite_solid.glsl
++++ b/genesis/vendor/longpipe/src/model/backends/webgl/shaders/composite_solid.glsl
+@@ -26,6 +26,9 @@ void main() {
+ 
+     // Straight-alpha composite, then premultiply for the canvas's
+     // premultiplied surface format.
++    // GENESIS PATCH 1: matte mode. u_bgColor.r < 0 is a sentinel meaning "write
++    // the alpha matte as grey (a,a,a,1)" instead of compositing.
++    if (u_bgColor.r < 0.0) { fragColor = vec4(a, a, a, 1.0); return; }
+     vec3 rgb = fg * a + u_bgColor * (1.0 - a);
+     fragColor = vec4(rgb, 1.0);
+ }
+diff --git a/genesis/vendor/longpipe/src/model/backends/webgpu/shaders/composite_solid.wgsl b/genesis/vendor/longpipe/src/model/backends/webgpu/shaders/composite_solid.wgsl
+index f01efb9..ab4c99e 100644
+--- a/genesis/vendor/longpipe/src/model/backends/webgpu/shaders/composite_solid.wgsl
++++ b/genesis/vendor/longpipe/src/model/backends/webgpu/shaders/composite_solid.wgsl
+@@ -40,6 +40,9 @@ fn fs(in: VertexOut) -> @location(0) vec4<f32> {
+ 
+     let fg = image[i].rgb;
+     let a  = alpha[i].r;
++    // GENESIS PATCH 1: matte mode. bgColor.r < 0 is a sentinel meaning "write
++    // the alpha matte as grey (a,a,a,1)" instead of compositing.
++    if (params.bgColor.r < 0.0) { return vec4<f32>(a, a, a, 1.0); }
+     let rgb = fg * a + params.bgColor.rgb * (1.0 - a);
+     return vec4<f32>(rgb, 1.0);
+ }
+diff --git a/genesis/vendor/longpipe/src/model/backends/webgpu/shaders/composite_solid_f16.wgsl b/genesis/vendor/longpipe/src/model/backends/webgpu/shaders/composite_solid_f16.wgsl
+index 53d6ba9..9485809 100644
+--- a/genesis/vendor/longpipe/src/model/backends/webgpu/shaders/composite_solid_f16.wgsl
++++ b/genesis/vendor/longpipe/src/model/backends/webgpu/shaders/composite_solid_f16.wgsl
+@@ -44,6 +44,9 @@ fn fs(in: VertexOut) -> @location(0) vec4<f32> {
+ 
+     let fg = vec3<f32>(image[i].rgb);
+     let a  = f32(alpha[i].r);
++    // GENESIS PATCH 1: matte mode. bgColor.r < 0 is a sentinel meaning "write
++    // the alpha matte as grey (a,a,a,1)" instead of compositing.
++    if (params.bgColor.r < 0.0) { return vec4<f32>(a, a, a, 1.0); }
+     let rgb = fg * a + params.bgColor.rgb * (1.0 - a);
+     return vec4<f32>(rgb, 1.0);
+ }
+diff --git a/genesis/vendor/longpipe/src/pipeline/background.ts b/genesis/vendor/longpipe/src/pipeline/background.ts
+index 05d3763..37637d9 100644
+--- a/genesis/vendor/longpipe/src/pipeline/background.ts
++++ b/genesis/vendor/longpipe/src/pipeline/background.ts
+@@ -20,7 +20,7 @@ const SIGMA_HIGH   = 16
+ // ---- Public input types ----
+ 
+ export type BackgroundInput =
+-  | 'blur' | 'none'
++  | 'blur' | 'none' | 'matte'              // 'matte' = GENESIS PATCH 1: output is the grey alpha matte
+   | string                                 // URL → image
+   | ImageBitmap
+   | HTMLImageElement
+@@ -54,6 +54,7 @@ export type VideoInput =
+ 
+ export type Background =
+   | { kind: 'none' }
++  | { kind: 'matte' }                                  // GENESIS PATCH 1
+   | { kind: 'color'; rgb: [number, number, number] }   // floats in [0, 1] — shader-ready
+   | { kind: 'blur';  sigma: number }
+   | { kind: 'image'; bitmap: ImageBitmap }
+@@ -88,6 +89,7 @@ export const BACKGROUND_LOAD_TIMEOUT_MS = 15_000
+ export async function normalizeBackground(input: BackgroundInput, opts: NormalizeOptions = {}): Promise<NormalizedBackground> {
+   if (typeof input === 'string') {
+     if (input === 'none') return { background: { kind: 'none' } }
++    if (input === 'matte') return { background: { kind: 'matte' } }
+     if (input === 'blur') return { background: { kind: 'blur', sigma: SIGMA_MEDIUM } }
+     return { background: { kind: 'image', bitmap: await loadImageFromUrl(input) } }
+   }
+diff --git a/genesis/vendor/longpipe/src/pipeline/worker/renderer.ts b/genesis/vendor/longpipe/src/pipeline/worker/renderer.ts
+index 5e47b82..201b718 100644
+--- a/genesis/vendor/longpipe/src/pipeline/worker/renderer.ts
++++ b/genesis/vendor/longpipe/src/pipeline/worker/renderer.ts
+@@ -1034,6 +1034,9 @@ export class Renderer {
+     switch (bg.kind) {
+       case 'none':
+         return { mode: 'solid', color: [0, 0, 0] }
++      case 'matte':
++        // GENESIS PATCH 1: negative-red sentinel selects the matte output in the solid compositor.
++        return { mode: 'solid', color: [-1, -1, -1] }
+       case 'color':
+         return { mode: 'solid', color: bg.rgb }
+       case 'blur':
