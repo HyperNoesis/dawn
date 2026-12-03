@@ -1971,6 +1971,9 @@
   }
 
   function maskMotionEnabled() {
+    // Longpipe pairs each matte with a fresh frame and stabilises with its own GPU optical flow. A second warp on top
+    // used an older frame, cost fps and made edges drift when moving, so it is always off while Longpipe is the engine.
+    if (segProvider && segProvider.__genesisLongpipeLocked) return false;
     try { return localStorage.getItem('vs_mask_motion') !== '0'; }
     catch (e) { return true; }
   }

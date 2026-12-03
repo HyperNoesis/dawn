@@ -255,7 +255,8 @@
             <span>Battery saver: about 20 frames per second and a lighter cutout (cooler phone, longer battery)</span>
           </label>
           <h3>Segmentation model</h3>
-          <div class="field">
+          <p class="honesty-note">Longpipe neural matting (fixed). Genesis uses only this engine; there is no model to pick and nothing falls back to another model.</p>
+          <div class="field" hidden>
             <label for="modelSelect">Model</label>
             <select id="modelSelect" aria-label="Segmentation model">
               <option value="auto" selected>Auto (recommended)</option>
@@ -264,7 +265,7 @@
               <option value="rvm">RVM (personal use only, GPL-3.0)</option>
             </select>
           </div>
-          <button class="btn ghost sm full" id="rebenchBtn" type="button">Re-run speed test</button>
+          <button class="btn ghost sm full" id="rebenchBtn" type="button" hidden>Re-run speed test</button>
           <div id="modelBenchNote" class="honesty-note" style="margin-top:8px;"></div>
           <h3>Sharp edges (GPU)</h3>
           <label class="toggle-row">
