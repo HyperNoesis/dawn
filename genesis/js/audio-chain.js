@@ -119,6 +119,27 @@
         try { n.src.disconnect(n.hpf); } catch (e) {} n.src.connect(node); node.connect(n.hpf); n.rn = node; return true;
       } catch (e) { return false; }
     }
+    /** Longpipe denoiser (DFN / RNNoise tiers, picked by a device probe). Returns { ok, error }. The mic stays untouched on failure. */
+    async setDenoiseLongpipe(on) {
+      if (!this.ok) return { ok: false, error: 'Start the camera first.' };
+      const n = this.nodes;
+      try {
+        if (!on) {
+          if (n.lpDn) { try { n.src.disconnect(n.lpDn.node); } catch (e) {} try { n.lpDn.node.disconnect(); } catch (e) {} try { n.lpDn.d.destroy(); } catch (e) {} n.lpDn = null; try { n.src.connect(n.hpf); } catch (e) {} }
+          return { ok: true };
+        }
+        if (n.lpDn) return { ok: true };
+        if (n.rn) await this.setDenoise(false);
+        const mod = await import(new URL('../vendor/longpipe/dist/longpipe-audio.js', document.baseURI).href);
+        let err = null;
+        const d = new mod.AudioDenoiser(this.raw, { model: 'auto', weightsBaseUrl: new URL('models/longpipe/', document.baseURI).href, onError: (m) => { err = String(m); } });
+        await new Promise((r) => setTimeout(r, 3000));
+        if (err) { try { d.destroy(); } catch (e) {} return { ok: false, error: err }; }
+        const node = this.ctx.createMediaStreamSource(new MediaStream([d.outputTrack]));
+        try { n.src.disconnect(n.hpf); } catch (e) {} node.connect(n.hpf);
+        n.lpDn = { d, node }; return { ok: true };
+      } catch (e) { return { ok: false, error: String((e && e.message) || e) }; }
+    }
     setDuck(on, db) { if (!this.music) return; this.music.duck = !!on; if (db != null) this.music.duckDb = Math.max(0, Math.min(40, +db || 0)); }
     /** Hear music + sounds yourself. Off by default: speakers next to the mic cause echo, so use headphones. */
     setMonitor(on) { if (this.nodes.monitor) this.nodes.monitor.gain.value = on ? 1 : 0; }

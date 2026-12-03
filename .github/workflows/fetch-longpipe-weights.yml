@@ -6,10 +6,11 @@ name: Mirror Longpipe weights
 on:
   workflow_dispatch:
   push:
-    branches: [longpipe/engine-rebuild]
+    branches: ['longpipe/**']
     paths:
       - ".github/workflows/fetch-longpipe-weights.yml"
       - "genesis/scripts/fetch-longpipe-weights.js"
+      - "genesis/scripts/fetch-longpipe-extras.js"
 
 permissions:
   contents: write
@@ -31,6 +32,10 @@ jobs:
       - name: Download, hash and inspect weights
         working-directory: genesis
         run: node scripts/fetch-longpipe-weights.js --max-mb 40
+        continue-on-error: true
+      - name: Download audio + touch-up assets
+        working-directory: genesis
+        run: node scripts/fetch-longpipe-extras.js
         continue-on-error: true
       - uses: actions/upload-artifact@v4
         if: always()

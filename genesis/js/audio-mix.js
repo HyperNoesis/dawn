@@ -13,7 +13,18 @@
     $('mixStop').addEventListener('click', () => { const c = chain(); if (c && c.ok) c.stopMusic(); say('Music stopped.'); });
     $('mixVol').addEventListener('input', () => { const c = chain(); if (c && c.ok) c.setMusicVolume($('mixVol').value / 100); });
     const duck = () => { const c = chain(); if (c && c.ok) c.setDuck($('mixDuck').checked, +$('mixDuckDb').value); };
-    $('mixDenoise').addEventListener('change', async () => { const c = chain(), n = $('mixDenoiseNote'), b = $('mixDenoise'); if (!c || !c.ok) { b.checked = false; n.textContent = 'Start the camera first.'; return; } const want = b.checked; b.disabled = true; const r = await c.setDenoise(want); b.disabled = false; if (want && !r) { b.checked = false; n.textContent = 'Noise removal is not available here, so your microphone is unchanged.'; } else n.textContent = want ? 'Noise removal is on.' : 'Noise removal is off.'; try { localStorage.setItem('vs_denoise', want && r ? '1' : '0'); } catch (e) {} });
+    $('mixDenoise').addEventListener('change', async () => {
+      const c = chain(), n = $('mixDenoiseNote'), b = $('mixDenoise'), eng = $('mixDenoiseEngine') ? $('mixDenoiseEngine').value : 'rnnoise';
+      if (!c || !c.ok) { b.checked = false; n.textContent = 'Start the camera first.'; return; }
+      const want = b.checked; b.disabled = true; let ok, err = '';
+      if (eng === 'longpipe') { const r = await c.setDenoiseLongpipe(want); ok = r.ok; err = r.error || ''; if (!want) await c.setDenoise(false); }
+      else { await c.setDenoiseLongpipe(false); ok = await c.setDenoise(want); if (!want) ok = true; }
+      b.disabled = false;
+      if (want && !ok) { b.checked = false; n.textContent = 'Noise removal is not available here, so your microphone is unchanged.' + (err ? ' Reason: ' + err : ''); }
+      else n.textContent = want ? 'Noise removal is on (' + (eng === 'longpipe' ? 'Longpipe' : 'RNNoise') + ').' : 'Noise removal is off.';
+      try { localStorage.setItem('vs_denoise', want && ok ? '1' : '0'); } catch (e) {}
+    });
+    if ($('mixDenoiseEngine')) $('mixDenoiseEngine').addEventListener('change', () => { try { localStorage.setItem('vs_denoise_engine', $('mixDenoiseEngine').value); } catch (e) {} if ($('mixDenoise').checked) { $('mixDenoise').checked = false; $('mixDenoise').dispatchEvent(new Event('change')); $('mixDenoiseNote').textContent = 'Engine changed. Tick the box to turn noise removal on with it.'; } });
     $('mixDuck').addEventListener('change', duck); $('mixDuckDb').addEventListener('input', duck);
     $('mixMonitor').addEventListener('change', () => { const c = chain(); if (c && c.ok) { c.setMonitor($('mixMonitor').checked); if ($('mixMonitor').checked) say('You will hear music and sounds. Wear headphones so the mic does not pick them up.'); } });
     const cache = {};

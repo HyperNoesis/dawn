@@ -92,6 +92,7 @@ jobs:
           node tools/e2e/t50_ultramatte_gate.js
           node tools/e2e/t70_longpipe_lab_smoke.js
           node tools/e2e/t71_longpipe_provider_gate.js
+          node tools/e2e/t73_longpipe_pro_stage.js
           # Studio user journeys (record/save/reload/camera denied/Go Live failure) and responsive + accessibility audit (phone/tablet/desktop).
           node tools/e2e/t61_studio_journeys.js
           node tools/e2e/t60_studio_responsive_audit.js ci

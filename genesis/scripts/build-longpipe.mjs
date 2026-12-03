@@ -1,5 +1,6 @@
 // Builds the vendored Longpipe sources into vendor/longpipe/dist/:
 //   longpipe-runtime.js   model layer + extras (entry.ts)
+//   longpipe-audio.js     upstream audio denoiser (entry-audio.ts)
 //   longpipe-pipeline.js  upstream's full EffectsPipeline with its inlined worker (src/index.ts)
 // Usage (from genesis/):  npm i --no-save esbuild && node scripts/build-longpipe.mjs
 // Or: ESBUILD_DIR=/path/to/node_modules node scripts/build-longpipe.mjs
@@ -35,6 +36,7 @@ const banner = { js: '/* Longpipe vendored by Genesis. MIT, (c) 2026 Sam Bhattac
 
 for (const [entry, out, plugins] of [
   ['entry.ts', 'longpipe-runtime.js', [tildeAlias]],
+  ['entry-audio.ts', 'longpipe-audio.js', [tildeAlias, inline('inline-worklet', /audio\/worklet_inline\.ts$/, 'src/audio/worklet/processor.ts')]],
   ['src/index.ts', 'longpipe-pipeline.js', [tildeAlias,
     inline('inline-worker', /pipeline\/worker_inline\.ts$/, 'src/pipeline/worker/index.ts'),
     inline('inline-worklet', /audio\/worklet_inline\.ts$/, 'src/audio/worklet/processor.ts')]],

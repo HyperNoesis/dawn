@@ -314,7 +314,27 @@
 
     note.textContent = explain();
     updateTierVisibility();
-    wrap.appendChild(lab); wrap.appendChild(select); wrap.appendChild(tierWrap); wrap.appendChild(note);
+    // Longpipe Pro camera stage (touch-up, auto-reframe, output size). Opt-in; applies the next time the camera starts.
+    const proWrap = document.createElement('div');
+    proWrap.className = 'field'; proWrap.style.marginTop = '10px';
+    const PRO = V.LongpipePro;
+    if (PRO) {
+      const cur = PRO.load();
+      const mk = (id, text, checked) => { const l = document.createElement('label'); l.className = 'toggle-row'; const i = document.createElement('input'); i.type = 'checkbox'; i.id = id; i.checked = checked; const sp = document.createElement('span'); sp.textContent = text; l.appendChild(i); l.appendChild(sp); proWrap.appendChild(l); return i; };
+      const h = document.createElement('div'); h.textContent = 'Longpipe Pro camera (optional)'; h.style.fontWeight = '600'; proWrap.appendChild(h);
+      const tu = mk('lpProTouchup', 'Face touch-up (skin smoothing)', cur.touchup);
+      const rf = mk('lpProReframe', 'Auto-reframe (keeps you centred)', cur.reframe);
+      const rl = document.createElement('label'); rl.htmlFor = 'lpProRes'; rl.textContent = 'Camera output size'; proWrap.appendChild(rl);
+      const rs = document.createElement('select'); rs.id = 'lpProRes';
+      [['', 'As the camera sends it'], ['720', '1280 x 720'], ['1080', '1920 x 1080']].forEach(([v, t]) => { const o = document.createElement('option'); o.value = v; o.textContent = t; rs.appendChild(o); });
+      rs.value = cur.res; proWrap.appendChild(rs);
+      const pn = document.createElement('div'); pn.className = 'honesty-note'; pn.setAttribute('role', 'status'); pn.setAttribute('aria-live', 'polite'); pn.style.marginTop = '6px';
+      pn.textContent = 'Off by default. Adds a second GPU pass, so use it on a desktop or a strong phone. Applies the next time you start the camera. Not yet measured on a phone.';
+      proWrap.appendChild(pn);
+      const saveAll = () => { PRO.save({ touchup: tu.checked, reframe: rf.checked, res: rs.value, strength: cur.strength, zoom: cur.zoom }); pn.textContent = 'Saved. Stop and start the camera to apply it.'; };
+      [tu, rf, rs].forEach((el) => el.addEventListener('change', saveAll));
+    }
+    wrap.appendChild(lab); wrap.appendChild(select); wrap.appendChild(tierWrap); wrap.appendChild(note); if (PRO) wrap.appendChild(proWrap);
     field.parentNode.insertBefore(wrap, field.nextSibling);
 
     select.addEventListener('change', async () => {

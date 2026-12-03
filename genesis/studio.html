@@ -344,6 +344,7 @@
           <div style="display:flex;gap:8px;"><button class="btn primary" id="mixPlay" type="button" style="min-height:44px;flex:1;">Play music</button><button class="btn ghost" id="mixStop" type="button" style="min-height:44px;flex:1;">Stop</button></div>
           <div class="field"><label for="mixVol">Music volume</label><input type="range" id="mixVol" min="0" max="100" value="35"></div>
           <label class="toggle-row"><input type="checkbox" id="mixDenoise"><span>Remove background noise (AI, on this device)</span></label>
+          <div class="field"><label for="mixDenoiseEngine">Noise removal engine</label><select id="mixDenoiseEngine"><option value="rnnoise">RNNoise (light, default)</option><option value="longpipe">Longpipe (higher quality, picks by device)</option></select></div>
           <p id="mixDenoiseNote" class="honesty-note" role="status" style="margin-top:0;border:0;padding-top:4px;">Off by default. Works best for fans, hum and keyboard noise. Adds about 10 ms delay and a little battery use. Not yet tried on a phone.</p>
           <label class="toggle-row"><input type="checkbox" id="mixDuck" checked><span>Lower the music while I talk</span></label>
           <div class="field"><label for="mixDuckDb">How much to lower it</label><input type="range" id="mixDuckDb" min="3" max="30" value="12"></div>
@@ -931,6 +932,7 @@
   <script src="js/providers/engine-qualification.js"></script>
   <script src="js/providers/segmentation-flight.js"></script>
   <script src="js/providers/longpipe-provider.js"></script>
+  <script src="js/providers/longpipe-pro.js"></script>
   <script src="js/app.js"></script>
   <script src="js/studio-ux.js"></script>
   <script src="js/studio-shell.js"></script>
