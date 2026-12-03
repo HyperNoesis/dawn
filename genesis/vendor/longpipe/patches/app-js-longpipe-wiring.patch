@@ -1,0 +1,44 @@
+diff --git a/genesis/js/app.js b/genesis/js/app.js
+index 03b861d..3a34e3b 100644
+--- a/genesis/js/app.js
++++ b/genesis/js/app.js
+@@ -152,7 +152,7 @@
+     const selectedNow = window.VS && window.VS.MatteEngines && window.VS.MatteEngines.pref
+       ? window.VS.MatteEngines.pref() : 'modnet';
+     const wantsLongpipe = selectedNow === 'longpipe';
+-    const selectedTierNow = (function () { try { return localStorage.getItem('vs_longpipe_tier') || (/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || '') ? 'medium' : 'large'); } catch (_) { return 'medium'; } })();
++    const selectedTierNow = (function () { try { return window.VS.LongpipeLogic.chooseTier({ ua: navigator.userAgent, deviceMemory: navigator.deviceMemory, saved: localStorage.getItem('vs_longpipe_tier') }); } catch (_) { return 'xs'; } })();
+     if (modnetProvider && ((wantsLongpipe && modnetProvider.__genesisLongpipeLocked && modnetProvider.tier === selectedTierNow) || (!wantsLongpipe && !modnetProvider.__genesisLongpipeLocked))) return Promise.resolve(modnetProvider);
+     if (modnetProvider) { try { modnetProvider.dispose && modnetProvider.dispose(); } catch (_) {} modnetProvider = null; }
+     if (modnetPromise) {
+@@ -171,7 +171,7 @@
+       try {
+         if (V.matteEnginesReady) await V.matteEnginesReady;
+         if (V.MatteEngines && V.MatteEngines.pref && V.MatteEngines.pref() === 'longpipe') {
+-          showBenchNote('Preparing Longpipe ' + ((localStorage.getItem('vs_longpipe_tier') || 'medium').toUpperCase()) + '. The camera remains off while the official model and GPU backend are loaded and warmed.');
++          showBenchNote('Preparing Longpipe ' + String(selectedTierNow).toUpperCase() + '. The camera remains off while the model weights are verified; the GPU pipeline starts with the camera.');
+           candidate = V.MatteEngines.createProvider('longpipe');
+           await withTimeout(candidate.initialize('quality'), 150000, 'Longpipe model preparation exceeded 150 seconds');
+           candidate.__genesisLongpipeLocked = true;
+@@ -1841,7 +1841,7 @@
+       modelLongEdge: segProvider && typeof segProvider.longEdge === 'number' ? segProvider.longEdge : null,
+       threads: segProvider && segProvider.threads ? segProvider.threads : 1,
+       delegate: impl && impl.gpu !== undefined ? (impl.gpu ? 'GPU' : 'CPU') : (segProvider && segProvider.backend) || null,
+-      longpipe: segProvider && segProvider.__genesisLongpipeLocked ? { tier: segProvider.tier, backend: segProvider.backend, lastMs: Math.round(segProvider.lastMs || 0), coverage: segProvider.lastCoverage == null ? null : Math.round(segProvider.lastCoverage * 1000) / 10 } : null,
++      longpipe: segProvider && segProvider.__genesisLongpipeLocked ? { tier: segProvider.tier, backend: segProvider.backend, dtype: segProvider.dtype, flow: !!segProvider.hasFlow, outFps: segProvider.outFps, pairLagMs: segProvider.pairLagMs, errors: (segProvider.errors || []).slice(0, 3), lastMs: Math.round(segProvider.lastMs || 0), coverage: segProvider.lastCoverage == null ? null : Math.round(segProvider.lastCoverage * 1000) / 10 } : null,
+       coveragePct: cov == null ? null : Math.round(cov * 1000) / 10,
+       maskSize: lastMaskSize,
+       maskMotion: maskMotion ? (maskMotionEnabled() ? maskMotion.getMetrics() : { status: 'disabled' }) : null,
+@@ -2802,10 +2802,9 @@
+   function runLadder() {
+     const V = window.VS;
+     // Longpipe keeps its selected neural tier; adapt inference cadence rather than silently swapping to a different model.
++    // Longpipe paces itself (one frame in flight, optical-flow skip tiers); Genesis keeps stride 1 and never swaps models.
+     if (segProvider && segProvider.__genesisLongpipeLocked) {
+-      const wantStride = segMsEma > 900 ? 6 : segMsEma > 600 ? 4 : segMsEma > 300 ? 3 : segMsEma > 140 ? 2 : 1;
+-      if (wantStride !== segStride) { segStride = wantStride; strideTick = 0; }
+-      if (maskMotion && maskMotion.options && segMsEma > 0) maskMotion.options.maxMaskAgeMs = Math.max(1200, Math.min(9000, Math.round(segMsEma * 3)));
++      if (segStride !== 1) { segStride = 1; strideTick = 0; }
+       return true;
+     }
+     // MODNet lock: never swap engines. Only the refresh cadence adapts, and a slow matte is kept alive instead of showing the raw camera.

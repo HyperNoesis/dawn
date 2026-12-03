@@ -27,8 +27,8 @@ assert.strictEqual(R.threadsFor(), 4);
 
 // First-run Automatic starts on the safe local matting provider. Advanced
 // engines are probed separately by the live adaptive-upgrade path.
-assert.strictEqual(M.pref(), 'modnet');
-assert.strictEqual(M.isAutomaticDefault(), true);
+assert.strictEqual(M.pref(), 'longpipe');   // Longpipe is the default engine
+assert.strictEqual(M.isAutomaticDefault(), false);
 (async () => {
   let a = new R();
   assert.strictEqual(a.kind, 'worker');
@@ -68,10 +68,10 @@ assert.strictEqual(M.isAutomaticDefault(), true);
 
   // Beta flag off: a stored beta choice resolves to MODNet and hides the option.
   store.vs_pp_beta = '0';
-  assert.strictEqual(M.pref(), 'modnet');
-  assert.strictEqual(new R().kind, 'worker');
+  assert.strictEqual(M.pref(), 'longpipe');
   assert.ok(!M.visibleEngines().some((e) => e[0] === 'ppmatting-v2'));
   delete store.vs_pp_beta;
+  M.setPref('modnet'); assert.strictEqual(new R().kind, 'worker'); M.setPref('ppmatting-v2');
 
   // The advanced route remains constructible for background adaptive probes,
   // without changing the safe active/default route.
@@ -86,9 +86,9 @@ assert.strictEqual(M.isAutomaticDefault(), true);
   // remains enabled. Hidden / corrupted preferences resolve to MODNet.
   M.setPref('auto');
   assert.strictEqual(M.isAutomaticDefault(), true);
-  assert.strictEqual(M.pref(), 'modnet');
+  assert.strictEqual(M.pref(), 'longpipe');
   store.vs_matte_engine = 'ppmatting-hrnet';
-  assert.strictEqual(M.pref(), 'modnet', 'hidden HRNet resolves to safe MODNet');
+  assert.strictEqual(M.pref(), 'longpipe', 'hidden HRNet resolves to the default engine');
   delete store.vs_ppm_lab;
   store.vs_ppm_lab = '1';
   M.setPref('ppmatting-hrnet');
@@ -106,8 +106,8 @@ assert.strictEqual(M.isAutomaticDefault(), true);
 
   // Corrupt persisted values safely resolve to the known-good local default.
   store.vs_matte_engine = 'garbage';
-  assert.strictEqual(M.pref(), 'modnet');
-  assert.strictEqual(new R().kind, 'worker');
+  assert.strictEqual(M.pref(), 'longpipe');
+  M.setPref('modnet'); assert.strictEqual(new R().kind, 'worker');
   M.setPref('auto');
   assert.strictEqual(M.getStatus().selected, 'auto');
   assert.strictEqual(M.getStatus().selectedLabel, 'Advanced Adaptive (default)');

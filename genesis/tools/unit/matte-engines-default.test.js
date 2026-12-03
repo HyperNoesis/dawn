@@ -30,12 +30,12 @@ VS.PPMattingHRNetProvider = class PPMattingHRNetProvider {};
 
 const MatteEngines = require('../../js/providers/matte-engines.js');
 
-assert.strictEqual(MatteEngines.defaultEngine(), 'modnet', 'the safe local matting route is the immediate default');
-assert.strictEqual(MatteEngines.pref(), 'modnet', 'no saved choice starts on MODNet');
-assert.strictEqual(MatteEngines.isAutomaticDefault(), true, 'first-run Advanced Adaptive is enabled by default');
+assert.strictEqual(MatteEngines.defaultEngine(), 'longpipe', 'Longpipe is the default engine');
+assert.strictEqual(MatteEngines.pref(), 'longpipe', 'no saved choice starts on Longpipe');
+assert.strictEqual(MatteEngines.isAutomaticDefault(), false, 'Advanced Adaptive is opt-in; Longpipe is the first-run engine');
 const initialStatus = MatteEngines.getStatus();
-assert.strictEqual(initialStatus.selected, 'auto', 'the selected architecture is adaptive, not a fixed baseline model');
-assert.strictEqual(initialStatus.selectedLabel, 'Advanced Adaptive (default)', 'the UI identifies the advanced adaptive default clearly');
+assert.strictEqual(initialStatus.selected, 'longpipe', 'Longpipe is selected on first run');
+assert.strictEqual(/Longpipe/.test(initialStatus.selectedLabel), true, 'the UI names Longpipe');
 
 // Legacy explicit preferences remain explicit until the new picker is changed.
 storage.set('vs_live_engine', 'rvm');
@@ -45,11 +45,11 @@ assert.strictEqual(MatteEngines.isAutomaticDefault(), false, 'legacy explicit MO
 storage.set('vs_live_engine', 'light');
 assert.strictEqual(MatteEngines.isAutomaticDefault(), false, 'legacy light mode is preserved');
 storage.delete('vs_live_engine');
-assert.strictEqual(MatteEngines.isAutomaticDefault(), true, 'removing the legacy override restores first-run Automatic');
+assert.strictEqual(MatteEngines.isAutomaticDefault(), false, 'removing the legacy override keeps the Longpipe default');
 
 const created = MatteEngines.createProvider('genesis-hybrid-tam');
 assert.ok(created && created.wrapped instanceof VS.GenesisHybridProvider, 'the adaptive factory can construct UltraMatte for a background probe');
-assert.strictEqual(MatteEngines.pref(), 'modnet', 'probing UltraMatte does not switch the active/default route');
+assert.strictEqual(MatteEngines.pref(), 'longpipe', 'probing UltraMatte does not switch the active/default route');
 assert.strictEqual(MatteEngines.validateProvider('genesis-hybrid-tam', { edgetam: { status: 'ready' } }), true,
   'UltraMatte is valid when its required EdgeTAM runtime is ready');
 assert.throws(() => MatteEngines.validateProvider('genesis-hybrid-tam', { edgetam: { status: 'failed', error: 'offline' } }),
@@ -66,7 +66,7 @@ assert.strictEqual(MatteEngines.hasUsableMatteFallback('genesis-hybrid', { hy: {
   'plain Hybrid does not require an EdgeTAM fallback path');
 
 MatteEngines.setPref('auto');
-assert.strictEqual(MatteEngines.pref(), 'modnet', 'explicit Automatic retains the safe startup provider');
+assert.strictEqual(MatteEngines.pref(), 'longpipe', 'explicit Automatic keeps the default startup engine');
 assert.strictEqual(MatteEngines.isAutomaticDefault(), true, 'Automatic re-enables adaptive probes');
 assert.strictEqual(storage.get('vs_live_engine'), 'auto', 'Automatic clears an obsolete legacy live-engine override');
 storage.set('vs_live_engine', 'rvm');
@@ -80,6 +80,6 @@ MatteEngines.setPref('auto');
 
 VS.Flags = { get(key) { return key === 'ppmattingBeta' ? 0 : 0; } };
 storage.delete('vs_matte_engine');
-assert.strictEqual(MatteEngines.defaultEngine(), 'modnet', 'the remote safety kill switch never promotes experimental models');
+assert.strictEqual(MatteEngines.defaultEngine(), 'longpipe', 'the remote safety kill switch never promotes experimental models');
 
 console.log('matte-engines-default: all assertions passed');

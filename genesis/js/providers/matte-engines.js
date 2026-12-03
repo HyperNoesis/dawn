@@ -55,7 +55,7 @@
   function ultraDefaultOn() { return !!V.Flags && V.Flags.get('ultraDefault') === 1; }
   // v1.01: owner decision. With flag ultraDefault=1 the default is Genesis UltraMatte (an explicit, always-honoured route: no benchmark gate, no silent engine swap).
   // The qualification registry still lists it as experimental; this is a product default, not a quality approval.
-  function defaultEngine() { return ultraDefaultOn() ? 'genesis-hybrid-tam' : 'modnet'; }
+  function defaultEngine() { return ultraDefaultOn() ? 'genesis-hybrid-tam' : 'longpipe'; }
 
   function isAutomaticDefault() {
     try {
@@ -65,8 +65,9 @@
       // MODNet or the light mode. Preserve those choices unless they select
       // Automatic in the new picker; a missing legacy key means first-run Auto.
       if (ultraDefaultOn()) return saved === 'auto' && (!legacy || legacy === 'auto');   // only when the person picked Automatic themselves
-      return (!saved || saved === 'auto') && (!legacy || legacy === 'auto');
-    } catch (e) { return true; }
+      // Longpipe is the default engine: Automatic (adaptive chain) only when the person picked it.
+      return saved === 'auto' && (!legacy || legacy === 'auto');
+    } catch (e) { return false; }
   }
 
   function pref() {
@@ -294,7 +295,7 @@
     [['xs','XS · lightest'],['small','Small'],['medium','Medium'],['large','Large'],['xl','XL · highest capacity']].forEach(([value,label]) => {
       const option = document.createElement('option'); option.value = value; option.textContent = label; tierSelect.appendChild(option);
     });
-    try { tierSelect.value = localStorage.getItem('vs_longpipe_tier') || (/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || '') ? 'medium' : 'large'); } catch (_) { tierSelect.value = 'medium'; }
+    try { tierSelect.value = V.LongpipeLogic ? V.LongpipeLogic.chooseTier({ ua: navigator.userAgent, deviceMemory: navigator.deviceMemory, saved: localStorage.getItem('vs_longpipe_tier') }) : (localStorage.getItem('vs_longpipe_tier') || 'xs'); } catch (_) { tierSelect.value = 'xs'; }
     const updateTierVisibility = () => { tierWrap.style.display = select.value === 'longpipe' ? '' : 'none'; };
     tierSelect.addEventListener('change', () => {
       try { localStorage.setItem('vs_longpipe_tier', tierSelect.value); } catch (_) {}
@@ -310,7 +311,7 @@
 
     const explain = () => {
       if (select.value === 'auto') return 'Advanced Adaptive starts immediately with a safe local matte, then tests Genesis UltraMatte (PP-MattingV2 + EdgeTAM + boundary tiles), Hybrid and PP-MattingV2. It promotes the strongest route this device can sustain and keeps a safe fallback if performance or startup conditions change.';
-      if (select.value === 'longpipe') return 'Longpipe is the official MIT-licensed neural matting model. Genesis loads the selected tier before camera start, uses WebGPU when available with WebGL2 fallback, and passes its alpha mask through Genesis’ existing motion-aware compositor. Optical-flow stabilisation from Longpipe’s private pipeline is not claimed by this adapter.';
+      if (select.value === 'longpipe') return 'Longpipe is the official MIT-licensed neural matting model. Genesis verifies the selected tier’s weights before camera start and runs Longpipe’s own renderer (WebGPU, or WebGL2 on phones without it), including its optical-flow frame skipping, so the matte never leaves the GPU until Genesis’ compositor uses it.';
       if (select.value === 'birefnet' && !(navigator.gpu)) return 'BiRefNet requires WebGPU. This browser may not be able to run it.';
       if (select.value === 'genesis-hybrid-tam') return 'Experimental. Runs PP-MattingV2, EdgeTAM subject gating and local boundary refinement. Quality and speed still require real-device validation.';
       if (select.value === 'genesis-hybrid') return 'Experimental. Uses PP-MattingV2 with local boundary refinement. Quality and speed still require real-device validation.';

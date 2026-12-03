@@ -1,0 +1,11 @@
+const assert = require('assert');
+const L = require('../../js/providers/longpipe-provider.js');
+const A10 = 'Mozilla/5.0 (Linux; Android 10; SM-A105F) Chrome/120 Mobile Safari/537.36';
+assert.strictEqual(L.chooseTier({ ua: A10 }), 'xs', 'Android 10 -> xs');
+assert.strictEqual(L.chooseTier({ ua: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) Mobile', deviceMemory: 4 }), 'xs', '4GB phone -> xs');
+assert.strictEqual(L.chooseTier({ ua: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) Mobile', deviceMemory: 8 }), 'small');
+assert.strictEqual(L.chooseTier({ ua: 'Mozilla/5.0 (X11; Linux x86_64)' }), 'medium');
+assert.strictEqual(L.chooseTier({ ua: A10, saved: 'large' }), 'large', 'user override wins');
+assert.strictEqual(L.chooseTier({ ua: A10, saved: 'bogus' }), 'xs', 'invalid saved tier ignored');
+assert.strictEqual(L.grayToAlpha(300), 255); assert.strictEqual(L.grayToAlpha(-5), 0); assert.strictEqual(L.grayToAlpha(127.6), 128);
+console.log('longpipe-provider.test.js OK');

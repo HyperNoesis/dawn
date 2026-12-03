@@ -1,263 +1,186 @@
 /**
- * Longpipe neural matting provider for Genesis Studio.
+ * Longpipe matting provider (design B): upstream's real EffectsPipeline renderer, patched to output the matte
+ * (vendor/longpipe/patches/001-matte-output.patch), so alpha never leaves the GPU inside the worker. Genesis
+ * converts the grey output track to an alpha canvas with one tiny WebGL2 pass (no readPixels / getImageData).
  *
- * Uses the official Longpipe model-layer API (MIT): TierModel + WebGPU/WebGL2
- * backend. It returns Genesis' native { segmentationMask } contract, so the
- * existing renderer, mask-motion path and scene compositor remain unchanged.
- *
- * Important: TierModel is the documented frame->alpha API. The SDK's optical
- * flow stabilizer belongs to its private pipeline renderer, not this public
- * model-layer surface. Genesis therefore applies its own existing mask-motion
- * stabilization after this provider. Do not describe this adapter as running
- * Longpipe's optical-flow head.
+ * Contract (unchanged for app.js): initialize(mode), segment(video) -> { segmentationMask } (alpha = matte), dispose().
+ * No model swapping: every failure throws and is shown. Pairing: segment() waits for the NEXT output frame, so the mask
+ * is never older than the call; the pipeline adds ~1-2 frames of latency, reported in `pairLagMs` / `outFps`.
  */
 (function (root) {
   'use strict';
   const V = root.VS = root.VS || {};
-  const SDK_URL = 'https://cdn.jsdelivr.net/npm/longpipe@0.0.23/dist/model.js';
-  const WEIGHTS_BASE = 'https://cdn.longpipe.dev/models/v/0.0.5/';
+  // Resolved at script load: currentScript is only valid then.
+  const SELF = (function () { try { return document.currentScript && document.currentScript.src; } catch (_) { return null; } })();
+  const BUNDLE_URL = new URL('../../vendor/longpipe/dist/longpipe-pipeline.js', SELF || (root.location && root.location.href) || 'http://localhost/js/providers/x.js').href;
   const TIERS = ['xs', 'small', 'medium', 'large', 'xl'];
-  const DEFAULT_TIER = 'medium';
 
-  function mobileDevice() {
-    return /Android|iPhone|iPad|iPod|Mobile/i.test((root.navigator && navigator.userAgent) || '');
+  /** Pure. env = { ua, deviceMemory, hardwareConcurrency, saved }. Weak/Android-10-class phones get xs. */
+  function chooseTier(env) {
+    env = env || {};
+    if (TIERS.includes(env.saved)) return env.saved;
+    const ua = String(env.ua || '');
+    const mobile = /Android|iPhone|iPad|iPod|Mobile/i.test(ua);
+    const am = /Android (\d+)/i.exec(ua);
+    const oldAndroid = !!(am && Number(am[1]) <= 10);
+    const lowMem = env.deviceMemory != null && Number(env.deviceMemory) <= 4;
+    if (mobile) return (oldAndroid || lowMem) ? 'xs' : 'small';
+    return 'medium';
   }
-  function chosenTier() {
-    try {
-      const saved = localStorage.getItem('vs_longpipe_tier');
-      if (TIERS.includes(saved)) return saved;
-    } catch (_) {}
-    return mobileDevice() ? 'medium' : 'large';
+  /** Pure. Grey matte byte -> straight alpha byte (identity, clamped); documents the GPU pass. */
+  function grayToAlpha(v) { return Math.max(0, Math.min(255, Math.round(v))); }
+
+  function savedTier() { try { return localStorage.getItem('vs_longpipe_tier'); } catch (_) { return null; } }
+  function currentTier() {
+    return chooseTier({ ua: root.navigator && navigator.userAgent, deviceMemory: root.navigator && navigator.deviceMemory, saved: savedTier() });
   }
-  function withTimeout(promise, ms, message) {
-    let timer;
-    return Promise.race([
-      promise,
-      new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(message)), ms); })
-    ]).finally(() => clearTimeout(timer));
+  function withTimeout(p, ms, msg) {
+    let t; return Promise.race([p, new Promise((_, rej) => { t = setTimeout(() => rej(new Error(msg)), ms); })]).finally(() => clearTimeout(t));
   }
+
+  function loadScript(rel) {
+    return new Promise((resolve, reject) => {
+      const el = document.createElement('script');
+      el.src = new URL(rel, new URL('./', SELF || root.location.href)).href; el.onload = resolve;
+      el.onerror = () => reject(new Error('Could not load ' + rel));
+      document.head.appendChild(el);
+    });
+  }
+  // studio.html only lists this file; the weights loader and model store are pulled in here.
+  async function ensureDeps() {
+    if (!V.ModelStore) await loadScript('model-store.js');
+    if (!V.LongpipeWeights) await loadScript('longpipe-weights.js');
+  }
+
+  const VS_SRC = '#version 300 es\nout vec2 uv;void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);uv=p;gl_Position=vec4(p*2.0-1.0,0.0,1.0);}';
+  const FS_SRC = '#version 300 es\nprecision mediump float;in vec2 uv;uniform sampler2D t;out vec4 o;void main(){o=vec4(1.0,1.0,1.0,texture(t,uv).r);}';
 
   class LongpipeSegmentationProvider {
     constructor() {
       this.label = 'Longpipe neural matting';
       this.costPerFrame = 0;
-      this.backend = null;
-      this._backend = null;
-      this.backendKind = null;
-      this.model = null;
-      this.input = null;
-      this.sdk = null;
-      this.tier = null;
-      this.lastMs = 0;
-      this.lastCoverage = null;
-      this.usingWebGPU = false;
+      this.tier = null; this.backend = null; this.dtype = null; this.preset = null;
+      this.lastMs = 0; this.lastCoverage = null; this.outFps = 0; this.pairLagMs = 0; this.errors = [];
       this.__genesisLongpipeLocked = true;
-      this._busy = false;
+      this._pipeline = null; this._out = null; this._src = null; this._starting = null;
+      this._frames = 0; this._lastSeen = 0; this._waiters = []; this._fpsT = 0; this._fpsN = 0;
       this._canvas = document.createElement('canvas');
-      this._ctx = this._canvas.getContext('2d', { alpha: true, willReadFrequently: true });
-      if (!this._ctx) throw new Error('Longpipe could not create its alpha-mask canvas.');
-      this._imageData = null;
-      this._inputCanvas = document.createElement('canvas');
-      this._inputCtx = this._inputCanvas.getContext('2d', { alpha: false });
-      if (!this._inputCtx) throw new Error('Longpipe could not create its model-input canvas.');
-      this._fullMaskCanvas = document.createElement('canvas');
-      this._fullMaskCtx = this._fullMaskCanvas.getContext('2d', { alpha: true });
-      if (!this._fullMaskCtx) throw new Error('Longpipe could not create its camera-aspect mask canvas.');
+      this._gl = this._canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: false, preserveDrawingBuffer: true, antialias: false });
+      if (!this._gl) throw new Error('Longpipe needs WebGL2 for its matte conversion pass, and this browser did not provide it.');
+      this._initGl();
     }
 
-    async initialize(qualityMode) {
-      this.tier = chosenTier();
+    _initGl() {
+      const gl = this._gl;
+      const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error('Longpipe matte shader: ' + gl.getShaderInfoLog(s)); return s; };
+      const prog = gl.createProgram();
+      gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS_SRC)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS_SRC));
+      gl.linkProgram(prog);
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error('Longpipe matte shader link: ' + gl.getProgramInfoLog(prog));
+      gl.useProgram(prog);
+      this._tex = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, this._tex);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+    }
+
+    /** Camera stays off here: only the model weights are fetched, SHA-256 verified and cached. */
+    async initialize() {
+      this.tier = currentTier();
+      // app.js compares its own tier guess with provider.tier; persisting the chosen tier keeps both in agreement.
+      try { if (!localStorage.getItem('vs_longpipe_tier')) localStorage.setItem('vs_longpipe_tier', this.tier); } catch (_) {}
       this.label = 'Longpipe ' + this.tier.toUpperCase() + ' neural matting · loading';
-      if (typeof OffscreenCanvas === 'undefined' && typeof document === 'undefined') {
-        throw new Error('Longpipe requires a browser canvas environment.');
-      }
-
-      this.sdk = await withTimeout(import(SDK_URL), 45000, 'Timed out loading the official Longpipe model runtime.');
-      const cfg = this.sdk.TIER_CONFIG && this.sdk.TIER_CONFIG[this.tier];
-      if (!cfg) throw new Error('Longpipe did not expose tier configuration for ' + this.tier + '.');
-
-      const weightsBase = this.sdk.DEFAULT_WEIGHTS_BASE_URL || WEIGHTS_BASE;
-      const weightUrl = weightsBase + 'model_' + this.tier + '.bin';
-      const response = await withTimeout(fetch(weightUrl, { mode: 'cors', credentials: 'omit', cache: 'force-cache' }), 90000, 'Timed out downloading Longpipe ' + this.tier + ' weights.');
-      if (!response.ok) throw new Error('Longpipe weights returned HTTP ' + response.status + ' (' + this.tier + ').');
-      const weightBuffer = await withTimeout(response.arrayBuffer(), 90000, 'Longpipe weights download did not finish.');
-      if (weightBuffer.byteLength < 1024 * 1024) throw new Error('Longpipe weights file is unexpectedly small; refusing to initialise a broken model.');
-      const weights = this.sdk.loadWeightsFromBinary(weightBuffer);
-      if (!weights || !weights.base || !weights.wrapper) throw new Error('Longpipe weights are missing the base or wrapper network.');
-
-      const canvas = typeof OffscreenCanvas !== 'undefined'
-        ? new OffscreenCanvas(cfg.canvasRes.w, cfg.canvasRes.h)
-        : Object.assign(document.createElement('canvas'), { width: cfg.canvasRes.w, height: cfg.canvasRes.h });
-
-      let backend = null, backendKind = null, backendError = null;
-      if (this.sdk.WebGPUBackend && await this.sdk.WebGPUBackend.isAvailable()) {
-        try {
-          const f16 = await this.sdk.WebGPUBackend.hasF16Support();
-          if (f16) {
-            try { backend = await this.sdk.WebGPUBackend.create({ canvas, dtype: 'f16' }); }
-            catch (_) { backend = await this.sdk.WebGPUBackend.create({ canvas, dtype: 'f32' }); }
-          } else {
-            backend = await this.sdk.WebGPUBackend.create({ canvas, dtype: 'f32' });
-          }
-          backendKind = 'webgpu';
-        } catch (error) { backendError = error; }
-      }
-      let webglAvailable = !!(this.sdk.WebGLBackend && this.sdk.WebGLBackend.isAvailable());
-      // Longpipe's probe uses OffscreenCanvas. Older Safari builds may expose
-      // WebGL2 on HTMLCanvasElement only, so probe that path as well.
-      if (!webglAvailable && typeof OffscreenCanvas === 'undefined' && this.sdk.WebGLBackend) {
-        let probeGl = null;
-        try {
-          const probeCanvas = document.createElement('canvas');
-          probeGl = probeCanvas.getContext('webgl2');
-          webglAvailable = !!(probeGl && probeGl.getExtension('EXT_color_buffer_float'));
-        } catch (_) { webglAvailable = false; }
-        finally { try { probeGl && probeGl.getExtension('WEBGL_lose_context') && probeGl.getExtension('WEBGL_lose_context').loseContext(); } catch (_) {} }
-      }
-      if (!backend && webglAvailable) {
-        try {
-          backend = await this.sdk.WebGLBackend.create({ canvas, dtype: 'f32' });
-          backendKind = 'webgl2';
-        } catch (error) { backendError = error; }
-      }
-      if (!backend) {
-        throw new Error('Longpipe could not initialise WebGPU or WebGL2' + (backendError ? ': ' + (backendError.message || backendError) : '.'));
-      }
-
-      try {
-        this._backend = backend;
-        this.backend = backendKind;
-        this.backendKind = backendKind;
-        this.usingWebGPU = backendKind === 'webgpu';
-        this.input = backend.ops.Input(cfg.canvasRes.h, cfg.canvasRes.w);
-        this.model = new this.sdk.TierModel(
-          backend, this.input.output, weights.base, weights.wrapper, cfg.wrapper, cfg.base
-        );
-        this._canvas.width = cfg.canvasRes.w;
-        this._canvas.height = cfg.canvasRes.h;
-        this._imageData = this._ctx.createImageData(cfg.canvasRes.w, cfg.canvasRes.h);
-        this._inputCanvas.width = cfg.canvasRes.w;
-        this._inputCanvas.height = cfg.canvasRes.h;
-        this._inputCtx.imageSmoothingEnabled = true;
-        this._inputCtx.imageSmoothingQuality = 'high';
-
-        // Warm the compiled graph before the user starts the camera. This
-        // catches incompatible shaders/weights during preparation, not live use.
-        const warmCanvas = typeof OffscreenCanvas !== 'undefined'
-          ? new OffscreenCanvas(cfg.canvasRes.w, cfg.canvasRes.h)
-          : Object.assign(document.createElement('canvas'), { width: cfg.canvasRes.w, height: cfg.canvasRes.h });
-        const warmCtx = warmCanvas.getContext('2d');
-        warmCtx.fillStyle = '#777';
-        warmCtx.fillRect(0, 0, cfg.canvasRes.w, cfg.canvasRes.h);
-        const warmBitmap = await createImageBitmap(warmCanvas);
-        try {
-          this.input.setSource(warmBitmap);
-          this.input.run();
-          this.model.run();
-          const warmOutput = await withTimeout(backend.readback(this.model.output), 30000, 'Longpipe warm-up inference timed out.');
-          if (!warmOutput || warmOutput.length < cfg.canvasRes.w * cfg.canvasRes.h * 4) {
-            throw new Error('Longpipe warm-up returned an invalid alpha tensor.');
-          }
-        } finally { try { warmBitmap.close(); } catch (_) {} }
-
-        this.label = 'Longpipe ' + this.tier.toUpperCase() + ' neural matting · ' + backendKind.toUpperCase();
-        this.lastCoverage = null;
-        this._busy = false;
-        return this;
-      } catch (error) {
-        try { backend.destroy(); } catch (_) {}
-        this.backend = null; this._backend = null; this.model = null; this.input = null;
-        throw error;
-      }
+      await ensureDeps();
+      if (!V.LongpipeWeights) throw new Error('Longpipe weights loader is missing (js/providers/longpipe-weights.js).');
+      const w = await withTimeout(V.LongpipeWeights.load(this.tier, { onProgress: this.onProgress }), 150000, 'Longpipe weights download exceeded 150 seconds');
+      this.dtype = w.info.dtype; this.hasFlow = w.info.hasFlow;
+      this.label = 'Longpipe ' + this.tier.toUpperCase() + ' neural matting · ready';
+      return this;
     }
 
-    async segment(videoElement) {
-      if (!this._backend || !this.model || !this.input) throw new Error('Longpipe is not initialised.');
-      if (this._busy) throw new Error('Longpipe inference is already in flight.');
-      const vw = videoElement && videoElement.videoWidth, vh = videoElement && videoElement.videoHeight;
-      if (!(vw > 0 && vh > 0)) throw new Error('Longpipe received a camera frame without dimensions.');
-      this._busy = true;
+    async _start(video) {
+      const stream = video.srcObject || (video.captureStream && video.captureStream());
+      if (!stream) throw new Error('Longpipe needs the live camera stream, but the video has none.');
+      this._teardownPipeline();
+      const mod = await withTimeout(import(BUNDLE_URL), 30000, 'Timed out loading the Longpipe pipeline.');
+      const errors = this.errors = [];
+      const pipeline = new mod.EffectsPipeline(stream, {
+        background: 'matte', preset: this.tier, backend: 'auto',
+        weightsBaseUrl: new URL('models/longpipe/', root.location.href).href,
+        onError: (e) => { errors.push(String((e && e.message) || e)); }
+      });
+      this._pipeline = pipeline; this._src = stream;
+      const info = await withTimeout(pipeline.ready, 90000, 'Longpipe pipeline did not become ready within 90 seconds.');
+      if (!info || info.backend === 'none') throw new Error('Longpipe has no usable GPU backend' + (errors.length ? ': ' + errors[0] : '.'));
+      if (errors.length) throw new Error('Longpipe failed: ' + errors[0]);
+      this.backend = info.backend; this.dtype = info.dtype || this.dtype; this.preset = info.preset;
+      this.label = 'Longpipe ' + this.tier.toUpperCase() + ' neural matting · ' + String(info.backend).toUpperCase();
+      const out = this._out = document.createElement('video');
+      out.muted = true; out.playsInline = true; out.srcObject = pipeline.stream;
+      await out.play();
+      const tick = (now, meta) => {
+        this._frames++;
+        const t = performance.now();
+        if (!this._fpsT) this._fpsT = t;
+        this._fpsN++;
+        if (t - this._fpsT >= 1000) { this.outFps = Math.round(this._fpsN * 10000 / (t - this._fpsT)) / 10; this._fpsT = t; this._fpsN = 0; }
+        const w = this._waiters; this._waiters = []; w.forEach((f) => f());
+        if (this._out === out) out.requestVideoFrameCallback(tick);
+      };
+      out.requestVideoFrameCallback(tick);
+    }
+
+    _teardownPipeline() {
+      try { this._pipeline && this._pipeline.destroy(); } catch (_) {}
+      if (this._out) { try { this._out.srcObject = null; } catch (_) {} }
+      this._pipeline = null; this._out = null; this._src = null; this._starting = null;
+    }
+
+    _nextFrame(ms) {
+      return new Promise((resolve, reject) => {
+        const t = setTimeout(() => { this._waiters = this._waiters.filter((f) => f !== done); reject(new Error('Longpipe produced no new matte frame within ' + ms + ' ms' + (this.errors.length ? ': ' + this.errors[0] : '') + '.')); }, ms);
+        const done = () => { clearTimeout(t); resolve(); };
+        this._waiters.push(done);
+      });
+    }
+
+    async segment(video) {
+      if (!(video && video.videoWidth > 0)) throw new Error('Longpipe received a camera frame without dimensions.');
       const started = performance.now();
-      let bitmap = null;
-      try {
-        // Preserve the camera aspect ratio. Longpipe's fixed tier canvases are
-        // landscape; letterbox instead of stretching a portrait phone frame.
-        const modelW = this._inputCanvas.width, modelH = this._inputCanvas.height;
-        const fitScale = Math.min(modelW / vw, modelH / vh);
-        const fitW = vw * fitScale, fitH = vh * fitScale;
-        const fitX = (modelW - fitW) / 2, fitY = (modelH - fitH) / 2;
-        this._inputCtx.fillStyle = '#000';
-        this._inputCtx.fillRect(0, 0, modelW, modelH);
-        this._inputCtx.drawImage(videoElement, fitX, fitY, fitW, fitH);
-        bitmap = await createImageBitmap(this._inputCanvas);
-        this.input.setSource(bitmap);
-        this.input.run();
-        this.model.run();
-        const data = await this._backend.readback(this.model.output);
-        const outputW = this.model.output.w || this._canvas.width;
-        const outputH = this.model.output.h || this._canvas.height;
-        const rowStride = this.model.output.texW || outputW;
-        const pixels = outputW * outputH;
-        if (this._canvas.width !== outputW || this._canvas.height !== outputH || !this._imageData) {
-          this._canvas.width = outputW; this._canvas.height = outputH;
-          this._imageData = this._ctx.createImageData(outputW, outputH);
-        }
-        if (!data || data.length < rowStride * outputH * 4) throw new Error('Longpipe returned an incomplete alpha tensor.');
-
-        const rgba = this._imageData.data;
-        let covered = 0, contentPixels = 0;
-        const sx = outputW / this._inputCanvas.width, sy = outputH / this._inputCanvas.height;
-        const contentX = Math.round(fitX * sx), contentY = Math.round(fitY * sy);
-        const contentW = Math.max(1, Math.round(fitW * sx)), contentH = Math.max(1, Math.round(fitH * sy));
-        for (let y = 0; y < outputH; y++) {
-          // WebGL readPixels starts at the bottom row; WebGPU readback is in
-          // tensor row order. Correct the origin before building ImageData.
-          const sourceY = this.backendKind === 'webgl2' ? outputH - 1 - y : y;
-          for (let x = 0; x < outputW; x++) {
-            const source = (sourceY * rowStride + x) * 4;
-            const target = (y * outputW + x) * 4;
-            const alpha = Math.max(0, Math.min(255, Math.round(data[source] * 255)));
-            rgba[target] = 255; rgba[target + 1] = 255; rgba[target + 2] = 255; rgba[target + 3] = alpha;
-            if (x >= contentX && x < contentX + contentW && y >= contentY && y < contentY + contentH) {
-              contentPixels++;
-              if (alpha > 16) covered++;
-            }
-          }
-        }
-        this._ctx.putImageData(this._imageData, 0, 0);
-
-        // Reproject the letterboxed matte to the camera's aspect ratio. Genesis
-        // scales/crops masks in camera coordinates, so the returned bitmap must
-        // have the same aspect ratio as the source video.
-        const longest = Math.min(960, Math.max(vw, vh));
-        const maskW = Math.max(1, Math.round(vw * longest / Math.max(vw, vh)));
-        const maskH = Math.max(1, Math.round(vh * longest / Math.max(vw, vh)));
-        if (this._fullMaskCanvas.width !== maskW || this._fullMaskCanvas.height !== maskH) {
-          this._fullMaskCanvas.width = maskW; this._fullMaskCanvas.height = maskH;
-        }
-        this._fullMaskCtx.clearRect(0, 0, maskW, maskH);
-        this._fullMaskCtx.drawImage(this._canvas, contentX, contentY, contentW, contentH, 0, 0, maskW, maskH);
-        this.lastCoverage = contentPixels ? covered / contentPixels : 0;
-        this.lastMs = performance.now() - started;
-        return { segmentationMask: this._fullMaskCanvas };
-      } finally {
-        if (bitmap) { try { bitmap.close(); } catch (_) {} }
-        this._busy = false;
+      const stream = video.srcObject;
+      if (!this._pipeline || (stream && stream !== this._src)) {
+        if (!this._starting) this._starting = this._start(video).finally(() => { this._starting = null; });
+        await this._starting;
       }
+      if (this.errors.length) throw new Error('Longpipe reported: ' + this.errors[0]);
+      if (this._frames === this._lastSeen) await this._nextFrame(4000);   // never return a mask older than this call
+      this._lastSeen = this._frames;
+      const out = this._out, gl = this._gl;
+      const w = out.videoWidth, h = out.videoHeight;
+      if (!(w > 0 && h > 0)) throw new Error('Longpipe output has no dimensions yet.');
+      if (this._canvas.width !== w || this._canvas.height !== h) { this._canvas.width = w; this._canvas.height = h; }
+      gl.viewport(0, 0, w, h);
+      gl.bindTexture(gl.TEXTURE_2D, this._tex);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, out);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      this.lastMs = performance.now() - started;
+      this.pairLagMs = Math.round(this.outFps > 0 ? 1000 / this.outFps : 0);
+      return { segmentationMask: this._canvas };
     }
 
     dispose() {
-      this._busy = false;
-      try { if (this._backend && this._backend.destroy) this._backend.destroy(); } catch (_) {}
-      this._backend = null;
-      this.backend = null;
-      this.model = null;
-      this.input = null;
-      this.sdk = null;
+      this._teardownPipeline();
+      this._waiters = [];
     }
   }
 
   LongpipeSegmentationProvider.TIERS = TIERS.slice();
-  LongpipeSegmentationProvider.DEFAULT_TIER = DEFAULT_TIER;
-  root.VS.LongpipeSegmentationProvider = LongpipeSegmentationProvider;
+  LongpipeSegmentationProvider.DEFAULT_TIER = 'xs';
+  LongpipeSegmentationProvider.chooseTier = chooseTier;
+  V.LongpipeSegmentationProvider = LongpipeSegmentationProvider;
+  V.LongpipeLogic = { chooseTier, grayToAlpha, TIERS: TIERS.slice() };
+  if (typeof module !== 'undefined' && module.exports) module.exports = V.LongpipeLogic;
 })(typeof window !== 'undefined' ? window : globalThis);
