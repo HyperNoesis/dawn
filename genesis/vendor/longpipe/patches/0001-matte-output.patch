@@ -1,0 +1,167 @@
+diff --git a/genesis/vendor/longpipe/src/model/backend.ts b/genesis/vendor/longpipe/src/model/backend.ts
+index 7099e21..3825fb4 100644
+--- a/genesis/vendor/longpipe/src/model/backend.ts
++++ b/genesis/vendor/longpipe/src/model/backend.ts
+@@ -380,6 +380,7 @@ export interface Backend {
+     // by RenderOp when the renderer is disabled (true GPU-level passthrough
+     // — input frame in, same frame on the canvas).
+     CompositePassthrough:    (image: Tensor, target?: RenderTarget) => Presenter;
++    CompositeMatte:          (alpha: Tensor, target?: RenderTarget) => Presenter;   // GENESIS PATCH
+     // Vertex-pulled landmark dots over the image — the vertex shader reads the
+     // landmark tensor (LandmarkNet output, [0,1] crop coords) and the box
+     // tensor directly on the GPU and transforms crop → canvas. Hidden when
+diff --git a/genesis/vendor/longpipe/src/model/backends/webgl/index.ts b/genesis/vendor/longpipe/src/model/backends/webgl/index.ts
+index 03e117b..6b9bf3f 100644
+--- a/genesis/vendor/longpipe/src/model/backends/webgl/index.ts
++++ b/genesis/vendor/longpipe/src/model/backends/webgl/index.ts
+@@ -128,6 +128,8 @@ export class WebGLBackend implements Backend {
+         new CompositeImageBilinearWebGL(this, image, alpha, bg),
+       CompositePassthrough: (image) =>
+         new CompositePassthroughWebGL(this, image),
++      CompositeMatte: (alpha) =>
++        new CompositePassthroughWebGL(this, alpha, true),   // GENESIS PATCH
+       // `target` ignored — single GL context, always the main canvas.
+       LandmarkOverlay: (image, landmarks, box, params) =>
+         new LandmarkOverlayWebGL(this, image, landmarks, box, params),
+diff --git a/genesis/vendor/longpipe/src/model/backends/webgl/ops/composite_passthrough.ts b/genesis/vendor/longpipe/src/model/backends/webgl/ops/composite_passthrough.ts
+index 090f079..1451ce5 100644
+--- a/genesis/vendor/longpipe/src/model/backends/webgl/ops/composite_passthrough.ts
++++ b/genesis/vendor/longpipe/src/model/backends/webgl/ops/composite_passthrough.ts
+@@ -26,6 +26,7 @@ export class CompositePassthroughWebGL {
+   constructor(
+     private readonly backend: WebGLBackend,
+     image: Tensor,
++    matte = false,   // GENESIS PATCH: show the .r channel as (r,r,r) = the alpha matte
+   ) {
+     this.imageTex = (image as WebGLTensor).texture
+ 
+@@ -36,7 +37,12 @@ export class CompositePassthroughWebGL {
+     gl.compileShader(vert)
+ 
+     const frag = gl.createShader(gl.FRAGMENT_SHADER)!
+-    gl.shaderSource(frag, compositePassthroughSrc)
++    let fragSrc = compositePassthroughSrc
++    if (matte) {
++      fragSrc = fragSrc.replace('px, 0).rgb;', 'px, 0).rrr;')
++      if (fragSrc === compositePassthroughSrc) throw new Error('matte presenter: GLSL patch point not found')
++    }
++    gl.shaderSource(frag, fragSrc)
+     gl.compileShader(frag)
+     if (!gl.getShaderParameter(frag, gl.COMPILE_STATUS))
+       throw new Error(`composite_passthrough GLSL compile error: ${gl.getShaderInfoLog(frag)}`)
+diff --git a/genesis/vendor/longpipe/src/model/backends/webgpu/index.ts b/genesis/vendor/longpipe/src/model/backends/webgpu/index.ts
+index 2a3f94f..827af67 100644
+--- a/genesis/vendor/longpipe/src/model/backends/webgpu/index.ts
++++ b/genesis/vendor/longpipe/src/model/backends/webgpu/index.ts
+@@ -157,6 +157,15 @@ export class WebGPUBackend implements Backend {
+           },
+         };
+       },
++      CompositeMatte: (alpha, target = "main") => {   // GENESIS PATCH
++        const op = new CompositePassthroughWebGPU(this, alpha, true);
++        return {
++          run: () => {
++            op.setOutput(this.getCurrentDisplayTexture(target));
++            op.run();
++          },
++        };
++      },
+       LandmarkOverlay: (image, landmarks, box, params, target = "main") => {
+         const op = new LandmarkOverlayWebGPU(this, image, landmarks, box, params);
+         return {
+diff --git a/genesis/vendor/longpipe/src/model/backends/webgpu/ops/composite_passthrough.ts b/genesis/vendor/longpipe/src/model/backends/webgpu/ops/composite_passthrough.ts
+index 86044e1..add7f89 100644
+--- a/genesis/vendor/longpipe/src/model/backends/webgpu/ops/composite_passthrough.ts
++++ b/genesis/vendor/longpipe/src/model/backends/webgpu/ops/composite_passthrough.ts
+@@ -26,6 +26,7 @@ export class CompositePassthroughWebGPU {
+   constructor(
+     private readonly backend: WebGPUBackend,
+     image: Tensor,
++    matte = false,   // GENESIS PATCH: show the .r channel as (r,r,r) = the alpha matte
+   ) {
+     const device = backend.device
+ 
+@@ -39,7 +40,12 @@ export class CompositePassthroughWebGPU {
+     new Uint32Array(ab, 0, 1)[0] = image.w
+     device.queue.writeBuffer(this.uniformBuffer, 0, ab)
+ 
+-    const src = backend.dtype === 'f16' ? compositePassthroughF16Src : compositePassthroughF32Src
++    let src = backend.dtype === 'f16' ? compositePassthroughF16Src : compositePassthroughF32Src
++    if (matte) {
++      const patched = src.replace('image[i].rgb', 'image[i].rrr')
++      if (patched === src) throw new Error('matte presenter: WGSL patch point not found')
++      src = patched
++    }
+     const module = device.createShaderModule({ code: src })
+ 
+     this.pipeline = device.createRenderPipeline({
+diff --git a/genesis/vendor/longpipe/src/model/render_op.ts b/genesis/vendor/longpipe/src/model/render_op.ts
+index a5aa187..1f7e9de 100644
+--- a/genesis/vendor/longpipe/src/model/render_op.ts
++++ b/genesis/vendor/longpipe/src/model/render_op.ts
+@@ -12,6 +12,7 @@ export type BackgroundConfig =
+   | { mode: 'solid'; color: [number, number, number] }
+   | { mode: 'image'; image: Tensor }
+   | { mode: 'blur';  sigma: number }
++  | { mode: 'matte' }   // GENESIS PATCH: output the alpha itself as (a,a,a,1)
+ 
+ // What compositeTo() can render: an effect (BackgroundConfig), raw passthrough
+ // (input image straight to the target — disabled/boot), or fg-passthrough (the
+@@ -347,6 +348,7 @@ export class RenderOp<N extends NetworkLike = NetworkLike> {
+       case 'solid': return new CompositorSolid(backend, fg, alpha, spec.color, target)
+       case 'image': return new CompositorImage(backend, fg, alpha, spec.image, target)
+       case 'blur':  return new CompositorBlur(backend,  fg, alpha, spec.sigma, target)
++      case 'matte': return backend.presenters.CompositeMatte(alpha, target)   // GENESIS PATCH
+     }
+   }
+ }
+@@ -365,6 +367,7 @@ function sameSpec(a: CompositeSpec, b: CompositeSpec): boolean {
+       return ac[0] === b.color[0] && ac[1] === b.color[1] && ac[2] === b.color[2]
+     }
+     case 'blur':  return (a as { sigma: number }).sigma === b.sigma
++    case 'matte': return true   // GENESIS PATCH
+     case 'image': return (a as { image: Tensor }).image === b.image
+   }
+ }
+diff --git a/genesis/vendor/longpipe/src/pipeline/background.ts b/genesis/vendor/longpipe/src/pipeline/background.ts
+index 05d3763..a04dd5b 100644
+--- a/genesis/vendor/longpipe/src/pipeline/background.ts
++++ b/genesis/vendor/longpipe/src/pipeline/background.ts
+@@ -20,7 +20,7 @@ const SIGMA_HIGH   = 16
+ // ---- Public input types ----
+ 
+ export type BackgroundInput =
+-  | 'blur' | 'none'
++  | 'blur' | 'none' | 'matte'   // 'matte' = GENESIS PATCH: output is the alpha matte (grayscale)
+   | string                                 // URL → image
+   | ImageBitmap
+   | HTMLImageElement
+@@ -54,6 +54,7 @@ export type VideoInput =
+ 
+ export type Background =
+   | { kind: 'none' }
++  | { kind: 'matte' }   // GENESIS PATCH
+   | { kind: 'color'; rgb: [number, number, number] }   // floats in [0, 1] — shader-ready
+   | { kind: 'blur';  sigma: number }
+   | { kind: 'image'; bitmap: ImageBitmap }
+@@ -88,6 +89,7 @@ export const BACKGROUND_LOAD_TIMEOUT_MS = 15_000
+ export async function normalizeBackground(input: BackgroundInput, opts: NormalizeOptions = {}): Promise<NormalizedBackground> {
+   if (typeof input === 'string') {
+     if (input === 'none') return { background: { kind: 'none' } }
++    if (input === 'matte') return { background: { kind: 'matte' } }   // GENESIS PATCH
+     if (input === 'blur') return { background: { kind: 'blur', sigma: SIGMA_MEDIUM } }
+     return { background: { kind: 'image', bitmap: await loadImageFromUrl(input) } }
+   }
+diff --git a/genesis/vendor/longpipe/src/pipeline/worker/renderer.ts b/genesis/vendor/longpipe/src/pipeline/worker/renderer.ts
+index 5e47b82..10002e5 100644
+--- a/genesis/vendor/longpipe/src/pipeline/worker/renderer.ts
++++ b/genesis/vendor/longpipe/src/pipeline/worker/renderer.ts
+@@ -1034,6 +1034,8 @@ export class Renderer {
+     switch (bg.kind) {
+       case 'none':
+         return { mode: 'solid', color: [0, 0, 0] }
++      case 'matte':   // GENESIS PATCH
++        return { mode: 'matte' }
+       case 'color':
+         return { mode: 'solid', color: bg.rgb }
+       case 'blur':

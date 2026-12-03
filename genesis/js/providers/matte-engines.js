@@ -39,12 +39,10 @@
 
   function labOn() { try { return localStorage.getItem('vs_ppm_lab') === '1'; } catch (e) { return false; } }
 
+  // Single-engine build: Longpipe is the only matting engine. The other entries stay in ENGINES (so old code that
+  // names them still loads) but are never offered, selected or used as a fallback.
   function visibleEngines() {
-    return ENGINES.filter((e) => {
-      if (e[0] === 'ppmatting-hrnet') return betaOn() && labOn();
-      if (e[0] === 'ppmatting-v2' || e[0] === 'genesis-hybrid' || e[0] === 'genesis-hybrid-tam') return betaOn();
-      return true;
-    });
+    return ENGINES.filter((e) => e[0] === 'longpipe');
   }
 
   // First-run mode is Advanced Adaptive. MODNet is only the immediate safe
@@ -55,9 +53,11 @@
   function ultraDefaultOn() { return !!V.Flags && V.Flags.get('ultraDefault') === 1; }
   // v1.01: owner decision. With flag ultraDefault=1 the default is Genesis UltraMatte (an explicit, always-honoured route: no benchmark gate, no silent engine swap).
   // The qualification registry still lists it as experimental; this is a product default, not a quality approval.
-  function defaultEngine() { return ultraDefaultOn() ? 'genesis-hybrid-tam' : 'modnet'; }
+  function defaultEngine() { return 'longpipe'; }
 
   function isAutomaticDefault() {
+    return false;   // single-engine build: there is no automatic engine chain
+    // eslint-disable-next-line no-unreachable
     try {
       const saved = localStorage.getItem(KEY);
       const legacy = localStorage.getItem('vs_live_engine');
@@ -69,15 +69,10 @@
     } catch (e) { return true; }
   }
 
-  function pref() {
-    try {
-      const saved = localStorage.getItem(KEY);
-      const value = !saved || saved === 'auto' ? defaultEngine() : saved;
-      return visibleEngines().some((e) => e[0] === value) ? value : defaultEngine();
-    } catch (e) { return defaultEngine(); }
-  }
+  function pref() { return 'longpipe'; }
 
   function setPref(value) {
+    if (value !== 'longpipe') return;   // single-engine build: anything else is ignored
     if (value === 'auto') {
       try {
         localStorage.setItem(KEY, 'auto');
@@ -268,37 +263,35 @@
     const wrap = field.cloneNode(false);
     const lab = document.createElement('label');
     lab.htmlFor = 'matteEngineSelect';
-    lab.textContent = 'High-quality engine';
+    lab.textContent = 'Matting engine';
 
     const select = document.createElement('select');
     select.id = 'matteEngineSelect';
     select.setAttribute('aria-label', 'High-quality matting engine');
-    const automaticOption = document.createElement('option');
-    automaticOption.value = 'auto'; automaticOption.textContent = 'Advanced Adaptive (default)';
-    select.appendChild(automaticOption);
     for (const [value, label] of visibleEngines()) {
       const option = document.createElement('option');
       option.value = value; option.textContent = label; select.appendChild(option);
     }
-    select.value = isAutomaticDefault() ? 'auto' : pref();
+    select.value = 'longpipe';
+    lab.style.display = 'none'; select.style.display = 'none';   // one engine: nothing to choose
 
     const tierWrap = document.createElement('div');
     tierWrap.className = 'field';
     tierWrap.style.marginTop = '8px';
     const tierLabel = document.createElement('label');
     tierLabel.htmlFor = 'longpipeTierSelect';
-    tierLabel.textContent = 'Longpipe model tier';
+    tierLabel.textContent = 'Model size';
     const tierSelect = document.createElement('select');
     tierSelect.id = 'longpipeTierSelect';
     tierSelect.setAttribute('aria-label', 'Longpipe model tier');
-    [['xs','XS · lightest'],['small','Small'],['medium','Medium'],['large','Large'],['xl','XL · highest capacity']].forEach(([value,label]) => {
+    [['auto','Auto (best for this phone)'],['xs','XS · lightest'],['small','Small'],['medium','Medium'],['large','Large'],['xl','XL · highest capacity']].forEach(([value,label]) => {
       const option = document.createElement('option'); option.value = value; option.textContent = label; tierSelect.appendChild(option);
     });
-    try { tierSelect.value = localStorage.getItem('vs_longpipe_tier') || (/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || '') ? 'medium' : 'large'); } catch (_) { tierSelect.value = 'medium'; }
+    try { tierSelect.value = localStorage.getItem('vs_longpipe_tier') || 'auto'; } catch (_) { tierSelect.value = 'auto'; }
     const updateTierVisibility = () => { tierWrap.style.display = select.value === 'longpipe' ? '' : 'none'; };
     tierSelect.addEventListener('change', () => {
       try { localStorage.setItem('vs_longpipe_tier', tierSelect.value); } catch (_) {}
-      if (select.value === 'longpipe') note.textContent = 'Longpipe ' + tierSelect.value.toUpperCase() + ' saved. It will be loaded and warmed before the next camera start.';
+      note.textContent = 'Model size saved. It applies the next time the camera starts.';
     });
     tierWrap.appendChild(tierLabel); tierWrap.appendChild(tierSelect);
 
@@ -310,7 +303,7 @@
 
     const explain = () => {
       if (select.value === 'auto') return 'Advanced Adaptive starts immediately with a safe local matte, then tests Genesis UltraMatte (PP-MattingV2 + EdgeTAM + boundary tiles), Hybrid and PP-MattingV2. It promotes the strongest route this device can sustain and keeps a safe fallback if performance or startup conditions change.';
-      if (select.value === 'longpipe') return 'Longpipe is the official MIT-licensed neural matting model. Genesis loads the selected tier before camera start, uses WebGPU when available with WebGL2 fallback, and passes its alpha mask through Genesis’ existing motion-aware compositor. Optical-flow stabilisation from Longpipe’s private pipeline is not claimed by this adapter.';
+      if (select.value === 'longpipe') return 'Longpipe runs on your GPU (WebGPU, or WebGL2 on phones without it). Auto picks the model size that suits this device. If it cannot start, Genesis shows the error. It never switches to another model.';
       if (select.value === 'birefnet' && !(navigator.gpu)) return 'BiRefNet requires WebGPU. This browser may not be able to run it.';
       if (select.value === 'genesis-hybrid-tam') return 'Experimental. Runs PP-MattingV2, EdgeTAM subject gating and local boundary refinement. Quality and speed still require real-device validation.';
       if (select.value === 'genesis-hybrid') return 'Experimental. Uses PP-MattingV2 with local boundary refinement. Quality and speed still require real-device validation.';

@@ -20,7 +20,7 @@ const SIGMA_HIGH   = 16
 // ---- Public input types ----
 
 export type BackgroundInput =
-  | 'blur' | 'none'
+  | 'blur' | 'none' | 'matte'   // 'matte' = GENESIS PATCH: output is the alpha matte (grayscale)
   | string                                 // URL → image
   | ImageBitmap
   | HTMLImageElement
@@ -54,6 +54,7 @@ export type VideoInput =
 
 export type Background =
   | { kind: 'none' }
+  | { kind: 'matte' }   // GENESIS PATCH
   | { kind: 'color'; rgb: [number, number, number] }   // floats in [0, 1] — shader-ready
   | { kind: 'blur';  sigma: number }
   | { kind: 'image'; bitmap: ImageBitmap }
@@ -88,6 +89,7 @@ export const BACKGROUND_LOAD_TIMEOUT_MS = 15_000
 export async function normalizeBackground(input: BackgroundInput, opts: NormalizeOptions = {}): Promise<NormalizedBackground> {
   if (typeof input === 'string') {
     if (input === 'none') return { background: { kind: 'none' } }
+    if (input === 'matte') return { background: { kind: 'matte' } }   // GENESIS PATCH
     if (input === 'blur') return { background: { kind: 'blur', sigma: SIGMA_MEDIUM } }
     return { background: { kind: 'image', bitmap: await loadImageFromUrl(input) } }
   }

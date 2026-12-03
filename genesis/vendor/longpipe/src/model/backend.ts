@@ -380,6 +380,7 @@ export interface Backend {
     // by RenderOp when the renderer is disabled (true GPU-level passthrough
     // — input frame in, same frame on the canvas).
     CompositePassthrough:    (image: Tensor, target?: RenderTarget) => Presenter;
+    CompositeMatte:          (alpha: Tensor, target?: RenderTarget) => Presenter;   // GENESIS PATCH
     // Vertex-pulled landmark dots over the image — the vertex shader reads the
     // landmark tensor (LandmarkNet output, [0,1] crop coords) and the box
     // tensor directly on the GPU and transforms crop → canvas. Hidden when

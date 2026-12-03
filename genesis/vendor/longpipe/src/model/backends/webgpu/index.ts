@@ -157,6 +157,15 @@ export class WebGPUBackend implements Backend {
           },
         };
       },
+      CompositeMatte: (alpha, target = "main") => {   // GENESIS PATCH
+        const op = new CompositePassthroughWebGPU(this, alpha, true);
+        return {
+          run: () => {
+            op.setOutput(this.getCurrentDisplayTexture(target));
+            op.run();
+          },
+        };
+      },
       LandmarkOverlay: (image, landmarks, box, params, target = "main") => {
         const op = new LandmarkOverlayWebGPU(this, image, landmarks, box, params);
         return {

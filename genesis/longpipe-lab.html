@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Longpipe lab</title>
 <style>
-  :root{color-scheme:dark;--bg:#0b0d10;--card:#151922;--fg:#e8ecf2;--mut:#8b95a7;--ok:#4ade80;--bad:#f87171;--acc:#7aa2ff}
+  :root{color-scheme:dark;--bg:#0b0d10;--card:#151922;--fg:#e8ecf2;--mut:#8b95a7;--bad:#f87171;--acc:#7aa2ff}
   *{box-sizing:border-box}
   body{margin:0;padding:12px 16px 40px;background:var(--bg);color:var(--fg);font:15px/1.4 system-ui,sans-serif}
   h1{font-size:18px;margin:4px 0 2px} p.sub{margin:0 0 12px;color:var(--mut);font-size:13px}
@@ -16,9 +16,9 @@
   button:disabled{opacity:.5}
   .views{display:grid;grid-template-columns:1fr 1fr;gap:8px}
   .views div{position:relative;background:#000;border-radius:10px;overflow:hidden;aspect-ratio:9/16}
-  video{width:100%;height:100%;object-fit:contain;display:block}
+  video,canvas.view{width:100%;height:100%;object-fit:contain;display:block}
   .tag{position:absolute;left:6px;top:6px;background:#000a;padding:2px 6px;border-radius:6px;font-size:11px}
-  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}
   .stat{background:var(--card);border-radius:10px;padding:8px}
   .stat b{display:block;font-size:20px} .stat span{font-size:11px;color:var(--mut)}
   pre{background:var(--card);border-radius:10px;padding:10px;overflow:auto;font-size:12px;white-space:pre-wrap;word-break:break-word;max-height:240px}
@@ -27,22 +27,24 @@
 </head>
 <body>
 <h1>Longpipe lab</h1>
-<p class="sub">Stock Longpipe EffectsPipeline (A) on your camera. Tap Start, then Run sweep, then Copy report and send it to Claude.</p>
+<p class="sub">A = stock Longpipe (blur background, what the demo does). B = what Genesis uses: the same pipeline outputting the matte. Run both with the same tier and compare fps.</p>
 <div class="row">
-  <label>Tier<select id="tier"><option value="auto">auto (SDK picks)</option><option>xs</option><option>small</option><option>medium</option><option>large</option><option>xl</option></select></label>
+  <label>Mode<select id="mode"><option value="A">A stock (blur)</option><option value="B">B matte (Genesis)</option></select></label>
+  <label>Tier<select id="tier"><option value="auto">auto (Longpipe picks)</option><option>xs</option><option>small</option><option>medium</option><option>large</option><option>xl</option></select></label>
   <label>Backend<select id="backend"><option value="auto">auto</option><option value="webgl2">webgl2</option><option value="webgpu">webgpu</option></select></label>
-  <label>Background<select id="bg"><option value="blur">blur</option><option value="green">green</option></select></label>
   <label>Camera<select id="cam"><option value="user">front</option><option value="environment">back</option></select></label>
 </div>
 <div class="row"><button id="start" class="primary">Start</button><button id="sweep" disabled>Run sweep</button><button id="copy" disabled>Copy report</button><button id="stop" disabled>Stop</button></div>
-<div class="views"><div><video id="inVid" muted playsinline></video><span class="tag">camera</span></div><div><video id="outVid" muted playsinline></video><span class="tag">Longpipe</span></div></div>
+<div class="views"><div><video id="inVid" muted playsinline></video><span class="tag">camera</span></div><div><video id="outVid" muted playsinline></video><canvas id="maskView" class="view" hidden></canvas><span class="tag" id="outTag">Longpipe</span></div></div>
 <div class="stats">
   <div class="stat"><b id="fpsIn">-</b><span>camera fps</span></div>
   <div class="stat"><b id="fpsOut">-</b><span>output fps</span></div>
   <div class="stat"><b id="backendOut">-</b><span>backend</span></div>
+  <div class="stat"><b id="lagOut">-</b><span>matte age ms</span></div>
 </div>
 <pre id="errors"></pre>
 <pre id="log">Not started.</pre>
+<script src="js/providers/longpipe-provider.js"></script>
 <script type="module" src="js/longpipe-lab.js"></script>
 </body>
 </html>

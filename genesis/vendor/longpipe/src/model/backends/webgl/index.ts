@@ -128,6 +128,8 @@ export class WebGLBackend implements Backend {
         new CompositeImageBilinearWebGL(this, image, alpha, bg),
       CompositePassthrough: (image) =>
         new CompositePassthroughWebGL(this, image),
+      CompositeMatte: (alpha) =>
+        new CompositePassthroughWebGL(this, alpha, true),   // GENESIS PATCH
       // `target` ignored — single GL context, always the main canvas.
       LandmarkOverlay: (image, landmarks, box, params) =>
         new LandmarkOverlayWebGL(this, image, landmarks, box, params),

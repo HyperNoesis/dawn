@@ -26,6 +26,7 @@ export class CompositePassthroughWebGL {
   constructor(
     private readonly backend: WebGLBackend,
     image: Tensor,
+    matte = false,   // GENESIS PATCH: show the .r channel as (r,r,r) = the alpha matte
   ) {
     this.imageTex = (image as WebGLTensor).texture
 
@@ -36,7 +37,12 @@ export class CompositePassthroughWebGL {
     gl.compileShader(vert)
 
     const frag = gl.createShader(gl.FRAGMENT_SHADER)!
-    gl.shaderSource(frag, compositePassthroughSrc)
+    let fragSrc = compositePassthroughSrc
+    if (matte) {
+      fragSrc = fragSrc.replace('px, 0).rgb;', 'px, 0).rrr;')
+      if (fragSrc === compositePassthroughSrc) throw new Error('matte presenter: GLSL patch point not found')
+    }
+    gl.shaderSource(frag, fragSrc)
     gl.compileShader(frag)
     if (!gl.getShaderParameter(frag, gl.COMPILE_STATUS))
       throw new Error(`composite_passthrough GLSL compile error: ${gl.getShaderInfoLog(frag)}`)
