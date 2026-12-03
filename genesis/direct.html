@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Genesis Direct</title>
+<style>
+  :root{color-scheme:dark;--bg:#0b0d10;--card:#151922;--fg:#e8ecf2;--mut:#8b95a7;--acc:#7aa2ff;--bad:#f87171;--ok:#4ade80}
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.4 system-ui,sans-serif}
+  body{padding:10px 12px calc(24px + env(safe-area-inset-bottom))}
+  .top{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+  .top a{color:var(--acc);text-decoration:none;font-size:14px}
+  h1{font-size:17px;margin:0}
+  .stage{position:relative;background:#000;border-radius:14px;overflow:hidden;width:100%;max-width:520px;margin:0 auto;aspect-ratio:9/16;max-height:62vh}
+  .stage video{width:100%;height:100%;object-fit:contain;display:block}
+  #inVid{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+  .badge{position:absolute;right:8px;top:8px;background:#000b;border-radius:8px;padding:4px 8px;font:12px ui-monospace,monospace;text-align:right;display:none}
+  .rec{position:absolute;left:8px;top:8px;background:#b91c1c;border-radius:8px;padding:3px 8px;font-size:12px;display:none}
+  .msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:16px;color:var(--mut)}
+  .panel{background:var(--card);border-radius:14px;padding:10px;margin:10px auto 0;max-width:520px}
+  .panel h2{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin:0 0 8px}
+  .chips{display:flex;flex-wrap:wrap;gap:6px}
+  button,select,label.file{font:inherit;padding:9px 12px;border-radius:10px;border:1px solid #2a3140;background:#0f131a;color:var(--fg)}
+  button.on{background:var(--acc);color:#0b0d10;border-color:var(--acc);font-weight:600}
+  button.primary{background:var(--acc);color:#0b0d10;border:0;font-weight:700;width:100%;padding:13px}
+  button.stop{background:#b91c1c;border:0;font-weight:700}
+  button:disabled{opacity:.45}
+  input[type=color]{width:44px;height:40px;padding:2px;border-radius:10px;border:1px solid #2a3140;background:#0f131a}
+  input[type=file]{display:none}
+  .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  #err{color:var(--bad);font-size:13px;white-space:pre-wrap;margin-top:8px}
+  a.dl{color:var(--ok)}
+</style>
+</head>
+<body>
+<div class="top"><h1>Genesis Direct</h1><a href="studio.html">Studio</a></div>
+<div class="stage">
+  <video id="outVid" muted playsinline></video>
+  <video id="inVid" muted playsinline></video>
+  <div class="msg" id="msg">Tap Start. Longpipe draws the whole picture on your GPU, exactly like the Longpipe demo.</div>
+  <div class="badge" id="badge"></div>
+  <div class="rec" id="recTag">REC</div>
+</div>
+<div class="panel"><button class="primary" id="start">Start camera</button></div>
+<div class="panel" id="ctl" style="display:none">
+  <h2>Background</h2>
+  <div class="chips" id="bgChips">
+    <button data-bg="scene" class="on">Scene</button><button data-bg="blur">Blur</button><button data-bg="color">Color</button>
+    <label class="file">My image<input id="imgFile" type="file" accept="image/*"></label>
+    <label class="file">My video<input id="vidFile" type="file" accept="video/*"></label>
+    <button data-bg="none">None</button>
+  </div>
+  <div class="row" style="margin-top:8px">
+    <select id="scene"></select><input type="color" id="color" value="#00b140" title="Colour">
+  </div>
+</div>
+<div class="panel" id="ctl2" style="display:none">
+  <h2>Quality</h2>
+  <div class="row"><select id="tier"><option value="auto">Auto (like the demo)</option><option value="xs">xs</option><option value="small">small</option><option value="medium">medium</option><option value="large">large</option><option value="xl">xl</option></select>
+  <select id="cam"><option value="user">Front camera</option><option value="environment">Back camera</option></select></div>
+  <div class="row" style="margin-top:8px"><button id="rec">Record</button><span id="dl"></span></div>
+</div>
+<div id="err"></div>
+<script type="module" src="js/direct.js"></script>
+</body>
+</html>
