@@ -99,7 +99,7 @@
   // so on weak phones the live studio starts on the light engine instead. Edges are softer than MODNet; that is the price of a usable frame rate.
   // localStorage vs_phone_lite: '1' = force on (any device), '0' = force MODNet-only (old v1.05 behaviour). Unset = automatic: on for phones reporting <= 4 GB.
   function phoneLiteOn() { return false; }   // single-engine build: Phone Lite (MediaPipe) is never used
-  function liveEngineName() { return (segProvider && segProvider.__genesisPhoneLite) ? 'Phone Lite' : 'MODNet'; }
+  function liveEngineName() { return (segProvider && segProvider.__genesisPhoneLite) ? 'Phone Lite' : 'The model'; }
   async function preloadPhoneLite() {
     const V = window.VS;
     let candidate = null;
@@ -110,14 +110,14 @@
       if (picker) {
         picker.disabled = true; picker.title = 'Phone Lite is active on this device.';
         const note = picker.parentElement && picker.parentElement.querySelector('.honesty-note');
-        if (note) note.textContent = 'Phone Lite (MediaPipe) is active because this phone is too slow for MODNet. Set localStorage vs_phone_lite=0 to force MODNet.';
+        if (note) note.textContent = 'Phone Lite (MediaPipe) is active because this phone is too slow for the model. Set localStorage vs_phone_lite=0 to force the model.';
       }
       showBenchNote('Preparing Phone Lite cutout. Camera remains off.');
       candidate = new V.MediaPipeSegmentationProvider();
       candidate.lowLightBoost = lowLightBoostEnabled;
       await withTimeout(candidate.initialize('fast'), 60000, 'Phone Lite took more than 60 seconds to load');
       candidate.__genesisPhoneLite = true;
-      if (V.MatteEngines && V.MatteEngines.reportActive) V.MatteEngines.reportActive(candidate, 'Phone Lite: this phone is too slow for MODNet (measured 2.4-4.3 s per mask).');
+      if (V.MatteEngines && V.MatteEngines.reportActive) V.MatteEngines.reportActive(candidate, 'Phone Lite: this phone is too slow for the model (measured 2.4-4.3 s per mask).');
       modnetProvider = candidate;
       showBenchNote('Phone Lite is ready. Camera remains off until you press Start.');
       return modnetProvider;
@@ -159,7 +159,7 @@
       try {
         if (V.matteEnginesReady) await V.matteEnginesReady;
         if (V.MatteEngines && V.MatteEngines.pref && V.MatteEngines.pref() === 'longpipe') {
-          showBenchNote('Preparing Longpipe.');
+          showBenchNote('Loading model.');
           candidate = V.MatteEngines.createProvider('longpipe');
           candidate.__genesisLongpipeLocked = true;
           if (V.MatteEngines.reportActive) V.MatteEngines.reportActive(candidate, null);
@@ -248,7 +248,7 @@
       }
       for (const key of keys) {
         if (key !== 'modnet' && !visible.has(key)) continue;
-        const name = visible.get(key) || (key === 'modnet' ? 'MODNet' : key);
+        const name = visible.get(key) || (key === 'modnet' ? 'The model' : key);
         list.push({
           name,
           key,
@@ -265,7 +265,7 @@
     if (livePref === 'rvm' && V.RVMWorkerProvider && V.RVMWorkerProvider.isSupported()) {
       list.push({ name: 'RVM', key: 'rvm', make: () => new V.RVMWorkerProvider() });
     } else if ((livePref === 'auto' || livePref === 'modnet') && V.MODNetSegmentationProvider) {
-      list.push({ name: 'MODNet', key: 'modnet', make: makeModnet });
+      list.push({ name: 'The model', key: 'modnet', make: makeModnet });
     }
     return list;
   }
@@ -987,10 +987,12 @@
     if (els.qualityHud) els.qualityHud.textContent = quality;
     if (els.renderHud) {
       let renderLabel = 'Local';
-      if (window.VS.RVMWorkerProvider && segProvider instanceof window.VS.RVMWorkerProvider) {
+      if (!segProvider || segProvider.__genesisLongpipeLocked) {
+        renderLabel = 'Longpipe';
+      } else if (window.VS.RVMWorkerProvider && segProvider instanceof window.VS.RVMWorkerProvider) {
         renderLabel = 'RVM \u00b7 WASM';
       } else if (window.VS.MODNetSegmentationProvider && segProvider instanceof window.VS.MODNetSegmentationProvider) {
-        renderLabel = segProvider.usingWebGPU ? 'MODNet \u00b7 WebGPU' : 'MODNet \u00b7 WASM';
+        renderLabel = segProvider.usingWebGPU ? 'The model \u00b7 WebGPU' : 'The model \u00b7 WASM';
       } else if (segProvider instanceof window.VS.RVMSegmentationProvider) {
         renderLabel = segProvider.usingWebGPU ? 'RVM · WebGPU' : 'RVM · WASM';
       } else if (segProvider && segProvider.__genesisPhoneLite) {
@@ -1155,10 +1157,10 @@
     // Hard gate: MODNet must be loaded before getUserMedia is called. No other model is ever substituted.
     let requiredModnet;
     try {
-      showOverlay('preparing', { message: (window.VS.MatteEngines && window.VS.MatteEngines.pref && window.VS.MatteEngines.pref() === 'longpipe') ? 'Preparing Longpipe. Your camera is still off.' : (phoneLiteOn() ? 'Preparing Phone Lite. Your camera is still off.' : 'Preparing MODNet. Your camera is still off.') });
+      showOverlay('preparing', { message: (window.VS.MatteEngines && window.VS.MatteEngines.pref && window.VS.MatteEngines.pref() === 'longpipe') ? 'Loading model. Your camera is still off.' : 'Loading model. Your camera is still off.' });
       requiredModnet = await preloadModnet();
     } catch (error) {
-      showOverlay('error', { title: (window.VS.MatteEngines && window.VS.MatteEngines.pref && window.VS.MatteEngines.pref() === 'longpipe') ? 'Longpipe is not ready' : (phoneLiteOn() ? 'Phone Lite is not ready' : 'MODNet is not ready'), message: 'The camera was not started and no other model was substituted. ' + String(error && error.message || error) });
+      showOverlay('error', { title: (window.VS.MatteEngines && window.VS.MatteEngines.pref && window.VS.MatteEngines.pref() === 'longpipe') ? 'Longpipe is not ready' : 'The model is not ready', message: 'The camera was not started and no other model was substituted. ' + String(error && error.message || error) });
       return;
     }
 
@@ -1377,7 +1379,7 @@
       setPill(els.camPill, false);
       setPill(els.micPill, false);
       showOverlay('error', {
-        title: (phoneLiteOn() ? 'Phone Lite' : 'MODNet') + ' could not start',
+        title: 'The model could not start',
         message: 'The camera has been stopped. ' + (phoneLiteOn() ? 'No other model was used. ' : 'No lower-quality model was used. ') + String(err && err.message || err)
       });
       return;
@@ -1884,7 +1886,7 @@
     els.degradeBanner.classList.add('show');
     els.degradeBanner.textContent = text;
   }
-  function clearMaskBanner() { if (noPersonMode || repairingMask) return; if (/^(No person|Switched|Fixing|MODNet is not finding|Phone Lite is not finding)/.test(els.degradeBanner.textContent || '')) els.degradeBanner.classList.remove('show'); }
+  function clearMaskBanner() { if (noPersonMode || repairingMask) return; if (/^(No person|Switched|Fixing|The model is not finding|Phone Lite is not finding)/.test(els.degradeBanner.textContent || '')) els.degradeBanner.classList.remove('show'); }
   function maskWatchdog() {
     const cov = segProvider && segProvider.lastCoverage;
     if (cov === null || cov === undefined) return;
@@ -1894,7 +1896,7 @@
       emptyRun = 0;
       modnetEmptyMaskWarned = false;
       if (noPersonMode) { noPersonMode = false; els.degradeBanner.classList.remove('show'); }
-      if (modnetEmptyMaskWarned && (els.degradeBanner.textContent || '').startsWith('MODNet is not finding')) els.degradeBanner.classList.remove('show');
+      if (modnetEmptyMaskWarned && (els.degradeBanner.textContent || '').startsWith('The model is not finding')) els.degradeBanner.classList.remove('show');
       if (!backendConfirmed && segProvider.confirmBackend) { backendConfirmed = true; segProvider.confirmBackend(); }
     }
     if (emptyRun >= 45 && !repairingMask && !noPersonMode) {
@@ -1907,7 +1909,7 @@
         emptyRun = 0;
         if (!modnetEmptyMaskWarned) {
           modnetEmptyMaskWarned = true;
-          showMaskBanner('MODNet is not finding a clear subject yet. The unprocessed camera remains hidden. Improve the light and make sure your upper body is in frame; diagnostics can show the mask coverage.');
+          showMaskBanner('The model is not finding a clear subject yet. The unprocessed camera remains hidden. Improve the light and make sure your upper body is in frame; diagnostics can show the mask coverage.');
         }
         return;
       }
@@ -2106,7 +2108,7 @@
         const message = String(err && err.message || err);
         const recoverable = err && err.code === 'SEGMENTATION_TIMEOUT' || /worker.*(crash|fail|not ready|disposed)|postmessage/i.test(message);
         if (recoverable) await recoverLockedModnet(message, token);
-        else showMaskBanner('MODNet could not produce a cutout (' + message + '). The unprocessed camera remains hidden. Check Diagnostics for the inference stage.');
+        else showMaskBanner('The model could not produce a cutout (' + message + '). The unprocessed camera remains hidden. Check Diagnostics for the inference stage.');
       } else if (segProvider && segProvider.__genesisLongpipeLocked) {
         showMaskBanner('Longpipe could not produce a cutout (' + String(err && err.message || err) + '). The unprocessed camera remains hidden. Check Diagnostics and restart the camera after the model is ready.');
       } else if (segProvider && segProvider.__genesisPhoneLite) {
@@ -2307,7 +2309,7 @@
           const message = String(err && err.message || err);
           const recoverable = err && err.code === 'SEGMENTATION_TIMEOUT' || /worker.*(crash|fail|not ready|disposed)|postmessage/i.test(message);
           if (recoverable) void recoverLockedModnet(message, myLoop);
-          else showMaskBanner('MODNet could not produce a cutout (' + message + '). The unprocessed camera remains hidden. Check Diagnostics for the inference stage.');
+          else showMaskBanner('The model could not produce a cutout (' + message + '). The unprocessed camera remains hidden. Check Diagnostics for the inference stage.');
         } else if (segProvider && segProvider.__genesisLongpipeLocked) {
           showMaskBanner('Longpipe could not produce a cutout (' + String(err && err.message || err) + '). The unprocessed camera remains hidden. Check Diagnostics and restart the camera after the model is ready.');
         } else if (segProvider && segProvider.__genesisPhoneLite) {
@@ -2621,7 +2623,7 @@
     const applyEdge = (e, why) => {
       segLogPush('edge', { to: e, why });
       segProvider.longEdge = e; ladderLow = 0; ladderHigh = 0; resetSegCache(); rendererSend({ type: 'setMatte', state: {} });
-      showBenchNote(why + ' (' + (/RVM/.test(segProvider.label || '') ? 'RVM' : /PP-Matting/.test(segProvider.label || '') ? 'PP-Matting' : 'MODNet') + ' ' + e + ' px).');
+      showBenchNote(why + ' (' + (/RVM/.test(segProvider.label || '') ? 'RVM' : /PP-Matting/.test(segProvider.label || '') ? 'PP-Matting' : 'The model') + ' ' + e + ' px).');
     };
     const note = (key, text) => { const n = performance.now(); if (!ladderNoted[key] || n - ladderNoted[key] > 30000) { ladderNoted[key] = n; segLogPush('hold', { why: key, floor: Math.round(floorFps * 10) / 10 }); if (text) showBenchNote(text); } };
     if (segMsEma >= PP.HOPELESS_SEG_MS && ladderLow >= PP.HOPELESS_SECONDS) { segLogPush('to-light', { why: 'hopeless: mask needs ' + Math.round(segMsEma) + ' ms' }); rememberSlowDevice(segMsEma); ladderToMediaPipe(); return true; }   // v0.84
@@ -2713,8 +2715,8 @@
       'genesis-hybrid': 'Genesis Hybrid',
       'ppmatting-v2': 'PP-MattingV2',
       'ppmatting-hrnet': 'PP-Matting HRNet',
-      edgetam: 'MODNet + EdgeTAM',
-      modnet: 'MODNet',
+      edgetam: 'The model + EdgeTAM',
+      modnet: 'The model',
       rvm: 'RVM',
       mediapipe: 'MediaPipe'
     })[id] || String(id || 'matting');
@@ -2779,23 +2781,23 @@
       try { failed && failed.dispose && failed.dispose(); } catch (e) {}
       segProvider = null; modnetProvider = null; modnetPromise = null;
       modnetRecoveryFailed = true;
-      showMaskBanner('MODNet stopped responding after two automatic restarts. Your unprocessed camera remains hidden. Press Stop and Start to retry the private cutout.');
+      showMaskBanner('The model stopped responding after two automatic restarts. Your unprocessed camera remains hidden. Press Stop and Start to retry the private cutout.');
       return false;
     }
     const previous = segProvider;
     let candidate = null;
     modnetRecoveryBusy = true;
     modnetRecoveryAttempts++;
-    showBenchNote('MODNet stopped responding. Restarting the same model worker — no UltraMatte or lower-engine substitution.');
+    showBenchNote('The model stopped responding. Restarting the same model worker — no UltraMatte or lower-engine substitution.');
     try {
       // Terminating the worker also rejects its pending request, releasing the
       // segmentation-flight lease and the source frame that the timed-out job held.
       try { if (previous && previous.dispose) previous.dispose(); } catch (disposeError) { /* best effort */ }
       candidate = makeModnet();
       candidate.onProgress = (fraction) => {
-        showBenchNote('Restarting MODNet · ' + Math.round((Number(fraction) || 0) * 100) + '%');
+        showBenchNote('Restarting the model · ' + Math.round((Number(fraction) || 0) * 100) + '%');
       };
-      await withTimeout(candidate.initialize(runningQuality === 'fast' ? 'fast' : 'quality', { threads: 1 }), 120000, 'MODNet worker restart exceeded 120 seconds');
+      await withTimeout(candidate.initialize(runningQuality === 'fast' ? 'fast' : 'quality', { threads: 1 }), 120000, 'The model worker restart exceeded 120 seconds');
       candidate.longEdge = modnetEdge();
       candidate.__genesisModnetLocked = true;
       if (!running || token !== loopToken || segProvider !== previous) {
@@ -2815,7 +2817,7 @@
       rendererSend({ type: 'setMatte', state: {} });
       updateStudioChrome();
       updateCostInfo();
-      showBenchNote('MODNet recovered and is running again. The live Studio remains locked to MODNet.');
+      showBenchNote('The model recovered and is running again. The live Studio remains locked to the model.');
       return true;
     } catch (error) {
       try { candidate && candidate.dispose && candidate.dispose(); } catch (disposeError) {}
@@ -2823,8 +2825,8 @@
       modnetProvider = null;
       modnetPromise = null;
       modnetRecoveryFailed = true;
-      showMaskBanner('MODNet could not recover (' + String(error && error.message || error) + '). The unprocessed camera remains hidden. Press Stop and Start to retry.');
-      if (window.VS.logError) window.VS.logError('MODNet recovery failed: ' + String(error && error.message || error));
+      showMaskBanner('The model could not recover (' + String(error && error.message || error) + '). The unprocessed camera remains hidden. Press Stop and Start to retry.');
+      if (window.VS.logError) window.VS.logError('The model recovery failed: ' + String(error && error.message || error));
       return false;
     } finally {
       modnetRecoveryBusy = false;
