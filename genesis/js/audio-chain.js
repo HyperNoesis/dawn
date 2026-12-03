@@ -133,8 +133,9 @@
         const mod = await import(new URL('../vendor/longpipe/dist/longpipe-audio.js', document.baseURI).href);
         let err = null;
         const d = new mod.AudioDenoiser(this.raw, { model: 'auto', weightsBaseUrl: new URL('models/longpipe/', document.baseURI).href, onError: (m) => { err = String(m); } });
-        await new Promise((r) => setTimeout(r, 3000));
-        if (err) { try { d.destroy(); } catch (e) {} return { ok: false, error: err }; }
+        // Wait for the model itself, not a fixed delay: on a slow connection the download can take longer than a few seconds.
+        const ready = await Promise.race([d.ready, new Promise((r) => setTimeout(() => r(false), 45000))]);
+        if (!ready) { try { d.destroy(); } catch (e) {} return { ok: false, error: err || 'The noise removal model did not become ready.' }; }
         const node = this.ctx.createMediaStreamSource(new MediaStream([d.outputTrack]));
         try { n.src.disconnect(n.hpf); } catch (e) {} node.connect(n.hpf);
         n.lpDn = { d, node }; return { ok: true };

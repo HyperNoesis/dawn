@@ -2885,7 +2885,7 @@
 
   function updateCostInfo() {
     els.costEl.textContent = segProvider
-      ? `Active provider: ${segProvider.label} — cost per frame: $${segProvider.costPerFrame.toFixed(4)} (local processing, no cloud bill)`
+      ? `Active provider: ${segProvider.label} — cost per frame: $${(Number(segProvider.costPerFrame) || 0).toFixed(4)} (local processing, no cloud bill)`
       : '';
   }
 

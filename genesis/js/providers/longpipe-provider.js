@@ -128,6 +128,7 @@ void main() { float a = texture(u_tex, v_uv).r; o = vec4(a, a, a, a); }`;
       opts = opts || {};
       this._backendPref = opts.backend || 'auto';   // 'auto' | 'webgpu' | 'webgl2' (testing only)
       this.label = 'Longpipe';
+      this.costPerFrame = 0;
       this.current = 'Longpipe';
       this.__genesisLongpipeLocked = true;
       this.tier = TIERS.includes(opts.tier) ? opts.tier : savedTier();        // what was asked for ('auto' = upstream picks by measuring this device)
