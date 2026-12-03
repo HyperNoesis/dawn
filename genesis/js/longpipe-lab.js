@@ -27,7 +27,7 @@ async function start() {
     report.camera = { w: s.width, h: s.height, fps: s.frameRate };
     log('camera', s.width + 'x' + s.height, '@', s.frameRate);
     $('inVid').srcObject = stream; await $('inVid').play();
-    const bg = $('bg').value === 'green' ? { color: '#00b140' } : 'blur';
+    const bgv = $('bg').value; const bg = bgv === 'green' ? { color: '#00b140' } : bgv === 'matte' ? 'matte' : 'blur';
     const tier = $('tier').value;
     const opts = {
       background: bg, backend: $('backend').value === 'auto' ? 'auto' : $('backend').value,
