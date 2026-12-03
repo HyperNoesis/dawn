@@ -1996,6 +1996,9 @@
   }
 
   function maskMotionEnabled() {
+    // Longpipe already pairs each matte with a fresh frame and stabilises with its own optical flow on the GPU;
+    // a second warp on top costs time and makes edges drift when the person moves.
+    if (segProvider && segProvider.__genesisLongpipeLocked) return false;
     try { return localStorage.getItem('vs_mask_motion') !== '0'; }
     catch (e) { return true; }
   }
