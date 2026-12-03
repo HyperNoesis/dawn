@@ -292,7 +292,7 @@
     const tierSelect = document.createElement('select');
     tierSelect.id = 'longpipeTierSelect';
     tierSelect.setAttribute('aria-label', 'Longpipe model tier');
-    [['xs','XS · lightest'],['small','Small'],['medium','Medium'],['large','Large'],['xl','XL · highest capacity']].forEach(([value,label]) => {
+    [['auto','Auto · adapts to your fps'],['xs','XS · lightest'],['small','Small'],['medium','Medium'],['large','Large'],['xl','XL · highest capacity']].forEach(([value,label]) => {
       const option = document.createElement('option'); option.value = value; option.textContent = label; tierSelect.appendChild(option);
     });
     try { tierSelect.value = V.LongpipeLogic ? V.LongpipeLogic.chooseTier({ ua: navigator.userAgent, deviceMemory: navigator.deviceMemory, saved: localStorage.getItem('vs_longpipe_tier') }) : (localStorage.getItem('vs_longpipe_tier') || 'xs'); } catch (_) { tierSelect.value = 'xs'; }

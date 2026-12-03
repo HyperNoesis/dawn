@@ -18,7 +18,7 @@
   /** Pure. env = { ua, deviceMemory, hardwareConcurrency, saved }. Weak/Android-10-class phones get xs. */
   function chooseTier(env) {
     env = env || {};
-    if (TIERS.includes(env.saved)) return env.saved;
+    if (env.saved === 'auto' || TIERS.includes(env.saved)) return env.saved;   // 'auto' = upstream's adaptive preset (fps-driven up/down)
     const ua = String(env.ua || '');
     const mobile = /Android|iPhone|iPad|iPod|Mobile/i.test(ua);
     const am = /Android (\d+)/i.exec(ua);
@@ -95,6 +95,11 @@
       this.label = 'Longpipe ' + this.tier.toUpperCase() + ' neural matting · loading';
       await ensureDeps();
       if (!V.LongpipeWeights) throw new Error('Longpipe weights loader is missing (js/providers/longpipe-weights.js).');
+      if (this.tier === 'auto') {
+        // Auto: upstream's pipeline picks and switches tiers itself and fetches same-origin packs from models/longpipe/ (no SHA-256 check on this path).
+        this.label = 'Longpipe AUTO neural matting · ready';
+        return this;
+      }
       const w = await withTimeout(V.LongpipeWeights.load(this.tier, { onProgress: this.onProgress }), 150000, 'Longpipe weights download exceeded 150 seconds');
       this.dtype = w.info.dtype; this.hasFlow = w.info.hasFlow;
       this.label = 'Longpipe ' + this.tier.toUpperCase() + ' neural matting · ready';
@@ -108,7 +113,7 @@
       const mod = await withTimeout(import(BUNDLE_URL), 30000, 'Timed out loading the Longpipe pipeline.');
       const errors = this.errors = [];
       const pipeline = new mod.EffectsPipeline(stream, {
-        background: 'matte', preset: this.tier, backend: 'auto',
+        background: 'matte', preset: this.tier, adaptive: this.tier === 'auto', backend: 'auto',
         weightsBaseUrl: new URL('models/longpipe/', root.location.href).href,
         onError: (e) => { errors.push(String((e && e.message) || e)); }
       });
@@ -117,7 +122,7 @@
       if (!info || info.backend === 'none') throw new Error('Longpipe has no usable GPU backend' + (errors.length ? ': ' + errors[0] : '.'));
       if (errors.length) throw new Error('Longpipe failed: ' + errors[0]);
       this.backend = info.backend; this.dtype = info.dtype || this.dtype; this.preset = info.preset;
-      this.label = 'Longpipe ' + this.tier.toUpperCase() + ' neural matting · ' + String(info.backend).toUpperCase();
+      this.label = 'Longpipe ' + (this.tier === 'auto' ? 'AUTO (' + String(info.preset).toUpperCase() + ')' : this.tier.toUpperCase()) + ' neural matting · ' + String(info.backend).toUpperCase();
       const out = this._out = document.createElement('video');
       out.muted = true; out.playsInline = true; out.srcObject = pipeline.stream;
       await out.play();
@@ -177,7 +182,7 @@
     }
   }
 
-  LongpipeSegmentationProvider.TIERS = TIERS.slice();
+  LongpipeSegmentationProvider.TIERS = TIERS.concat(['auto']);
   LongpipeSegmentationProvider.DEFAULT_TIER = 'xs';
   LongpipeSegmentationProvider.chooseTier = chooseTier;
   V.LongpipeSegmentationProvider = LongpipeSegmentationProvider;
