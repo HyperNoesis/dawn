@@ -1,0 +1,34 @@
+name: Diagnose browser gates
+on:
+  push:
+    branches: [ci/diagnose-gates]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: genesis
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: sh scripts/restore-big-files.sh
+      - run: node scripts/fetch-models.js --only edgetam,edgetam-fp32,ppmatting-v2
+      - run: |
+          npm install --no-save --package-lock=false playwright@1.49.1
+          npx playwright install --with-deps chromium
+      - name: Run each gate, report FAIL lines as annotations
+        run: |
+          for t in t40_pipeline_gate t41_modnet_gate t43_rvm_gate t44_threads_gate t42_enhance t49_matte_edge_gate t50_ultramatte_gate t70_longpipe_lab_smoke t71_longpipe_provider_gate t73_longpipe_pro_stage; do
+            timeout 600 node tools/e2e/$t.js > /tmp/$t.log 2>&1; rc=$?
+            echo "== $t exit $rc"
+            if [ $rc -ne 0 ]; then
+              grep -a -E "FAIL|Error|crash" /tmp/$t.log | head -8 | while IFS= read -r l; do echo "::error title=$t exit $rc::$(echo "$l" | cut -c1-400)"; done
+              echo "::error title=$t tail::$(tail -c 600 /tmp/$t.log | tr '\n' ' ')"
+            fi
+          done
