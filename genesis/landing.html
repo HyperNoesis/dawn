@@ -9,7 +9,8 @@
 <link rel="icon" href="assets/genesis-logo-atelier.png"><link rel="manifest" href="manifest.json">
 <link rel="preload" href="assets/fonts/SpaceGrotesk-Variable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="modulepreload" href="vendor/three/three.module.min.js">
-<link rel="preload" href="assets/hero-vr.jpg" as="image" fetchpriority="high">
+<link rel="preload" href="assets/landing/cutout-amara.webp" as="image" fetchpriority="high">
+<link rel="preload" href="assets/landing/spot-wall.webp" as="image">
 <script>document.documentElement.classList.add('js');(function(){var n=navigator,c=n.connection||{},co=matchMedia('(pointer:coarse)').matches;if(c.saveData||(n.deviceMemory&&n.deviceMemory<=4)||(co&&n.hardwareConcurrency&&n.hardwareConcurrency<=4))document.documentElement.classList.add('lite')})()</script>
 <style>
 @font-face{font-family:"Space Grotesk";font-style:normal;font-weight:300 700;font-display:swap;src:url("assets/fonts/SpaceGrotesk-Variable.woff2") format("woff2")}
@@ -397,33 +398,133 @@ button.more{background:none;border:0;border-bottom:1px solid rgba(244,240,232,.2
 .lite .glass,.lite .pill,.lite .chip,.lite .top.s{backdrop-filter:none;-webkit-backdrop-filter:none}
 .lite .bcard{transition:none}
 @media(prefers-reduced-motion:reduce){.rays{animation:none}}
+
+/* ===== v3 STAGE: a real person in a real-looking room, product UI floating around her ===== */
+:root{--hc:#F0B65A}
+.hero-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.92fr);gap:clamp(28px,5vw,80px);align-items:center}
+#hero:before{background:linear-gradient(90deg,rgba(15,17,20,.94) 0%,rgba(15,17,20,.7) 45%,rgba(15,17,20,.35) 100%),linear-gradient(0deg,#0F1114 0%,transparent 36%)}
+.live-pill{display:inline-flex;align-items:center;gap:10px;margin:0 0 22px;padding:8px 16px 8px 12px;border-radius:999px;font:500 14px var(--f);color:#EDE6DA;background:rgba(255,246,232,.06);border:1px solid rgba(255,246,232,.16);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.dot{width:8px;height:8px;border-radius:50%;background:#FF5A4E;box-shadow:0 0 0 0 rgba(255,90,78,.6);animation:ping 1.8s ease-out infinite;flex:none}
+@keyframes ping{70%{box-shadow:0 0 0 9px rgba(255,90,78,0)}100%{box-shadow:0 0 0 0 rgba(255,90,78,0)}}
+.who{display:flex;align-items:center;gap:14px;margin-top:26px}
+.who p{margin:0;font-size:14px;line-height:1.4;color:#D1CBC1}
+.avs{display:flex}.avs img{width:44px;height:44px;border-radius:50%;object-fit:cover;border:2px solid #15181b;margin-left:-12px;box-shadow:0 6px 18px rgba(0,0,0,.4)}.avs img:first-child{margin-left:0}
+.hs-wrap{position:relative;justify-self:center;width:min(100%,500px)}
+.hstage{position:relative;margin:0;aspect-ratio:4/5;border-radius:34px;overflow:hidden;isolation:isolate;cursor:pointer;background:#15181b;-webkit-tap-highlight-color:transparent;
+ box-shadow:0 0 0 1px rgba(255,246,232,.2),0 50px 120px -30px rgba(0,0,0,.85),0 0 140px -30px color-mix(in srgb,var(--hc) 55%,transparent);transition:box-shadow 1.2s}
+.hstage:focus-visible{outline:3px solid #D6AD70;outline-offset:5px}
+.hs-rooms img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transform:scale(1.08);transition:opacity 1.1s ease,transform 7s linear}
+.hs-rooms img.on{opacity:1;transform:scale(1)}
+.hs-glow{position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(55% 40% at 52% 30%,color-mix(in srgb,var(--hc) 45%,transparent),transparent 70%);mix-blend-mode:screen;transition:background 1.2s}
+.hstage:after{content:"";position:absolute;inset:0;z-index:3;pointer-events:none;background:linear-gradient(0deg,rgba(8,9,12,.55),transparent 30%),radial-gradient(circle at 25% 0%,rgba(255,236,210,.18),transparent 50%)}
+.hs-cut{position:absolute;z-index:2;left:50%;bottom:-2%;height:94%;width:auto;max-width:none;translate:-50% 0;filter:drop-shadow(0 0 26px color-mix(in srgb,var(--hc) 30%,transparent)) drop-shadow(0 24px 40px rgba(0,0,0,.45));transition:filter 1.2s;animation:breathe 7s ease-in-out infinite}
+@keyframes breathe{50%{transform:translateY(-4px) scale(1.006)}}
+.hs-lower{position:absolute;z-index:4;left:18px;bottom:20px;display:flex;border-radius:12px;overflow:hidden;box-shadow:0 14px 40px -10px rgba(0,0,0,.6);animation:slide 8s var(--ease) infinite}
+.hs-lower i{width:8px;background:var(--hc);transition:background 1.2s}.hs-lower div{padding:9px 15px;background:rgba(255,246,232,.95);color:#17130D}
+.hs-lower strong{display:block;font:700 16px/1.15 var(--f);letter-spacing:-.02em}.hs-lower small{font:500 12px var(--f);color:#5d5446}
+.fc{position:absolute;z-index:5;display:flex;align-items:center;gap:10px;padding:11px 14px;border-radius:16px;color:#F4F0E8;background:rgba(22,24,28,.62);border:1px solid rgba(255,246,232,.18);
+ backdrop-filter:blur(16px) saturate(1.3);-webkit-backdrop-filter:blur(16px) saturate(1.3);box-shadow:0 20px 50px -16px rgba(0,0,0,.7);font:500 13px/1.25 var(--f);
+ translate:var(--px,0) var(--py,0);transition:translate .5s var(--ease);animation:bob 6s ease-in-out infinite;animation-delay:calc(var(--k,0)*-1.6s)}
+@keyframes bob{50%{transform:translateY(-9px)}}
+.fc small{display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#B9B3A9}.fc strong{display:block;font-size:14px;font-weight:600}
+.fc-rec{top:22px;left:-22px;--k:0;font-weight:600;letter-spacing:.04em}.fc-rec b{font-variant-numeric:tabular-nums;font-weight:600;color:#fff}
+.fc-room{top:16%;right:-34px;--k:1;flex-direction:column;align-items:flex-start;gap:4px;min-width:150px}
+.sw{display:flex;gap:6px;margin-top:6px}.sw i{width:14px;height:14px;border-radius:50%;background:var(--c);opacity:.55;transition:transform .3s,opacity .3s,box-shadow .3s}
+.sw i.on{opacity:1;transform:scale(1.25);box-shadow:0 0 0 2px #15181b,0 0 0 3.5px var(--c)}
+.fc-cut{top:50%;left:-44px;--k:2}.ok{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#D6AD70;color:#17130D;font-weight:700;font-size:14px;flex:none}
+.fc-light{bottom:22%;right:-24px;--k:3;flex-direction:column;align-items:flex-start;gap:7px;min-width:132px}
+.bar{display:block;width:100%;height:6px;border-radius:9px;background:rgba(255,255,255,.12);overflow:hidden}.bar i{display:block;height:100%;width:72%;border-radius:9px;background:linear-gradient(90deg,#E8C690,var(--hc));animation:lvl 4.5s ease-in-out infinite;transition:background 1.2s}
+@keyframes lvl{50%{width:88%}}
+.hs-tip{position:absolute;left:0;right:0;bottom:-36px;margin:0;text-align:center;font-size:13px;color:#B9B3A9;letter-spacing:.02em}
+/* before / after */
+.ba-points{list-style:none;margin:0 0 30px;padding:0;display:grid;gap:10px}
+.ba-points li{display:flex;gap:12px;align-items:center;color:#EDE6DA;font-size:16px}.ba-points li:before{content:"";width:20px;height:20px;flex:none;border-radius:50%;background:radial-gradient(circle,#E8C690 0 35%,rgba(214,173,112,.25) 40%)}
+.ba{position:relative;aspect-ratio:4/5;border-radius:30px;overflow:hidden;isolation:isolate;touch-action:pan-y;box-shadow:0 0 0 1px rgba(255,246,232,.22),0 40px 110px -24px rgba(0,0,0,.8),0 0 120px -20px rgba(240,182,90,.4);width:min(100%,520px);justify-self:center}
+.ba-in{position:absolute;left:0;top:0;width:100%;aspect-ratio:736/1313}
+.ba-raw{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.ba-after{position:absolute;inset:0;clip-path:inset(0 0 0 var(--x));-webkit-clip-path:inset(0 0 0 var(--x))}
+.ba-room{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 0}
+.ba-key{position:absolute;inset:0;background:radial-gradient(40% 22% at 50% 24%,rgba(255,214,150,.45),transparent 70%);mix-blend-mode:screen}
+.ba-cut{position:absolute;left:11.685%;top:16.527%;width:72.96%;max-width:none;filter:drop-shadow(0 0 22px rgba(240,182,90,.3)) brightness(1.04) contrast(1.04)}
+.ba:before{content:"";position:absolute;z-index:3;top:0;bottom:0;left:var(--x);width:2px;translate:-1px 0;background:#fff;box-shadow:0 0 18px rgba(255,236,210,.9);pointer-events:none}
+.ba-handle{position:absolute;z-index:4;top:50%;left:var(--x);translate:-50% -50%;display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:#F4F0E8;color:#17130D;box-shadow:0 10px 30px rgba(0,0,0,.45),0 0 0 6px rgba(244,240,232,.18);pointer-events:none}
+.ba-tag{position:absolute;z-index:4;top:18px;padding:7px 13px;border-radius:999px;font:600 12px var(--f);letter-spacing:.04em;background:rgba(15,17,20,.6);border:1px solid rgba(255,246,232,.2);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.ba-tag.l{left:16px}.ba-tag.r{right:16px;background:#D6AD70;color:#17130D;border-color:#D6AD70}
+.ba-range{position:absolute;inset:0;z-index:5;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize;-webkit-appearance:none;appearance:none}
+.ba-range:focus-visible+*{outline:none}.ba:has(.ba-range:focus-visible){outline:3px solid #D6AD70;outline-offset:5px}
+/* the two tiles that replace the duplicate feature list */
+.t-show,.t-safe{grid-column:span 3}
+.nextbtn{margin-bottom:auto;align-self:flex-start;display:flex;align-items:center;gap:12px;padding:14px 26px;border-radius:999px;background:#D6AD70;color:#17130D;font:700 18px var(--f);box-shadow:0 14px 40px -10px rgba(214,173,112,.7);animation:press 3.2s ease-in-out infinite}
+.nextbtn i{width:10px;height:10px;border-top:2.5px solid currentColor;border-right:2.5px solid currentColor;rotate:45deg}
+@keyframes press{0%,70%,100%{transform:none}78%{transform:scale(.93)}}
+.safe{margin-bottom:auto;align-self:flex-start;display:flex;align-items:center;gap:10px;padding:12px 16px;border-radius:14px;background:rgba(255,255,255,.06);border:1px solid rgba(255,246,232,.14);font-size:14px}
+.safe em{font-style:normal;color:#B9B3A9}.safe em:after{content:"";display:inline-block;width:1.2em;text-align:left;animation:dots 1.6s steps(4) infinite}
+@keyframes dots{0%{content:""}25%{content:"."}50%{content:".."}75%{content:"..."}}
+@media(max-width:900px){
+ #hero{justify-content:flex-start;padding-top:84px;padding-bottom:64px;min-height:auto}
+ #hero:before{background:linear-gradient(0deg,#0F1114 0%,rgba(15,17,20,.82) 45%,rgba(15,17,20,.4) 100%)}
+ .hero-grid{grid-template-columns:1fr;gap:34px}
+ .hs-wrap{order:-1;width:min(100% - 44px,400px)}
+ .hstage{aspect-ratio:5/5.6;border-radius:28px}
+ .hs-cut{height:96%}
+ .hero-copy{text-align:left}
+ #hero h1{font-size:clamp(46px,12.5vw,76px);margin-bottom:14px}
+ .live-pill{margin-bottom:16px;font-size:13px}
+ .fc{padding:9px 11px;border-radius:13px;font-size:12px}.fc strong{font-size:13px}.fc small{font-size:10px}
+ .fc-rec{left:-16px;top:16px}.fc-room{right:-18px;min-width:0;top:12%}.fc-cut{left:-20px;top:56%}.fc-light{right:-16px;bottom:24%;min-width:110px}
+ .ok{width:24px;height:24px;font-size:12px}
+ .hs-lower{left:12px;bottom:14px}.hs-lower strong{font-size:14px}.hs-lower small{font-size:11px}
+ .hs-tip{bottom:-30px}
+ .cue{display:none}
+ .t-show,.t-safe{grid-column:auto;min-height:210px!important}
+ .ba{width:100%}
+}
+@media(max-width:380px){.fc-light{display:none}}
+@media(prefers-reduced-motion:reduce){.fc,.hs-cut,.hs-lower,.bar i,.nextbtn,.dot,.safe em:after{animation:none!important}.hs-rooms img{transition:opacity .3s}}
+.lite .fc{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(22,24,28,.9)}.lite .hs-cut{animation:none;filter:drop-shadow(0 20px 30px rgba(0,0,0,.4))}
 </style>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <div class="prog" id="prog" aria-hidden="true"></div>
 <canvas id="gl" aria-hidden="true"></canvas>
-<img class="fb" src="assets/hero-vr.jpg" alt="" width="736" height="977" aria-hidden="true">
+
 <div class="aur" aria-hidden="true"><i></i><i></i><i></i></div>
 <canvas id="sparks" aria-hidden="true"></canvas>
 <div class="vig" aria-hidden="true"></div>
 
 <header class="top" id="top"><div class="w">
 <a class="brand" href="landing.html" aria-label="Genesis home"><img src="assets/genesis-logo-atelier.png" alt="" width="28" height="30">Genesis</a>
-<nav class="nav" aria-label="Page"><a href="#rooms">Rooms</a><a href="#tools">Studio tools</a><a href="#how">How it works</a><a href="#features">What you get</a></nav>
+<nav class="nav" aria-label="Page"><a href="#rooms">Rooms</a><a href="#tools">Studio tools</a><a href="#how">How it works</a><a href="#faq">Questions</a></nav>
 <button class="btn btn-p js-open-soon" type="button">Start free</button>
 </div></header>
 
 <main id="main">
-<section class="sec" id="hero" aria-labelledby="t"><div class="w"><div>
+<section class="sec" id="hero" aria-labelledby="t"><div class="w hero-grid">
+<div class="hero-copy">
+<p class="live-pill in"><span class="dot" aria-hidden="true"></span>A studio that lives in your browser</p>
 <h1 id="t" class="in">Great video. <em>Made easy.</em></h1>
 <p class="lead in d1">A virtual video production studio for creators, educators and teams.</p>
 <div class="cta in d2">
 <button class="btn btn-p js-open-soon" type="button">Start free <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
 <a class="more" href="#rooms">See the rooms</a>
 </div>
-<p class="fine in d3">Free while in early testing. Nothing to install.</p>
-</div></div>
+<div class="who in d3"><span class="avs" aria-hidden="true"><img src="assets/landing/av-joy.webp" alt="" width="44" height="44"><img src="assets/landing/av-person.webp" alt="" width="44" height="44"><img src="assets/landing/av-blur-focus.webp" alt="" width="44" height="44"></span><p>Free while in early testing.<br>Nothing to install.</p></div>
+</div>
+<div class="hs-wrap in d1">
+<figure class="hstage" id="hstage" tabindex="0" role="button" aria-label="Change room. Now showing Spotlight wall">
+  <div class="hs-rooms" aria-hidden="true"><img src="assets/landing/spot-wall.webp" alt="" data-name="Spotlight wall" data-c="#F0B65A" class=on decoding="async"><img src="assets/landing/midnight.webp" alt="" data-name="Midnight" data-c="#5C8CFF" decoding="async"><img src="assets/landing/sunset.webp" alt="" data-name="Sunset" data-c="#FF6A3D" decoding="async" loading=lazy><img src="assets/landing/soundstage.webp" alt="" data-name="Soundstage" data-c="#7FC4FF" decoding="async" loading=lazy><img src="assets/landing/gallery-chair.webp" alt="" data-name="Gallery" data-c="#E08A78" decoding="async" loading=lazy><img src="assets/landing/home-desk.webp" alt="" data-name="Home studio" data-c="#F2A15A" decoding="async" loading=lazy></div>
+  <div class="hs-glow" aria-hidden="true"></div>
+  <img class="hs-cut" src="assets/landing/cutout-amara.webp" alt="A presenter in a green sweater, cut out live and placed in a virtual room" width="537" height="1096" fetchpriority="high">
+  <div class="hs-lower" aria-hidden="true"><i></i><div><strong>Amara</strong><small>Host &middot; Genesis Studio</small></div></div>
+</figure>
+<div class="fc fc-rec" data-d="1.4" aria-hidden="true"><span class="dot"></span>REC <b id="recT">00:00</b></div>
+<div class="fc fc-room" data-d="1" aria-hidden="true"><small>Room</small><strong id="hsName">Spotlight wall</strong><span class="sw" id="hsDots"><i style="--c:#F0B65A" class=on></i><i style="--c:#5C8CFF"></i><i style="--c:#FF6A3D"></i><i style="--c:#7FC4FF"></i><i style="--c:#E08A78"></i><i style="--c:#F2A15A"></i></span></div>
+<div class="fc fc-cut" data-d=".7" aria-hidden="true"><span class="ok">&#10003;</span><div><strong>Cutout</strong><small>Hair-clean &middot; live</small></div></div>
+<div class="fc fc-light" data-d="1.2" aria-hidden="true"><small>Key light</small><span class="bar"><i></i></span></div>
+<p class="hs-tip">Tap the stage to change the room</p>
+</div>
+</div>
 <div class="cue" aria-hidden="true">Scroll<i></i></div>
 </section>
 
@@ -442,12 +543,6 @@ button.more{background:none;border:0;border-bottom:1px solid rgba(244,240,232,.2
       </ul>
     </div>
   </div>
-  <div class="w faces" aria-label="Made for every kind of creator">
-    <figure><img src="assets/landing/joy.webp" alt="A joyful creator celebrating with a laptop" width="736" height="981" loading="lazy" decoding="async"><figcaption>Streamers</figcaption></figure>
-    <figure><img src="assets/landing/green-model.webp" alt="A model in a soft green sweater" width="736" height="1313" loading="lazy" decoding="async"><figcaption>Brands and models</figcaption></figure>
-    <figure><img src="assets/landing/person.webp" alt="A creator wearing a VR headset" width="512" height="768" loading="lazy" decoding="async"><figcaption>Educators and teams</figcaption></figure>
-    <figure><img src="assets/landing/blur-focus.webp" alt="A person focused at a computer" width="735" height="976" loading="lazy" decoding="async"><figcaption>Quiet, camera-shy starters</figcaption></figure>
-  </div>
 </section>
 
 <section class="beauty" id="beauty" aria-labelledby="h-beauty">
@@ -456,13 +551,18 @@ button.more{background:none;border:0;border-bottom:1px solid rgba(244,240,232,.2
     <div class="beauty-copy">
       <p class="eyebrow">LIGHT, LIVE</p>
       <h2 id="h-beauty" class="rv shine">Step into the light.</h2>
-      <p class="sub rv">Your cutout, your colours, a room that flatters you. Every frame looks like you meant it.</p>
+      <p class="sub rv">Same camera. Same you. A room that flatters you, and light that finds your face.</p>
+      <ul class="ba-points rv"><li>Cutout that keeps every curl</li><li>Warm key light on any room</li><li>Runs on your own device</li></ul>
       <button class="btn btn-p rv js-open-soon" type="button">Start free <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
     </div>
-    <div class="beauty-cards">
-      <figure class="bcard b1 rv"><img src="assets/landing/joy.webp" alt="A joyful creator celebrating with a laptop on a bright orange bean bag" width="736" height="981" loading="lazy" onerror="this.remove()"><figcaption>Studio-clean cutout, any room</figcaption></figure>
-      <figure class="bcard b2 rv" style="transition-delay:.1s"><img src="assets/landing/green-model.webp" alt="A model in a soft green sweater and red trousers against a green backdrop" width="736" height="1313" loading="lazy" onerror="this.remove()"><figcaption>Your palette, your set</figcaption></figure>
-      <figure class="bcard b3 rv" style="transition-delay:.2s"><img src="assets/landing/person.webp" alt="A creator wearing a virtual reality headset" width="512" height="768" loading="lazy"><figcaption>Presence in every frame</figcaption></figure>
+    <div class="ba rv" id="ba" style="--x:50%">
+      <div class="ba-in">
+        <img class="ba-raw" src="assets/landing/green-model.webp" alt="Before: the raw camera picture against a plain wall" width="736" height="1313" loading="lazy" decoding="async">
+        <div class="ba-after" aria-hidden="true"><img class="ba-room" src="assets/landing/spot-wall.webp" alt="" loading="lazy" decoding="async"><div class="ba-key"></div><img class="ba-cut" src="assets/landing/cutout-amara.webp" alt="" loading="lazy" decoding="async"></div>
+      </div>
+      <span class="ba-tag l">Your camera</span><span class="ba-tag r">Genesis</span>
+      <span class="ba-handle" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l-6 6 6 6M15 6l6 6-6 6"/></svg></span>
+      <label class="sr" for="baRange">Compare before and after</label><input class="ba-range" id="baRange" type="range" min="0" max="100" value="50">
     </div>
   </div>
 </section>
@@ -482,7 +582,7 @@ button.more{background:none;border:0;border-bottom:1px solid rgba(244,240,232,.2
   </div>
 </div>
 <div class="w pick">
-<div><p class="hint">Drag to spin &middot; tap a room to select it &middot; tap the front room for full screen</p><div class="chips" id="roomChips" role="group" aria-label="Rooms"></div>
+<div><p class="hint">Drag or flick to spin &middot; tap the front room to see it full size</p><div class="chips" id="roomChips" role="group" aria-label="Rooms"></div>
 <h3 id="roomName" aria-live="polite"></h3><p id="roomDesc"></p></div>
 <div class="pick-act"><button class="more" id="roomPrev" type="button">View full screen</button><button class="btn btn-p js-open-soon" id="roomOpen" type="button">Start free</button></div>
 </div>
@@ -497,7 +597,9 @@ button.more{background:none;border:0;border-bottom:1px solid rgba(244,240,232,.2
       <article class="tile t-edit rv"><img class="bg shot" src="assets/landing/shot-editor.webp" alt="The Genesis editor" loading="lazy" decoding="async" onerror="this.remove()"><div class="tl" aria-hidden="true"><div><span style="left:4%;width:30%"></span><span style="left:38%;width:22%"></span><span style="left:64%;width:30%"></span></div><div class="a"><span style="left:4%;width:56%"></span><span style="left:64%;width:22%"></span></div><div><span style="left:14%;width:40%"></span></div></div><h3>Editor</h3><p>Trim, cut and caption the take, then export it without leaving Genesis.</p></article>
       <article class="tile t-gfx rv"><div class="lt" aria-hidden="true"><i></i><div><strong>Your Name</strong><small>Host &middot; Genesis Studio</small></div></div><h3>Your name on screen</h3><p>Lower thirds, tickers, countdowns and QR codes in your own colours.</p></article>
       <article class="tile t-cam rv"><div class="qr" aria-hidden="true"><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s></div><h3>A second camera</h3><p>Scan a code and another phone becomes a new angle.</p></article>
-      <article class="tile ph t-light rv"><img class="bg" src="assets/landing/soundstage.webp" alt="A dark studio lit by an amber and an ice-blue light" width="736" height="1308" loading="lazy" onerror="this.remove()"><span class="pill">Light it like a set</span><h3>Rooms with real mood.</h3><p>Eight finished looks, from a brick-wall spotlight to an emerald podcast lounge.</p></article>
+      <article class="tile ph t-light rv"><img class="bg" src="assets/landing/soundstage.webp" alt="A dark studio lit by an amber and an ice-blue light" width="736" height="1308" loading="lazy" onerror="this.remove()"><span class="pill">Light it like a set</span><h3>Rooms with real mood.</h3><p>Finished looks, from a brick-wall spotlight to a sunset glow.</p></article>
+      <article class="tile t-show rv"><div class="nextbtn" aria-hidden="true"><span>Next</span><i></i></div><h3>Run the show</h3><p>One Next button moves graphics, scene and teleprompter, even from a second phone.</p></article>
+      <article class="tile t-safe rv"><div class="safe" aria-hidden="true"><span class="dot"></span><b>Safety copy</b><em>saving</em></div><h3>Safe recording</h3><p>A safety copy is kept as you record.</p></article>
     </div>
   </div>
 </section>
@@ -512,23 +614,11 @@ button.more{background:none;border:0;border-bottom:1px solid rgba(244,240,232,.2
 </ol></div>
 </section>
 
-<section class="sec sec-feat" id="features" aria-labelledby="h-feat"><div class="w">
-<h2 id="h-feat" class="rv">Everything for the show.</h2>
-<p class="sub rv">Rooms, graphics, sound and a second camera, all in one place.</p>
-<ul class="feat">
-<li class="glass rv"><h3>Rooms</h3><p>Newsroom, podcast, classroom, office, library and more.</p></li>
-<li class="glass rv" style="transition-delay:.08s"><h3>Your name on screen</h3><p>Lower thirds, tickers, countdowns and QR codes in your colours.</p></li>
-<li class="glass rv" style="transition-delay:.16s"><h3>Run the show</h3><p>One Next button moves graphics, scene and teleprompter, even from a second phone.</p></li>
-<li class="glass rv" style="transition-delay:.24s"><h3>Clean sound</h3><p>Voice polish, optional noise removal, and music that dips when you talk.</p></li>
-<li class="glass rv" style="transition-delay:.32s"><h3>Safe recording</h3><p>A safety copy is kept as you record.</p></li>
-<li class="glass rv" style="transition-delay:.4s"><h3>A second camera</h3><p>Scan a code and another phone becomes a new angle.</p></li>
-</ul>
-</div></section>
-
 <section class="faq" id="faq" aria-labelledby="h-faq"><div class="w">
 <h2 id="h-faq">Questions.</h2>
 <details><summary>Do I install anything?</summary><p>No. Genesis runs in your browser. On a phone you can add it to your home screen.</p></details>
 <details><summary>Does my video get uploaded?</summary><p>No. The cutout and the recording happen on your device. Nothing leaves it unless you choose a cloud option yourself.</p></details>
+<details><summary>What do I need?</summary><p>A phone or laptop with a camera. No green screen, no lights, no studio.</p></details>
 <details><summary>When can I use it?</summary><p>Genesis is in early testing. Create an account to try the studio.</p></details>
 </div></section>
 
@@ -566,7 +656,7 @@ document.querySelectorAll('.js-open-soon').forEach(function(b){b.addEventListene
 closeBtn.addEventListener('click',closeSoon);
 dialog.addEventListener('click',function(e){if(e.target===dialog)closeSoon();});
 dialog.addEventListener('close',function(){if(returnFocus&&returnFocus.isConnected)returnFocus.focus();returnFocus=null;});
-var RID=['spot-wall','gallery-chair','midnight','home-desk','sunset','soundstage','podcast-blue','podcast-green'],pv=document.getElementById('roomPreview'),pvRet=null;
+var RID=['spot-wall','gallery-chair','midnight','home-desk','sunset','soundstage'],pv=document.getElementById('roomPreview'),pvRet=null;
 function openPrev(t){if(!pv||pv.open)return;var ch=[].slice.call(document.querySelectorAll('#roomChips .chip')),k=Math.max(0,ch.findIndex(function(c){return c.getAttribute('aria-pressed')==='true'}));
  document.getElementById('pvImg').src='assets/landing/'+(RID[k]||RID[0])+'.webp';document.getElementById('pvImg').alt=(document.getElementById('roomName').textContent||'Room')+' room, full size';
  document.getElementById('pv-name').textContent=document.getElementById('roomName').textContent;document.getElementById('pvDesc').textContent=document.getElementById('roomDesc').textContent;
@@ -608,6 +698,31 @@ P.forEach(function(s,i){s.y-=s.v;s.x+=Math.sin(s.p+=.012)*.25;if(s.y<-10)P[i]=mk
 g.fillStyle='rgba('+s.c+','+Math.min(1,a)+')';g.shadowColor='rgba('+s.c+',.9)';g.shadowBlur=10;g.beginPath();g.arc(s.x,s.y,s.r*b,0,6.283);g.fill()})})();
 })();
 </script>
+<script>(function(){
+var rm=matchMedia('(prefers-reduced-motion: reduce)').matches,co=matchMedia('(pointer:coarse)').matches,root=document.documentElement;
+/* hero stage: rooms cross-fade on their own, a tap jumps ahead */
+var st=document.getElementById('hstage');if(st){
+ var imgs=[].slice.call(st.querySelectorAll('.hs-rooms img')),dots=[].slice.call(document.querySelectorAll('#hsDots i')),nm=document.getElementById('hsName'),k=0,timer;
+ function show(i){k=(i+imgs.length)%imgs.length;var im=imgs[k];if(im.loading==='lazy')im.loading='eager';imgs.forEach(function(x,j){x.classList.toggle('on',j===k)});dots.forEach(function(d,j){d.classList.toggle('on',j===k)});
+  nm.textContent=im.dataset.name;root.style.setProperty('--hc',im.dataset.c);st.setAttribute('aria-label','Change room. Now showing '+im.dataset.name);var nx=imgs[(k+1)%imgs.length];if(nx.loading==='lazy')nx.loading='eager'}
+ function loop(){clearInterval(timer);if(!rm)timer=setInterval(function(){if(!document.hidden)show(k+1)},3400)}
+ function next(){show(k+1);loop()}
+ st.addEventListener('click',next);st.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();next()}});
+ show(0);loop();
+ var t0=Date.now(),rt=document.getElementById('recT');setInterval(function(){var s=Math.floor((Date.now()-t0)/1000)%3600;rt.textContent=('0'+Math.floor(s/60)).slice(-2)+':'+('0'+s%60).slice(-2)},1000);
+ /* depth: the floating cards drift against the pointer (or the tilt of the phone) */
+ var fcs=[].slice.call(document.querySelectorAll('.fc'));
+ function par(x,y){fcs.forEach(function(f){var d=+f.dataset.d||1;f.style.setProperty('--px',(x*14*d).toFixed(1)+'px');f.style.setProperty('--py',(y*12*d).toFixed(1)+'px')})}
+ if(!rm&&!co)addEventListener('pointermove',function(e){if(scrollY>innerHeight)return;par(e.clientX/innerWidth-.5,e.clientY/innerHeight-.5)},{passive:true});
+ if(!rm&&co&&window.DeviceOrientationEvent&&typeof DeviceOrientationEvent.requestPermission!=='function')addEventListener('deviceorientation',function(e){if(e.gamma==null||scrollY>innerHeight)return;par(Math.max(-1,Math.min(1,e.gamma/30))*.5,Math.max(-1,Math.min(1,(e.beta-45)/30))*.5)},{passive:true});
+}
+/* before / after: drag anywhere, and it shows itself once when it comes into view */
+var ba=document.getElementById('ba'),rg=document.getElementById('baRange');if(ba&&rg){
+ var set=function(v){ba.style.setProperty('--x',v+'%')};rg.addEventListener('input',function(){set(rg.value);played=true});
+ var played=rm;if('IntersectionObserver' in window){var io=new IntersectionObserver(function(es){if(!es[0].isIntersecting||played)return;played=true;io.disconnect();var t0=performance.now();
+  (function a(t){var p=Math.min(1,(t-t0)/2600),v=50+Math.sin(p*Math.PI*2)*-28*(1-p*.2);if(p>=1)v=50;set(v.toFixed(1));rg.value=v;if(p<1)requestAnimationFrame(a)})(t0)},{threshold:.55});io.observe(ba)}
+}
+})();</script>
 <script type="module" src="js/landing3d.js"></script>
 </body>
 </html>

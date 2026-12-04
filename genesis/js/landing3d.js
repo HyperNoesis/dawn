@@ -1,5 +1,5 @@
 /* Genesis landing: one continuous 3D studio. The page scroll flies the camera through it.
-   Everything is drawn in code (three.js, self-hosted). Only the headset photo and the logo are images. */
+   Everything is drawn in code (three.js, self-hosted). The hero photo now lives in the HTML stage, so the 3D set is pure ambience. */
 import * as THREE from '../vendor/three/three.module.min.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -20,8 +20,6 @@ const ROOMS = [
   ['home-desk', 'Home studio', 'A warm desk lamp and a calm corner of home.', 0xF2A15A],
   ['sunset', 'Sunset', 'A wall of fire fading into dusk blue.', 0xFF6A3D],
   ['soundstage', 'Soundstage', 'Amber and ice lights over a clean backdrop.', 0x7FC4FF],
-  ['podcast-blue', 'Podcast', 'Two armchairs, two mics and a painting that glows.', 0x7A8CFF],
-  ['podcast-green', 'Green room', 'Emerald chairs, leaves and one big soft light.', 0x4FD08A],
 ];
 const N = ROOMS.length, STEP = TAU / N;
 
@@ -106,7 +104,7 @@ function boot() {
 
   const screen = new THREE.Group(); screen.position.set(4.2, 2.95, -3.6); screen.rotation.y = -.2; hero.add(screen);
   const frame = mesh(rgeo(3.6, 4.7, .22, .16), M(0x23262c, .3, .85), 0, 0, 0, screen); frame.castShadow = true;
-  const heroTex = new THREE.TextureLoader().load('assets/hero-vr.jpg', () => { root.classList.add('photo-ready'); }); heroTex.colorSpace = THREE.SRGBColorSpace; heroTex.anisotropy = 4;
+  const heroTex = new THREE.Texture(); /* the person lives in the HTML hero stage now; this monitor stays hidden */ heroTex.colorSpace = THREE.SRGBColorSpace; heroTex.anisotropy = 4;
   const disp = mesh(new THREE.PlaneGeometry(3.3, 4.38), new THREE.MeshBasicMaterial({ map: heroTex, toneMapped: false }), 0, 0, .125, screen);
   const photoRim = new THREE.PointLight(0xD6AD70, coarse ? 8 : 20, 7, 2); photoRim.position.set(2.7, 2.9, -2.4); hero.add(photoRim);
   const heroReflection = mesh(new THREE.PlaneGeometry(3.3, 1.35), new THREE.MeshBasicMaterial({ map: heroTex, transparent: true, opacity: .12, depthWrite: false, toneMapped: false }), 4.2, .025, -2.9, hero);
@@ -114,6 +112,7 @@ function boot() {
   const sheen = mesh(new THREE.PlaneGeometry(3.3, 4.38), new THREE.MeshBasicMaterial({ map: canvasTex(64, 256, (g, w, h) => { const l = g.createLinearGradient(0, 0, w, h); l.addColorStop(0, 'rgba(255,255,255,.22)'); l.addColorStop(.35, 'rgba(255,255,255,0)'); l.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = l; g.fillRect(0, 0, w, h); }), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }), 0, 0, .13, screen);
   halo(0xD6AD70, 9, .35, screen).position.z = -.4;
   const tally = sph(screen, .05, E(0xD6AD70, 2), 1.55, 2.12, .14);
+  screen.visible = false; heroReflection.visible = false;
 
   function cineCam() {
     const g = new THREE.Group();
@@ -257,7 +256,7 @@ function boot() {
   const orbit = new THREE.Group(); coin.add(orbit); for (let i = 0; i < 28; i++) { const a = i * TAU / 28, s = sph(orbit, .05 + (i % 4) * .015, i % 3 ? chrome : champ, Math.cos(a) * 3.3, Math.sin(a) * .5, Math.sin(a) * 3.3); }
 
   /* ---------- camera path driven by scroll ---------- */
-  const secs = ['#hero', '#rooms', '#how', '#features', '#close'].map((s) => $(s));
+  const secs = ['#hero', '#rooms', '#tools', '#how', '#close'].map((s) => $(s));
   let T = [0], K = [];
   const V = (x, y, z) => new THREE.Vector3(x, y, z);
   function layout() {
@@ -301,24 +300,25 @@ function boot() {
 
   /* ---------- room picker ---------- */
   const stage = $('#stage'), chips = $('#roomChips'), nameEl = $('#roomName'), descEl = $('#roomDesc'), openEl = $('#roomOpen');
-  let kSel = 0, ringTgt = 0, hover = -1, drag = null, idx = 0;
+  let ringV = 0, kSel = 0, ringTgt = 0, hover = -1, drag = null, idx = 0;
   ROOMS.forEach(([id, name], i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = name; b.dataset.i = i; b.setAttribute('aria-pressed', 'false'); chips.appendChild(b); });
   function select(i) {
     idx = i; $$('.chip', chips).forEach((c, j) => { c.setAttribute('aria-pressed', j === i ? 'true' : 'false'); });
     accentTgt.set(ROOMS[i][3]); document.documentElement.style.setProperty("--room", "#" + accentTgt.getHexString()); nameEl.textContent = ROOMS[i][1]; descEl.textContent = ROOMS[i][2]; openEl.setAttribute('aria-label', 'Explore Genesis in the ' + ROOMS[i][1] + ' room');
   }
   function goto(i) { const cur0 = ((Math.round(-ringTgt / STEP) % N) + N) % N; const d = ((i - cur0 + N * 1.5) % N) - N / 2; kSel = Math.round(-ringTgt / STEP) + d; ringTgt = -kSel * STEP; select(i); }
-  chips.addEventListener('click', (e) => { const b = e.target.closest('.chip'); if (b) goto(+b.dataset.i); });
+  chips.addEventListener('click', (e) => { const b = e.target.closest('.chip'); if (b) { idleAt = performance.now() + 4000; goto(+b.dataset.i); } });
   addEventListener('keydown', (e) => { if (!stage.matches(':hover') && document.activeElement !== stage && !chips.contains(document.activeElement)) return; if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); const next = (idx + (e.key === 'ArrowRight' ? 1 : N - 1)) % N; goto(next); if (chips.contains(document.activeElement)) chips.querySelectorAll('.chip')[next].focus(); } });
   select(0);
   const ray = new THREE.Raycaster(), nd = new THREE.Vector2();
   function pick(e) { nd.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(nd, camera); const hit = ray.intersectObjects(rItems.map((r) => r.hit), false)[0]; return hit ? hit.object.userData.room : -1; }
-  stage.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, y: e.clientY, t: ringTgt, moved: 0 }; stage.setPointerCapture(e.pointerId); });
+  let vel = 0, lastX = 0, lastT = 0, idleAt = performance.now();
+  stage.addEventListener('pointerdown', (e) => { idleAt = performance.now(); vel = 0; lastX = e.clientX; lastT = performance.now(); drag = { x: e.clientX, y: e.clientY, t: ringTgt, moved: 0 }; stage.setPointerCapture(e.pointerId); });
   stage.addEventListener('pointermove', (e) => {
-    if (drag) { const dx = e.clientX - drag.x; drag.moved = Math.max(drag.moved, Math.abs(dx)); if (drag.moved > 6) ringTgt = drag.t + dx * .0065; }
+    if (drag) { const dx = e.clientX - drag.x; drag.moved = Math.max(drag.moved, Math.abs(dx)); if (drag.moved > 6) ringTgt = drag.t + dx * .0065; const now = performance.now(), dtm = Math.max(1, now - lastT); vel = vel * .6 + ((e.clientX - lastX) * .0065 / dtm) * .4; lastX = e.clientX; lastT = now; }
     else { const h = pick(e); if (h !== hover) { hover = h; stage.style.cursor = h >= 0 ? 'pointer' : 'grab'; } }
   });
-  const endDrag = (e) => { if (!drag) return; const moved = drag.moved; drag = null; if (moved > 6) { kSel = Math.round(-ringTgt / STEP); ringTgt = -kSel * STEP; select(((kSel % N) + N) % N); } else { const h = pick(e); if (h >= 0) { if (h === idx) { stage.focus(); window.GenesisLanding?.openComingSoon?.(stage); } else goto(h); } } };
+  const endDrag = (e) => { if (!drag) return; const moved = drag.moved; drag = null; idleAt = performance.now(); if (moved > 6) { ringTgt += clamp(vel * 260, -STEP * 2.2, STEP * 2.2); kSel = Math.round(-ringTgt / STEP); ringTgt = -kSel * STEP; select(((kSel % N) + N) % N); } else { const h = pick(e); if (h >= 0) { if (h === idx) { stage.focus(); window.GenesisLanding?.openComingSoon?.(stage); } else goto(h); } } };
   stage.addEventListener('pointerup', endDrag); stage.addEventListener('pointercancel', () => { drag = null; });
   stage.addEventListener('pointerleave', () => { hover = -1; });
 
@@ -351,11 +351,12 @@ function boot() {
     gates.forEach((g, i) => { g.rotation.z = t * .08 * m * (i % 2 ? 1 : -1) + i; });
     dust.rotation.y = Math.sin(t * .05) * .02 * m;
     // rooms
-    ring.rotation.y += (ringTgt - ring.rotation.y) * (reduce ? 1 : .09);
+    if (reduce) ring.rotation.y = ringTgt; else { ringV = ringV * .82 + (ringTgt - ring.rotation.y) * .028; ring.rotation.y += ringV; }
+    if (!reduce && !drag && prog > .6 && prog < 1.4 && performance.now() - idleAt > 6500) { idleAt = performance.now(); goto((idx + 1) % N); }
     rItems.forEach((it, i) => {
       const a = it.a + ring.rotation.y, f = Math.max(0, Math.cos(a)), isH = hover === i;
       const ts = .78 + .5 * f * f + (isH ? .06 : 0); it.s += (ts - it.s) * .12; it.g.scale.setScalar(it.s);
-      it.lift += ((isH ? .22 : 0) - it.lift) * .12; it.pivot.position.y = .32 + it.lift;
+      it.lift += ((isH ? .22 : 0) - it.lift) * .12; it.pivot.position.y = .32 + it.lift + Math.sin(t * 1.1 + i * 1.3) * .05 * m;
       it.pivot.rotation.y = -ring.rotation.y - Math.sin(a) * .38 + (isH ? Math.sin(t * 1.6) * .035 : 0);
       it.glare.position.x = ptr.sx * .5; it.glare.position.y = 1.3 - ptr.sy * .25; it.glare.material.opacity = .09 + Math.min(.08, Math.abs(ptr.sx) * .09);
       it.reflection.material.opacity = coarse ? .055 : .105;
