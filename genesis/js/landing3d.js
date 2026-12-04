@@ -226,6 +226,12 @@ function boot() {
     ring.add(pivot);
     return { pivot, g, hit, photo, photoMat, topLine, glare, reflection, a, lift: 0, s: 1 };
   });
+  /* the presenter steps into whichever room is at the front, fading out while the ring turns */
+  const amaraTex = loader.load('assets/landing/cutout-amara.webp'); amaraTex.colorSpace = THREE.SRGBColorSpace;
+  const amaraMat = new THREE.MeshBasicMaterial({ map: amaraTex, transparent: true, opacity: 0, depthWrite: false, depthTest: false, toneMapped: false, fog: false });
+  const AH = 2.35, amara = mesh(new THREE.PlaneGeometry(AH * 537 / 1096, AH), amaraMat, 0, .62 + AH / 2, 9.35, rooms); amara.renderOrder = 5;
+  const amaraShadow = halo(0x000000, 1.6, 0, rooms); amaraShadow.material.blending = THREE.NormalBlending; amaraShadow.position.set(0, .7, 9.3); amaraShadow.scale.set(1.7, .35, 1);
+  const amaraGlow = halo(0xD6AD70, 3.2, 0, rooms); amaraGlow.position.set(0, 2.3, 9.2);
     /* ---------- 3. IRIS ---------- */
   const iris = new THREE.Group(); iris.position.set(0, 3.2, -62); scene.add(iris);
   const RP = 2.7, BL = 3.5;
@@ -268,7 +274,7 @@ function boot() {
     const z = port ? 1.55 : 1;
     K = [
       { p: V(port ? 2.6 : .5, 1.9, 8.8 * z + (port ? 2 : 0)), l: V(port ? 3.0 : 1.2, 1.9, 0), fov: port ? 52 : 40, oy: port ? .2 : 0, ox: port ? 0 : -.12 },
-      { p: V(0, 4.6, -34 + 12.5 * (port ? 1.5 : 1)), l: V(0, 1.1, -34 + 1.2), fov: port ? 52 : 42, oy: port ? .05 : 0, ox: 0 },
+      { p: port ? V(0, 4.6, -34 + 12.5 * 1.5) : V(0, 3.7, -34 + 11), l: port ? V(0, 1.1, -34 + 1.2) : V(0, 1.6, -34 + 1.2), fov: port ? 52 : 40, oy: port ? .05 : 0, ox: 0 },
       { p: V(0, 3.3, -62 + 10.5 * (port ? 1.4 : 1)), l: V(0, 3.1, -62), fov: port ? 56 : 44, oy: port ? .2 : 0, ox: port ? 0 : -.2 },
       { p: V(port ? 0 : .6, 2.6, -88 + 9.5 * (port ? 1.5 : 1)), l: V(port ? 0 : 1.4, 2.4, -88), fov: port ? 56 : 44, oy: port ? .16 : 0, ox: port ? 0 : .14 },
       { p: V(0, 2.5, -114 + 10 * (port ? 1.4 : 1)), l: V(0, 1.1, -114), fov: port ? 52 : 42, oy: port ? .12 : 0, ox: 0 },
@@ -300,7 +306,7 @@ function boot() {
 
   /* ---------- room picker ---------- */
   const stage = $('#stage'), chips = $('#roomChips'), nameEl = $('#roomName'), descEl = $('#roomDesc'), openEl = $('#roomOpen');
-  let ringV = 0, kSel = 0, ringTgt = 0, hover = -1, drag = null, idx = 0;
+  let wasIn = false, ringV = 0, kSel = 0, ringTgt = 0, hover = -1, drag = null, idx = 0;
   ROOMS.forEach(([id, name], i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = name; b.dataset.i = i; b.setAttribute('aria-pressed', 'false'); chips.appendChild(b); });
   function select(i) {
     idx = i; $$('.chip', chips).forEach((c, j) => { c.setAttribute('aria-pressed', j === i ? 'true' : 'false'); });
@@ -352,7 +358,8 @@ function boot() {
     dust.rotation.y = Math.sin(t * .05) * .02 * m;
     // rooms
     if (reduce) ring.rotation.y = ringTgt; else { ringV = ringV * .82 + (ringTgt - ring.rotation.y) * .028; ring.rotation.y += ringV; }
-    if (!reduce && !drag && prog > .6 && prog < 1.4 && performance.now() - idleAt > 6500) { idleAt = performance.now(); goto((idx + 1) % N); }
+    const inRooms = prog > .6 && prog < 1.4; if (inRooms && !wasIn) idleAt = performance.now(); wasIn = inRooms;
+    if (!reduce && !drag && inRooms && performance.now() - idleAt > 7000) { idleAt = performance.now(); goto((idx + 1) % N); }
     rItems.forEach((it, i) => {
       const a = it.a + ring.rotation.y, f = Math.max(0, Math.cos(a)), isH = hover === i;
       const ts = .78 + .5 * f * f + (isH ? .06 : 0); it.s += (ts - it.s) * .12; it.g.scale.setScalar(it.s);
@@ -366,6 +373,9 @@ function boot() {
       it.topLine.material.color.copy(accTmp.copy(accent).multiplyScalar(.9));
     });
     accent.lerp(accentTgt, reduce ? 1 : .06);
+    { const still = Math.abs(ringTgt - ring.rotation.y) < .05 && !drag ? 1 : 0, o = amaraMat.opacity + (still - amaraMat.opacity) * (reduce ? 1 : 1 - Math.exp(-dt * (still ? 3.5 : 12)));
+      amaraMat.opacity = o; amaraShadow.material.opacity = o * .45; amaraGlow.material.opacity = o * .35; amaraGlow.material.color.copy(accent);
+      amara.position.y = .62 + AH / 2 + (1 - o) * .25 + Math.sin(t * 1.1) * .02 * m; amara.rotation.y = ptr.sx * .12; }
     floorHalo.material.color.copy(accent); platRim.material.color.copy(accTmp.copy(accent).multiplyScalar(1.05));
     // iris
     const openT = (stopIdx === 2 || prog > 1.5 && prog < 2.6) ? 1 : 0;
