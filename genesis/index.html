@@ -601,7 +601,7 @@ button.more{background:none;border:0;border-bottom:1px solid rgba(244,240,232,.2
 <a class="more" href="#rooms">See the rooms</a>
 </div>
 <div class="who in d3"><span class="avs" aria-hidden="true"><img src="assets/landing/av-joy.webp" alt="" width="44" height="44"><img src="assets/landing/av-person.webp" alt="" width="44" height="44"><img src="assets/landing/av-blur-focus.webp" alt="" width="44" height="44"></span><p>Free while in early testing.<br>Nothing to install.</p></div>
-<button class="snd in d3" id="snd" type="button" aria-pressed="false" aria-label="Play or pause the ambient song (about 1.9 megabytes, loads when you tap)" title="Original song, about 1.9 MB, loads only when you tap"><span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span id="sndT">Play ambient song</span></button>
+<button class="snd in d3" id="snd" type="button" aria-pressed="false" aria-label="Play or pause the ambient song (a few megabytes, loads when you tap)" title="Song loads only when you tap"><span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span id="sndT">Play ambient song</span></button>
 </div>
 <div class="hs-wrap in d1">
 <figure class="hstage" id="hstage" tabindex="0" role="button" aria-label="Change room. Now showing Spotlight wall">
@@ -849,18 +849,18 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden&&vis
 
 /* ---- audio: a real original song (assets/landing/ethereal.mp3, ~1.9 MB) fetched only when the button is tapped ---- */
 var btn=document.getElementById('snd'),lab=document.getElementById('sndT');if(!btn)return;
-var AC,master,lp,an,fd,src,buf,state='idle',roomK=0,loading=false,lvl=0,SONG='assets/landing/ethereal.mp3',NOTES=[587.33,659.25,739.99,880,987.77,1174.66];
+var AC,master,lp,an,fd,src,buf,state='idle',roomK=0,loading=false,lvl=0,SONGS=[['assets/landing/txmy-ethereal-slowed.mp3','Txmy \u00b7 Ethereal Slowed'],['assets/landing/ethereal.mp3','Afterglow']],title='',NOTES=[587.33,659.25,739.99,880,987.77,1174.66];
 function status(t,pressed){lab.textContent=t;btn.setAttribute('aria-pressed',pressed?'true':'false');root.classList.toggle('mus',!!pressed)}
 function graph(){if(AC)return true;var C=window.AudioContext||window.webkitAudioContext;if(!C)return false;AC=new C();
  master=AC.createGain();master.gain.value=0;lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=16000;lp.Q.value=.5;
  an=AC.createAnalyser();an.fftSize=256;an.smoothingTimeConstant=.82;fd=new Uint8Array(an.frequencyBinCount);
  lp.connect(master);master.connect(an);an.connect(AC.destination);return true}
 function startSrc(){src=AC.createBufferSource();src.buffer=buf;src.loop=true;src.connect(lp);src.start(0)}
-function play(){AC.resume();if(!src)startSrc();master.gain.cancelScheduledValues(AC.currentTime);master.gain.setTargetAtTime(.9,AC.currentTime,1.4);state='play';status('Afterglow · tap to pause',true);if(!raf2)raf2=requestAnimationFrame(meter)}
+function play(){AC.resume();if(!src)startSrc();master.gain.cancelScheduledValues(AC.currentTime);master.gain.setTargetAtTime(.9,AC.currentTime,1.4);state='play';status(title+' \u00b7 tap to pause',true);if(!raf2)raf2=requestAnimationFrame(meter)}
 function pause(){state='pause';master.gain.cancelScheduledValues(AC.currentTime);master.gain.setTargetAtTime(0,AC.currentTime,.35);status('Play ambient song',false);setTimeout(function(){if(state==='pause')AC.suspend()},1600)}
-function load(){if(loading)return;loading=true;status('Loading song…',true);
- fetch(SONG).then(function(r){if(!r.ok)throw 0;return r.arrayBuffer()}).then(function(ab){return new Promise(function(ok,no){AC.decodeAudioData(ab,ok,no)})})
- .then(function(b){buf=b;loading=false;play()}).catch(function(){loading=false;state='idle';status('Song unavailable',false);setTimeout(function(){if(state==='idle')status('Play ambient song',false)},2600)})}
+function load(){if(loading)return;loading=true;status('Loading song\u2026',true);
+ (function tryLoad(i){fetch(SONGS[i][0]).then(function(r){if(!r.ok)throw 0;return r.arrayBuffer()}).then(function(ab){return new Promise(function(ok,no){AC.decodeAudioData(ab,ok,no)})})
+ .then(function(b){buf=b;title=SONGS[i][1];loading=false;play()}).catch(function(){if(i+1<SONGS.length)return tryLoad(i+1);loading=false;state='idle';status('Song unavailable',false);setTimeout(function(){if(state==='idle')status('Play ambient song',false)},2600)})})(0)}
 btn.addEventListener('click',function(e){e.stopPropagation();
  if(state==='play')return pause();
  if(state==='pause'&&buf)return play();
