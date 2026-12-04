@@ -562,6 +562,15 @@ button.more{background:none;border:0;border-bottom:1px solid rgba(244,240,232,.2
  .snd{margin-top:14px}
 }
 @media(prefers-reduced-motion:reduce){.hs-fig,.hs-vrw,.eq i{animation:none!important}}
+
+/* music-reactive light (only while the song plays) */
+.hs-glow{opacity:calc(.8 + var(--lvl,0)*.55);transform:scale(calc(1 + var(--lvl,0)*.07));transition:none}
+.hs-floor{opacity:calc(.85 + var(--lvl,0)*.5)}
+.mus .bar i{animation:none;width:calc(46% + var(--lvl,0)*54%)}
+.mus .live-pill .dot{animation-duration:.9s}
+.mus .hs-wrap:after{content:"";position:absolute;z-index:-1;left:-10%;right:-10%;top:4%;bottom:4%;border-radius:50%;pointer-events:none;
+ border:1px solid color-mix(in srgb,var(--hc) 40%,transparent);opacity:calc(.15 + var(--lvl,0)*.7);transform:scale(calc(.94 + var(--lvl,0)*.14));box-shadow:0 0 60px color-mix(in srgb,var(--hc) 30%,transparent) inset}
+.snd{max-width:100%}
 </style>
 </head>
 <body>
@@ -592,7 +601,7 @@ button.more{background:none;border:0;border-bottom:1px solid rgba(244,240,232,.2
 <a class="more" href="#rooms">See the rooms</a>
 </div>
 <div class="who in d3"><span class="avs" aria-hidden="true"><img src="assets/landing/av-joy.webp" alt="" width="44" height="44"><img src="assets/landing/av-person.webp" alt="" width="44" height="44"><img src="assets/landing/av-blur-focus.webp" alt="" width="44" height="44"></span><p>Free while in early testing.<br>Nothing to install.</p></div>
-<button class="snd in d3" id="snd" type="button" aria-pressed="false"><span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span id="sndT">Ambient sound</span></button>
+<button class="snd in d3" id="snd" type="button" aria-pressed="false" aria-label="Play or pause the ambient song (about 1.9 megabytes, loads when you tap)" title="Original song, about 1.9 MB, loads only when you tap"><span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span id="sndT">Play ambient song</span></button>
 </div>
 <div class="hs-wrap in d1">
 <figure class="hstage" id="hstage" tabindex="0" role="button" aria-label="Change room. Now showing Spotlight wall">
@@ -838,32 +847,35 @@ function tick(t){raf=0;if(!vis||document.hidden){return}
  raf=requestAnimationFrame(tick)}
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&vis&&!raf&&!rm)raf=requestAnimationFrame(tick)});
 
-/* ---- audio ---- */
+/* ---- audio: a real original song (assets/landing/ethereal.mp3, ~1.9 MB) fetched only when the button is tapped ---- */
 var btn=document.getElementById('snd'),lab=document.getElementById('sndT');if(!btn)return;
-var AC,out,lp,pad=[],on=false,roomK=0,ROOTS=[220,196,174.61,246.94,207.65,233.08];
-function ensure(){if(AC)return true;var C=window.AudioContext||window.webkitAudioContext;if(!C)return false;AC=new C();
- out=AC.createGain();out.gain.value=0;lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=900;lp.Q.value=.7;
- var comp=AC.createDynamicsCompressor();lp.connect(comp);comp.connect(out);out.connect(AC.destination);
- var lfo=AC.createOscillator(),lg=AC.createGain();lfo.frequency.value=.07;lg.gain.value=260;lfo.connect(lg);lg.connect(lp.frequency);lfo.start();
- [1,1.5,2,2.25,3].forEach(function(r,i){['sine','triangle'].forEach(function(tp,j){var o=AC.createOscillator(),g=AC.createGain(),pn=AC.createStereoPanner?AC.createStereoPanner():null;
-  o.type=tp;o.frequency.value=ROOTS[0]*r;o.detune.value=(j?7:-6)+i*2;g.gain.value=(tp==='sine'?.1:.04)/(1+i*.5);o.connect(g);
-  if(pn){pn.pan.value=(i%2?1:-1)*(.2+i*.12)*(j?1:-1);g.connect(pn);pn.connect(lp)}else g.connect(lp);o.start();pad.push({o:o,r:r})})});return true}
-function tune(k){if(!AC)return;var f=ROOTS[k%ROOTS.length],t=AC.currentTime;pad.forEach(function(p){p.o.frequency.setTargetAtTime(f*p.r,t,.9)})}
-function ping(mult,vol,delay){if(!AC||!on)return;var t=AC.currentTime+(delay||0),o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.value=ROOTS[roomK%ROOTS.length]*mult;
- g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+1.6);o.connect(g);g.connect(out);o.start(t);o.stop(t+1.7)}
-function tickSnd(){if(!AC||!on)return;var t=AC.currentTime,n=AC.createBufferSource(),b=AC.createBuffer(1,AC.sampleRate*.05,AC.sampleRate),d=b.getChannelData(0);
- for(var i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,3);n.buffer=b;var f=AC.createBiquadFilter();f.type='bandpass';f.frequency.value=2400;var g=AC.createGain();g.gain.value=.5;n.connect(f);f.connect(g);g.connect(out);n.start(t)}
-function pan(v){if(on&&lp&&AC)lp.frequency.setTargetAtTime(700+(v+.5)*1300,AC.currentTime,.4)}
-function set(v){on=v;btn.setAttribute('aria-pressed',v);lab.textContent=v?'Sound on':'Ambient sound';
- if(v){if(!ensure()){on=false;btn.setAttribute('aria-pressed',false);lab.textContent='Sound not supported';return}
-  AC.resume();tune(roomK);out.gain.cancelScheduledValues(AC.currentTime);out.gain.setTargetAtTime(.2,AC.currentTime,.8);ping(2,.12);ping(3,.08,.18)}
- else if(AC){out.gain.setTargetAtTime(0,AC.currentTime,.3);setTimeout(function(){if(!on)AC.suspend()},1200)}}
-btn.addEventListener('click',function(e){e.stopPropagation();set(!on)});
-document.addEventListener('visibilitychange',function(){if(!AC)return;if(document.hidden)AC.suspend();else if(on)AC.resume()});
-/* follow the hero's room: new key + a soft chime each time the room changes */
+var AC,master,lp,an,fd,src,buf,state='idle',roomK=0,loading=false,lvl=0,SONG='assets/landing/ethereal.mp3',NOTES=[587.33,659.25,739.99,880,987.77,1174.66];
+function status(t,pressed){lab.textContent=t;btn.setAttribute('aria-pressed',pressed?'true':'false');root.classList.toggle('mus',!!pressed)}
+function graph(){if(AC)return true;var C=window.AudioContext||window.webkitAudioContext;if(!C)return false;AC=new C();
+ master=AC.createGain();master.gain.value=0;lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=16000;lp.Q.value=.5;
+ an=AC.createAnalyser();an.fftSize=256;an.smoothingTimeConstant=.82;fd=new Uint8Array(an.frequencyBinCount);
+ lp.connect(master);master.connect(an);an.connect(AC.destination);return true}
+function startSrc(){src=AC.createBufferSource();src.buffer=buf;src.loop=true;src.connect(lp);src.start(0)}
+function play(){AC.resume();if(!src)startSrc();master.gain.cancelScheduledValues(AC.currentTime);master.gain.setTargetAtTime(.9,AC.currentTime,1.4);state='play';status('Afterglow · tap to pause',true);if(!raf2)raf2=requestAnimationFrame(meter)}
+function pause(){state='pause';master.gain.cancelScheduledValues(AC.currentTime);master.gain.setTargetAtTime(0,AC.currentTime,.35);status('Play ambient song',false);setTimeout(function(){if(state==='pause')AC.suspend()},1600)}
+function load(){if(loading)return;loading=true;status('Loading song…',true);
+ fetch(SONG).then(function(r){if(!r.ok)throw 0;return r.arrayBuffer()}).then(function(ab){return new Promise(function(ok,no){AC.decodeAudioData(ab,ok,no)})})
+ .then(function(b){buf=b;loading=false;play()}).catch(function(){loading=false;state='idle';status('Song unavailable',false);setTimeout(function(){if(state==='idle')status('Play ambient song',false)},2600)})}
+btn.addEventListener('click',function(e){e.stopPropagation();
+ if(state==='play')return pause();
+ if(state==='pause'&&buf)return play();
+ if(!graph()){status('Sound not supported',false);return}AC.resume();load()});
+document.addEventListener('visibilitychange',function(){if(!AC)return;if(document.hidden)AC.suspend();else if(state==='play')AC.resume()});
+/* the light follows the music: bass + level drive the glow, floor and key-light bar */
+var raf2=0;
+function meter(){raf2=0;if(state!=='play'||document.hidden)return;an.getByteFrequencyData(fd);var b=0,m=0,i;for(i=0;i<5;i++)b+=fd[i];for(i=5;i<40;i++)m+=fd[i];
+ var v=Math.min(1,(b/5/255)*.9+(m/35/255)*1.1);lvl+=(v-lvl)*.12;root.style.setProperty('--lvl',lvl.toFixed(3));raf2=requestAnimationFrame(meter)}
+function pan(v){if(state==='play'&&lp&&AC)lp.frequency.setTargetAtTime(2400*Math.pow(7,v+.5),AC.currentTime,.5)}
+/* each room change plays one soft bell in the song's key */
+function bellNote(f){if(state!=='play')return;var t=AC.currentTime,g=AC.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.07,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+2.4);g.connect(lp);
+ [[1,1],[2.76,.3],[5.4,.1]].forEach(function(p){var o=AC.createOscillator(),pg=AC.createGain();o.type='sine';o.frequency.value=f*p[0];pg.gain.value=p[1];o.connect(pg);pg.connect(g);o.start(t);o.stop(t+2.5)})}
 var nm=document.getElementById('hsName');if(nm&&window.MutationObserver){var names=['Spotlight wall','Midnight','Sunset','Soundstage','Gallery','Home studio'];
- new MutationObserver(function(){var k=names.indexOf(nm.textContent);if(k<0||k===roomK)return;roomK=k;tune(k);ping(4,.09);ping(6,.05,.12)}).observe(nm,{childList:true,characterData:true,subtree:true})}
-var st=document.getElementById('hstage');if(st)st.addEventListener('click',tickSnd);
+ new MutationObserver(function(){var k=names.indexOf(nm.textContent);if(k<0||k===roomK)return;roomK=k;bellNote(NOTES[k%NOTES.length])}).observe(nm,{childList:true,characterData:true,subtree:true})}
 })();</script>
 <script type="module" src="js/landing3d.js"></script>
 </body>
