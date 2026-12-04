@@ -12,14 +12,18 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const smooth = (t) => t * t * (3 - 2 * t);
 const mul = (a) => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 
+/* id = file in assets/landing/<id>.webp ; 4th value colours the platform rim */
 const ROOMS = [
-  ['podcast', 'Podcast', 'Warm wood, two mics, one ring of light.'],
-  ['talkshow', 'Talk show', 'A desk, a sofa and the city behind you.'],
-  ['classroom', 'Classroom', 'Daylight, a whiteboard and rows of desks.'],
-  ['library', 'Library', 'Floor-to-ceiling shelves and a reading lamp.'],
-  ['tech', 'Tech desk', 'A video wall, three screens and cool light.'],
-  ['terrace', 'Terrace', 'Golden hour over the skyline.'],
+  ['spot-wall', 'Spotlight wall', 'Brick, shadow and one warm lamp. All eyes on you.', 0xF0B65A],
+  ['gallery-chair', 'Gallery', 'Soft shapes, one statement seat. Quiet and expensive.', 0xE08A78],
+  ['midnight', 'Midnight', 'Deep blue plaster and a single key light.', 0x5C8CFF],
+  ['home-desk', 'Home studio', 'A warm desk lamp and a calm corner of home.', 0xF2A15A],
+  ['sunset', 'Sunset', 'A wall of fire fading into dusk blue.', 0xFF6A3D],
+  ['soundstage', 'Soundstage', 'Amber and ice lights over a clean backdrop.', 0x7FC4FF],
+  ['podcast-blue', 'Podcast', 'Two armchairs, two mics and a painting that glows.', 0x7A8CFF],
+  ['podcast-green', 'Green room', 'Emerald chairs, leaves and one big soft light.', 0x4FD08A],
 ];
+const N = ROOMS.length, STEP = TAU / N;
 
 function boot() {
   const canvas = $('#gl');
@@ -170,36 +174,27 @@ function boot() {
     r.addColorStop(.7, 'rgba(255,255,255,.025)'); r.addColorStop(1, 'rgba(255,255,255,0)');
     g.fillStyle = r; g.fillRect(0, 0, w, h);
   });
-  const roomPaths = {
-    podcast: 'assets/landing/room-podcast.webp',
-    talkshow: 'assets/landing/room-talkshow.webp',
-    classroom: 'assets/landing/room-classroom.webp',
-    library: 'assets/landing/room-library.webp',
-    tech: 'assets/landing/room-tech.webp',
-    terrace: 'assets/landing/room-terrace.webp',
-  };
   const loader = new THREE.TextureLoader();
-  /* per-room accent: podcast, talkshow, classroom, library, tech, terrace */
-  const ACCENTS = [0xE8A050, 0x6FA8E8, 0x9AD08A, 0xC48A45, 0x8A6BFF, 0xF08A5A];
-  const accent = new THREE.Color(ACCENTS[0]), accentTgt = new THREE.Color(ACCENTS[0]), accTmp = new THREE.Color();
-  /* depth parallax: shift each pixel by its depth (255 = near) */
+  const accent = new THREE.Color(ROOMS[0][3]), accentTgt = new THREE.Color(ROOMS[0][3]), accTmp = new THREE.Color();
+  /* cover-crops any photo shape into the panel, tiny pointer shift for life, coloured glow until the file has loaded */
   const roomVert = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
   const roomFrag = [
-    'uniform sampler2D map; uniform sampler2D depthMap; uniform vec2 uShift; varying vec2 vUv;',
+    'uniform sampler2D map; uniform vec2 uShift; uniform vec2 uCover; uniform float uLoaded; uniform vec3 uTint; varying vec2 vUv;',
     'void main(){',
-    '  float d = texture2D(depthMap, vUv).r;',
-    '  vec2 uv = (vUv - .5) * .92 + .5 + uShift * (d - .35);',
-    '  gl_FragColor = texture2D(map, clamp(uv, .002, .998));',
+    '  vec2 uv = (vUv - .5) * uCover * .94 + .5 + uShift;',
+    '  vec3 c = texture2D(map, clamp(uv, .002, .998)).rgb;',
+    '  vec3 fb = mix(uTint * .12, uTint * .55, vUv.y);',
+    '  gl_FragColor = vec4(mix(fb, c, uLoaded), 1.0);',
     '#include <colorspace_fragment>',
     '}'].join('\n');
-  const rItems = ROOMS.map(([id], i) => {
+  const PANEL = 3.3 / 2.17;
+  const rItems = ROOMS.map(([id, , , col], i) => {
     const pivot = new THREE.Group(), g = new THREE.Group(); pivot.add(g);
-    const tex = loader.load(roomPaths[id], undefined, undefined, () => { g.userData.textureFailed = true; });
+    const photoMat = new THREE.ShaderMaterial({ uniforms: { map: { value: null }, uShift: { value: new THREE.Vector2() }, uCover: { value: new THREE.Vector2(1, 1) }, uLoaded: { value: 0 }, uTint: { value: new THREE.Color(col) } }, vertexShader: roomVert, fragmentShader: roomFrag, side: THREE.DoubleSide });
+    const tex = loader.load('assets/landing/' + id + '.webp', (t) => { const r = (t.image.width / t.image.height) / PANEL; photoMat.uniforms.uCover.value.set(r > 1 ? 1 / r : 1, r < 1 ? r : 1); photoMat.uniforms.uLoaded.value = 1; }, undefined, () => { g.userData.textureFailed = true; });
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), coarse ? 2 : 4);
-    const depthTex = loader.load('assets/environments/scene-premium-' + id + '-depth.png');
-    depthTex.colorSpace = THREE.NoColorSpace;
-    const photoMat = new THREE.ShaderMaterial({ uniforms: { map: { value: tex }, depthMap: { value: depthTex }, uShift: { value: new THREE.Vector2() } }, vertexShader: roomVert, fragmentShader: roomFrag, side: THREE.DoubleSide });
+    photoMat.uniforms.map.value = tex;
     const outer = mesh(
       new THREE.CylinderGeometry(3.52, 3.52, 2.28, 52, 1, true, -.48, .96),
       new THREE.MeshStandardMaterial({ color: 0x25292e, metalness: .72, roughness: .3, side: THREE.BackSide }),
@@ -227,7 +222,7 @@ function boot() {
     reflection.rotation.x = -Math.PI / 2;
     const hit = mesh(new THREE.BoxGeometry(3.45, 2.3, .42), new THREE.MeshBasicMaterial({ visible: false }), 0, 1.3, .08, g);
     hit.userData.room = i;
-    const a = i * TAU / 6;
+    const a = i * STEP;
     pivot.position.set(Math.sin(a) * 4.55, .32, Math.cos(a) * 4.55);
     ring.add(pivot);
     return { pivot, g, hit, photo, photoMat, topLine, glare, reflection, a, lift: 0, s: 1 };
@@ -307,15 +302,14 @@ function boot() {
   /* ---------- room picker ---------- */
   const stage = $('#stage'), chips = $('#roomChips'), nameEl = $('#roomName'), descEl = $('#roomDesc'), openEl = $('#roomOpen');
   let kSel = 0, ringTgt = 0, hover = -1, drag = null, idx = 0;
-  const STEP = TAU / 6;
   ROOMS.forEach(([id, name], i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = name; b.dataset.i = i; b.setAttribute('aria-pressed', 'false'); chips.appendChild(b); });
   function select(i) {
     idx = i; $$('.chip', chips).forEach((c, j) => { c.setAttribute('aria-pressed', j === i ? 'true' : 'false'); });
-    accentTgt.set(ACCENTS[i]); nameEl.textContent = ROOMS[i][1]; descEl.textContent = ROOMS[i][2]; openEl.setAttribute('aria-label', 'Explore Genesis in the ' + ROOMS[i][1] + ' room');
+    accentTgt.set(ROOMS[i][3]); document.documentElement.style.setProperty("--room", "#" + accentTgt.getHexString()); nameEl.textContent = ROOMS[i][1]; descEl.textContent = ROOMS[i][2]; openEl.setAttribute('aria-label', 'Explore Genesis in the ' + ROOMS[i][1] + ' room');
   }
-  function goto(i) { const cur0 = ((Math.round(-ringTgt / STEP) % 6) + 6) % 6; let d = ((i - cur0 + 9) % 6) - 3; kSel = Math.round(-ringTgt / STEP) + d; ringTgt = -kSel * STEP; select(i); }
+  function goto(i) { const cur0 = ((Math.round(-ringTgt / STEP) % N) + N) % N; const d = ((i - cur0 + N * 1.5) % N) - N / 2; kSel = Math.round(-ringTgt / STEP) + d; ringTgt = -kSel * STEP; select(i); }
   chips.addEventListener('click', (e) => { const b = e.target.closest('.chip'); if (b) goto(+b.dataset.i); });
-  addEventListener('keydown', (e) => { if (!stage.matches(':hover') && document.activeElement !== stage && !chips.contains(document.activeElement)) return; if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); const next = (idx + (e.key === 'ArrowRight' ? 1 : 5)) % 6; goto(next); if (chips.contains(document.activeElement)) chips.querySelectorAll('.chip')[next].focus(); } });
+  addEventListener('keydown', (e) => { if (!stage.matches(':hover') && document.activeElement !== stage && !chips.contains(document.activeElement)) return; if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); const next = (idx + (e.key === 'ArrowRight' ? 1 : N - 1)) % N; goto(next); if (chips.contains(document.activeElement)) chips.querySelectorAll('.chip')[next].focus(); } });
   select(0);
   const ray = new THREE.Raycaster(), nd = new THREE.Vector2();
   function pick(e) { nd.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(nd, camera); const hit = ray.intersectObjects(rItems.map((r) => r.hit), false)[0]; return hit ? hit.object.userData.room : -1; }
@@ -324,7 +318,7 @@ function boot() {
     if (drag) { const dx = e.clientX - drag.x; drag.moved = Math.max(drag.moved, Math.abs(dx)); if (drag.moved > 6) ringTgt = drag.t + dx * .0065; }
     else { const h = pick(e); if (h !== hover) { hover = h; stage.style.cursor = h >= 0 ? 'pointer' : 'grab'; } }
   });
-  const endDrag = (e) => { if (!drag) return; const moved = drag.moved; drag = null; if (moved > 6) { kSel = Math.round(-ringTgt / STEP); ringTgt = -kSel * STEP; select(((kSel % 6) + 6) % 6); } else { const h = pick(e); if (h >= 0) { if (h === idx) { stage.focus(); window.GenesisLanding?.openComingSoon?.(stage); } else goto(h); } } };
+  const endDrag = (e) => { if (!drag) return; const moved = drag.moved; drag = null; if (moved > 6) { kSel = Math.round(-ringTgt / STEP); ringTgt = -kSel * STEP; select(((kSel % N) + N) % N); } else { const h = pick(e); if (h >= 0) { if (h === idx) { stage.focus(); window.GenesisLanding?.openComingSoon?.(stage); } else goto(h); } } };
   stage.addEventListener('pointerup', endDrag); stage.addEventListener('pointercancel', () => { drag = null; });
   stage.addEventListener('pointerleave', () => { hover = -1; });
 
@@ -333,6 +327,7 @@ function boot() {
   addEventListener('resize', () => { layout(); aim(); }, { passive: true });
   const bar = $('#prog'), top = $('#top');
   addEventListener('scroll', () => { aim(); const m = document.documentElement.scrollHeight - innerHeight; bar.style.setProperty('--p', m > 0 ? (scrollY / m).toFixed(4) : 0); top.classList.toggle('s', scrollY > 40); }, { passive: true });
+  addEventListener('load', () => { layout(); aim(); });
   document.addEventListener('visibilitychange', () => { clock.running = !document.hidden; });
 
   /* ---------- loop ---------- */
