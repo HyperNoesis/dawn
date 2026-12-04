@@ -519,6 +519,49 @@ button.more{background:none;border:0;border-bottom:1px solid rgba(244,240,232,.2
 @media(prefers-reduced-motion:reduce){.m-rooms img,.mf i,.mf-checks span,.recbtn,.recbtn i,.wv i{animation:none!important}}
 .lite .wv i,.lite .mf i{animation:none}
 .fc-room .sw i{cursor:pointer;pointer-events:auto}
+
+/* ===== v4 FREE STAGE: no box. She stands in the open set, the room is the light around her ===== */
+#hero{overflow:clip}
+.hs-rooms{position:absolute;inset:0;z-index:-2;pointer-events:none;overflow:hidden;filter:blur(9px) saturate(1.2) brightness(.62);
+ -webkit-mask-image:radial-gradient(62% 78% at 70% 52%,#000 18%,rgba(0,0,0,.55) 48%,transparent 80%);mask-image:radial-gradient(62% 78% at 70% 52%,#000 18%,rgba(0,0,0,.55) 48%,transparent 80%)}
+.hs-rooms img{object-position:50% 30%;transform:scale(1.14) translate(calc(var(--bx,0)*1px),calc(var(--by,0)*1px));transition:opacity 1.4s ease}
+.hs-rooms img.on{transform:scale(1.14) translate(calc(var(--bx,0)*1px),calc(var(--by,0)*1px))}
+.lite .hs-rooms{filter:brightness(.6)}
+.hs-wrap{width:min(100%,620px);aspect-ratio:1/1.1;overflow:visible}
+.hstage{position:absolute;inset:0;aspect-ratio:auto;border-radius:0;overflow:visible;background:none;box-shadow:none;cursor:pointer;outline-offset:8px}
+.hstage:after{display:none}
+.hs-glow{inset:-14% -22% -6%;background:radial-gradient(50% 46% at 46% 38%,color-mix(in srgb,var(--hc) 38%,transparent),transparent 72%)}
+.hs-floor{position:absolute;z-index:0;left:-14%;right:-14%;bottom:-5%;height:26%;pointer-events:none;
+ background:radial-gradient(ellipse 46% 42% at 40% 52%,rgba(0,0,0,.6),transparent 70%),radial-gradient(ellipse 58% 50% at 52% 58%,color-mix(in srgb,var(--hc) 46%,transparent),transparent 72%);filter:blur(10px);transition:background 1.4s}
+.hs-fig{position:absolute;z-index:2;left:38%;bottom:0;height:100%;translate:calc(-50% + var(--cx,0px)) var(--cy,0px);transform-origin:50% 100%;
+ filter:drop-shadow(0 0 28px color-mix(in srgb,var(--hc) 34%,transparent)) drop-shadow(0 30px 38px rgba(0,0,0,.5));animation:sway 9s ease-in-out infinite;transition:filter 1.2s}
+.hs-fig .hs-cut{position:static;display:block;height:100%;width:auto;max-width:none;translate:none;filter:none;animation:none;
+ -webkit-mask-image:linear-gradient(0deg,transparent 0,#000 17%);mask-image:linear-gradient(0deg,transparent 0,#000 17%)}
+@keyframes sway{0%,100%{transform:rotate(-.5deg) translateY(0)}50%{transform:rotate(.6deg) translateY(-6px) scale(1.008)}}
+.hs-vrw{position:absolute;z-index:1;right:0;bottom:0;height:62%;pointer-events:none;translate:var(--vx,0px) var(--vy,0px);
+ filter:drop-shadow(0 0 30px color-mix(in srgb,var(--hc) 40%,transparent));animation:floatvr 7.5s ease-in-out infinite;animation-delay:-2.2s;transition:filter 1.2s}
+.hs-vr{display:block;height:100%;width:auto;max-width:none;
+ -webkit-mask-image:linear-gradient(0deg,transparent 0,#000 26%),linear-gradient(270deg,transparent 0,#000 15%);
+ -webkit-mask-composite:source-in;mask-image:linear-gradient(0deg,transparent 0,#000 26%),linear-gradient(270deg,transparent 0,#000 15%);mask-composite:intersect}
+@keyframes floatvr{0%,100%{transform:translateY(0) rotate(.4deg)}50%{transform:translateY(-14px) rotate(-.8deg)}}
+.hs-lower{left:4%;bottom:7%}
+.hs-tip{bottom:-44px}
+.snd{margin-top:18px;display:inline-flex;align-items:center;gap:11px;padding:10px 18px 10px 14px;border-radius:999px;font:500 14px var(--f);color:#EDE6DA;background:rgba(255,246,232,.06);border:1px solid rgba(255,246,232,.18);cursor:pointer;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);transition:background .3s,border-color .3s}
+.snd:hover{background:rgba(255,246,232,.12)}.snd:focus-visible{outline:3px solid #D6AD70;outline-offset:4px}
+.snd[aria-pressed=true]{border-color:#D6AD70;background:rgba(214,173,112,.14)}
+.eq{display:flex;align-items:flex-end;gap:3px;height:16px}.eq i{width:3px;height:30%;border-radius:2px;background:#D6AD70;transition:height .3s}
+.snd[aria-pressed=true] .eq i{animation:eqb 1s ease-in-out infinite}.snd[aria-pressed=true] .eq i:nth-child(2){animation-delay:-.3s}.snd[aria-pressed=true] .eq i:nth-child(3){animation-delay:-.6s}.snd[aria-pressed=true] .eq i:nth-child(4){animation-delay:-.15s}
+@keyframes eqb{0%,100%{height:25%}50%{height:100%}}
+@media(max-width:900px){
+ .hs-wrap{width:min(100% - 12px,460px);aspect-ratio:1/1.12}
+ .hstage{aspect-ratio:auto;border-radius:0}
+ .hs-fig{left:36%}.hs-vrw{height:56%}
+ .hs-wrap{margin-bottom:26px}.hs-tip{bottom:-34px}
+ .hs-rooms{-webkit-mask-image:radial-gradient(90% 55% at 55% 30%,#000 20%,transparent 80%);mask-image:radial-gradient(90% 55% at 55% 30%,#000 20%,transparent 80%)}
+ .hs-lower{left:2%;bottom:5%}
+ .snd{margin-top:14px}
+}
+@media(prefers-reduced-motion:reduce){.hs-fig,.hs-vrw,.eq i{animation:none!important}}
 </style>
 </head>
 <body>
@@ -537,7 +580,9 @@ button.more{background:none;border:0;border-bottom:1px solid rgba(244,240,232,.2
 </div></header>
 
 <main id="main">
-<section class="sec" id="hero" aria-labelledby="t"><div class="w hero-grid">
+<section class="sec" id="hero" aria-labelledby="t">
+<div class="hs-rooms" aria-hidden="true"><img src="assets/landing/spot-wall.webp" alt="" data-name="Spotlight wall" data-c="#F0B65A" class=on decoding="async"><img src="assets/landing/midnight.webp" alt="" data-name="Midnight" data-c="#5C8CFF" decoding="async"><img src="assets/landing/sunset.webp" alt="" data-name="Sunset" data-c="#FF6A3D" decoding="async" loading=lazy><img src="assets/landing/soundstage.webp" alt="" data-name="Soundstage" data-c="#7FC4FF" decoding="async" loading=lazy><img src="assets/landing/gallery-chair.webp" alt="" data-name="Gallery" data-c="#E08A78" decoding="async" loading=lazy><img src="assets/landing/home-desk.webp" alt="" data-name="Home studio" data-c="#F2A15A" decoding="async" loading=lazy></div>
+<div class="w hero-grid">
 <div class="hero-copy">
 <p class="live-pill in"><span class="dot" aria-hidden="true"></span>A studio that lives in your browser</p>
 <h1 id="t" class="in">Great video. <em>Made easy.</em></h1>
@@ -547,12 +592,14 @@ button.more{background:none;border:0;border-bottom:1px solid rgba(244,240,232,.2
 <a class="more" href="#rooms">See the rooms</a>
 </div>
 <div class="who in d3"><span class="avs" aria-hidden="true"><img src="assets/landing/av-joy.webp" alt="" width="44" height="44"><img src="assets/landing/av-person.webp" alt="" width="44" height="44"><img src="assets/landing/av-blur-focus.webp" alt="" width="44" height="44"></span><p>Free while in early testing.<br>Nothing to install.</p></div>
+<button class="snd in d3" id="snd" type="button" aria-pressed="false"><span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span id="sndT">Ambient sound</span></button>
 </div>
 <div class="hs-wrap in d1">
 <figure class="hstage" id="hstage" tabindex="0" role="button" aria-label="Change room. Now showing Spotlight wall">
-  <div class="hs-rooms" aria-hidden="true"><img src="assets/landing/spot-wall.webp" alt="" data-name="Spotlight wall" data-c="#F0B65A" class=on decoding="async"><img src="assets/landing/midnight.webp" alt="" data-name="Midnight" data-c="#5C8CFF" decoding="async"><img src="assets/landing/sunset.webp" alt="" data-name="Sunset" data-c="#FF6A3D" decoding="async" loading=lazy><img src="assets/landing/soundstage.webp" alt="" data-name="Soundstage" data-c="#7FC4FF" decoding="async" loading=lazy><img src="assets/landing/gallery-chair.webp" alt="" data-name="Gallery" data-c="#E08A78" decoding="async" loading=lazy><img src="assets/landing/home-desk.webp" alt="" data-name="Home studio" data-c="#F2A15A" decoding="async" loading=lazy></div>
   <div class="hs-glow" aria-hidden="true"></div>
-  <img class="hs-cut" src="assets/landing/cutout-amara.webp" alt="A presenter in a green sweater, cut out live and placed in a virtual room" width="537" height="1096" fetchpriority="high">
+  <div class="hs-floor" aria-hidden="true"></div>
+  <div class="hs-vrw"><img class="hs-vr" src="assets/landing/person.webp" alt="A creator in a virtual reality headset, stepping into a Genesis studio" width="736" height="977" decoding="async"></div>
+  <div class="hs-fig"><img class="hs-cut" src="assets/landing/cutout-amara.webp" alt="A presenter in a green sweater, cut out live and placed in a virtual room" width="537" height="1096" fetchpriority="high"></div>
   <div class="hs-lower" aria-hidden="true"><i></i><div><strong>Amara</strong><small>Host &middot; Genesis Studio</small></div></div>
 </figure>
 <div class="fc fc-rec" data-d="1.4" aria-hidden="true"><span class="dot"></span>REC <b id="recT">00:00</b></div>
@@ -740,7 +787,7 @@ g.fillStyle='rgba('+s.c+','+Math.min(1,a)+')';g.shadowColor='rgba('+s.c+',.9)';g
 var rm=matchMedia('(prefers-reduced-motion: reduce)').matches,co=matchMedia('(pointer:coarse)').matches,root=document.documentElement;
 /* hero stage: rooms cross-fade on their own, a tap jumps ahead */
 var st=document.getElementById('hstage');if(st){
- var imgs=[].slice.call(st.querySelectorAll('.hs-rooms img')),dots=[].slice.call(document.querySelectorAll('#hsDots i')),nm=document.getElementById('hsName'),k=0,timer;
+ var imgs=[].slice.call(document.querySelectorAll('.hs-rooms img')),dots=[].slice.call(document.querySelectorAll('#hsDots i')),nm=document.getElementById('hsName'),k=0,timer;
  function show(i){k=(i+imgs.length)%imgs.length;var im=imgs[k];if(im.loading==='lazy')im.loading='eager';imgs.forEach(function(x,j){x.classList.toggle('on',j===k)});dots.forEach(function(d,j){d.classList.toggle('on',j===k)});
   nm.textContent=im.dataset.name;root.style.setProperty('--hc',im.dataset.c);st.setAttribute('aria-label','Change room. Now showing '+im.dataset.name);var nx=imgs[(k+1)%imgs.length];if(nx.loading==='lazy')nx.loading='eager'}
  function loop(){clearInterval(timer);if(!rm)timer=setInterval(function(){if(!document.hidden)show(k+1)},3400)}
@@ -769,6 +816,54 @@ var br=document.getElementById('baRooms');if(br&&ba){var bimg=ba.querySelector('
   if(parseFloat(getComputedStyle(ba).getPropertyValue('--x'))>60){set(35);rg.value=35}})}
 /* hero: the colour dots pick a room too */
 if(st)document.querySelectorAll('#hsDots i').forEach(function(d,j){d.addEventListener('click',function(e){e.stopPropagation();show(j);loop()})});
+})();</script>
+
+<script>(function(){
+/* v4: fluid motion for the free-standing figures + ambient audio (synthesised in the browser, no audio files, off until tapped) */
+var rm=matchMedia('(prefers-reduced-motion: reduce)').matches,co=matchMedia('(pointer:coarse)').matches,hero=document.getElementById('hero'),root=document.documentElement;
+if(!hero)return;
+var tx=0,ty=0,x=0,y=0,vis=true,raf=0;
+function onMove(e){tx=e.clientX/innerWidth-.5;ty=e.clientY/innerHeight-.5;pan(tx)}
+if(!rm){
+ if(!co)addEventListener('pointermove',onMove,{passive:true});
+ else if(window.DeviceOrientationEvent&&typeof DeviceOrientationEvent.requestPermission!=='function')addEventListener('deviceorientation',function(e){if(e.gamma==null)return;tx=Math.max(-.5,Math.min(.5,e.gamma/60));ty=Math.max(-.5,Math.min(.5,(e.beta-45)/60))},{passive:true});
+ if('IntersectionObserver' in window)new IntersectionObserver(function(es){vis=es[0].isIntersecting;if(vis&&!raf)raf=requestAnimationFrame(tick)}).observe(hero);
+ raf=requestAnimationFrame(tick);
+}
+function tick(t){raf=0;if(!vis||document.hidden){return}
+ x+=(tx-x)*.06;y+=(ty-y)*.06;var s=root.style,d=Math.sin(t/2600)*3;
+ s.setProperty('--cx',(x*-18+d).toFixed(1)+'px');s.setProperty('--cy',(y*-10).toFixed(1)+'px');
+ s.setProperty('--vx',(x*34-d*1.6).toFixed(1)+'px');s.setProperty('--vy',(y*20).toFixed(1)+'px');
+ s.setProperty('--bx',(x*-26).toFixed(1));s.setProperty('--by',(y*-16).toFixed(1));
+ raf=requestAnimationFrame(tick)}
+document.addEventListener('visibilitychange',function(){if(!document.hidden&&vis&&!raf&&!rm)raf=requestAnimationFrame(tick)});
+
+/* ---- audio ---- */
+var btn=document.getElementById('snd'),lab=document.getElementById('sndT');if(!btn)return;
+var AC,out,lp,pad=[],on=false,roomK=0,ROOTS=[220,196,174.61,246.94,207.65,233.08];
+function ensure(){if(AC)return true;var C=window.AudioContext||window.webkitAudioContext;if(!C)return false;AC=new C();
+ out=AC.createGain();out.gain.value=0;lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=900;lp.Q.value=.7;
+ var comp=AC.createDynamicsCompressor();lp.connect(comp);comp.connect(out);out.connect(AC.destination);
+ var lfo=AC.createOscillator(),lg=AC.createGain();lfo.frequency.value=.07;lg.gain.value=260;lfo.connect(lg);lg.connect(lp.frequency);lfo.start();
+ [1,1.5,2,2.25,3].forEach(function(r,i){['sine','triangle'].forEach(function(tp,j){var o=AC.createOscillator(),g=AC.createGain(),pn=AC.createStereoPanner?AC.createStereoPanner():null;
+  o.type=tp;o.frequency.value=ROOTS[0]*r;o.detune.value=(j?7:-6)+i*2;g.gain.value=(tp==='sine'?.1:.04)/(1+i*.5);o.connect(g);
+  if(pn){pn.pan.value=(i%2?1:-1)*(.2+i*.12)*(j?1:-1);g.connect(pn);pn.connect(lp)}else g.connect(lp);o.start();pad.push({o:o,r:r})})});return true}
+function tune(k){if(!AC)return;var f=ROOTS[k%ROOTS.length],t=AC.currentTime;pad.forEach(function(p){p.o.frequency.setTargetAtTime(f*p.r,t,.9)})}
+function ping(mult,vol,delay){if(!AC||!on)return;var t=AC.currentTime+(delay||0),o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.value=ROOTS[roomK%ROOTS.length]*mult;
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+1.6);o.connect(g);g.connect(out);o.start(t);o.stop(t+1.7)}
+function tickSnd(){if(!AC||!on)return;var t=AC.currentTime,n=AC.createBufferSource(),b=AC.createBuffer(1,AC.sampleRate*.05,AC.sampleRate),d=b.getChannelData(0);
+ for(var i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,3);n.buffer=b;var f=AC.createBiquadFilter();f.type='bandpass';f.frequency.value=2400;var g=AC.createGain();g.gain.value=.5;n.connect(f);f.connect(g);g.connect(out);n.start(t)}
+function pan(v){if(on&&lp&&AC)lp.frequency.setTargetAtTime(700+(v+.5)*1300,AC.currentTime,.4)}
+function set(v){on=v;btn.setAttribute('aria-pressed',v);lab.textContent=v?'Sound on':'Ambient sound';
+ if(v){if(!ensure()){on=false;btn.setAttribute('aria-pressed',false);lab.textContent='Sound not supported';return}
+  AC.resume();tune(roomK);out.gain.cancelScheduledValues(AC.currentTime);out.gain.setTargetAtTime(.2,AC.currentTime,.8);ping(2,.12);ping(3,.08,.18)}
+ else if(AC){out.gain.setTargetAtTime(0,AC.currentTime,.3);setTimeout(function(){if(!on)AC.suspend()},1200)}}
+btn.addEventListener('click',function(e){e.stopPropagation();set(!on)});
+document.addEventListener('visibilitychange',function(){if(!AC)return;if(document.hidden)AC.suspend();else if(on)AC.resume()});
+/* follow the hero's room: new key + a soft chime each time the room changes */
+var nm=document.getElementById('hsName');if(nm&&window.MutationObserver){var names=['Spotlight wall','Midnight','Sunset','Soundstage','Gallery','Home studio'];
+ new MutationObserver(function(){var k=names.indexOf(nm.textContent);if(k<0||k===roomK)return;roomK=k;tune(k);ping(4,.09);ping(6,.05,.12)}).observe(nm,{childList:true,characterData:true,subtree:true})}
+var st=document.getElementById('hstage');if(st)st.addEventListener('click',tickSnd);
 })();</script>
 <script type="module" src="js/landing3d.js"></script>
 </body>
