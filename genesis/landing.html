@@ -280,6 +280,64 @@ button,input{font:inherit}
 .soon-card .early{margin:0 0 14px}.soon-card .early .btn{width:100%}
 .soon-card p{margin:0 0 18px;color:#D1CBC1}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* ===== HEAVEN layer: radiance, glass, bento ===== */
+:root{--rose:#F6C9D2;--sky:#BCD8FF;--pearl:#FFF6E8;--room:#D6AD70}
+.aur{position:fixed;inset:0;z-index:1;pointer-events:none;overflow:hidden;mix-blend-mode:screen;opacity:.55}
+.aur i{position:absolute;width:62vmax;height:62vmax;border-radius:50%;filter:blur(90px);opacity:.34;animation:drift 26s ease-in-out infinite alternate}
+.aur i:nth-child(1){left:-18vmax;top:-12vmax;background:radial-gradient(circle,#F6C9D2,transparent 62%)}
+.aur i:nth-child(2){right:-22vmax;top:20vh;background:radial-gradient(circle,#BCD8FF,transparent 62%);animation-delay:-9s}
+.aur i:nth-child(3){left:20vw;bottom:-30vmax;background:radial-gradient(circle,var(--room),transparent 62%);animation-delay:-17s;transition:background 1s}
+@keyframes drift{to{transform:translate3d(8vw,6vh,0) scale(1.15)}}
+#sparks{position:fixed;inset:0;width:100%;height:100%;z-index:3;pointer-events:none}
+.shine{background:linear-gradient(100deg,#fff 15%,#E8C690 38%,#F6C9D2 56%,#BCD8FF 76%,#fff 94%);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent!important;text-shadow:none!important;animation:shine 9s linear infinite}
+@keyframes shine{to{background-position:-220% 0}}
+.beauty,.tools{position:relative;padding:clamp(80px,11vw,150px) 0;background:linear-gradient(180deg,rgba(15,17,20,.9),rgba(24,20,24,.92) 50%,rgba(15,17,20,.9));overflow:hidden;isolation:isolate}
+.rays{position:absolute;left:50%;top:-40%;width:160vmax;height:160vmax;translate:-50% 0;z-index:-1;pointer-events:none;background:repeating-conic-gradient(from 0deg at 50% 30%,rgba(255,226,189,.10) 0 4deg,transparent 4deg 14deg);-webkit-mask-image:radial-gradient(circle at 50% 30%,#000,transparent 55%);mask-image:radial-gradient(circle at 50% 30%,#000,transparent 55%);animation:spin 120s linear infinite}
+@keyframes spin{to{rotate:360deg}}
+.beauty-grid{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(28px,5vw,80px);align-items:center}
+.beauty-copy h2{max-width:9ch;margin:10px 0 18px}
+.beauty-copy .sub{margin-bottom:30px}
+.beauty-cards{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:end}
+.bcard{position:relative;margin:0;overflow:hidden;border-radius:26px;background:linear-gradient(160deg,#3a2f33,#1c2230);border:1px solid rgba(255,246,232,.22);box-shadow:0 0 0 1px rgba(255,255,255,.04),0 30px 90px -20px rgba(246,201,210,.35),0 0 80px -10px rgba(188,216,255,.25);transform:perspective(900px) rotateY(var(--ry,0deg)) rotateX(var(--rx,0deg));transition:transform .5s var(--ease)}
+.bcard img{width:100%;height:100%;object-fit:cover;aspect-ratio:3/4.2}
+.bcard:after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(10,10,14,.7),transparent 45%),radial-gradient(circle at 30% 0%,rgba(255,236,210,.28),transparent 55%);pointer-events:none}
+.bcard figcaption{position:absolute;z-index:1;left:16px;bottom:15px;font:600 15px var(--f);letter-spacing:-.01em;display:flex;align-items:center;gap:8px;text-shadow:0 2px 12px rgba(0,0,0,.6)}
+.bcard figcaption:before{content:"";width:8px;height:8px;border-radius:50%;background:var(--key2);box-shadow:0 0 14px 3px var(--key)}
+.b1{grid-column:1 / -1}.b1 img{aspect-ratio:16/10;object-position:50% 25%}
+.b3{margin-top:-24px}
+.tools-head{max-width:720px;margin:0 0 clamp(28px,4vw,52px)}
+.tools-head h2{max-width:14ch;margin:10px 0 14px}
+.bento{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:16px}
+.tile{position:relative;overflow:hidden;min-height:260px;padding:24px;border-radius:26px;background:linear-gradient(155deg,rgba(40,36,44,.92),rgba(20,23,30,.94));border:1px solid rgba(255,246,232,.16);box-shadow:0 24px 70px -24px rgba(0,0,0,.6);isolation:isolate;display:flex;flex-direction:column;justify-content:flex-end;transition:border-color .3s,transform .5s var(--ease)}
+.tile:before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(420px circle at var(--mx,70%) var(--my,0%),rgba(255,226,189,.2),transparent 60%);opacity:.8;transition:opacity .3s}
+.tile:hover{border-color:rgba(232,198,144,.5)}
+.tile h3{font-size:clamp(20px,2.2vw,28px);margin:0 0 6px}.tile p{margin:0;color:#D6D0C6;font-size:15px;max-width:34ch}
+.t-blur{grid-column:span 4;min-height:420px}.t-audio{grid-column:span 2}.t-edit{grid-column:span 3}.t-gfx{grid-column:span 3}.t-cam{grid-column:span 2}.t-light{grid-column:span 4}
+.tile>img.bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+.tile.ph:after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,rgba(8,9,12,.88),rgba(8,9,12,.05) 62%)}
+.t-blur>img.bg{object-position:50% 38%}.t-light>img.bg{object-position:50% 60%}
+.focus{position:absolute;right:9%;top:16%;width:34%;aspect-ratio:3/4;border:1.5px solid rgba(255,255,255,.85);border-radius:22px;box-shadow:0 0 0 1px rgba(0,0,0,.2),0 0 40px rgba(255,236,210,.45);animation:pulse 3.6s ease-in-out infinite}
+.focus:before,.focus:after{content:"";position:absolute;width:16px;height:16px;border:2px solid var(--key2)}
+.focus:before{left:-5px;top:-5px;border-right:0;border-bottom:0}.focus:after{right:-5px;bottom:-5px;border-left:0;border-top:0}
+@keyframes pulse{50%{transform:scale(1.03);box-shadow:0 0 0 1px rgba(0,0,0,.2),0 0 60px rgba(255,236,210,.7)}}
+.pill{align-self:flex-start;margin-bottom:12px;padding:7px 14px;border-radius:999px;font:600 13px var(--f);background:rgba(15,17,20,.55);border:1px solid rgba(255,246,232,.25);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.wavebox{display:flex;align-items:center;gap:5px;height:96px;margin-bottom:auto}
+.wavebox b{flex:1;border-radius:99px;background:linear-gradient(var(--key2),var(--rose));height:20%;animation:eq 1.4s ease-in-out infinite;animation-delay:calc(var(--i)*-.11s)}
+@keyframes eq{50%{height:95%}}
+.tl{margin-bottom:auto;display:grid;gap:8px}
+.tl div{height:26px;border-radius:9px;background:rgba(255,255,255,.07);position:relative;overflow:hidden}
+.tl span{position:absolute;top:3px;bottom:3px;border-radius:7px;background:linear-gradient(90deg,#E8C690,#F6C9D2)}
+.tl .a span{background:linear-gradient(90deg,#BCD8FF,#8AB4FF)}
+.tl:after{content:"";position:absolute;top:24px;bottom:96px;width:2px;background:#fff;box-shadow:0 0 14px #fff;left:8%;animation:play 7s linear infinite}
+@keyframes play{to{left:88%}}
+.lt{margin-bottom:auto;align-self:flex-start;display:flex;gap:0;border-radius:14px;overflow:hidden;box-shadow:0 18px 50px -12px rgba(0,0,0,.6);animation:slide 6s var(--ease) infinite}
+.lt i{width:12px;background:var(--key)}.lt div{padding:12px 18px;background:rgba(255,246,232,.96);color:#17130D}.lt strong{display:block;font:700 18px var(--f);letter-spacing:-.02em}.lt small{font:500 13px var(--f);color:#5d5446}
+@keyframes slide{0%{transform:translateX(-30px);opacity:0}12%,80%{transform:none;opacity:1}100%{transform:translateX(20px);opacity:0}}
+.qr{margin-bottom:auto;width:92px;height:92px;padding:8px;border-radius:14px;background:#fff;display:grid;grid-template-columns:repeat(9,1fr);gap:2px}
+.qr s{background:#17130D;border-radius:1.5px}.qr s:nth-child(3n+2){background:transparent}.qr s:nth-child(7n){background:#17130D!important}.qr s:nth-child(5n+1){background:transparent}
+.sec-rooms .hint{color:#F3E6D2}
+@media(max-width:900px){.beauty-grid{grid-template-columns:1fr}.beauty-copy h2{max-width:12ch}.bento{grid-template-columns:1fr}.bento .tile{grid-column:auto!important;min-height:250px}.t-blur{min-height:380px!important}.focus{right:8%;width:40%}}
+@media(prefers-reduced-motion:reduce){.aur i,.rays,.shine,.wavebox b,.focus,.lt,.tl:after{animation:none!important}.bcard{transition:none}}
 </style>
 </head>
 <body>
@@ -287,11 +345,13 @@ button,input{font:inherit}
 <div class="prog" id="prog" aria-hidden="true"></div>
 <canvas id="gl" aria-hidden="true"></canvas>
 <img class="fb" src="assets/hero-vr.jpg" alt="" width="736" height="977" aria-hidden="true">
+<div class="aur" aria-hidden="true"><i></i><i></i><i></i></div>
+<canvas id="sparks" aria-hidden="true"></canvas>
 <div class="vig" aria-hidden="true"></div>
 
 <header class="top" id="top"><div class="w">
 <a class="brand" href="landing.html" aria-label="Genesis home"><img src="assets/genesis-logo-atelier.png" alt="" width="28" height="30">Genesis</a>
-<nav class="nav" aria-label="Page"><a href="#rooms">Rooms</a><a href="#how">How it works</a><a href="#features">What you get</a></nav>
+<nav class="nav" aria-label="Page"><a href="#rooms">Rooms</a><a href="#tools">Studio tools</a><a href="#how">How it works</a><a href="#features">What you get</a></nav>
 <button class="btn btn-p js-open-soon" type="button">Explore Genesis</button>
 </div></header>
 
@@ -324,18 +384,35 @@ button,input{font:inherit}
   </div>
 </section>
 
+<section class="beauty" id="beauty" aria-labelledby="h-beauty">
+  <div class="rays" aria-hidden="true"></div>
+  <div class="w beauty-grid">
+    <div class="beauty-copy">
+      <p class="eyebrow">LIGHT, LIVE</p>
+      <h2 id="h-beauty" class="rv shine">Step into the light.</h2>
+      <p class="sub rv">Your cutout, your colours, a room that flatters you. Every frame looks like you meant it.</p>
+      <button class="btn btn-p rv js-open-soon" type="button">Explore Genesis <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+    </div>
+    <div class="beauty-cards">
+      <figure class="bcard b1 rv"><img src="assets/landing/joy.webp" alt="A joyful creator celebrating with a laptop on a bright orange bean bag" width="736" height="981" loading="lazy" onerror="this.remove()"><figcaption>Studio-clean cutout, any room</figcaption></figure>
+      <figure class="bcard b2 rv" style="transition-delay:.1s"><img src="assets/landing/green-model.webp" alt="A model in a soft green sweater and red trousers against a green backdrop" width="736" height="1313" loading="lazy" onerror="this.remove()"><figcaption>Your palette, your set</figcaption></figure>
+      <figure class="bcard b3 rv" style="transition-delay:.2s"><img src="assets/landing/person.webp" alt="A creator wearing a virtual reality headset" width="512" height="768" loading="lazy"><figcaption>Presence in every frame</figcaption></figure>
+    </div>
+  </div>
+</section>
+
 <section class="sec sec-rooms" id="rooms" aria-labelledby="h-rooms"><div class="w">
 <h2 id="h-rooms" class="rv">Pick your room.</h2>
 <p class="sub rv">Choose the atmosphere that fits your next video.</p>
 </div>
 <div id="stage" tabindex="0" role="group" aria-label="Room stage. Use the left and right arrow keys, or the buttons below, to change room.">
   <div class="room-fallback-grid" aria-label="Genesis room previews">
-    <img src="assets/landing/room-podcast.webp" alt="Podcast room preview" width="640" height="360">
-    <img src="assets/landing/room-talkshow.webp" alt="Talk show room preview" width="640" height="360">
-    <img src="assets/landing/room-classroom.webp" alt="Classroom room preview" width="640" height="360">
-    <img src="assets/landing/room-library.webp" alt="Library room preview" width="640" height="360">
-    <img src="assets/landing/room-tech.webp" alt="Tech desk room preview" width="640" height="360">
-    <img src="assets/landing/room-terrace.webp" alt="Terrace room preview" width="640" height="360">
+    <img src="assets/landing/spot-wall.webp" alt="Spotlight wall room preview" width="640" height="360" loading="lazy">
+    <img src="assets/landing/gallery-chair.webp" alt="Gallery room preview" width="640" height="360" loading="lazy">
+    <img src="assets/landing/midnight.webp" alt="Midnight room preview" width="640" height="360" loading="lazy">
+    <img src="assets/landing/home-desk.webp" alt="Home studio room preview" width="640" height="360" loading="lazy">
+    <img src="assets/landing/sunset.webp" alt="Sunset room preview" width="640" height="360" loading="lazy">
+    <img src="assets/landing/soundstage.webp" alt="Soundstage room preview" width="640" height="360" loading="lazy">
   </div>
 </div>
 <div class="w pick">
@@ -345,30 +422,16 @@ button,input{font:inherit}
 </div>
 </section>
 
-<section class="room-showcase" id="room-gallery" aria-labelledby="room-gallery-title">
+<section class="tools" id="tools" aria-labelledby="h-tools">
   <div class="w">
-    <div class="room-showcase-heading">
-      <p class="eyebrow">MORE WAYS TO SHOW UP</p>
-      <h2 id="room-gallery-title">A room for every kind of story.</h2>
-      <p class="sub">From a clean talking-head setup to a full show floor, choose the atmosphere that helps your message land.</p>
-    </div>
-    <div class="room-gallery">
-      <figure class="room-tile">
-        <img src="assets/landing/room-stage.webp" alt="Wide presentation stage with a large screen and audience seating" width="640" height="360" loading="lazy" decoding="async">
-        <figcaption><span>01 / PRESENT</span><strong>The stage</strong></figcaption>
-      </figure>
-      <figure class="room-tile">
-        <img src="assets/landing/room-sports.webp" alt="Sports broadcast desk in a modern television studio" width="640" height="360" loading="lazy" decoding="async">
-        <figcaption><span>02 / BROADCAST</span><strong>Sports desk</strong></figcaption>
-      </figure>
-      <figure class="room-tile">
-        <img src="assets/landing/room-living.webp" alt="Bright, calm living-room set with a sofa and coffee table" width="640" height="360" loading="lazy" decoding="async">
-        <figcaption><span>03 / CONVERSATION</span><strong>Living room</strong></figcaption>
-      </figure>
-      <figure class="room-tile">
-        <img src="assets/landing/room-minimal.webp" alt="Minimal studio desk against a softly lit neutral wall" width="640" height="360" loading="lazy" decoding="async">
-        <figcaption><span>04 / FOCUS</span><strong>Minimal set</strong></figcaption>
-      </figure>
+    <div class="tools-head"><p class="eyebrow">THE WHOLE STUDIO</p><h2 id="h-tools" class="rv shine">Every tool, one beautiful place.</h2><p class="sub rv">Blur, sound, editing, graphics and cameras, built to feel as good as the video they make.</p></div>
+    <div class="bento">
+      <article class="tile ph t-blur rv"><img class="bg" src="assets/landing/blur-focus.webp" alt="A person focused at a computer while the busy office behind them dissolves into soft blur" width="735" height="976" loading="lazy" onerror="this.remove()"><div class="focus" aria-hidden="true"></div><span class="pill">Background blur: on</span><h3>Blur that knows where you end.</h3><p>You stay sharp. The world behind you melts away, live, on your own device.</p></article>
+      <article class="tile t-audio rv"><div class="wavebox" aria-hidden="true"><b style="--i:0"></b><b style="--i:1"></b><b style="--i:2"></b><b style="--i:3"></b><b style="--i:4"></b><b style="--i:5"></b><b style="--i:6"></b><b style="--i:7"></b><b style="--i:8"></b><b style="--i:9"></b><b style="--i:10"></b><b style="--i:11"></b><b style="--i:12"></b><b style="--i:13"></b></div><h3>Audio studio</h3><p>Voice polish, optional noise removal, music that dips when you talk.</p></article>
+      <article class="tile t-edit rv"><div class="tl" aria-hidden="true"><div><span style="left:4%;width:30%"></span><span style="left:38%;width:22%"></span><span style="left:64%;width:30%"></span></div><div class="a"><span style="left:4%;width:56%"></span><span style="left:64%;width:22%"></span></div><div><span style="left:14%;width:40%"></span></div></div><h3>Editor</h3><p>Trim, cut and caption the take, then export it without leaving Genesis.</p></article>
+      <article class="tile t-gfx rv"><div class="lt" aria-hidden="true"><i></i><div><strong>Your Name</strong><small>Host &middot; Genesis Studio</small></div></div><h3>Your name on screen</h3><p>Lower thirds, tickers, countdowns and QR codes in your own colours.</p></article>
+      <article class="tile t-cam rv"><div class="qr" aria-hidden="true"><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s></div><h3>A second camera</h3><p>Scan a code and another phone becomes a new angle.</p></article>
+      <article class="tile ph t-light rv"><img class="bg" src="assets/landing/soundstage.webp" alt="A dark studio lit by an amber and an ice-blue light" width="736" height="1308" loading="lazy" onerror="this.remove()"><span class="pill">Light it like a set</span><h3>Rooms with real mood.</h3><p>Eight finished looks, from a brick-wall spotlight to an emerald podcast lounge.</p></article>
     </div>
   </div>
 </section>
@@ -444,6 +507,22 @@ if(wa||em)document.querySelectorAll('[data-early]').forEach(function(f){
 
 function sc(){top.classList.toggle('s',scrollY>40);var m=document.documentElement.scrollHeight-innerHeight;bar.style.setProperty('--p',m>0?(scrollY/m).toFixed(4):0)}sc();addEventListener('scroll',sc,{passive:true});
 if('serviceWorker' in navigator)addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})});
+})();
+</script>
+<script>(function(){
+var rm=matchMedia('(prefers-reduced-motion: reduce)').matches,co=matchMedia('(pointer:coarse)').matches;
+/* tilt on beauty cards + light that follows the cursor on tiles */
+document.querySelectorAll('.bcard').forEach(function(c){if(co||rm)return;c.addEventListener('pointermove',function(e){var r=c.getBoundingClientRect();c.style.setProperty('--ry',((e.clientX-r.left)/r.width-.5)*10+'deg');c.style.setProperty('--rx',(.5-(e.clientY-r.top)/r.height)*8+'deg')});c.addEventListener('pointerleave',function(){c.style.setProperty('--ry','0deg');c.style.setProperty('--rx','0deg')})});
+document.querySelectorAll('.tile').forEach(function(t){t.addEventListener('pointermove',function(e){var r=t.getBoundingClientRect();t.style.setProperty('--mx',(e.clientX-r.left)+'px');t.style.setProperty('--my',(e.clientY-r.top)+'px')})});
+/* gold + rose sparkles drifting upward, brighter near the pointer */
+var cv=document.getElementById('sparks');if(!cv||rm)return;var g=cv.getContext('2d'),W,H,P=[],n=co?34:70,px=-1e3,py=-1e3,cols=['255,226,189','246,201,210','188,216,255'];
+function fit(){W=cv.width=innerWidth;H=cv.height=innerHeight}fit();addEventListener('resize',fit);
+addEventListener('pointermove',function(e){px=e.clientX;py=e.clientY},{passive:true});
+function mk(i){return{x:Math.random()*W,y:i?Math.random()*H:H+10,r:Math.random()*1.8+.5,v:Math.random()*.35+.12,p:Math.random()*6.28,c:cols[i%3]}}
+for(var i=0;i<n;i++)P.push(mk(i+1));
+(function loop(){requestAnimationFrame(loop);if(document.hidden)return;g.clearRect(0,0,W,H);
+P.forEach(function(s,i){s.y-=s.v;s.x+=Math.sin(s.p+=.012)*.25;if(s.y<-10)P[i]=mk(0);var d=Math.hypot(s.x-px,s.y-py),b=d<140?1.8-d/180:1,a=(.35+.35*Math.sin(s.p*3))*b;
+g.fillStyle='rgba('+s.c+','+Math.min(1,a)+')';g.shadowColor='rgba('+s.c+',.9)';g.shadowBlur=10;g.beginPath();g.arc(s.x,s.y,s.r*b,0,6.283);g.fill()})})();
 })();
 </script>
 <script type="module" src="js/landing3d.js"></script>
