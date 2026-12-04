@@ -849,7 +849,7 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden&&vis
 
 /* ---- audio: a real original song (assets/landing/ethereal.mp3, ~1.9 MB) fetched only when the button is tapped ---- */
 var btn=document.getElementById('snd'),lab=document.getElementById('sndT');if(!btn)return;
-var AC,master,lp,an,fd,src,buf,state='idle',roomK=0,loading=false,lvl=0,SONGS=[['assets/landing/txmy-ethereal-slowed.mp3','Txmy \u00b7 Ethereal Slowed'],['assets/landing/ethereal.mp3','Afterglow']],title='',NOTES=[587.33,659.25,739.99,880,987.77,1174.66];
+var AC,master,lp,an,fd,src,buf,state='idle',roomK=0,loading=false,lvl=0,SONGS=[['assets/landing/txmy-ethereal-slowed.mp3','Txmy \u00b7 Ethereal Slowed']],title='',NOTES=[587.33,659.25,739.99,880,987.77,1174.66];
 function status(t,pressed){lab.textContent=t;btn.setAttribute('aria-pressed',pressed?'true':'false');root.classList.toggle('mus',!!pressed)}
 function graph(){if(AC)return true;var C=window.AudioContext||window.webkitAudioContext;if(!C)return false;AC=new C();
  master=AC.createGain();master.gain.value=0;lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=16000;lp.Q.value=.5;
