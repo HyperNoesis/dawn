@@ -6,6 +6,7 @@
 <title>Genesis. Great video. Made easy.</title>
 <meta name="description" content="A virtual video production studio for creators, educators and teams.">
 <meta name="theme-color" content="#0F1114">
+<meta property="og:type" content="website"><meta property="og:title" content="Genesis. Great video. Made easy."><meta property="og:description" content="A virtual video production studio for creators, educators and teams."><meta property="og:image" content="assets/landing/spot-wall.webp"><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/genesis-logo-atelier.png"><link rel="manifest" href="manifest.json">
 <link rel="preload" href="assets/fonts/SpaceGrotesk-Variable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/InstrumentSerif-Regular.woff2" as="font" type="font/woff2" crossorigin>
@@ -15,7 +16,7 @@
 <script>document.documentElement.classList.add('js');(function(){var n=navigator,c=n.connection||{},co=matchMedia('(pointer:coarse)').matches;if(c.saveData||(n.deviceMemory&&n.deviceMemory<=4)||(co&&n.hardwareConcurrency&&n.hardwareConcurrency<=4))document.documentElement.classList.add('lite')})()</script>
 <style>
 @font-face{font-family:"Space Grotesk";font-style:normal;font-weight:300 700;font-display:swap;src:url("assets/fonts/SpaceGrotesk-Variable.woff2") format("woff2")}
-:root{--ink:#0F1114;--ink2:#191C20;--panel:#23272B;--line:rgba(244,240,232,.14);--txt:#F4F0E8;--mut:#B9B3A9;--key:#D6AD70;--key2:#E8C690;--on-key:#17130D;
+:root{--ink:#0F1114;--ink2:#191C20;--panel:#23272B;--line:rgba(244,240,232,.14);--txt:#F4F0E8;--mut:#C6C0B6;--key:#D6AD70;--key2:#E8C690;--on-key:#17130D;
 --f:'Space Grotesk',system-ui,sans-serif;--ease:cubic-bezier(.2,.7,.2,1);color-scheme:dark;box-sizing:border-box}
 *,*::before,*::after{box-sizing:inherit}
 html{scroll-padding-top:72px}
@@ -233,7 +234,7 @@ button,input{font:inherit}
 .room-tile img{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover;object-position:center;transition:transform .65s cubic-bezier(.2,.7,.2,1);background:#202328}
 .room-tile:after{content:"";position:absolute;inset:0;z-index:0;background:linear-gradient(0deg,rgba(7,9,12,.82),rgba(7,9,12,.02) 68%);pointer-events:none}
 .room-tile figcaption{position:absolute;z-index:1;left:22px;bottom:19px;display:grid;gap:6px;color:#fff}
-.room-tile figcaption span{font-size:10px;letter-spacing:.18em;font-weight:650;color:#e9c38b}
+.room-tile figcaption span{font-size:11px;letter-spacing:.18em;font-weight:650;color:#e9c38b}
 .room-tile figcaption strong{font:600 clamp(19px,2.3vw,27px)/1.05 var(--f);letter-spacing:-.025em;text-shadow:0 2px 14px rgba(0,0,0,.5)}
 @media(hover:hover) and (prefers-reduced-motion:no-preference){.room-tile:hover img{transform:scale(1.045)}}
 .nogl #stage{height:auto;min-height:0;display:block;cursor:default}
@@ -590,7 +591,7 @@ h2{line-height:.98;font-size:clamp(44px,6vw,92px)}
 h1 em,h2 em{font-style:italic;color:var(--key2);padding-right:.04em}
 /* gradient text off everywhere: cream, with the single gold word above */
 .shine{background:none!important;-webkit-background-clip:border-box!important;background-clip:border-box!important;color:var(--txt)!important;animation:none!important}
-.eyebrow,.proof-kicker{letter-spacing:.24em;font-weight:500;color:#C9A56E}
+.eyebrow,.proof-kicker{letter-spacing:.24em;font-weight:500;color:#D2AE76;font-size:12px}
 /* step numbers: gold italic serif */
 .n{font:italic 400 64px/1 var(--serif);color:var(--key2);-webkit-text-stroke:0;letter-spacing:0;margin-bottom:8px}
 h3{letter-spacing:-.02em}
@@ -609,10 +610,10 @@ h3{letter-spacing:-.02em}
 @media(max-width:520px){.snd{width:44px;height:44px}}
 
 /* quieter ambient layers */
-.aur{opacity:.32}
-#sparks{opacity:.45}
+.aur{opacity:.24}
+#sparks{opacity:.34}
 .vig{background:radial-gradient(120% 90% at 50% 50%,transparent 50%,rgba(15,17,20,.82))}
-.rays{opacity:.45}
+.rays{opacity:.32}
 
 /* even rhythm: one section gap, no forced full-screen blocks */
 .proof-band{padding:calc(var(--gap)*.5) 0 var(--gap)}
@@ -692,6 +693,12 @@ h3{letter-spacing:-.02em}
 
 /* buttons: calmer glow, the gold is the signal */
 .btn-p{box-shadow:0 10px 30px -12px rgba(214,173,112,.55)}
+/* perf: below-the-fold sections render when near the viewport */
+.tools,.faq{content-visibility:auto;contain-intrinsic-size:auto 900px}
+/* polish: aligned list numbers; low-power devices keep a real waveform instead of flat dots */
+.proof-benefits li>span:first-child{min-width:1.9em}
+.lite .wavebox b:nth-child(4n+1){height:34%}.lite .wavebox b:nth-child(4n+2){height:78%}.lite .wavebox b:nth-child(4n+3){height:52%}.lite .wavebox b:nth-child(4n){height:92%}
+.lite .wv i:nth-child(3n+1){height:45%}.lite .wv i:nth-child(3n+2){height:90%}.lite .wv i:nth-child(3n){height:62%}
 /* atelier 2: soft section edges, single gap, tidy punctuation, graded finale */
 h1 em,h2 em{padding-right:0;margin-right:-.03em}
 .beauty,.tools,.faq,.proof-band{background:linear-gradient(180deg,rgba(15,17,20,0) 0%,rgba(15,17,20,.9) 14%,rgba(15,17,20,.9) 86%,rgba(15,17,20,0) 100%)}
@@ -1026,16 +1033,6 @@ function bellNote(f){if(state!=='play')return;var t=AC.currentTime,g=AC.createGa
  [[1,1],[2.76,.3],[5.4,.1]].forEach(function(p){var o=AC.createOscillator(),pg=AC.createGain();o.type='sine';o.frequency.value=f*p[0];pg.gain.value=p[1];o.connect(pg);pg.connect(g);o.start(t);o.stop(t+2.5)})}
 var nm=document.getElementById('hsName');if(nm&&window.MutationObserver){var names=['Spotlight wall','Midnight','Sunset','Soundstage','Gallery','Home studio'];
  new MutationObserver(function(){var k=names.indexOf(nm.textContent);if(k<0||k===roomK)return;roomK=k;bellNote(NOTES[k%NOTES.length])}).observe(nm,{childList:true,characterData:true,subtree:true})}
-/* the song starts on its own: right away where the browser allows sound, otherwise on the visitor's first tap, click or key. The header icon turns it off. */
-(function(){var off=false;try{off=sessionStorage.getItem('genesis-song-off')==='1'}catch(e){}
- var c=navigator.connection||{};if(off||c.saveData)return;
- var evs=['pointerdown','touchend','keydown','click'];
- function unlock(e){if(e&&e.target&&e.target.closest&&e.target.closest('#snd'))return;evs.forEach(function(n){removeEventListener(n,unlock,true)});
-  if(AC){AC.resume();if(state==='play'&&master){master.gain.cancelScheduledValues(AC.currentTime);master.gain.setTargetAtTime(.9,AC.currentTime,1.4)}}}
- function start(){if(state!=='idle'||!graph())return;evs.forEach(function(n){addEventListener(n,unlock,true)});load();
-  setTimeout(function(){if(AC&&AC.state==='running')unlock()},1500)}
- if(document.readyState==='complete')start();else addEventListener('load',start);
-})();
 })();</script>
 <script>(function(){
 /* studio demo: the room changes on a beat, the dock and the name follow; a real loop replaces it when #demoVideo has data-src */
