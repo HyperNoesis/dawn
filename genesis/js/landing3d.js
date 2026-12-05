@@ -83,14 +83,14 @@ function boot() {
   for (let z = -12; z > -112; z -= 6.5) {
     if ([0, -34, -62, -88, -114].some((s) => Math.abs(z - s) < 6)) continue;
     const g = new THREE.Group(); g.position.set(0, 3.6, z);
-    tor(g, 6.4, .025, E(0xD6AD70, 1.3), 0, 0, 0).material.transparent = true;
-    tor(g, 6.4, .12, E(0xD6AD70, .35), 0, 0, 0).material.transparent = true; g.children[1].material.opacity = .18;
+    { const gm = tor(g, 6.4, .025, E(0xD6AD70, .5), 0, 0, 0).material; gm.transparent = true; gm.opacity = .35; }
+    tor(g, 6.4, .12, E(0xD6AD70, .35), 0, 0, 0).material.transparent = true; g.children[1].material.opacity = .06;
     scene.add(g); gates.push(g);
   }
   const N = coarse ? 180 : 560, pp = new Float32Array(N * 3), dr = mul(7);
   for (let i = 0; i < N; i++) { pp[i * 3] = (dr() - .5) * 30; pp[i * 3 + 1] = dr() * 10; pp[i * 3 + 2] = 10 - dr() * 135; }
   const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.BufferAttribute(pp, 3));
-  const dust = new THREE.Points(pg, new THREE.PointsMaterial({ map: glowTex, size: .16, color: 0xffe9c8, transparent: true, opacity: .6, blending: THREE.AdditiveBlending, depthWrite: false, sizeAttenuation: true })); scene.add(dust);
+  const dust = new THREE.Points(pg, new THREE.PointsMaterial({ map: glowTex, size: .12, color: 0xffe9c8, transparent: true, opacity: .32, blending: THREE.AdditiveBlending, depthWrite: false, sizeAttenuation: true })); scene.add(dust);
 
   /* ---------- 1. HERO SET ---------- */
   const hero = new THREE.Group(); scene.add(hero);
@@ -100,7 +100,7 @@ function boot() {
     const r = g.createRadialGradient(w * .62, h * .55, 0, w * .62, h * .55, w * .5); r.addColorStop(0, 'rgba(214,173,112,.28)'); r.addColorStop(1, 'rgba(214,173,112,0)'); g.fillStyle = r; g.fillRect(0, 0, w, h);
   });
   const wall = mesh(new THREE.CylinderGeometry(12, 12, 11, 80, 1, true, Math.PI - 1.0, 2.0), new THREE.MeshStandardMaterial({ map: wallTex, roughness: .85, metalness: .1, side: THREE.BackSide }), 0, 5.5, 5, hero); wall.receiveShadow = true;
-  for (let i = -3; i <= 3; i++) { const a = Math.PI + i * .24; const s = bx(hero, .06, 7.5, .05, E(0xF4F0E8, 1.1), 12 * Math.sin(a), 4.2, 5 + 12 * Math.cos(a) + .05); s.rotation.y = a; }
+  for (let i = -3; i <= 3; i++) { const a = Math.PI + i * .24; const s = bx(hero, .06, 7.5, .05, E(0xF4F0E8, .22), 12 * Math.sin(a), 4.2, 5 + 12 * Math.cos(a) + .05); s.rotation.y = a; }
 
   const screen = new THREE.Group(); screen.position.set(4.2, 2.95, -3.6); screen.rotation.y = -.2; hero.add(screen);
   const frame = mesh(rgeo(3.6, 4.7, .22, .16), M(0x23262c, .3, .85), 0, 0, 0, screen); frame.castShadow = true;
@@ -245,12 +245,12 @@ function boot() {
   for (let i = 0; i < 24; i++) { const a = i * TAU / 24, t = bx(iris, .06, .26, .06, i % 6 ? M(0x2a2d33, .4, .8) : champ, Math.cos(a) * 3.75, Math.sin(a) * 3.75, .28); t.rotation.z = a; }
 
   /* ---------- 4. FEATURE OBJECTS ---------- */
-  const feat = new THREE.Group(); feat.position.set(3.6, 2.2, -88); scene.add(feat);
+  const feat = new THREE.Group(); feat.position.set(3.6, 2.2, -88); scene.add(feat); /* props hidden: the 3D is atmosphere, the page shows the product */
   const wave = []; for (let i = 0; i < 11; i++) { const b = bx(feat, .2, 1, .2, i % 3 ? champ : chrome, -1.6 + i * .32, 1.0, 0); wave.push(b); }
   const l3 = new THREE.Group(); l3.position.set(-.4, -.4, .5); feat.add(l3); mesh(rgeo(3.2, .62, .1, .12), M(0x23262c, .3, .8), 0, 0, 0, l3); mesh(rgeo(.9, .62, .12, .1), champ, -1.15, 0, .02, l3); bx(l3, 1.5, .09, .02, M(0xF4F0E8, .5, 0), .35, .08, .07); bx(l3, 1.0, .06, .02, M(0xB9B3A9, .5, 0), .1, -.1, .07);
   const btn = new THREE.Group(); btn.position.set(-2.1, -1.6, .4); feat.add(btn); cyl(btn, .6, .66, .2, M(0x23262c, .3, .8), 0, 0, 0, 40); const cap2 = cyl(btn, .5, .5, .12, champ, 0, .14, 0, 40);
   [[1.4, -1.5, .3, -.3], [2.1, -1.2, -.2, .4]].forEach(([x, y, z, ry]) => { const p = new THREE.Group(); p.position.set(x, y, z); p.rotation.y = ry; feat.add(p); mesh(rgeo(.8, 1.6, .08, .12), M(0x1c1f24, .3, .8), 0, 0, 0, p); mesh(new THREE.PlaneGeometry(.7, 1.48), new THREE.MeshBasicMaterial({ map: heroTex, toneMapped: false }), 0, 0, .05, p); });
-  halo(0xD6AD70, 9, .25, feat).position.set(0, 0, -1);
+  halo(0xD6AD70, 9, .25, feat).position.set(0, 0, -1); feat.children.forEach((c) => { if (!c.isSprite) c.visible = false; });
 
   /* ---------- 5. COIN ---------- */
   const coin = new THREE.Group(); coin.position.set(0, 2.5, -114); scene.add(coin);
@@ -258,8 +258,8 @@ function boot() {
   const cbody = cyl(coin, 2, 2, .38, M(0x191C20, .3, .85), 0, 0, 0, 96); cbody.rotation.x = Math.PI / 2;
   const lmat = new THREE.MeshBasicMaterial({ map: logoTex, transparent: true });
   mesh(new THREE.PlaneGeometry(2.3, 2.46), lmat, 0, 0, .2, coin); const lb = mesh(new THREE.PlaneGeometry(2.3, 2.46), lmat, 0, 0, -.2, coin); lb.rotation.y = Math.PI;
-  tor(coin, 2, .1, champ, 0, 0, 0); halo(0xD6AD70, 12, .4, coin);
-  const orbit = new THREE.Group(); coin.add(orbit); for (let i = 0; i < 28; i++) { const a = i * TAU / 28, s = sph(orbit, .05 + (i % 4) * .015, i % 3 ? chrome : champ, Math.cos(a) * 3.3, Math.sin(a) * .5, Math.sin(a) * 3.3); }
+  tor(coin, 2, .1, champ, 0, 0, 0); halo(0xD6AD70, 12, .4, coin); coin.children.forEach((c) => { if (!c.isSprite) c.visible = false; });
+  const orbit = new THREE.Group(); coin.add(orbit); orbit.visible = false; for (let i = 0; i < 28; i++) { const a = i * TAU / 28, s = sph(orbit, .05 + (i % 4) * .015, i % 3 ? chrome : champ, Math.cos(a) * 3.3, Math.sin(a) * .5, Math.sin(a) * 3.3); }
 
   /* ---------- camera path driven by scroll ---------- */
   const secs = ['#hero', '#rooms', '#tools', '#how', '#close'].map((s) => $(s));
@@ -308,14 +308,19 @@ function boot() {
   const stage = $('#stage'), chips = $('#roomChips'), nameEl = $('#roomName'), descEl = $('#roomDesc'), openEl = $('#roomOpen');
   let wasIn = false, ringV = 0, kSel = 0, ringTgt = 0, hover = -1, drag = null, idx = 0;
   ROOMS.forEach(([id, name], i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = name; b.dataset.i = i; b.setAttribute('aria-pressed', 'false'); chips.appendChild(b); });
+  let shown = -1;
+  function label(i) {
+    if (i === shown) return; shown = i; $$('.chip', chips).forEach((c, j) => { c.setAttribute('aria-pressed', j === i ? 'true' : 'false'); });
+    nameEl.textContent = ROOMS[i][1]; descEl.textContent = ROOMS[i][2];
+  }
   function select(i) {
-    idx = i; $$('.chip', chips).forEach((c, j) => { c.setAttribute('aria-pressed', j === i ? 'true' : 'false'); });
-    accentTgt.set(ROOMS[i][3]); document.documentElement.style.setProperty("--room", "#" + accentTgt.getHexString()); nameEl.textContent = ROOMS[i][1]; descEl.textContent = ROOMS[i][2]; openEl.setAttribute('aria-label', 'Explore Genesis in the ' + ROOMS[i][1] + ' room');
+    idx = i;
+    accentTgt.set(ROOMS[i][3]); document.documentElement.style.setProperty("--room", "#" + accentTgt.getHexString()); openEl.setAttribute('aria-label', 'Explore Genesis in the ' + ROOMS[i][1] + ' room');
   }
   function goto(i) { const cur0 = ((Math.round(-ringTgt / STEP) % N) + N) % N; const d = ((i - cur0 + N * 1.5) % N) - N / 2; kSel = Math.round(-ringTgt / STEP) + d; ringTgt = -kSel * STEP; select(i); }
   chips.addEventListener('click', (e) => { const b = e.target.closest('.chip'); if (b) { idleAt = performance.now() + 4000; goto(+b.dataset.i); } });
   addEventListener('keydown', (e) => { if (!stage.matches(':hover') && document.activeElement !== stage && !chips.contains(document.activeElement)) return; if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); const next = (idx + (e.key === 'ArrowRight' ? 1 : N - 1)) % N; goto(next); if (chips.contains(document.activeElement)) chips.querySelectorAll('.chip')[next].focus(); } });
-  select(0);
+  select(0); label(0);
   const ray = new THREE.Raycaster(), nd = new THREE.Vector2();
   function pick(e) { nd.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(nd, camera); const hit = ray.intersectObjects(rItems.map((r) => r.hit), false)[0]; return hit ? hit.object.userData.room : -1; }
   let vel = 0, lastX = 0, lastT = 0, idleAt = performance.now();
@@ -358,6 +363,7 @@ function boot() {
     dust.rotation.y = Math.sin(t * .05) * .02 * m;
     // rooms
     if (reduce) ring.rotation.y = ringTgt; else { ringV = ringV * .82 + (ringTgt - ring.rotation.y) * .028; ring.rotation.y += ringV; }
+    label(((Math.round(-ring.rotation.y / STEP) % N) + N) % N);
     const inRooms = prog > .6 && prog < 1.4; if (inRooms && !wasIn) idleAt = performance.now(); wasIn = inRooms;
     if (!reduce && !drag && inRooms && performance.now() - idleAt > 7000) { idleAt = performance.now(); goto((idx + 1) % N); }
     rItems.forEach((it, i) => {
