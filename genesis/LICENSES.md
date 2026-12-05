@@ -43,6 +43,9 @@ Same file and sha256 as above (modnet_webcam.onnx, Apache-2.0), committed so the
 ## Space Grotesk (self-hosted, v0.58)
 assets/fonts/SpaceGrotesk-Variable.woff2, from github.com/floriankarsten/space-grotesk. SIL Open Font License 1.1 (assets/fonts/OFL-SpaceGrotesk.txt). Replaces the Google Fonts request.
 
+## Instrument Serif (self-hosted, landing headlines)
+assets/fonts/InstrumentSerif-Regular.woff2 and InstrumentSerif-Italic.woff2 (latin subset), from github.com/Instrument/instrument-serif via @fontsource/instrument-serif. SIL Open Font License 1.1 (assets/fonts/OFL-InstrumentSerif.txt).
+
 ## Added 30 Oct 2026 (Prompt 1 + 2)
 - webm-muxer 5.1.0 (Vanilagy), MIT: vendor/webm-muxer/ (licence file kept). Used by Enhance export.
 - BiRefNet (ZhengPeng7), MIT: https://github.com/ZhengPeng7/BiRefNet/blob/main/LICENSE. Optional explicit WebGPU route; excluded from the Advanced Adaptive automatic chain. Its training-dataset terms still need independent commercial review.
