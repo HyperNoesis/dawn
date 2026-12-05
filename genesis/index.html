@@ -1006,12 +1006,13 @@ function graph(){if(AC)return true;var C=window.AudioContext||window.webkitAudio
 function startSrc(){src=AC.createBufferSource();src.buffer=buf;src.loop=true;src.connect(lp);src.start(0)}
 var bc=window.BroadcastChannel?new BroadcastChannel('genesis-landing-song'):null;if(bc)bc.onmessage=function(e){if(e.data==='play'&&state==='play')pause()};
 function play(){if(bc)bc.postMessage('play');AC.resume();if(!src)startSrc();master.gain.cancelScheduledValues(AC.currentTime);master.gain.setTargetAtTime(.9,AC.currentTime,1.4);state='play';status(title+' \u00b7 tap to pause',true);if(!raf2)raf2=requestAnimationFrame(meter)}
-function pause(){state='pause';master.gain.cancelScheduledValues(AC.currentTime);master.gain.setTargetAtTime(0,AC.currentTime,.35);status('Play ambient song',false);setTimeout(function(){if(state==='pause')AC.suspend()},1600)}
+function pause(){try{sessionStorage.setItem('genesis-song-off','1')}catch(e){}state='pause';master.gain.cancelScheduledValues(AC.currentTime);master.gain.setTargetAtTime(0,AC.currentTime,.35);status('Play ambient song',false);setTimeout(function(){if(state==='pause')AC.suspend()},1600)}
 function load(){if(loading)return;loading=true;status('Loading song\u2026',true);
  (function tryLoad(i){fetch(SONGS[i][0]).then(function(r){if(!r.ok)throw 0;return r.arrayBuffer()}).then(function(ab){return new Promise(function(ok,no){AC.decodeAudioData(ab,ok,no)})})
  .then(function(b){buf=b;title=SONGS[i][1];loading=false;play()}).catch(function(){if(i+1<SONGS.length)return tryLoad(i+1);loading=false;state='idle';status('Song unavailable',false);setTimeout(function(){if(state==='idle')status('Play ambient song',false)},2600)})})(0)}
 btn.addEventListener('click',function(e){e.stopPropagation();
  if(state==='play')return pause();
+ try{sessionStorage.removeItem('genesis-song-off')}catch(x){}
  if(state==='pause'&&buf)return play();
  if(!graph()){status('Sound not supported',false);return}AC.resume();load()});
 document.addEventListener('visibilitychange',function(){if(!AC)return;if(document.hidden)AC.suspend();else if(state==='play')AC.resume()});
@@ -1025,6 +1026,16 @@ function bellNote(f){if(state!=='play')return;var t=AC.currentTime,g=AC.createGa
  [[1,1],[2.76,.3],[5.4,.1]].forEach(function(p){var o=AC.createOscillator(),pg=AC.createGain();o.type='sine';o.frequency.value=f*p[0];pg.gain.value=p[1];o.connect(pg);pg.connect(g);o.start(t);o.stop(t+2.5)})}
 var nm=document.getElementById('hsName');if(nm&&window.MutationObserver){var names=['Spotlight wall','Midnight','Sunset','Soundstage','Gallery','Home studio'];
  new MutationObserver(function(){var k=names.indexOf(nm.textContent);if(k<0||k===roomK)return;roomK=k;bellNote(NOTES[k%NOTES.length])}).observe(nm,{childList:true,characterData:true,subtree:true})}
+/* the song starts on its own: right away where the browser allows sound, otherwise on the visitor's first tap, click or key. The header icon turns it off. */
+(function(){var off=false;try{off=sessionStorage.getItem('genesis-song-off')==='1'}catch(e){}
+ var c=navigator.connection||{};if(off||c.saveData)return;
+ var evs=['pointerdown','touchend','keydown','click'];
+ function unlock(e){if(e&&e.target&&e.target.closest&&e.target.closest('#snd'))return;evs.forEach(function(n){removeEventListener(n,unlock,true)});
+  if(AC){AC.resume();if(state==='play'&&master){master.gain.cancelScheduledValues(AC.currentTime);master.gain.setTargetAtTime(.9,AC.currentTime,1.4)}}}
+ function start(){if(state!=='idle'||!graph())return;evs.forEach(function(n){addEventListener(n,unlock,true)});load();
+  setTimeout(function(){if(AC&&AC.state==='running')unlock()},1500)}
+ if(document.readyState==='complete')start();else addEventListener('load',start);
+})();
 })();</script>
 <script>(function(){
 /* studio demo: the room changes on a beat, the dock and the name follow; a real loop replaces it when #demoVideo has data-src */
