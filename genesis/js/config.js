@@ -9,6 +9,11 @@
  * to switch to real, cross-device accounts backed by Postgres + Supabase
  * Auth. No other file needs to change — this is the one switch.
  */
+// Landing page ambient song: opt-in only. The landing page skips its auto-start
+// whenever this flag is set, so the song never begins on a visitor's first
+// tap/click/key. The header sound button clears the flag and plays as before.
+try { sessionStorage.setItem('genesis-song-off', '1'); } catch (e) {}
+
 window.VS = window.VS || {};
 window.VS.config = {
   // M5 business details. The Privacy and Terms pages fill these in; while any is empty they show a visible "not ready to publish" banner.
