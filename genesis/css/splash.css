@@ -1,4 +1,4 @@
-/* Genesis splash (v1.10). Atelier palette: ink + ivory + champagne key light. Only transform/opacity are animated by CSS;
+/* Genesis splash (v1.11). Atelier palette: ink + ivory + champagne key light. Only transform/opacity are animated by CSS;
    the ring draw-in and the iris are driven from js/splash.js through custom properties. */
 @font-face{font-family:"Space Grotesk";font-style:normal;font-weight:300 700;font-display:swap;src:url("../assets/fonts/SpaceGrotesk-Variable.woff2") format("woff2")}
 
@@ -15,8 +15,8 @@
 /* background layer: this is the part the iris cuts open */
 .gs-bg{position:absolute; inset:0; background:var(--gs-ink)}
 .g-splash.gs-iris .gs-bg{
-  -webkit-mask-image:radial-gradient(circle at var(--gs-ox) var(--gs-oy), transparent var(--gs-r), #000 calc(var(--gs-r) + 2px));
-          mask-image:radial-gradient(circle at var(--gs-ox) var(--gs-oy), transparent var(--gs-r), #000 calc(var(--gs-r) + 2px));
+  -webkit-mask-image:radial-gradient(circle at var(--gs-ox) var(--gs-oy), transparent var(--gs-r), #000 calc(var(--gs-r) + 18px));
+          mask-image:radial-gradient(circle at var(--gs-ox) var(--gs-oy), transparent var(--gs-r), #000 calc(var(--gs-r) + 18px));
 }
 /* the key light: a warm cone from above, then a soft pool on the floor under the mark */
 .gs-light{position:absolute; inset:0; opacity:0; transition:opacity .9s ease;
@@ -31,9 +31,18 @@
 
 /* the mark: ring is revealed by a conic sweep (--gs-sw is set by js), then a champagne shine passes across it */
 .gs-mark{--gs-sw:0deg; position:relative; width:clamp(92px,24vmin,150px); aspect-ratio:454/484;
-  -webkit-mask-image:conic-gradient(from 0deg at 50% 42%, #000 calc(var(--gs-sw) - 10deg), transparent var(--gs-sw));
-          mask-image:conic-gradient(from 0deg at 50% 42%, #000 calc(var(--gs-sw) - 10deg), transparent var(--gs-sw))}
-.gs-logo{display:block; width:100%; height:100%; object-fit:contain; filter:drop-shadow(0 8px 28px rgba(214,173,112,.22))}
+  filter:drop-shadow(0 10px 30px rgba(214,173,112,.20)) drop-shadow(0 2px 6px rgba(0,0,0,.45))}
+/* the halo: a slow breathing champagne glow behind the ring, outside the mask so it is never cut square */
+.gs-lens{position:relative}
+.gs-halo{position:absolute; left:50%; top:42%; width:190%; aspect-ratio:1; transform:translate(-50%,-50%) scale(.6); border-radius:50%; pointer-events:none;
+  background:radial-gradient(closest-side, rgba(214,173,112,.22), rgba(214,173,112,.06) 55%, transparent); opacity:0;
+  transition:opacity 1s ease .2s, transform 1.4s cubic-bezier(.2,.7,.2,1) .2s}
+.g-splash.gs-on .gs-halo{opacity:1; transform:translate(-50%,-50%) scale(1); animation:gsBreathe 2.6s ease-in-out 1.2s infinite alternate}
+@keyframes gsBreathe{to{opacity:.65}}
+.gs-reveal{position:absolute; inset:0;
+  -webkit-mask-image:conic-gradient(from 0deg at 50% 42%, #000 calc(var(--gs-sw) - 14deg), transparent var(--gs-sw));
+          mask-image:conic-gradient(from 0deg at 50% 42%, #000 calc(var(--gs-sw) - 14deg), transparent var(--gs-sw))}
+.gs-logo{display:block; width:100%; height:100%; object-fit:contain}
 .gs-shine{position:absolute; inset:0; pointer-events:none; opacity:0;
   -webkit-mask:url("../assets/genesis-logo-atelier.png") center/contain no-repeat; mask:url("../assets/genesis-logo-atelier.png") center/contain no-repeat;
   background:linear-gradient(108deg, transparent 38%, rgba(255,240,214,.95) 50%, transparent 62%) -140% 0/220% 100% no-repeat}
@@ -51,14 +60,28 @@
 .gs-pips i{width:5px; height:5px; border-radius:50%; background:rgba(244,240,232,.2); transition:background .25s ease, transform .25s ease}
 .gs-pips i.on{background:var(--gs-key); transform:scale(1.25)}
 
-/* lite phones: no heavy filters or masks beyond the ring itself */
-.g-splash.gs-lite .gs-logo{filter:none}
-.g-splash.gs-lite .gs-floor{display:none}
+/* the lens rim: a thin champagne ring that rides the edge of the iris as it opens (js sets size and position) */
+.gs-rim{position:absolute; left:0; top:0; width:0; height:0; border-radius:50%; pointer-events:none; opacity:0;
+  box-shadow:0 0 0 1px rgba(232,198,144,.55), 0 0 26px 2px rgba(214,173,112,.28), inset 0 0 22px rgba(214,173,112,.18)}
+.g-splash.gs-iris .gs-rim{opacity:1}
+/* film grain, very faint, so the ink reads as a lit room rather than a flat fill */
+.gs-grain{position:absolute; inset:-50%; opacity:.05; pointer-events:none; mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+
+/* lite phones: no heavy filters, grain, halo or rim */
+.g-splash.gs-lite .gs-mark{filter:none}
+.g-splash.gs-lite .gs-floor,.g-splash.gs-lite .gs-grain,.g-splash.gs-lite .gs-rim{display:none}
+.g-splash.gs-lite .gs-halo{animation:none}
+
+/* set by js/splash-route.js while a returning visitor is being sent to Home: plain ink, no landing page flash */
+html.gs-leaving{background:#0F1114}
+html.gs-leaving body{visibility:hidden}
 
 @media (prefers-reduced-motion:reduce){
   .g-splash *{transition:none!important; animation:none!important}
   .gs-light,.gs-floor,.gs-word{opacity:1!important; transform:none!important}
   .gs-floor{transform:translateX(-50%)!important}
-  .gs-shine{display:none}
+  .gs-shine,.gs-rim{display:none}
+  .gs-halo{opacity:1!important; transform:translate(-50%,-50%)!important}
 }
 @media (forced-colors:active){.g-splash{background:Canvas;color:CanvasText}.gs-bg{background:Canvas}}

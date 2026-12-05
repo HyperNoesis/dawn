@@ -12,9 +12,7 @@
 <script src="js/splash-core.js"></script><script src="js/splash-route.js"></script>
 <link rel="preload" href="assets/fonts/SpaceGrotesk-Variable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/InstrumentSerif-Regular.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="modulepreload" href="vendor/three/three.module.min.js">
-<link rel="preload" href="assets/landing/cutout-amara.webp" as="image" fetchpriority="high">
-<link rel="preload" href="assets/landing/spot-wall.webp" as="image">
+<script>/* Heavy preloads only when this visitor is staying on the landing page (js/splash-route.js sets __gsRedirecting when it sends a returning visitor to Home). */(function(){if(window.__gsRedirecting)return;var h=document.head;[['modulepreload','vendor/three/three.module.min.js'],['preload','assets/landing/cutout-amara.webp','image','high'],['preload','assets/landing/spot-wall.webp','image']].forEach(function(a){var l=document.createElement('link');l.rel=a[0];l.href=a[1];if(a[2])l.as=a[2];if(a[3])l.setAttribute('fetchpriority',a[3]);h.appendChild(l)})})()</script>
 <script>document.documentElement.classList.add('js');(function(){var n=navigator,c=n.connection||{},co=matchMedia('(pointer:coarse)').matches;if(c.saveData||(n.deviceMemory&&n.deviceMemory<=4)||(co&&n.hardwareConcurrency&&n.hardwareConcurrency<=4))document.documentElement.classList.add('lite')})()</script>
 <style>
 @font-face{font-family:"Space Grotesk";font-style:normal;font-weight:300 700;font-display:swap;src:url("assets/fonts/SpaceGrotesk-Variable.woff2") format("woff2")}
@@ -1092,6 +1090,6 @@ if('IntersectionObserver' in window)new IntersectionObserver(function(es){on=es[
 setInterval(function(){if(!on||document.hidden)return;var s=Math.floor((Date.now()-t0)/1000);tm.textContent=('0'+Math.floor(s/60)).slice(-2)+':'+('0'+s%60).slice(-2)},1000);
 if(!rm)setInterval(function(){if(on&&!document.hidden&&!d.classList.contains('has-video'))go(k+1)},2600);
 })();</script>
-<script type="module" src="js/landing3d.js"></script>
+<script>/* The 3D scene starts only if the visitor is staying (see js/splash-route.js). */(function(){if(window.__gsRedirecting)return;var s=document.createElement('script');s.type='module';s.src='js/landing3d.js';document.body.appendChild(s)})()</script>
 </body>
 </html>

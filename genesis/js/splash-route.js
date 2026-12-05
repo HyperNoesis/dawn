@@ -1,4 +1,4 @@
-/* Genesis entry router (v1.10). Runs first in <head> of the landing page, before any heavy resource is requested.
+/* Genesis entry router (v1.11). Runs first in <head> of the landing page, before any heavy resource is requested.
  * If this device already has an account or a guest studio, it sends the visitor straight to Home and the splash plays there.
  * Everything else is decided by js/splash.js. Fails open: any error and the landing page simply loads as it always did. */
 (function () {
@@ -19,6 +19,10 @@
     window.__gsEnv = env; window.__gsState = state; window.__gsPlan = plan;
     if (plan.go) {
       try { sessionStorage.setItem(Core.KEYS.handoff, plan.mode); } catch (e) { return; }   // no storage: cannot hand off, so stay put
+      /* Leaving: the landing page skips its heavy preloads and its 3D scene (both check this flag), and paints plain ink
+         so a slow link never flashes the landing page before Home arrives. */
+      window.__gsRedirecting = true;
+      document.documentElement.className += ' gs-leaving';
       location.replace(plan.go);
     }
   } catch (e) { /* fail open */ }

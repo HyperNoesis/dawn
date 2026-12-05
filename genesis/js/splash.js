@@ -1,4 +1,4 @@
-/* Genesis splash (v1.10). The Q-mark is treated as a lens: the ring is drawn in, a champagne key light sweeps across it, a few honest
+/* Genesis splash (v1.11). The Q-mark is treated as a lens: the ring is drawn in, a champagne key light sweeps across it, a few honest
  * status lines resolve, then the ring opens like an iris onto the page. Returning visitors with an account or a guest studio are
  * sent straight to Home by js/splash-route.js (before the landing page loads) and the same splash plays there, so it is one move.
  * Fail-open everywhere: any error, a tap, a key press or the hard time limit removes the overlay. Never starts the camera. */
@@ -28,7 +28,7 @@
     /* Redirect case. Normally js/splash-route.js (head) is already navigating; if it did not run (blocked or missing), do the same here. */
     if (!window.__gsPlan) {
       var ok = safe(function () { sessionStorage.setItem(Core.KEYS.handoff, plan.mode); return true; });
-      if (ok) location.replace(plan.go);
+      if (ok) { window.__gsRedirecting = true; root.className += ' gs-leaving'; location.replace(plan.go); }
     }
     return;
   }
@@ -48,11 +48,13 @@
   var el = d.createElement('div');
   el.className = 'g-splash' + (lite ? ' gs-lite' : '');
   el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'polite'); el.setAttribute('aria-label', 'Genesis is starting');
-  el.innerHTML = '<div class="gs-bg" aria-hidden="true"><div class="gs-light"></div><div class="gs-floor"></div></div>' +
-    '<div class="gs-center"><div class="gs-mark" aria-hidden="true"><img class="gs-logo" src="assets/genesis-logo-atelier.png" alt="" decoding="async"><span class="gs-shine"></span></div>' +
+  el.innerHTML = '<div class="gs-bg" aria-hidden="true"><div class="gs-light"></div><div class="gs-floor"></div><div class="gs-grain"></div></div>' +
+    '<div class="gs-rim" aria-hidden="true"></div>' +
+    '<div class="gs-center"><div class="gs-lens" aria-hidden="true"><span class="gs-halo"></span><div class="gs-mark"><div class="gs-reveal">' +
+    '<img class="gs-logo" src="assets/genesis-logo-atelier.png" alt="" decoding="async"><span class="gs-shine"></span></div></div></div>' +
     '<div class="gs-word">Genesis</div><div class="gs-line"><span class="gs-txt"></span></div>' +
     '<div class="gs-pips" aria-hidden="true">' + lines.map(function () { return '<i></i>'; }).join('') + '</div></div>';
-  var mark = el.querySelector('.gs-mark'), logo = el.querySelector('.gs-logo'), shine = el.querySelector('.gs-shine');
+  var mark = el.querySelector('.gs-mark'), rim = el.querySelector('.gs-rim'), logo = el.querySelector('.gs-logo'), shine = el.querySelector('.gs-shine');
   var center = el.querySelector('.gs-center'), txt = el.querySelector('.gs-txt'), pips = [].slice.call(el.querySelectorAll('.gs-pips i'));
   root.appendChild(el);               // child of <html>, not <body>, so aria-hidden on the page never hides the splash
   logo.addEventListener('error', function () { mark.style.display = 'none'; });   // logo missing: the wordmark still carries it
@@ -88,6 +90,7 @@
     pips.forEach(function (p, k) { p.classList.toggle('on', k <= i); });
   }
   function ease(x) { return 1 - Math.pow(1 - x, 3); }
+  function easeIO(x) { return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; }   // the iris gathers, then opens fast
   /* Animation time that advances at most MAX_STEP_MS per frame: if the main thread stalls (a heavy page loading behind the splash),
      each stage is still seen instead of being skipped. */
   function clock() { var last = 0, acc = 0; return function (ts) { if (!last) last = ts; acc += Math.min(Math.max(ts - last, 0), MAX_STEP_MS); last = ts; return acc; }; }
@@ -99,19 +102,26 @@
       setTimeout(finish, T.exit + 40);
       return;
     }
-    var maxR = Math.hypot(Math.max(innerWidth, 1), Math.max(innerHeight, 1)) * 1.05;
+    var maxR = 0;
     var rc = mark.getBoundingClientRect();                 // open the iris exactly at the ring's centre
-    el.style.setProperty('--gs-ox', (rc.left + rc.width * cx).toFixed(1) + 'px');
-    el.style.setProperty('--gs-oy', (rc.top + rc.height * cy).toFixed(1) + 'px');
+    var ox = rc.left + rc.width * cx, oy = rc.top + rc.height * cy;
+    var r0 = rc.width * 0.27;                              // start from the size of the ring's hole, so the lens itself opens
+    maxR = Math.hypot(Math.max(ox, innerWidth - ox), Math.max(oy, innerHeight - oy)) + 24;
+    el.style.setProperty('--gs-ox', ox.toFixed(1) + 'px');
+    el.style.setProperty('--gs-oy', oy.toFixed(1) + 'px');
     el.classList.add('gs-iris');
     var xc = clock();
     (function step(ts) {
       if (done) return;
-      var p = Math.min(1, xc(ts) / T.exit), e = ease(p);
-      el.style.setProperty('--gs-r', (e * maxR).toFixed(1) + 'px');
-      var fade = String(1 - Math.min(1, p * 1.5));
-      center.style.opacity = fade;
-      center.style.transform = 'scale(' + (1 + e * 0.3).toFixed(3) + ')';
+      var p = Math.min(1, xc(ts) / T.exit), e = easeIO(p), r = r0 + e * (maxR - r0);
+      el.style.setProperty('--gs-r', r.toFixed(1) + 'px');
+      var d2 = (r * 2).toFixed(1) + 'px';
+      rim.style.width = d2; rim.style.height = d2;
+      rim.style.transform = 'translate(' + (ox - r).toFixed(1) + 'px,' + (oy - r).toFixed(1) + 'px)';
+      rim.style.opacity = String(Math.max(0, 1 - p * 1.25));
+      /* the mark leaves first and quickly, a small push towards the viewer, so no ghost of it is left over the page */
+      center.style.opacity = String(Math.max(0, 1 - p * 3.2));
+      center.style.transform = 'scale(' + (1 + Math.min(1, p * 3.2) * 0.08).toFixed(3) + ')';
       if (p < 1) raf = requestAnimationFrame(step); else finish();
     })(now || performance.now());
   }
