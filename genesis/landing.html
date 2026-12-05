@@ -706,7 +706,7 @@ h3{letter-spacing:-.02em}
 .top-act{position:relative}
 .snd-hint{position:absolute;left:-34px;top:calc(100% + 12px);padding:8px 14px;border-radius:999px;font:600 13px var(--f);letter-spacing:.01em;color:#1A1408;white-space:nowrap;background:linear-gradient(180deg,#E6C48D,#D6AD70);box-shadow:0 12px 30px -10px rgba(214,173,112,.7),0 0 0 1px rgba(255,246,232,.35) inset;opacity:0;transform:translateY(-8px) scale(.94);transform-origin:55px -8px;transition:opacity .25s ease,transform .3s cubic-bezier(.2,.9,.3,1.2);pointer-events:none;z-index:5}
 .snd-hint:before{content:"";position:absolute;left:48px;top:-5px;width:11px;height:11px;background:#E6C48D;transform:rotate(45deg);border-radius:2px}
-.snd-hint.go{animation:hintIn .45s cubic-bezier(.2,.9,.3,1.2) .5s both,hintOut .4s ease 7.5s forwards}
+.snd-hint.go{animation:hintIn .3s cubic-bezier(.2,.9,.3,1.2) 0s both,hintOut .4s ease 7s forwards}
 @keyframes hintIn{from{opacity:0;transform:translateY(-8px) scale(.94)}to{opacity:1;transform:none}}@keyframes hintOut{to{opacity:0;transform:translateY(-6px)}}
 .snd:hover~.snd-hint,.snd:focus-visible~.snd-hint{animation:none;opacity:1;transform:none}
 .snd[aria-pressed=true]~.snd-hint{opacity:0!important}
