@@ -3,223 +3,226 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Sign in to Genesis</title>
-<link rel="icon" href="assets/logo.png"><link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#0B0E14" media="(prefers-color-scheme: dark)"><meta name="theme-color" content="#F5F7FB" media="(prefers-color-scheme: light)">
-
-<link rel="stylesheet" href="css/genesis-system.css">
-<link rel="stylesheet" href="css/atelier-tokens.css">
-<script>(function(){try{var d=document.documentElement,s={};try{s=JSON.parse(localStorage.getItem('genesis.appearance.v1')||'{}')}catch(e){}var m=s.mode||'system',k=m==='system'?(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches):m==='dark',a=s.accent;if(!a||(a==='violet'&&!localStorage.getItem('genesis.atelier.v2')))a='amber';d.dataset.theme=k?'dark':'light';d.dataset.style=s.style||'atelier';d.dataset.accent=a;d.dataset.density=s.density||'creator';d.style.colorScheme=k?'dark':'light'}catch(e){}})()</script>
+<title>Create your studio · Genesis</title>
+<meta name="description" content="Create your Genesis studio, or sign in.">
+<link rel="icon" href="assets/genesis-logo-atelier.png"><link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0F1114">
+<link rel="preload" href="assets/fonts/SpaceGrotesk-Variable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/landing/midnight.webp" as="image">
+<link rel="preload" href="assets/landing/cutout-laugh.webp" as="image" fetchpriority="high">
+<link rel="stylesheet" href="css/door.css">
+<script>/* Same lite rule as the landing page. Mode is picked before first paint so the right form shows with no flicker:
+   ?mode=signup (from "Start free" on the landing page) opens on Create account, everything else on Sign in. */
+(function(){var d=document.documentElement,n=navigator,c=n.connection||{},co=false;try{co=matchMedia('(pointer:coarse)').matches}catch(e){}
+if(c.saveData||(n.deviceMemory&&n.deviceMemory<=4)||(co&&n.hardwareConcurrency&&n.hardwareConcurrency<=4))d.classList.add('lite');
+var m='in';try{m=new URLSearchParams(location.search).get('mode')==='signup'?'up':'in'}catch(e){}d.dataset.mode=m})()</script>
 </head>
-<body class="g-app">
-<a class="g-skip" href="#main">Skip to main content</a>
-<div class="e-auth">
-  <aside class="e-auth-visual" style="background-image:url(assets/environments/scene-premium-podcast.jpg)" aria-hidden="true">
-    <div><h2>Step into your own studio.</h2><p>Pick a room, find your frame and record. Free to try, and nothing leaves your device unless you choose to go live.</p></div>
+<body class="door">
+<a class="d-skip" href="#main">Skip to the form</a>
+<div class="d-shell">
+
+  <aside class="d-stage" aria-hidden="true">
+    <div class="d-room"></div>
+    <div class="d-floor"></div>
+    <div class="d-fig"><img src="assets/landing/cutout-laugh.webp" alt="" width="513" height="760" decoding="async" fetchpriority="high"></div>
+    <div class="d-key"></div>
+    <div class="d-chip d-rec"><b></b>LIVE</div>
+    <div class="d-chip d-cut"><i><svg viewBox="0 0 24 24" fill="none" stroke="#17130D" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i><span>Cutout<small>Hair-clean · live</small></span></div>
+    <p class="d-caption">Your room.<br>Your light. You.</p>
+    <div class="d-lower empty" id="lower"><i></i><div><strong id="lowerName">Your name here</strong><small>Host · Genesis Studio</small></div></div>
   </aside>
-  <main class="e-auth-main" id="main">
-    <div class="e-auth-card">
-      <a class="e-brand" href="landing.html" aria-label="Genesis home"><img src="assets/logo-mark.png" alt="">Genesis</a>
-      <h1 id="authTitle">Welcome back</h1>
 
-      <div class="g-seg" role="group" aria-label="Sign in or create an account">
-        <button type="button" id="tabSignIn" class="active" aria-selected="true">Sign in</button>
-        <button type="button" id="tabSignUp" aria-selected="false">Sign up</button>
+  <main class="d-main" id="main">
+    <div class="d-card">
+      <a class="d-brand" href="landing.html?stay=1" aria-label="Genesis home"><img src="assets/genesis-logo-atelier.png" alt="" width="24" height="26">Genesis</a>
+      <h1 class="d-title" id="authTitle">Create your <em>studio.</em></h1>
+      <p class="d-sub" id="authSub">Free while in early testing.</p>
+
+      <div class="d-seg" id="seg" role="group" aria-label="Create an account or sign in" data-on="up">
+        <button type="button" id="tabSignUp" aria-pressed="true">Create account</button>
+        <button type="button" id="tabSignIn" aria-pressed="false">Sign in</button>
       </div>
 
-      <form id="signInForm">
-        <div class="g-field"><label for="siEmail">Email</label><input class="g-input" type="email" id="siEmail" placeholder="you@example.com" autocomplete="email" required></div>
-        <div class="g-field"><label for="siPassword">Password</label><div class="e-pw"><input class="g-input" type="password" id="siPassword" placeholder="Your password" autocomplete="current-password" required><button type="button" class="field-toggle-btn" data-toggle="siPassword" aria-label="Show password"></button></div></div>
-        <div class="g-error" id="siError" role="alert"></div>
-        <button type="submit" class="g-btn g-btn--primary">Sign in</button>
-        <button type="button" id="forgotPasswordLink" class="e-small e-link-button">Forgot your password?</button>
+      <form id="signUpForm" class="d-form" novalidate>
+        <div class="d-field"><label for="suName">Your name</label><input class="d-input" type="text" id="suName" placeholder="How you appear on screen" autocomplete="name" maxlength="60" required></div>
+        <div class="d-field"><label for="suEmail">Email</label><input class="d-input" type="email" id="suEmail" placeholder="you@example.com" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" required></div>
+        <div class="d-field"><label for="suPassword">Password</label><div class="d-pw"><input class="d-input" type="password" id="suPassword" placeholder="At least 6 characters" autocomplete="new-password" aria-describedby="suPasswordHint" minlength="6" required><button type="button" class="d-eye" data-toggle="suPassword" aria-label="Show password"></button></div><span class="d-hint" id="suPasswordHint" aria-live="polite"></span></div>
+        <div class="d-error" id="suError" role="alert"></div>
+        <div class="d-notice" id="suNotice" role="status" hidden></div>
+        <button type="submit" class="d-btn d-btn-p" data-label="Create my studio" data-busy="Creating your studio">Create my studio<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
       </form>
 
-      <form id="signUpForm" style="display:none;">
-        <div class="g-field"><label for="suName">Name</label><input class="g-input" type="text" id="suName" placeholder="Your name" autocomplete="name" required></div>
-        <div class="g-field"><label for="suEmail">Email</label><input class="g-input" type="email" id="suEmail" placeholder="you@example.com" autocomplete="email" required></div>
-        <div class="g-field"><label for="suPassword">Password</label><div class="e-pw"><input class="g-input" type="password" id="suPassword" placeholder="At least 6 characters" autocomplete="new-password" aria-describedby="suPasswordHint" required><button type="button" class="field-toggle-btn" data-toggle="suPassword" aria-label="Show password"></button></div><span class="e-hint" id="suPasswordHint" aria-live="polite">Use at least 6 characters.</span></div>
-        <div class="g-error" id="suError" role="alert"></div>
-        <div class="g-alert g-alert--ok" id="suNotice" style="display:none;" role="status"></div>
-        <button type="submit" class="g-btn g-btn--primary">Create account</button>
+      <form id="signInForm" class="d-form" novalidate hidden>
+        <div class="d-field"><label for="siEmail">Email</label><input class="d-input" type="email" id="siEmail" placeholder="you@example.com" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" required></div>
+        <div class="d-field"><label for="siPassword">Password</label><div class="d-pw"><input class="d-input" type="password" id="siPassword" placeholder="Your password" autocomplete="current-password" required><button type="button" class="d-eye" data-toggle="siPassword" aria-label="Show password"></button></div></div>
+        <div class="d-error" id="siError" role="alert"></div>
+        <button type="submit" class="d-btn d-btn-p" data-label="Sign in" data-busy="Signing in">Sign in<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+        <button type="button" id="forgotPasswordLink" class="d-link">Forgot your password?</button>
       </form>
 
-      <form id="forgotForm" style="display:none;">
-        <p class="e-small">Enter your email and we will send a reset link if an account matches it.</p>
-        <div class="g-field"><label for="fpEmail">Email</label><input class="g-input" type="email" id="fpEmail" placeholder="you@example.com" autocomplete="email" required></div>
-        <div class="g-error" id="fpError" role="alert"></div>
-        <div class="g-alert g-alert--ok" id="fpNotice" style="display:none;" role="status"></div>
-        <button type="submit" class="g-btn g-btn--primary">Send reset link</button>
-        <button type="button" id="backToSignInLink" class="e-small e-link-button">Back to sign in</button>
+      <form id="forgotForm" class="d-form" novalidate hidden>
+        <p class="d-copy">Enter your email. If an account matches it, we will send a reset link.</p>
+        <div class="d-field"><label for="fpEmail">Email</label><input class="d-input" type="email" id="fpEmail" placeholder="you@example.com" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" required></div>
+        <div class="d-error" id="fpError" role="alert"></div>
+        <div class="d-notice" id="fpNotice" role="status" hidden></div>
+        <button type="submit" class="d-btn d-btn-p" data-label="Send reset link" data-busy="Sending">Send reset link</button>
+        <button type="button" id="backToSignInLink" class="d-link">Back to sign in</button>
       </form>
 
-      <div class="e-divider">or</div>
-      <div class="g-stack" style="gap:8px">
-        <button type="button" class="g-btn g-btn--secondary" id="guestBtn">Continue without an account</button>
-        <p class="e-small e-note" id="authHonesty"></p>
-      </div>
-      <p class="e-small e-legal"><a href="terms.html">Terms</a> &middot; <a href="privacy.html">Privacy</a></p>
+      <div class="d-or">or</div>
+      <button type="button" class="d-btn d-btn-g" id="guestBtn">Try it first, no account</button>
+      <p class="d-note" id="authHonesty"></p>
+      <p class="d-legal">By continuing you agree to the <a href="terms.html">Terms</a> and <a href="privacy.html">Privacy</a>.</p>
     </div>
   </main>
 </div>
-  <script src="js/error-boundary.js"></script>
-  <script src="js/config.js"></script>
-  <script src="js/supabase-loader.js"></script>
-  <script src="js/providers/auth-provider.js"></script>
-  <script src="js/auth.js"></script>
-  <script src="js/icons.js"></script>
-  <script>
-    
-    document.querySelectorAll('.field-toggle-btn').forEach((btn) => {
-      const input = document.getElementById(btn.dataset.toggle);
-      btn.innerHTML = window.VS.icon('eye', 17);
-      btn.addEventListener('click', () => {
-        const shown = input.type === 'text';
-        input.type = shown ? 'password' : 'text';
-        btn.innerHTML = window.VS.icon(shown ? 'eye' : 'eyeOff', 17);
-        btn.setAttribute('aria-label', shown ? 'Show password' : 'Hide password');
-      });
-    });
 
-    const suPassword = document.getElementById('suPassword');
-    const suPasswordHint = document.getElementById('suPasswordHint');
-    suPassword.addEventListener('input', () => {
-      const len = suPassword.value.length;
-      if (!len) { suPasswordHint.textContent = ''; return; }
-      suPasswordHint.textContent = len < 6 ? `${6 - len} more character${6 - len === 1 ? '' : 's'} needed` : 'Good to go';
-      suPasswordHint.classList.toggle('invalid', len < 6);
-    });
+<script src="js/error-boundary.js"></script>
+<script src="js/config.js"></script>
+<script src="js/supabase-loader.js"></script>
+<script src="js/providers/auth-provider.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/icons.js"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var auth = window.VS && window.VS.auth;
+  var root = document.documentElement;
 
-    const tabSignIn = document.getElementById('tabSignIn');
-    const tabSignUp = document.getElementById('tabSignUp');
-        /* Where to go after signing in: ?next=<page> from an allow-list, otherwise Home. Never an external URL. */
-    function nextUrl() {
-      try {
-        const n = new URLSearchParams(location.search).get('next') || '';
-        if (/^(studio|home|projects|environments|editor|audio|settings)\.html(\?[A-Za-z0-9_=&.%-]{0,120})?$/.test(n)) return n;
-      } catch (e) {}
-      return 'home.html';
+  /* ---- show / hide password ---- */
+  document.querySelectorAll('.d-eye').forEach(function (btn) {
+    var input = $(btn.dataset.toggle);
+    var icon = function (name) { try { return window.VS.icon(name, 18); } catch (e) { return ''; } };
+    btn.innerHTML = icon('eye');
+    btn.addEventListener('click', function () {
+      var shown = input.type === 'text';
+      input.type = shown ? 'password' : 'text';
+      btn.innerHTML = icon(shown ? 'eye' : 'eyeOff');
+      btn.setAttribute('aria-label', shown ? 'Show password' : 'Hide password');
+      input.focus({ preventScroll: true });
+    });
+  });
+
+  /* ---- password length hint ---- */
+  var suPassword = $('suPassword'), suHint = $('suPasswordHint');
+  suPassword.addEventListener('input', function () {
+    var len = suPassword.value.length;
+    suHint.classList.toggle('invalid', len > 0 && len < 6); suHint.classList.toggle('ok', len >= 6);
+    suHint.textContent = !len ? '' : len < 6 ? (6 - len) + ' more character' + (6 - len === 1 ? '' : 's') : 'Good to go';
+  });
+
+  /* ---- the lower third on the stage shows the name you type, live ---- */
+  var lower = $('lower'), lowerName = $('lowerName'), suName = $('suName');
+  function paintName() {
+    var v = suName.value.replace(/\s+/g, ' ').trim();
+    lowerName.textContent = v || 'Your name here';
+    lower.classList.toggle('empty', !v); lower.classList.toggle('typing', !!v);
+  }
+  suName.addEventListener('input', paintName);
+
+  /* ---- where to go after signing in: ?next=<page> from an allow-list, otherwise Home. Never an external URL. ---- */
+  function nextUrl() {
+    try {
+      var n = new URLSearchParams(location.search).get('next') || '';
+      if (/^(studio|home|projects|environments|editor|audio|settings)\.html(\?[A-Za-z0-9_=&.%-]{0,120})?$/.test(n)) return n;
+    } catch (e) {}
+    return 'home.html';
+  }
+
+  /* ---- modes: up (create account), in (sign in), reset ---- */
+  var signUpForm = $('signUpForm'), signInForm = $('signInForm'), forgotForm = $('forgotForm');
+  var seg = $('seg'), tabUp = $('tabSignUp'), tabIn = $('tabSignIn'), title = $('authTitle'), sub = $('authSub');
+  var COPY = {
+    up: { t: 'Create your <em>studio.</em>', s: 'Free while in early testing.', doc: 'Create your studio · Genesis' },
+    in: { t: 'Welcome <em>back.</em>', s: 'Pick up where you left off.', doc: 'Sign in · Genesis' },
+    reset: { t: 'Reset your <em>password.</em>', s: 'It only takes a minute.', doc: 'Reset password · Genesis' }
+  };
+  var current = null;
+  function setMode(m, focus) {
+    if (m === current) return; current = m;
+    var form = m === 'up' ? signUpForm : m === 'in' ? signInForm : forgotForm;
+    [signUpForm, signInForm, forgotForm].forEach(function (f) { f.hidden = f !== form; });
+    form.classList.remove('d-swap'); void form.offsetWidth; form.classList.add('d-swap');
+    title.innerHTML = COPY[m].t; sub.textContent = COPY[m].s; document.title = COPY[m].doc;
+    seg.hidden = m === 'reset';
+    seg.dataset.on = m === 'in' ? 'in' : 'up';
+    tabUp.setAttribute('aria-pressed', String(m === 'up')); tabIn.setAttribute('aria-pressed', String(m === 'in'));
+    lower.style.visibility = m === 'up' ? '' : 'hidden';
+    if (m !== 'up') { lowerName.textContent = 'Welcome back'; } else paintName();
+    if (m === 'in') { lower.style.visibility = ''; lower.classList.remove('empty'); }
+    if (focus) { var first = form.querySelector('input'); if (first) first.focus({ preventScroll: true }); }
+  }
+  tabUp.addEventListener('click', function () { setMode('up', true); });
+  tabIn.addEventListener('click', function () { setMode('in', true); });
+  $('forgotPasswordLink').addEventListener('click', function () { $('fpEmail').value = $('siEmail').value; setMode('reset', true); });
+  $('backToSignInLink').addEventListener('click', function () { setMode('in', true); });
+  setMode(root.dataset.mode === 'up' ? 'up' : 'in', false);
+
+  /* ---- busy state on a submit button ---- */
+  function busy(btn, on) {
+    if (!btn.dataset.html) btn.dataset.html = btn.innerHTML;
+    btn.disabled = on; btn.setAttribute('aria-busy', String(on));
+    if (on) btn.textContent = btn.dataset.busy; else btn.innerHTML = btn.dataset.html;
+  }
+  function need(form) {   // our own messages instead of the browser's bubbles, in the same voice as the page
+    var inputs = form.querySelectorAll('input[required]');
+    for (var i = 0; i < inputs.length; i++) {
+      var el = inputs[i], v = el.value.trim();
+      if (!v) { el.focus(); return 'Please fill in ' + (el.labels && el.labels[0] ? el.labels[0].textContent.toLowerCase() : 'this field') + '.'; }
+      if (el.type === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) { el.focus(); return 'That email does not look right.'; }
+      if (el.minLength > 0 && el.value.length < el.minLength) { el.focus(); return 'Use at least ' + el.minLength + ' characters for your password.'; }
     }
-    const signInForm = document.getElementById('signInForm');
-    const signUpForm = document.getElementById('signUpForm');
-    const forgotForm = document.getElementById('forgotForm');
+    return '';
+  }
 
-    const honestyEl = document.getElementById('authHonesty');
-    honestyEl.textContent = window.VS.auth.mode === 'supabase'
-      ? 'Your account is stored securely in the cloud and works on any device. Guests stay on this device.'
-      : 'Everything is saved on this device only. You can create an account any time.';
+  signInForm.addEventListener('submit', async function (e) {
+    e.preventDefault();
+    var err = $('siError'), btn = signInForm.querySelector('[type="submit"]');
+    err.textContent = need(signInForm); if (err.textContent) return;
+    busy(btn, true);
+    try { await auth.signIn($('siEmail').value.trim(), $('siPassword').value); location.href = nextUrl(); }
+    catch (ex) { err.textContent = ex.message; busy(btn, false); }
+  });
 
-    const titleEl = document.getElementById('authTitle');
-    function setTab(which) {
-      const up = which === 'up';
-      tabSignIn.classList.toggle('active', !up); tabSignUp.classList.toggle('active', up);
-      tabSignIn.setAttribute('aria-selected', String(!up)); tabSignUp.setAttribute('aria-selected', String(up));
-      titleEl.textContent = up ? 'Create your account' : 'Welcome back';
-    }
-    function showForm(form) {
-      [signInForm, signUpForm, forgotForm].forEach(f => f.style.display = f === form ? 'flex' : 'none');
-    }
+  forgotForm.addEventListener('submit', async function (e) {
+    e.preventDefault();
+    var err = $('fpError'), note = $('fpNotice'), btn = forgotForm.querySelector('[type="submit"]');
+    note.hidden = true; err.textContent = need(forgotForm); if (err.textContent) return;
+    busy(btn, true);
+    try { await auth.resetPassword($('fpEmail').value.trim()); note.textContent = 'If an account matches this address, a reset link is on its way.'; note.hidden = false; }
+    catch (ex) { err.textContent = ex.message; }
+    finally { busy(btn, false); }
+  });
 
-    tabSignIn.addEventListener('click', () => {
-      setTab('in');
-      showForm(signInForm);
-    });
-    tabSignUp.addEventListener('click', () => {
-      setTab('up');
-      showForm(signUpForm);
-    });
-    document.getElementById('forgotPasswordLink').addEventListener('click', (e) => {
-      e.preventDefault();
-      document.getElementById('fpEmail').value = document.getElementById('siEmail').value;
-      titleEl.textContent = 'Reset your password';
-      showForm(forgotForm);
-    });
-    document.getElementById('backToSignInLink').addEventListener('click', (e) => {
-      e.preventDefault();
-      setTab('in');
-      showForm(signInForm);
-    });
-
-    function setLoading(btn, loading, label) {
-      btn.disabled = loading;
-      btn.textContent = loading ? 'Please wait' : label; btn.setAttribute('aria-busy', String(loading));
-    }
-
-    signInForm.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const errorEl = document.getElementById('siError');
-      const btn = signInForm.querySelector('button[type="submit"]');
-      errorEl.textContent = '';
-      setLoading(btn, true, 'Sign in');
-      try {
-        await window.VS.auth.signIn(
-          document.getElementById('siEmail').value,
-          document.getElementById('siPassword').value
-        );
-        window.location.href = nextUrl();
-      } catch (err) {
-        errorEl.textContent = err.message;
-        setLoading(btn, false, 'Sign in');
+  signUpForm.addEventListener('submit', async function (e) {
+    e.preventDefault();
+    var err = $('suError'), note = $('suNotice'), btn = signUpForm.querySelector('[type="submit"]');
+    note.hidden = true; err.textContent = need(signUpForm); if (err.textContent) return;
+    var name = suName.value.trim(), email = $('suEmail').value.trim(), pw = suPassword.value;
+    busy(btn, true);
+    try {
+      var result = await auth.signUp(name, email, pw);
+      if (result && result.needsConfirmation) {
+        /* If Supabase still has "Confirm email" on, try signing in right away (works the moment confirmation is off / auto-confirmed). */
+        try { await auth.signIn(email, pw); location.href = nextUrl(); return; } catch (e2) { /* really needs the email */ }
+        note.textContent = 'Almost there. Check your email to confirm your account, then sign in.';
+        note.hidden = false; signUpForm.reset(); suHint.textContent = ''; paintName(); busy(btn, false);
+      } else {
+        location.href = nextUrl();
       }
-    });
+    } catch (ex) { err.textContent = ex.message; busy(btn, false); }
+  });
 
-    forgotForm.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const errorEl = document.getElementById('fpError');
-      const noticeEl = document.getElementById('fpNotice');
-      const btn = forgotForm.querySelector('button[type="submit"]');
-      errorEl.textContent = ''; noticeEl.style.display = 'none';
-      setLoading(btn, true, 'Send reset link');
-      try {
-        await window.VS.auth.resetPassword(document.getElementById('fpEmail').value);
-        noticeEl.textContent = 'If an account matches this address, a reset link has been sent.';
-        noticeEl.style.display = 'block';
-      } catch (err) {
-        errorEl.textContent = err.message;
-      } finally {
-        setLoading(btn, false, 'Send reset link');
-      }
-    });
+  /* ---- guest ---- */
+  $('guestBtn').addEventListener('click', function () { auth.continueAsGuest(); location.href = 'home.html'; });
+  $('authHonesty').textContent = auth.mode === 'supabase'
+    ? 'Guest studios are saved on this device. Add an account any time.'
+    : 'Everything is saved on this device. Add an account any time.';
 
-    signUpForm.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const errorEl = document.getElementById('suError');
-      const noticeEl = document.getElementById('suNotice');
-      const btn = signUpForm.querySelector('button[type="submit"]');
-      errorEl.textContent = ''; noticeEl.style.display = 'none';
-      setLoading(btn, true, 'Create account');
-      try {
-        const result = await window.VS.auth.signUp(
-          document.getElementById('suName').value,
-          document.getElementById('suEmail').value,
-          document.getElementById('suPassword').value
-        );
-        if (result.needsConfirmation) {
-          // v0.98: if Supabase still has "Confirm email" on, try signing in right away (works the moment confirmation is off / auto-confirmed).
-          try {
-            await window.VS.auth.signIn(document.getElementById('suEmail').value, document.getElementById('suPassword').value);
-            window.location.href = nextUrl();
-            return;
-          } catch (e2) { /* really needs the e-mail: fall through to the message */ }
-          noticeEl.textContent = 'Almost there. Check your email to confirm your account, then sign in.';
-          noticeEl.style.display = 'block';
-          signUpForm.reset();
-          suPasswordHint.textContent = '';
-          setLoading(btn, false, 'Create account');
-        } else {
-          window.location.href = nextUrl();
-        }
-      } catch (err) {
-        errorEl.textContent = err.message;
-        setLoading(btn, false, 'Create account');
-      }
-    });
-
-    window.VS.auth.getCurrentUser().then(user => {
-      if (user && !user.guest) window.location.href = nextUrl();
-    });
-  </script>
-<script>document.getElementById("guestBtn").addEventListener("click",function(){VS.auth.continueAsGuest();location.href="home.html";});</script>
-<script src="js/genesis-design.js"></script>
+  /* Already signed in: go straight on. */
+  auth.getCurrentUser().then(function (user) { if (user && !user.guest) location.href = nextUrl(); }, function () {});
+})();
+</script>
 </body>
 </html>

@@ -3,7 +3,7 @@ const assert = require('assert');
 const C = require('../../js/splash-core.js').VS.SplashCore;
 
 // ---- params ----
-assert.deepStrictEqual(C.parseParams(''), { stay: false, nosplash: false, force: false, guest: false });
+assert.deepStrictEqual(C.parseParams(''), { stay: false, nosplash: false, force: false, guest: false, route: false });
 assert.strictEqual(C.parseParams('?stay=1').stay, true);
 assert.strictEqual(C.parseParams('?nosplash=1&guest=1').nosplash, true);
 assert.strictEqual(C.parseParams('?splash=force').force, true);
@@ -38,8 +38,20 @@ assert.strictEqual(C.hasAccountHint(fake({ 'sb-abc-auth-token': JSON.stringify({
 assert.strictEqual(C.hasAccountHint(fake({ 'other-auth-token': JSON.stringify({ access_token: 'x' }) })), false, 'only supabase keys count');
 assert.strictEqual(C.hasAccountHint(null), false);
 
-// ---- decide(): landing ----
-const base = { page: 'landing', params: C.parseParams(''), hasAccount: false, isGuest: false, visits: 0, standalone: false, referrerSameOrigin: false, seenThisSession: false, handoff: false, automation: false };
+// ---- product switch: routing returning visitors is OFF for now, everyone gets splash -> landing ----
+assert.strictEqual(C.ROUTE_RETURNING, false, 'for now: splash then landing page for everyone');
+{
+  const off = { route: false, page: 'landing', params: C.parseParams(''), hasAccount: true, isGuest: true, visits: 4, standalone: false, referrerSameOrigin: false, seenThisSession: false, handoff: false, automation: false };
+  let q = C.decide(off);
+  assert.deepStrictEqual([q.show, q.mode, q.go], [true, 'short', null], 'switch off: signed-in returning visitor stays on landing with the short splash');
+  q = C.decide(Object.assign({}, off, { params: C.parseParams('?route=1') }));
+  assert.strictEqual(q.go, 'home.html', '?route=1 turns routing on for one visit');
+  q = C.decide(Object.assign({}, off, { params: C.parseParams('?guest=1') }));
+  assert.strictEqual(q.go, null, 'switch off: a guest link also lands on the landing page');
+}
+
+// ---- decide(): landing (routing switched on) ----
+const base = { route: true, page: 'landing', params: C.parseParams(''), hasAccount: false, isGuest: false, visits: 0, standalone: false, referrerSameOrigin: false, seenThisSession: false, handoff: false, automation: false };
 const D = (o) => C.decide(Object.assign({}, base, o));
 let r = D({});
 assert.deepStrictEqual([r.show, r.mode, r.go], [true, 'full', null], 'brand new visitor: full splash, stays on landing');

@@ -9,6 +9,11 @@
   'use strict';
   var VS = root.VS = root.VS || {};
 
+  /* Product switch. false (for now, while Genesis is used in the browser): EVERYONE sees splash -> landing page.
+   * true: returning accounts and guest studios skip the landing page and go straight to Home (logic below is kept and tested).
+   * ?route=1 turns it on for one visit, for testing. */
+  var ROUTE_RETURNING = false;
+
   var KEYS = { seen: 'g_splash_seen', visits: 'g_visits', handoff: 'g_splash_handoff', guest: 'vs_guest', session: 'vs_session' };
 
   function parseParams(search) {
@@ -19,7 +24,7 @@
       out[k] = v === '' ? '1' : v;
     });
     return {
-      stay: out.stay === '1', nosplash: out.nosplash === '1', force: out.splash === 'force', guest: out.guest === '1'
+      stay: out.stay === '1', nosplash: out.nosplash === '1', force: out.splash === 'force', guest: out.guest === '1', route: out.route === '1'
     };
   }
 
@@ -86,7 +91,7 @@
     var mode = firstEver ? 'full' : 'short';
     var stay = !!(p.stay || s.referrerSameOrigin);          // came from inside the app (logo click) or asked to stay: show the landing page
     var go = null, why = 'landing';
-    if (!stay) {
+    if (!stay && (s.route || p.route)) {
       if (s.hasAccount) { go = 'home.html'; why = 'signed-in account'; }
       else if (p.guest) { go = 'home.html?guest=1'; why = 'guest link'; }
       else if (s.isGuest) { go = 'home.html'; why = 'returning guest'; }
@@ -134,11 +139,11 @@
     return {
       page: pageKind(env.pathname), params: parseParams(env.search),
       hasAccount: hasAccountHint(store, env.now), isGuest: guest, visits: visits,
-      standalone: !!env.standalone, referrerSameOrigin: sameOrigin, seenThisSession: seen, handoff: handoff, automation: !!env.automation
+      route: ROUTE_RETURNING, standalone: !!env.standalone, referrerSameOrigin: sameOrigin, seenThisSession: seen, handoff: handoff, automation: !!env.automation
     };
   }
 
-  VS.SplashCore = { KEYS: KEYS, parseParams: parseParams, isLite: isLite, pageKind: pageKind, hasAccountHint: hasAccountHint,
+  VS.SplashCore = { ROUTE_RETURNING: ROUTE_RETURNING, KEYS: KEYS, parseParams: parseParams, isLite: isLite, pageKind: pageKind, hasAccountHint: hasAccountHint,
     decide: decide, timings: timings, statusLines: statusLines, stateFrom: stateFrom };
   if (typeof module !== 'undefined' && module.exports) module.exports = { VS: VS };
 })(typeof self !== 'undefined' ? self : this);
