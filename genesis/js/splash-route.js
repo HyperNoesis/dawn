@@ -17,6 +17,12 @@
     };
     var state = Core.stateFrom(env), plan = Core.decide(state);
     window.__gsEnv = env; window.__gsState = state; window.__gsPlan = plan;
+    if (plan.show && !plan.go) {
+      /* The splash will play on this page: paint plain ink from the first frame (no flash of the page, or of white, before the overlay
+         exists). js/splash.js removes the class as soon as the overlay is up; the timer is the fail-open if it never gets that far. */
+      document.documentElement.className += ' gs-pending';
+      setTimeout(function () { document.documentElement.className = document.documentElement.className.replace(/\bgs-pending\b/g, '').trim(); }, 1500);
+    }
     if (plan.go) {
       try { sessionStorage.setItem(Core.KEYS.handoff, plan.mode); } catch (e) { return; }   // no storage: cannot hand off, so stay put
       /* Leaving: the landing page skips its heavy preloads and its 3D scene (both check this flag), and paints plain ink

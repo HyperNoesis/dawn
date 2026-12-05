@@ -106,8 +106,8 @@
     o = o || {};
     var t;
     if (o.reduced) t = { sweep: 0, hold: 350, exit: 250 };
-    else if (mode === 'full') t = { sweep: 800, hold: 1350, exit: 650 };
-    else t = { sweep: 480, hold: 800, exit: 450 };
+    else if (mode === 'full') t = { sweep: 860, hold: 1500, exit: 650 };     // v1.13: a little longer, the rings and the wordmark need the room
+    else t = { sweep: 500, hold: 800, exit: 450 };
     t.exitKind = (o.reduced || o.lite) ? 'fade' : 'iris';
     if (t.exitKind === 'fade' && !o.reduced) t.exit = Math.min(t.exit, 380);
     return t;

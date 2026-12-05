@@ -2,7 +2,7 @@
   "appId": "app.genesis.studio",
   "appName": "Genesis",
   "webDir": "www",
-  "backgroundColor": "#08090a",
+  "backgroundColor": "#0F1114",
   "android": {
     "allowMixedContent": false,
     "webContentsDebuggingEnabled": false

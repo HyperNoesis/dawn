@@ -23,3 +23,16 @@
 - "Start free" on the landing page opens auth.html?mode=signup: "Create your studio." Plain auth.html opens on "Welcome back." Sliding switch between the two, reset password has its own title.
 - "Try it first, no account" is a clear second choice. Form errors in the page's own voice, spinner + "Creating your studio" while busy, all sign-in / sign-up / reset / guest logic unchanged.
 - VERIFIED (real Chromium, phone + desktop): Start free -> sign-up mode, live name, validation messages, tab switch, reset and back, show password, guest -> Home, no page errors. NOT run: a real sign-up against Supabase (did not create test accounts on the live project). SW cache v202.
+
+# v1.13 splash, "First Light"
+
+Research behind it (Apple HIG "Launching", Android 12+ splash API, current splash best-practice write-ups): keep it short and skippable, never fake loading, match the first screen so there is no flash, respect reduced motion, keep the mark simple. Apple and Android both say a launch screen should not be a brand moment; this one is the web brand intro, so it stays under about 2 s on a first visit, about 1 s after, and is never held artificially.
+
+- New sequence: one champagne point ignites on the gold wedge, contour rings of light ripple out of it (one canvas, organic wobble, bright at the top where the key light is), a small comet draws the Q ring, the gold wedge pours in along the slash, one shine passes, the wordmark settles letter by letter (letters start spread and soft, then close up), the honest status lines resolve, then the ring opens like an iris. On exit the rings are carried outward with the iris. Timings: first visit sweep 860 / hold 1500 / exit 650 ms, returning 500 / 800 / 450 ms.
+- Mark is now two layers (assets/genesis-q-ivory.png ring and slash, assets/genesis-q-gold.png wedge), made from the original logo by tools/splash/split-mark.py; the two layers recomposite to the original with zero pixel difference.
+- No more flash before the splash: js/splash-route.js paints plain ink (class gs-pending) from the head until the overlay exists, with a 1.5 s fail-open timer.
+- Fixed: the Android native launch images were plain white (white flash, then ink). All 11 are now ink #0F1114. manifest background_color and capacitor backgroundColor were #08090a, now #0F1114, so the installed-app launch, native splash and web splash are the same colour.
+- Fixed (existing since v1.10): the mark jumped down at the start of the exit because the exit transform replaced the centring translate.
+- Lite phones: 5 rings of 44 points, 1x pixels, every other frame, no comet, no letter blur, no grain, fade exit. Reduced motion: finished composition shown still, one status line, 0.25 s fade. Tap or key still skips. Hard ceiling 3.5 s unchanged. Never starts the camera or asks for a permission.
+- SW cache v203 (new images added to the shell list).
+- VERIFIED: unit test; real Chromium with a fake clock, frame by frame (phone size, first visit, returning, lite, reduced motion, tap to skip, desktop): no page errors, overlay and gs-pending removed in every case; frame rate not worse than v1.12 on a software-GL box. UNVERIFIED: real phone frame rate and feel, Safari, Firefox, the Android native splash on a device (needs an APK build).
