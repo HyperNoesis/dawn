@@ -2,7 +2,7 @@ const { chromium } = require('playwright');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const BASE_URL = process.env.BASE_URL || 'https://genesis-studio-live.onrender.com/';
+const BASE_URL = process.env.BASE_URL || 'https://genesis-studio.onrender.com/';
 const OUT = path.resolve('artifacts');
 const ASSETS = [
   'assets/landing/person.webp',
