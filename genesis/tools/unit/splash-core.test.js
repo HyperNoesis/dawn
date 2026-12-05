@@ -100,7 +100,7 @@ assert.strictEqual(r.show, false, 'studio, auth and the rest are untouched');
 
 // ---- timings ----
 let t = C.timings('full', {});
-assert.ok(t.hold + t.exit <= 2200, 'first-ever splash stays about two seconds');
+assert.ok(t.hold + t.exit <= 2900 && t.hold + t.exit >= 2400, 'first-ever splash is about 2.8 s: long enough to read each beat, never more than 3 s');
 t = C.timings('short', {});
 assert.ok(t.hold + t.exit <= 1300, 'returning splash is about a second');
 t = C.timings('full', { reduced: true });
@@ -112,14 +112,13 @@ assert.strictEqual(t.exitKind, 'fade', 'lite phones use the cheap fade, not the 
 // ---- honest status lines ----
 const secure = { secureContext: true, hasMediaDevices: true };
 let L = C.statusLines('full', secure, { hasAccount: false, isGuest: false });
-assert.strictEqual(L.length, 3);
-assert.ok(/full quality/.test(L[0]) && /ready when you are/.test(L[1]));
+assert.deepStrictEqual(L, ['Setting your stage'], 'first visit: one calm line, nothing to say about the camera when it is fine');
 L = C.statusLines('full', { deviceMemory: 4, secureContext: true, hasMediaDevices: true }, {});
-assert.ok(/lite mode/.test(L[0]));
+assert.strictEqual(L.length, 1, 'lite mode is applied silently, it is not announced');
 L = C.statusLines('full', { secureContext: false, hasMediaDevices: true }, {});
-assert.ok(/secure/.test(L[1]), 'says so when the page is not https');
+assert.ok(/secure/.test(L[0]) && L.length === 2, 'says so when the page is not https');
 L = C.statusLines('full', { secureContext: true, hasMediaDevices: false }, {});
-assert.ok(/not supported/.test(L[1]));
+assert.ok(/not supported/.test(L[0]) && L.length === 2);
 assert.deepStrictEqual(C.statusLines('short', secure, { hasAccount: true }), ['Welcome back']);
 assert.ok(!/load|download|model/i.test(C.statusLines('full', secure, {}).join(' ')), 'no pretend loading claims');
 

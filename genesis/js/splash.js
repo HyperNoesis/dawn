@@ -1,4 +1,4 @@
-/* Genesis splash (v1.13, "First Light"). One champagne point ignites on the gold wedge, contour rings of light ripple out of it (canvas),
+/* Genesis splash (v1.14, "First Light"). One champagne point ignites on the gold wedge, contour rings of light ripple out of it (canvas),
  * the Q is drawn in by a comet, the gold wedge pours in, the wordmark settles letter by letter, a few honest status lines resolve,
  * then the ring opens like an iris onto the page. Returning visitors with an account or a guest studio are
  * sent straight to Home by js/splash-route.js (before the landing page loads) and the same splash plays there, so it is one move.
@@ -52,14 +52,14 @@
   var WORD = 'Genesis'.split('');
   el.innerHTML = '<div class="gs-bg" aria-hidden="true"><div class="gs-light"></div><div class="gs-floor"></div><canvas class="gs-rings"></canvas><div class="gs-grain"></div></div>' +
     '<div class="gs-rim" aria-hidden="true"></div>' +
-    '<div class="gs-center"><div class="gs-lens" aria-hidden="true"><span class="gs-halo"></span><div class="gs-mark"><span class="gs-ignite"></span>' +
-    '<div class="gs-reveal"><img class="gs-q gs-ivory" src="assets/genesis-q-ivory.png" alt="" decoding="async"></div>' +
-    '<div class="gs-gold"><img class="gs-q gs-goldimg" src="assets/genesis-q-gold.png" alt="" decoding="async"></div><span class="gs-shine"></span></div></div>' +
+    '<div class="gs-center"><div class="gs-lens" aria-hidden="true"><span class="gs-halo"></span><div class="gs-mark"><span class="gs-streak"></span><span class="gs-ignite"></span>' +
+    '<div class="gs-reveal"><img class="gs-q gs-ivory" src="assets/genesis-q-ivory.svg" alt="" decoding="async"></div>' +
+    '<div class="gs-gold"><img class="gs-q gs-goldimg" src="assets/genesis-q-gold.svg" alt="" decoding="async"></div><span class="gs-shine"></span></div></div>' +
     '<div class="gs-word" aria-hidden="true">' + WORD.map(function (c) { return '<i>' + c + '</i>'; }).join('') + '</div>' +
     '<div class="gs-line"><span class="gs-txt"></span></div>' +
     '<div class="gs-pips" aria-hidden="true">' + lines.map(function () { return '<i></i>'; }).join('') + '</div></div>';
   var mark = el.querySelector('.gs-mark'), rim = el.querySelector('.gs-rim'), shine = el.querySelector('.gs-shine');
-  var imgI = el.querySelector('.gs-ivory'), imgG = el.querySelector('.gs-goldimg'), gold = el.querySelector('.gs-gold'), ignite = el.querySelector('.gs-ignite');
+  var imgI = el.querySelector('.gs-ivory'), imgG = el.querySelector('.gs-goldimg'), gold = el.querySelector('.gs-gold'), ignite = el.querySelector('.gs-ignite'), streak = el.querySelector('.gs-streak'), lightEl = el.querySelector('.gs-light');
   var canvas = el.querySelector('.gs-rings'), letters = [].slice.call(el.querySelectorAll('.gs-word i')), word = el.querySelector('.gs-word');
   var center = el.querySelector('.gs-center'), txt = el.querySelector('.gs-txt'), pips = [].slice.call(el.querySelectorAll('.gs-pips i'));
   root.appendChild(el);               // child of <html>, not <body>, so aria-hidden on the page never hides the splash
@@ -84,6 +84,7 @@
 
   function finish() {
     if (done) return; done = true;
+    window.removeEventListener('pointermove', onPointer); window.removeEventListener('deviceorientation', onTilt);
     cancelAnimationFrame(raf); clearTimeout(hardTimer);
     safe(function () { if (el.parentNode) el.parentNode.removeChild(el); });
     safe(function () { if (inertTarget) inertTarget.removeAttribute('aria-hidden'); });
@@ -129,7 +130,7 @@
     }
   }
   function noise(a, k, t) {            // smooth, repeatable radial wobble in -1..1
-    return 0.5 * Math.sin(2 * a + k * 1.7 + t * 0.00045) + 0.32 * Math.sin(3 * a - k * 2.3 - t * 0.0006) + 0.18 * Math.sin(5 * a + k * 0.9 + t * 0.0009);
+    return 0.5 * Math.sin(2 * a + k * 0.42 + t * 0.00045) + 0.32 * Math.sin(3 * a - k * 0.55 - t * 0.0006) + 0.18 * Math.sin(5 * a + k * 0.3 + t * 0.0009);   // neighbouring rings move together, so contours never cross
   }
   /* t = splash time (ms), sp = comet progress 0..1 (or -1 for none), xp = exit progress 0..1 */
   function drawRings(t, sp, deg, xp) {
@@ -143,7 +144,7 @@
       var gk = easeOut5(seg(t, birth0 + k * gap, birth0 + k * gap + grow));
       if (gk <= 0.002) continue;
       var rk = mw * (0.62 + 0.21 * Math.pow(k, 1.12));
-      var amp = rk * (0.028 + 0.062 * (k / NR)) * (0.5 + 0.5 * gk);
+      var amp = rk * (0.03 + 0.04 * (k / NR)) * (0.5 + 0.5 * gk);
       var R = rk * (0.34 + 0.66 * gk) * spread;
       var a = (0.5 - 0.34 * (k / NR)) * gk * fadeAll * (0.78 + 0.22 * Math.sin(t * 0.0016 - k * 0.8));
       if (a <= 0.004) continue;
@@ -183,6 +184,10 @@
     /* the gold wedge pours in along the slash */
     gold.style.opacity = gp > 0 ? '1' : '0';
     mark.style.setProperty('--gs-g', gp.toFixed(3));
+    /* the lens streak: one flash through the ring's centre as the Q completes */
+    var sq = seg(t, S * 0.92, S * 1.5);
+    streak.style.opacity = (Math.sin(Math.PI * sq) * 0.9).toFixed(3);
+    streak.style.transform = 'scaleX(' + (0.12 + 0.88 * ease(sq)).toFixed(3) + ')';
     /* the wordmark settles: letters start spread out from the centre and soft, and close up */
     var n = letters.length, mid = (n - 1) / 2, fs = parseFloat(getComputedStyle(word).fontSize) || 16;
     for (var i = 0; i < n; i++) {
@@ -194,6 +199,21 @@
     }
     if (!(lite && (++ringFrame & 1))) drawRings(t, sp < 1 && sp > 0 ? sp : -1, deg, xp || 0);
     return sp;
+  }
+  /* Depth: the key light and the rings drift a few pixels against the pointer (desktop) or the phone's tilt (Android; never iOS, whose
+     tilt sensor asks for a permission, and nothing here ever asks). Smoothed, compositor-only, off on lite phones and reduced motion. */
+  var tx = 0, ty = 0, cxp = 0, cyp = 0, parallax = !lite && !reduced;
+  function onPointer(e) { tx = (e.clientX / innerWidth - 0.5) * 2; ty = (e.clientY / innerHeight - 0.5) * 2; }
+  function onTilt(e) { if (e.gamma == null) return; tx = Math.max(-1, Math.min(1, e.gamma / 30)); ty = Math.max(-1, Math.min(1, (e.beta - 50) / 30)); }
+  if (parallax) {
+    window.addEventListener('pointermove', onPointer, { passive: true });
+    if (window.DeviceOrientationEvent && typeof window.DeviceOrientationEvent.requestPermission !== 'function') window.addEventListener('deviceorientation', onTilt, { passive: true });
+  }
+  function drift() {
+    if (!parallax) return;
+    cxp += (tx - cxp) * 0.08; cyp += (ty - cyp) * 0.08;
+    lightEl.style.transform = 'translate3d(' + (cxp * 14).toFixed(2) + 'px,' + (cyp * 10).toFixed(2) + 'px,0)';
+    canvas.style.transform = 'translate3d(' + (cxp * -7).toFixed(2) + 'px,' + (cyp * -5).toFixed(2) + 'px,0)';
   }
   function showFinal() {                                           // reduced motion: the finished composition, no movement
     mark.style.setProperty('--gs-sw', '372deg'); mark.style.setProperty('--gs-g', '1'); gold.style.opacity = '1';
@@ -229,7 +249,7 @@
       /* the mark leaves first and quickly, a small push towards the viewer, so no ghost of it is left over the page */
       center.style.opacity = String(Math.max(0, 1 - p * 3.2));
       center.style.transform = 'translateY(-50%) scale(' + (1 + Math.min(1, p * 3.2) * 0.08).toFixed(3) + ')';
-      drawRings(t, -1, 372, p);
+      drawRings(t, -1, 372, p); drift();
       if (p < 1) raf = requestAnimationFrame(step); else finish();
     })(now || performance.now());
   }
@@ -237,7 +257,7 @@
   function frame(ts) {
     if (done) return;
     var t = mainClock(ts);
-    applyAt(t, 0);
+    applyAt(t, 0); drift();
     var idx = lines.length ? Math.min(lines.length - 1, Math.floor(Math.max(0, t - T.sweep * 0.55) / ((T.hold - T.sweep * 0.55) / lines.length))) : -1;
     if (t >= T.sweep * 0.55 && idx >= 0) setLine(idx);
     if (!exiting && t >= startExitAt) { beginExit(ts); return; }

@@ -106,23 +106,22 @@
     o = o || {};
     var t;
     if (o.reduced) t = { sweep: 0, hold: 350, exit: 250 };
-    else if (mode === 'full') t = { sweep: 860, hold: 1500, exit: 650 };     // v1.13: a little longer, the rings and the wordmark need the room
+    else if (mode === 'full') t = { sweep: 1000, hold: 2100, exit: 700 };    // v1.14: about 2.8 s, a first look needs each beat to be readable and a still moment at the end
     else t = { sweep: 500, hold: 800, exit: 450 };
     t.exitKind = (o.reduced || o.lite) ? 'fade' : 'iris';
     if (t.exitKind === 'fade' && !o.reduced) t.exit = Math.min(t.exit, 380);
     return t;
   }
 
-  /** The status lines. Every line is a real check, nothing is pretend loading. */
+  /** The status lines. Every line is a real check, nothing is pretend loading. One calm line on a first visit (v1.14: three lines went by
+   *  too fast to read); a real problem with the camera is the only thing that earns a second line, because the visitor needs to know. */
   function statusLines(mode, env, st) {
     env = env || {}; st = st || {};
-    var device = isLite(env) ? 'Device checked: lite mode on' : 'Device checked: full quality';
-    var camera = !env.secureContext ? 'Camera needs a secure (https) connection'
-      : !env.hasMediaDevices ? 'Camera is not supported in this browser'
-      : 'Camera ready when you are';
     var you = st.hasAccount ? 'Welcome back' : st.isGuest ? 'Your guest studio is ready' : 'Setting your stage';
     if (mode === 'short') return [you];
-    return [device, camera, you];
+    var problem = !env.secureContext ? 'Camera needs a secure (https) connection'
+      : !env.hasMediaDevices ? 'Camera is not supported in this browser' : '';
+    return problem ? [problem, you] : [you];
   }
 
   /** Builds the decide() state from real browser objects (kept here so tests can feed fakes). */

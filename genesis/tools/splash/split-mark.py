@@ -1,5 +1,5 @@
 """Splits assets/genesis-logo-atelier.png into two layers for the v1.13 splash:
-   assets/genesis-q-ivory.png (ring + slash) and assets/genesis-q-gold.png (the champagne wedge).
+   tools/splash/layers/ivory.png (ring + slash) and tools/splash/layers/gold.png (the champagne wedge), the input of vectorize-mark.py.
    Run: python3 tools/splash/split-mark.py   (needs Pillow). Layers are re-composited and compared to the source as a check."""
 from PIL import Image
 import numpy as np, os
@@ -14,8 +14,9 @@ gold_edge = binary_dilation(gold, iterations=1) & (a[..., 3] > 0) & (a[..., 3] <
 gold = gold | gold_edge
 g = a.copy(); g[~gold, 3] = 0
 i = a.copy(); i[gold, 3] = 0
-Image.fromarray(g.astype('uint8'), 'RGBA').save(os.path.join(root, 'assets/genesis-q-gold.png'), optimize=True)
-Image.fromarray(i.astype('uint8'), 'RGBA').save(os.path.join(root, 'assets/genesis-q-ivory.png'), optimize=True)
-re = Image.alpha_composite(Image.open(os.path.join(root, 'assets/genesis-q-ivory.png')), Image.open(os.path.join(root, 'assets/genesis-q-gold.png')))
+os.makedirs(os.path.join(root, 'tools/splash/layers'), exist_ok=True)
+Image.fromarray(g.astype('uint8'), 'RGBA').save(os.path.join(root, 'tools/splash/layers/gold.png'), optimize=True)
+Image.fromarray(i.astype('uint8'), 'RGBA').save(os.path.join(root, 'tools/splash/layers/ivory.png'), optimize=True)
+re = Image.alpha_composite(Image.open(os.path.join(root, 'tools/splash/layers/ivory.png')), Image.open(os.path.join(root, 'tools/splash/layers/gold.png')))
 d = np.abs(np.array(re).astype(int) - np.array(src).astype(int)).max()
 print('max channel difference after re-composite:', d, 'gold px:', int(gold.sum()))

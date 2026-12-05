@@ -36,3 +36,13 @@ Research behind it (Apple HIG "Launching", Android 12+ splash API, current splas
 - Lite phones: 5 rings of 44 points, 1x pixels, every other frame, no comet, no letter blur, no grain, fade exit. Reduced motion: finished composition shown still, one status line, 0.25 s fade. Tap or key still skips. Hard ceiling 3.5 s unchanged. Never starts the camera or asks for a permission.
 - SW cache v203 (new images added to the shell list).
 - VERIFIED: unit test; real Chromium with a fake clock, frame by frame (phone size, first visit, returning, lite, reduced motion, tap to skip, desktop): no page errors, overlay and gs-pending removed in every case; frame rate not worse than v1.12 on a software-GL box. UNVERIFIED: real phone frame rate and feel, Safari, Firefox, the Android native splash on a device (needs an APK build).
+
+# v1.14 splash polish for first-time visitors
+
+- First visit is now about 2.8 s (sweep 1000, hold 2100, exit 700 ms) with a still moment at the end so the finished mark registers. Returning visitors unchanged at about 1.25 s. Tap or key still skips.
+- One calm status line ("Setting your stage") instead of three that went by too fast to read. A second line appears only when the camera really cannot work here (not https, or unsupported).
+- The Q is now true vector (assets/genesis-q-ivory.svg, genesis-q-gold.svg with its own champagne gradient, genesis-q.svg as the shine mask), crisp at any size. Built by tools/splash/split-mark.py then vectorize-mark.py; the traced SVG matches the original within 0.1% of pixels.
+- Larger mark and wordmark. New lens streak: one thin line of light flashes through the ring as the Q completes. Key light and rings drift slightly with the pointer or the phone's tilt (Android only, never asks a permission; off on lite phones and reduced motion).
+- Rings now move together so neighbouring contour lines never cross.
+- SW cache v204.
+- VERIFIED: unit test; real Chromium frame by frame (first visit, returning, lite, reduced motion, tap to skip, desktop), no page errors. UNVERIFIED: real phone feel and frame rate, Safari, Firefox.
