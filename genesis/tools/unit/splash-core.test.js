@@ -100,14 +100,15 @@ assert.strictEqual(r.show, false, 'studio, auth and the rest are untouched');
 
 // ---- timings ----
 let t = C.timings('full', {});
-assert.ok(t.hold + t.exit <= 2900 && t.hold + t.exit >= 2400, 'first-ever splash is about 2.8 s: long enough to read each beat, never more than 3 s');
+assert.ok(t.hold + t.exit <= 1800 && t.hold + t.exit >= 1400, 'first-ever splash is about 1.7 s: long enough to read each beat, never near 3 s');
+assert.strictEqual(t.exitKind, 'dolly', 'full-power phones and desktops get the camera-through-the-mark exit');
 t = C.timings('short', {});
-assert.ok(t.hold + t.exit <= 1300, 'returning splash is about a second');
+assert.ok(t.hold + t.exit <= 1000, 'returning splash is under a second');
 t = C.timings('full', { reduced: true });
 assert.deepStrictEqual([t.sweep, t.exitKind], [0, 'fade']);
 assert.ok(t.hold + t.exit <= 700, 'reduced motion is quick and still');
 t = C.timings('short', { lite: true });
-assert.strictEqual(t.exitKind, 'fade', 'lite phones use the cheap fade, not the full-screen iris');
+assert.strictEqual(t.exitKind, 'fade', 'lite phones use the cheap fade, not the camera move');
 
 // ---- honest status lines ----
 const secure = { secureContext: true, hasMediaDevices: true };

@@ -1,15 +1,16 @@
-/* Genesis splash (v1.14, "First Light"). One champagne point ignites on the gold wedge, contour rings of light ripple out of it (canvas),
- * the Q is drawn in by a comet, the gold wedge pours in, the wordmark settles letter by letter, a few honest status lines resolve,
- * then the ring opens like an iris onto the page. Returning visitors with an account or a guest studio are
- * sent straight to Home by js/splash-route.js (before the landing page loads) and the same splash plays there, so it is one move.
+/* Genesis splash (v2, "Depth"). The Q turns out of the dark as a solid object, the gold inlay slides home, a glint crosses the face, the wordmark
+ * settles, and the camera moves through the mark into the page. Returning visitors with an account or a guest studio are sent straight to Home by
+ * js/splash-route.js (before the landing page loads) and the same splash plays there, so it is one move.
+ *
+ * Built to stay smooth on cheap phones: the whole timeline is Web Animations on transform and opacity (the compositor runs them even when the main
+ * thread is busy), nothing is drawn per frame, the heavy parts of the page behind (3D scene) wait until this is gone (window.__gsAfter), and the page
+ * behind stays hidden until just before the exit so it is not painted while this plays.
  * Fail-open everywhere: any error, a tap, a key press or the hard time limit removes the overlay. Never starts the camera. */
 (function () {
   'use strict';
   var Core = window.VS && window.VS.SplashCore;
   if (!Core) return;
   var d = document, root = d.documentElement;
-  var HARD_LIMIT_MS = 3500;            // absolute ceiling: the overlay is always gone by then, whatever the page behind is doing
-  var MAX_STEP_MS = 100;              // a long frame (heavy page behind) never makes the animation skip a stage
 
   function mm(q) { try { return !!(window.matchMedia && window.matchMedia(q).matches); } catch (e) { return false; } }
   function safe(fn) { try { return fn(); } catch (e) { return undefined; } }
@@ -34,258 +35,189 @@
     return;
   }
   safe(function () { sessionStorage.removeItem(Core.KEYS.handoff); });   // one-shot: consumed here, whatever was decided
-  if (!plan.show) return;
+  if (!plan.show) { window.__gsHold = false; return; }
 
   var K = Core.KEYS;
   var reduced = mm('(prefers-reduced-motion: reduce)');
   var lite = Core.isLite(env);
   var T = Core.timings(plan.mode, { lite: lite, reduced: reduced });
   var lines = Core.statusLines(plan.mode, env, state);
-  if (reduced && lines.length > 1) lines = [lines[lines.length - 1]];   // no cycling under reduced motion: one still line
+  if (reduced && lines.length > 1) lines = [lines[lines.length - 1]];
+  var canAnimate = !!(d.createElement('div').animate);
+  var k = (T.sweep || 0) / 1000;                       // 1 on a first visit, about half for a returning one: the same moves, quicker
 
   safe(function () { sessionStorage.setItem(K.seen, '1'); });
 
   /* ---- overlay ---- */
   var el = d.createElement('div');
-  el.className = 'g-splash' + (lite ? ' gs-lite' : '');
+  el.className = 'g-splash gs-pre' + (lite ? ' gs-lite' : '');
   el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'polite'); el.setAttribute('aria-label', 'Genesis is starting');
   var WORD = 'Genesis'.split('');
-  el.innerHTML = '<div class="gs-bg" aria-hidden="true"><div class="gs-light"></div><div class="gs-floor"></div><canvas class="gs-rings"></canvas><div class="gs-grain"></div></div>' +
-    '<div class="gs-rim" aria-hidden="true"></div>' +
-    '<div class="gs-center"><div class="gs-lens" aria-hidden="true"><span class="gs-halo"></span><div class="gs-mark"><span class="gs-streak"></span><span class="gs-ignite"></span>' +
-    '<div class="gs-reveal"><img class="gs-q gs-ivory" src="assets/genesis-q-ivory.svg" alt="" decoding="async"></div>' +
-    '<div class="gs-gold"><img class="gs-q gs-goldimg" src="assets/genesis-q-gold.svg" alt="" decoding="async"></div><span class="gs-shine"></span></div></div>' +
+  var MOTES = [[12, 62, 5, 0, 3.1], [24, 48, 9, -1.1, 2.6], [33, 70, -6, -.4, 3.4], [44, 58, 7, -2, 2.9], [56, 66, -8, -.8, 3.2], [66, 50, 6, -1.6, 2.7], [76, 72, -5, -2.4, 3.3], [86, 56, 8, -.2, 2.8], [18, 34, -7, -1.9, 3.0], [70, 30, 5, -1.3, 3.5]];
+  el.innerHTML =
+    '<div class="gs-bg" aria-hidden="true"></div>' +
+    '<div class="gs-fx" aria-hidden="true"><div class="gs-cone"></div><div class="gs-beam"></div>' +
+    '<div class="gs-orb a"></div><div class="gs-orb b"></div><div class="gs-orb c"></div>' +
+    '<div class="gs-motes">' + MOTES.map(function (m) { return '<i style="left:' + m[0] + '%;top:' + m[1] + '%;--gs-dx:' + m[2] + 'px;animation-delay:' + m[3] + 's;animation-duration:' + m[4] + 's"></i>'; }).join('') + '</div>' +
+    '<span class="gs-streak"></span></div>' +
+    '<div class="gs-center"><div class="gs-exit">' +
+    '<div class="gs-markbox" aria-hidden="true"><div class="gs-floor"></div><div class="gs-tilt"><div class="gs-idle"><div class="gs-group">' +
+    '<span class="gs-halo"></span>' +
+    '<span class="gs-ext e8"></span><span class="gs-ext e7"></span><span class="gs-ext e6"></span><span class="gs-ext e5"></span><span class="gs-ext e4"></span><span class="gs-ext e3"></span><span class="gs-ext e2"></span><span class="gs-ext e1"></span>' +
+    '<img class="gs-face" src="assets/genesis-q-ivory.svg" alt="" decoding="async">' +
+    '<div class="gs-glint"><i></i></div>' +
+    '<div class="gs-goldw"><img class="gs-goldimg" src="assets/genesis-q-gold.svg" alt="" decoding="async"></div>' +
+    '</div></div></div>' +
+    '<div class="gs-reflect"><img src="assets/genesis-q-ivory.svg" alt=""><img src="assets/genesis-q-gold.svg" alt=""></div></div>' +
     '<div class="gs-word" aria-hidden="true">' + WORD.map(function (c) { return '<i>' + c + '</i>'; }).join('') + '</div>' +
     '<div class="gs-line"><span class="gs-txt"></span></div>' +
-    '<div class="gs-pips" aria-hidden="true">' + lines.map(function () { return '<i></i>'; }).join('') + '</div></div>';
-  var mark = el.querySelector('.gs-mark'), rim = el.querySelector('.gs-rim'), shine = el.querySelector('.gs-shine');
-  var imgI = el.querySelector('.gs-ivory'), imgG = el.querySelector('.gs-goldimg'), gold = el.querySelector('.gs-gold'), ignite = el.querySelector('.gs-ignite'), streak = el.querySelector('.gs-streak'), lightEl = el.querySelector('.gs-light');
-  var canvas = el.querySelector('.gs-rings'), letters = [].slice.call(el.querySelectorAll('.gs-word i')), word = el.querySelector('.gs-word');
-  var center = el.querySelector('.gs-center'), txt = el.querySelector('.gs-txt'), pips = [].slice.call(el.querySelectorAll('.gs-pips i'));
+    '</div></div>';
+  function q(s) { return el.querySelector(s); }
+  var face = q('.gs-face'), goldImg = q('.gs-goldimg'), tilt = q('.gs-tilt'), fx = q('.gs-fx'), exitEl = q('.gs-exit'), txt = q('.gs-txt');
+  var letters = [].slice.call(el.querySelectorAll('.gs-word i'));
   root.appendChild(el);               // child of <html>, not <body>, so aria-hidden on the page never hides the splash
-  imgI.addEventListener('error', function () { mark.style.display = 'none'; });   // logo missing: the wordmark still carries it
-  /* Handed over: the page behind may show again (js/splash-route.js hides it, ink, until this overlay is on screen). */
-  root.className = root.className.replace(/\bgs-pending\b/g, '').trim();
+  window.__gsHold = true;
+  window.__gsReveal = reveal;
+  if (window.__gsPendingTimer) clearTimeout(window.__gsPendingTimer);   // this script now owns the "page behind stays hidden" class
+  face.addEventListener('error', function () { var m = q('.gs-markbox'); if (m) m.style.display = 'none'; });   // logo missing: the wordmark still carries it
 
   /* While the splash is up the page behind is not read out or reachable. Always undone in finish(). */
-  var inertTarget = d.body;
-  safe(function () { if (inertTarget) inertTarget.setAttribute('aria-hidden', 'true'); });
+  function setInert(on) { safe(function () { var b = d.body; if (b) { if (on) b.setAttribute('aria-hidden', 'true'); else b.removeAttribute('aria-hidden'); } }); }
+  setInert(true);
+  d.addEventListener('DOMContentLoaded', function () { if (!done) setInert(true); });
 
-  /* A hint for the next screen, only when data saver is off (tiny files, helps the first visit). */
-  if (!env.saveData) {
-    ['auth.html', 'home.html'].forEach(function (href) {
-      safe(function () { var l = d.createElement('link'); l.rel = 'prefetch'; l.href = href; d.head.appendChild(l); });
-    });
-  }
+  var done = false, exiting = false, hardTimer = 0, exitTimer = 0, revealTimer = 0, lineTimer = 0, lineIdx = -1, anims = [];
 
-  var done = false, exiting = false, raf = 0, startExitAt = Infinity, hardTimer = 0, lineIdx = -1;
-  var cx = 0.5, cy = 0.42;                               // ring centre inside the logo box (matches the artwork)
-  var RING_R = 0.38;                                     // mid radius of the Q ring, as a fraction of the logo width (where the comet rides)
-
+  function reveal() { safe(function () { root.className = root.className.replace(/\bgs-pending\b/g, '').trim(); }); }
   function finish() {
     if (done) return; done = true;
     window.removeEventListener('pointermove', onPointer); window.removeEventListener('deviceorientation', onTilt);
-    cancelAnimationFrame(raf); clearTimeout(hardTimer);
+    clearTimeout(hardTimer); clearTimeout(exitTimer); clearTimeout(revealTimer); clearTimeout(lineTimer);
+    anims.forEach(function (a) { safe(function () { a.cancel(); }); });
     safe(function () { if (el.parentNode) el.parentNode.removeChild(el); });
-    safe(function () { if (inertTarget) inertTarget.removeAttribute('aria-hidden'); });
-    safe(function () { root.className = root.className.replace(/\bgs-pending\b/g, '').trim(); });
+    setInert(false); reveal();
     safe(function () { var n = parseInt(localStorage.getItem(K.visits) || '0', 10) || 0; localStorage.setItem(K.visits, String(n + 1)); });
+    window.__gsHold = false;
+    safe(function () { window.dispatchEvent(new Event('gs:done')); });
   }
-  hardTimer = setTimeout(finish, HARD_LIMIT_MS);
+  hardTimer = setTimeout(finish, T.hold + T.exit + 900);   // absolute ceiling: gone by then, whatever the page behind is doing
   window.addEventListener('pageshow', function (e) { if (e.persisted) finish(); });
 
   function setLine(i) {
     if (i === lineIdx || i >= lines.length) return; lineIdx = i;
     txt.classList.remove('on');
     setTimeout(function () { if (done) return; txt.textContent = lines[i]; txt.classList.add('on'); }, 90);
-    pips.forEach(function (p, k) { p.classList.toggle('on', k <= i); });
-  }
-  function clamp01(x) { return x < 0 ? 0 : x > 1 ? 1 : x; }
-  function seg(t, a, b) { return b > a ? clamp01((t - a) / (b - a)) : (t >= b ? 1 : 0); }     // 0..1 progress of t inside [a, b]
-  function ease(x) { return 1 - Math.pow(1 - x, 3); }
-  function easeOut5(x) { return 1 - Math.pow(1 - x, 5); }
-  function easeIO(x) { return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; }   // the iris gathers, then opens fast
-  /* Animation time that advances at most MAX_STEP_MS per frame: if the main thread stalls (a heavy page loading behind the splash),
-     each stage is still seen instead of being skipped. One clock drives the whole splash, so the rings keep moving through the exit. */
-  function clock() { var last = 0, acc = 0; return function (ts) { if (!last) last = ts; acc += Math.min(Math.max(ts - last, 0), MAX_STEP_MS); last = ts; return acc; }; }
-  var mainClock = clock();
-
-  /* ---------------- contour rings (one canvas) ----------------
-   * Closed, gently wobbling rings grow out of the mark, drawn lighter the further they are. A linear gradient (bright at the top, where the
-   * key light is) is the only colour. Deterministic (sines, no random), so every run looks the same. Lite phones: fewer rings, fewer
-   * points, 1x pixels and every other frame. A comet (a small bright point) rides the Q ring while it is being drawn. */
-  var g2 = safe(function () { return canvas.getContext('2d'); });
-  var NR = lite ? 5 : 9, NP = lite ? 44 : 84;
-  var dpr = Math.min(window.devicePixelRatio || 1, lite ? 1 : 2);
-  var cw = 0, ch = 0, ox0 = 0, oy0 = 0, mw = 0, ringGrad = null, ringFrame = 0;
-  function measure() {
-    cw = innerWidth; ch = innerHeight;
-    canvas.width = Math.round(cw * dpr); canvas.height = Math.round(ch * dpr);
-    var rc = mark.getBoundingClientRect();
-    mw = rc.width; ox0 = rc.left + rc.width * cx; oy0 = rc.top + rc.height * cy;
-    if (g2) {
-      g2.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ringGrad = g2.createLinearGradient(0, oy0 - mw * 2.6, 0, oy0 + mw * 2.6);
-      ringGrad.addColorStop(0, 'rgba(232,198,144,1)'); ringGrad.addColorStop(0.5, 'rgba(214,173,112,.55)'); ringGrad.addColorStop(1, 'rgba(176,138,92,.14)');
-    }
-  }
-  function noise(a, k, t) {            // smooth, repeatable radial wobble in -1..1
-    return 0.5 * Math.sin(2 * a + k * 0.42 + t * 0.00045) + 0.32 * Math.sin(3 * a - k * 0.55 - t * 0.0006) + 0.18 * Math.sin(5 * a + k * 0.3 + t * 0.0009);   // neighbouring rings move together, so contours never cross
-  }
-  /* t = splash time (ms), sp = comet progress 0..1 (or -1 for none), xp = exit progress 0..1 */
-  function drawRings(t, sp, deg, xp) {
-    if (!g2 || !ringGrad) return;
-    g2.clearRect(0, 0, cw, ch);
-    var S = T.sweep || 1, birth0 = S * 0.06, gap = S * 0.085, grow = S * 1.4;
-    var spread = 1 + easeIO(xp) * 2.2;                                // on exit the rings are carried outward with the iris
-    var fadeAll = 1 - clamp01(xp * 1.15);
-    g2.lineJoin = 'round'; g2.strokeStyle = ringGrad;
-    for (var k = 0; k < NR; k++) {
-      var gk = easeOut5(seg(t, birth0 + k * gap, birth0 + k * gap + grow));
-      if (gk <= 0.002) continue;
-      var rk = mw * (0.62 + 0.21 * Math.pow(k, 1.12));
-      var amp = rk * (0.03 + 0.04 * (k / NR)) * (0.5 + 0.5 * gk);
-      var R = rk * (0.34 + 0.66 * gk) * spread;
-      var a = (0.5 - 0.34 * (k / NR)) * gk * fadeAll * (0.78 + 0.22 * Math.sin(t * 0.0016 - k * 0.8));
-      if (a <= 0.004) continue;
-      g2.beginPath();
-      for (var j = 0; j <= NP; j++) {
-        var th = (j / NP) * Math.PI * 2, rr = R + amp * noise(th, k, t);
-        var x = ox0 + rr * Math.sin(th), y = oy0 - rr * Math.cos(th);
-        if (j) g2.lineTo(x, y); else g2.moveTo(x, y);
-      }
-      g2.closePath();
-      if (!lite) { g2.globalAlpha = a * 0.28; g2.lineWidth = 5; g2.stroke(); }          // soft under-glow
-      g2.globalAlpha = a; g2.lineWidth = k < 2 ? 1.5 : 1.1; g2.stroke();
-    }
-    g2.globalAlpha = 1;
-    if (sp >= 0 && sp < 1 && !lite) {                                  // the comet: a small hot point on the Q ring, with a short tail
-      var rad = mw * RING_R;
-      for (var q = 0; q < 6; q++) {
-        var da = (deg - q * 5.5) * Math.PI / 180, px = ox0 + rad * Math.sin(da), py = oy0 - rad * Math.cos(da);
-        var rr2 = mw * (0.095 - q * 0.012), gr = g2.createRadialGradient(px, py, 0, px, py, rr2);
-        gr.addColorStop(0, 'rgba(255,246,228,' + (0.95 - q * 0.15) + ')'); gr.addColorStop(0.35, 'rgba(232,198,144,' + (0.5 - q * 0.07) + ')'); gr.addColorStop(1, 'rgba(214,173,112,0)');
-        g2.fillStyle = gr; g2.beginPath(); g2.arc(px, py, rr2, 0, 6.2832); g2.fill();
-      }
-    }
   }
 
-  /* ---------------- one frame of the whole composition ---------------- */
-  function applyAt(t, xp) {
-    var S = T.sweep || 1;
-    /* ignition on the gold wedge: lights first, then dims to a steady glow once the wedge is filled */
-    var ig = ease(seg(t, 0, S * 0.32)), gp = ease(seg(t, S * 0.52, S * 1.02));
-    ignite.style.opacity = (ig * (1 - 0.5 * gp)).toFixed(3);
-    ignite.style.transform = 'translate(-50%,-50%) scale(' + (0.12 + 0.88 * ig + 0.28 * gp).toFixed(3) + ')';
-    /* the Q ring, drawn by a conic sweep with a comet at its head */
-    var sp = seg(t, S * 0.1, S), deg = ease(sp) * 372;
-    mark.style.setProperty('--gs-sw', deg.toFixed(1) + 'deg');
-    if (sp >= 0.66 && !shine.classList.contains('on')) shine.classList.add('on');
-    /* the gold wedge pours in along the slash */
-    gold.style.opacity = gp > 0 ? '1' : '0';
-    mark.style.setProperty('--gs-g', gp.toFixed(3));
-    /* the lens streak: one flash through the ring's centre as the Q completes */
-    var sq = seg(t, S * 0.92, S * 1.5);
-    streak.style.opacity = (Math.sin(Math.PI * sq) * 0.9).toFixed(3);
-    streak.style.transform = 'scaleX(' + (0.12 + 0.88 * ease(sq)).toFixed(3) + ')';
-    /* the wordmark settles: letters start spread out from the centre and soft, and close up */
-    var n = letters.length, mid = (n - 1) / 2, fs = parseFloat(getComputedStyle(word).fontSize) || 16;
-    for (var i = 0; i < n; i++) {
-      var lp = easeOut5(seg(t, S * 0.5 + i * S * 0.045, S * 0.5 + i * S * 0.045 + S * 0.78));
-      var st = letters[i].style;
-      st.opacity = lp.toFixed(3);
-      st.transform = 'translate3d(' + ((i - mid) * fs * 0.55 * (1 - lp)).toFixed(2) + 'px,' + (6 * (1 - lp)).toFixed(2) + 'px,0)';
-      if (!lite) st.filter = lp < 0.98 ? 'blur(' + (5 * (1 - lp)).toFixed(2) + 'px)' : 'none';
-    }
-    if (!(lite && (++ringFrame & 1))) drawRings(t, sp < 1 && sp > 0 ? sp : -1, deg, xp || 0);
-    return sp;
+  /* ---- the way in: Web Animations on transform / opacity only ---- */
+  var EXPO = 'cubic-bezier(.16,1,.3,1)', SOFT = 'cubic-bezier(.22,.8,.24,1)';
+  function A(node, frames, ms, delay, ease) {
+    if (!canAnimate || !node) return null;
+    var a = safe(function () { return node.animate(frames, { duration: Math.max(1, ms * k), delay: delay * k, easing: ease || EXPO, fill: 'backwards' }); });
+    if (a) anims.push(a); return a;
   }
-  /* Depth: the key light and the rings drift a few pixels against the pointer (desktop) or the phone's tilt (Android; never iOS, whose
-     tilt sensor asks for a permission, and nothing here ever asks). Smoothed, compositor-only, off on lite phones and reduced motion. */
-  var tx = 0, ty = 0, cxp = 0, cyp = 0, parallax = !lite && !reduced;
-  function onPointer(e) { tx = (e.clientX / innerWidth - 0.5) * 2; ty = (e.clientY / innerHeight - 0.5) * 2; }
-  function onTilt(e) { if (e.gamma == null) return; tx = Math.max(-1, Math.min(1, e.gamma / 30)); ty = Math.max(-1, Math.min(1, (e.beta - 50) / 30)); }
+  function playIn() {
+    if (reduced || !canAnimate) return;
+    A(q('.gs-cone'), [{ opacity: 0 }, { opacity: 1 }], 800, 0, SOFT);
+    A(q('.gs-floor'), [{ opacity: 0 }, { opacity: 1 }], 900, 300, SOFT);
+    A(q('.gs-halo'), [{ opacity: 0, transform: 'translateZ(-44px) scale(.5)' }, { opacity: 1, transform: 'translateZ(-44px) scale(1.1)', offset: .7 }, { opacity: .85, transform: 'translateZ(-44px) scale(1)' }], 1150, 120, SOFT);
+    if (!lite) {
+      A(q('.gs-beam'), [{ opacity: 0 }, { opacity: 1 }], 1000, 60, SOFT);
+      [].forEach.call(el.querySelectorAll('.gs-orb'), function (o, i) { A(o, [{ opacity: 0 }, { opacity: .9 }], 1200, 150 + i * 120, SOFT); });
+      A(q('.gs-motes'), [{ opacity: 0 }, { opacity: 1 }], 900, 350, SOFT);
+      A(q('.gs-reflect'), [{ opacity: 0 }, { opacity: .2 }], 800, 420, SOFT);
+      A(q('.gs-glint i'), [{ transform: 'translateX(-130%)' }, { transform: 'translateX(270%)' }], 800, 720, 'cubic-bezier(.4,.1,.2,1)');
+      A(q('.gs-streak'), [{ opacity: 0, transform: 'scaleX(.1)' }, { opacity: .85, transform: 'scaleX(.7)', offset: .45 }, { opacity: 0, transform: 'scaleX(1)' }], 760, 760, SOFT);
+    }
+    /* the Q turns out of the dark, a solid object, and settles square to us */
+    /* (opacity is animated on the box that holds the 3D scene, never on the turning group itself: opacity below 1 on an element inside a 3D
+       scene flattens it, and the thickness of the Q would vanish for the whole turn) */
+    A(q('.gs-markbox'), [{ opacity: 0 }, { opacity: 1 }], 300, 0, 'ease-out');
+    A(q('.gs-group'), lite
+      ? [{ transform: 'translate3d(0,8px,0) scale(.92)' }, { transform: 'none' }]
+      : [{ transform: 'translate3d(0,8px,-180px) rotateX(16deg) rotateY(-74deg) scale(.86)' }, { transform: 'none' }], 1200, 0, 'cubic-bezier(.2,.62,.14,1)');
+    /* the gold inlay slides home along the slash, a touch after the body, with a hair of overshoot */
+    A(q('.gs-goldw'), [{ opacity: 0, transform: 'translateZ(7px) translate3d(-34%,30%,70px) scale(.85)' }, { opacity: 1, offset: .3 }, { opacity: 1, transform: 'translateZ(7px)' }], 700, 340, 'cubic-bezier(.2,.9,.25,1.12)');
+    letters.forEach(function (l, i) { A(l, [{ opacity: 0, transform: 'translate3d(0,13px,0)' }, { opacity: 1, transform: 'none' }], 580, 520 + i * 55); });
+  }
+
+  /* ---- depth: the mark and the light shift a few degrees / pixels against the pointer (desktop) or the phone's tilt (Android; never iOS, whose
+     tilt sensor asks for a permission, and nothing here ever asks). Smoothed, only runs while something moves, off on lite phones and reduced motion. ---- */
+  var tx = 0, ty = 0, cx = 0, cy = 0, raf = 0, parallax = !lite && !reduced;
+  function tick() {
+    raf = 0; cx += (tx - cx) * 0.12; cy += (ty - cy) * 0.12;
+    tilt.style.transform = 'rotateX(' + (-cy * 6).toFixed(2) + 'deg) rotateY(' + (cx * 9).toFixed(2) + 'deg)';
+    fx.style.transform = 'translate3d(' + (cx * -12).toFixed(2) + 'px,' + (cy * -9).toFixed(2) + 'px,0)';
+    if (Math.abs(tx - cx) + Math.abs(ty - cy) > 0.002 && !done) raf = requestAnimationFrame(tick);
+  }
+  function kick() { if (!raf) raf = requestAnimationFrame(tick); }
+  function onPointer(e) { tx = (e.clientX / innerWidth - 0.5) * 2; ty = (e.clientY / innerHeight - 0.5) * 2; kick(); }
+  var b0 = null, g0 = 0;
+  function onTilt(e) { if (e.gamma == null || e.beta == null) return; if (b0 === null) { b0 = e.beta; g0 = e.gamma; } tx = Math.max(-1, Math.min(1, (e.gamma - g0) / 25)); ty = Math.max(-1, Math.min(1, (e.beta - b0) / 25)); kick(); }
   if (parallax) {
     window.addEventListener('pointermove', onPointer, { passive: true });
     if (window.DeviceOrientationEvent && typeof window.DeviceOrientationEvent.requestPermission !== 'function') window.addEventListener('deviceorientation', onTilt, { passive: true });
   }
-  function drift() {
-    if (!parallax) return;
-    cxp += (tx - cxp) * 0.08; cyp += (ty - cyp) * 0.08;
-    lightEl.style.transform = 'translate3d(' + (cxp * 14).toFixed(2) + 'px,' + (cyp * 10).toFixed(2) + 'px,0)';
-    canvas.style.transform = 'translate3d(' + (cxp * -7).toFixed(2) + 'px,' + (cyp * -5).toFixed(2) + 'px,0)';
-  }
-  function showFinal() {                                           // reduced motion: the finished composition, no movement
-    mark.style.setProperty('--gs-sw', '372deg'); mark.style.setProperty('--gs-g', '1'); gold.style.opacity = '1';
-    ignite.style.opacity = '0.4'; ignite.style.transform = 'translate(-50%,-50%) scale(1)';
-    letters.forEach(function (l) { l.style.opacity = '1'; l.style.transform = 'none'; });
-    drawRings(4000, -1, 372, 0);
-  }
 
-  function beginExit(now) {
-    if (exiting) return; exiting = true;
-    if (T.exitKind === 'fade') {
-      el.classList.add('gs-out');
-      setTimeout(finish, T.exit + 40);
-      return;
+  /* ---- the way out ---- */
+  function beginExit(fast) {
+    if (exiting || done) return; exiting = true;
+    clearTimeout(exitTimer); reveal();
+    var ms = fast ? Math.min(T.exit, 260) : T.exit;
+    pre.forEach(function (a) { safe(function () { a.onfinish = null; a.cancel(); }); }); pre = [];
+    if (!canAnimate) { el.style.transition = 'opacity ' + ms + 'ms ease'; el.style.opacity = '0'; setTimeout(finish, ms + 40); return; }
+    var a;
+    if (T.exitKind === 'dolly' && !fast) {
+      /* the camera moves through the mark: it grows past us and dissolves while the room fades onto the page */
+      safe(function () { anims.push(exitEl.animate([{ transform: 'scale(1)', opacity: 1 }, { transform: 'scale(2.4)', opacity: 0 }], { duration: ms, easing: 'cubic-bezier(.55,.06,.8,.4)', fill: 'forwards' })); });
+      a = safe(function () { return el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms * 0.82, delay: ms * 0.22, easing: 'ease-out', fill: 'forwards' }); });
+    } else {
+      a = safe(function () { return el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms, easing: 'ease-out', fill: 'forwards' }); });
     }
-    var rc = mark.getBoundingClientRect();                 // open the iris exactly at the ring's centre
-    var ox = rc.left + rc.width * cx, oy = rc.top + rc.height * cy;
-    var r0 = rc.width * 0.27;                              // start from the size of the ring's hole, so the lens itself opens
-    var maxR = Math.hypot(Math.max(ox, innerWidth - ox), Math.max(oy, innerHeight - oy)) + 24;
-    el.style.setProperty('--gs-ox', ox.toFixed(1) + 'px');
-    el.style.setProperty('--gs-oy', oy.toFixed(1) + 'px');
-    el.classList.add('gs-iris');
-    var xStart = -1;
-    (function step(ts) {
-      if (done) return;
-      var t = mainClock(ts); if (xStart < 0) xStart = t;
-      var p = Math.min(1, (t - xStart) / T.exit), e = easeIO(p), r = r0 + e * (maxR - r0);
-      el.style.setProperty('--gs-r', r.toFixed(1) + 'px');
-      var d2 = (r * 2).toFixed(1) + 'px';
-      rim.style.width = d2; rim.style.height = d2;
-      rim.style.transform = 'translate(' + (ox - r).toFixed(1) + 'px,' + (oy - r).toFixed(1) + 'px)';
-      rim.style.opacity = String(Math.max(0, 1 - p * 1.25));
-      /* the mark leaves first and quickly, a small push towards the viewer, so no ghost of it is left over the page */
-      center.style.opacity = String(Math.max(0, 1 - p * 3.2));
-      center.style.transform = 'translateY(-50%) scale(' + (1 + Math.min(1, p * 3.2) * 0.08).toFixed(3) + ')';
-      drawRings(t, -1, 372, p); drift();
-      if (p < 1) raf = requestAnimationFrame(step); else finish();
-    })(now || performance.now());
+    if (a) { anims.push(a); a.onfinish = finish; }
+    setTimeout(finish, ms * 1.25 + 80);
   }
 
-  function frame(ts) {
-    if (done) return;
-    var t = mainClock(ts);
-    applyAt(t, 0); drift();
-    var idx = lines.length ? Math.min(lines.length - 1, Math.floor(Math.max(0, t - T.sweep * 0.55) / ((T.hold - T.sweep * 0.55) / lines.length))) : -1;
-    if (t >= T.sweep * 0.55 && idx >= 0) setLine(idx);
-    if (!exiting && t >= startExitAt) { beginExit(ts); return; }
-    if (!exiting) raf = requestAnimationFrame(frame);
+  /* The exit is created up front with a delay (T.hold), so the compositor starts it on time even if the main thread is stuck painting the page
+     behind at that moment. finish() runs when it ends; a skip cancels it and plays a quick fade instead. */
+  var pre = [];
+  function scheduleExit() {
+    if (!canAnimate) return;
+    var ms = T.exit, a2;
+    if (T.exitKind === 'dolly') {
+      safe(function () { var a1 = exitEl.animate([{ transform: 'scale(1)', opacity: 1 }, { transform: 'scale(2.4)', opacity: 0 }], { duration: ms, delay: T.hold, easing: 'cubic-bezier(.55,.06,.8,.4)', fill: 'both' }); pre.push(a1); anims.push(a1); });
+      a2 = safe(function () { return el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms * 0.82, delay: T.hold + ms * 0.22, easing: 'ease-out', fill: 'both' }); });
+    } else {
+      a2 = safe(function () { return el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms, delay: T.hold, easing: 'ease-out', fill: 'both' }); });
+    }
+    if (a2) { pre.push(a2); anims.push(a2); a2.onfinish = finish; }
   }
 
   function go() {
-    el.classList.add('gs-on');
-    startExitAt = T.hold;
-    measure();
-    if (reduced) { showFinal(); if (lines.length) setLine(lines.length - 1); }
-    raf = requestAnimationFrame(frame);
-    setTimeout(function () { if (!done && !exiting) measure(); }, 380);     // fonts may have settled the layout by now
+    el.classList.remove('gs-pre');
+    scheduleExit();
+    playIn();
+    if (reduced) { if (lines.length) setLine(lines.length - 1); }
+    else if (lines.length) {
+      lineTimer = setTimeout(function () { setLine(0); }, T.sweep * 0.62);
+      if (lines.length > 1) setTimeout(function () { setLine(lines.length - 1); }, T.sweep * 0.62 + 700);
+    }
+    revealTimer = setTimeout(reveal, Math.max(0, T.hold - 220));     // paint the page just before the exit, while only compositor animations run
+    exitTimer = setTimeout(function () {
+      if (pre.length) { exiting = true; reveal(); setTimeout(finish, T.exit * 1.25 + 400); }   // the exit is already running on the compositor
+      else beginExit(false);
+    }, T.hold);
+    safe(function () { if (!env.saveData) ['auth.html', 'home.html'].forEach(function (href) { var l = d.createElement('link'); l.rel = 'prefetch'; l.href = href; d.head.appendChild(l); }); });
   }
-  window.addEventListener('resize', function () { if (!done && !exiting) measure(); }, { passive: true });
 
   /* Tap, click or key = skip ahead. Never blocks: the page underneath is already loading. */
-  function skip() {
-    if (done || exiting) return;
-    startExitAt = 0; T.exit = Math.min(T.exit, 300);
-    if (!raf) beginExit(performance.now());
-  }
+  function skip() { if (done || exiting) return; if (!started) { started = true; go(); } beginExit(true); }
   el.addEventListener('pointerdown', skip, { passive: true });
   d.addEventListener('keydown', skip, { once: true });
 
-  /* Start the timeline once both mark layers are decoded (or after 250 ms), so nothing plays over an empty box. */
+  /* Start once both mark layers are decoded (or after 220 ms), so nothing plays over an empty box. */
   var started = false;
   function startOnce() { if (started) return; started = true; go(); }
-  if (imgI.decode && imgG.decode) Promise.all([imgI.decode(), imgG.decode()]).then(startOnce, startOnce); else imgI.addEventListener('load', startOnce);
-  setTimeout(startOnce, 250);
+  if (face.decode && goldImg.decode) Promise.all([face.decode(), goldImg.decode()]).then(startOnce, startOnce); else face.addEventListener('load', startOnce);
+  setTimeout(startOnce, 220);
 })();

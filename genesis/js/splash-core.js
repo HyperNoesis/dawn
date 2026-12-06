@@ -106,10 +106,10 @@
     o = o || {};
     var t;
     if (o.reduced) t = { sweep: 0, hold: 350, exit: 250 };
-    else if (mode === 'full') t = { sweep: 1000, hold: 2100, exit: 700 };    // v1.14: about 2.8 s, a first look needs each beat to be readable and a still moment at the end
-    else t = { sweep: 500, hold: 800, exit: 450 };
-    t.exitKind = (o.reduced || o.lite) ? 'fade' : 'iris';
-    if (t.exitKind === 'fade' && !o.reduced) t.exit = Math.min(t.exit, 380);
+    else if (mode === 'full') t = { sweep: 1000, hold: 1300, exit: 360 };    // v2: about 1.7 s (was 2.8 s). Android's own guidance is to keep a splash animation near one second.
+    else t = { sweep: 520, hold: 650, exit: 300 };                           // returning visitor: under a second
+    t.exitKind = (o.reduced || o.lite) ? 'fade' : 'dolly';                   // 'dolly': the camera moves through the mark; 'fade' for lite phones and reduced motion
+    if (t.exitKind === 'fade' && !o.reduced) t.exit = Math.min(t.exit, 340);
     return t;
   }
 

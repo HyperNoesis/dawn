@@ -3,6 +3,15 @@
  * Everything else is decided by js/splash.js. Fails open: any error and the landing page simply loads as it always did. */
 (function () {
   'use strict';
+  /* window.__gsAfter(fn): run fn now, or - while the splash is playing - once it is gone (or after 3.2 s at the latest). The landing page uses it to
+     keep the 3D scene (a 670 KB module and a WebGL context) off the main thread until the splash has finished, which is what made it stutter. */
+  window.__gsAfter = function (fn) {
+    if (!window.__gsHold) { fn(); return; }
+    var ran = false;
+    function run() { if (ran) return; ran = true; try { fn(); } catch (e) { /* fail open */ } }
+    window.addEventListener('gs:done', function () { if (window.requestIdleCallback) window.requestIdleCallback(run, { timeout: 700 }); else setTimeout(run, 200); });   // let the page paint first, then start the 3D scene
+    setTimeout(run, 3200);
+  };
   try {
     var Core = window.VS && window.VS.SplashCore; if (!Core) return;
     var nav = navigator, conn = nav.connection || {};
@@ -21,7 +30,8 @@
       /* The splash will play on this page: paint plain ink from the first frame (no flash of the page, or of white, before the overlay
          exists). js/splash.js removes the class as soon as the overlay is up; the timer is the fail-open if it never gets that far. */
       document.documentElement.className += ' gs-pending';
-      setTimeout(function () { document.documentElement.className = document.documentElement.className.replace(/\bgs-pending\b/g, '').trim(); }, 1500);
+      window.__gsHold = true;
+      window.__gsPendingTimer = setTimeout(function () { document.documentElement.className = document.documentElement.className.replace(/\bgs-pending\b/g, '').trim(); }, 2000);
     }
     if (plan.go) {
       try { sessionStorage.setItem(Core.KEYS.handoff, plan.mode); } catch (e) { return; }   // no storage: cannot hand off, so stay put
