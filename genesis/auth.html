@@ -26,15 +26,21 @@ var m='in';try{m=new URLSearchParams(location.search).get('mode')==='signup'?'up
     <div class="d-floor"></div>
     <div class="d-fig"><img src="assets/landing/cutout-laugh.webp" alt="" width="513" height="760" decoding="async" fetchpriority="high"></div>
     <div class="d-key"></div>
+    <div class="d-glow"></div>
     <div class="d-chip d-rec"><b></b>LIVE</div>
     <div class="d-chip d-cut"><i><svg viewBox="0 0 24 24" fill="none" stroke="#17130D" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i><span>Cutout<small>Hair-clean · live</small></span></div>
     <p class="d-caption">Your room.<br>Your light. You.</p>
-    <div class="d-lower empty" id="lower"><i></i><div><strong id="lowerName">Your name here</strong><small>Host · Genesis Studio</small></div></div>
+    <div class="d-lower empty" id="lower"><i></i><div><strong id="lowerName">Your name here</strong><small id="lowerSub">Host · Genesis Studio</small></div></div>
   </aside>
 
   <main class="d-main" id="main">
     <div class="d-card">
-      <a class="d-brand" href="landing.html?stay=1" aria-label="Genesis home"><img src="assets/genesis-logo-atelier.png" alt="" width="24" height="26">Genesis</a>
+     <div class="d-sheet">
+      <span class="d-prog" id="prog" aria-hidden="true"></span>
+      <div class="d-top">
+        <a class="d-brand" href="landing.html?stay=1" aria-label="Genesis home"><img src="assets/genesis-logo-atelier.png" alt="" width="22" height="24">Genesis</a>
+        <span class="d-badge">Early access</span>
+      </div>
       <h1 class="d-title" id="authTitle">Create your <em>studio.</em></h1>
       <p class="d-sub" id="authSub">Free while in early testing.</p>
 
@@ -44,25 +50,86 @@ var m='in';try{m=new URLSearchParams(location.search).get('mode')==='signup'?'up
       </div>
 
       <form id="signUpForm" class="d-form" novalidate>
-        <div class="d-field"><label for="suName">Your name</label><input class="d-input" type="text" id="suName" placeholder="How you appear on screen" autocomplete="name" maxlength="60" required></div>
-        <div class="d-field"><label for="suEmail">Email</label><input class="d-input" type="email" id="suEmail" placeholder="you@example.com" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" required></div>
-        <div class="d-field"><label for="suPassword">Password</label><div class="d-pw"><input class="d-input" type="password" id="suPassword" placeholder="At least 6 characters" autocomplete="new-password" aria-describedby="suPasswordHint" minlength="6" required><button type="button" class="d-eye" data-toggle="suPassword" aria-label="Show password"></button></div><span class="d-hint" id="suPasswordHint" aria-live="polite"></span></div>
+        <div class="d-field" id="fName">
+          <div class="d-box">
+            <span class="d-ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.7"/><path d="M5 20c.6-3.7 3.4-5.7 7-5.7s6.4 2 7 5.7"/></svg></span>
+            <input class="d-input" type="text" id="suName" placeholder=" " autocomplete="name" autocapitalize="words" enterkeyhint="next" maxlength="60" aria-describedby="suNameHelp" required>
+            <label for="suName">Full name</label>
+            <span class="d-end"><span class="d-st" aria-hidden="true"><svg class="s-ok" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></span>
+          </div>
+          <p class="d-help" id="suNameHelp" aria-live="polite"></p>
+        </div>
+
+        <div class="d-field" id="fUser">
+          <div class="d-box">
+            <span class="d-ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.6"/><path d="M15.6 12v1.4a2.4 2.4 0 0 0 4.8 0V12a8.4 8.4 0 1 0-3.4 6.7"/></svg></span>
+            <input class="d-input" type="text" id="suUser" placeholder=" " autocomplete="nickname" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="next" maxlength="24" aria-describedby="suUserHelp" required>
+            <label for="suUser">Username</label>
+            <span class="d-end"><span class="d-st" aria-hidden="true"><svg class="s-ok" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><svg class="s-no" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg><i class="s-sp"></i></span></span>
+          </div>
+          <p class="d-help" id="suUserHelp" aria-live="polite"></p>
+        </div>
+
+        <div class="d-field" id="fEmail">
+          <div class="d-box">
+            <span class="d-ico"><svg viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="13" rx="3.2"/><path d="M4.5 7.6l7.5 5.4 7.5-5.4"/></svg></span>
+            <input class="d-input" type="email" id="suEmail" placeholder=" " autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" enterkeyhint="next" aria-describedby="suEmailHelp" required>
+            <label for="suEmail">Email</label>
+            <span class="d-end"><span class="d-st" aria-hidden="true"><svg class="s-ok" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></span>
+          </div>
+          <p class="d-help" id="suEmailHelp" aria-live="polite"></p>
+        </div>
+
+        <div class="d-field" id="fPw">
+          <div class="d-box">
+            <span class="d-ico"><svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="9.5" rx="3"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg></span>
+            <input class="d-input" type="password" id="suPassword" placeholder=" " autocomplete="new-password" enterkeyhint="done" aria-describedby="suPasswordHelp" minlength="6" required>
+            <label for="suPassword">Password</label>
+            <span class="d-end"><button type="button" class="d-eye" data-toggle="suPassword" aria-label="Show password"></button></span>
+          </div>
+          <div class="d-meter" id="meter" data-l="0" aria-hidden="true"><span class="b"></span><span class="b"></span><span class="b"></span><span class="b"></span><em id="meterWord"></em></div>
+          <p class="d-help" id="suPasswordHelp" aria-live="polite"></p>
+        </div>
+
         <div class="d-error" id="suError" role="alert"></div>
         <div class="d-notice" id="suNotice" role="status" hidden></div>
         <button type="submit" class="d-btn d-btn-p" data-label="Create my studio" data-busy="Creating your studio">Create my studio<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
       </form>
 
       <form id="signInForm" class="d-form" novalidate hidden>
-        <div class="d-field"><label for="siEmail">Email</label><input class="d-input" type="email" id="siEmail" placeholder="you@example.com" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" required></div>
-        <div class="d-field"><label for="siPassword">Password</label><div class="d-pw"><input class="d-input" type="password" id="siPassword" placeholder="Your password" autocomplete="current-password" required><button type="button" class="d-eye" data-toggle="siPassword" aria-label="Show password"></button></div></div>
+        <div class="d-field" id="fiEmail">
+          <div class="d-box">
+            <span class="d-ico"><svg viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="13" rx="3.2"/><path d="M4.5 7.6l7.5 5.4 7.5-5.4"/></svg></span>
+            <input class="d-input" type="email" id="siEmail" placeholder=" " autocomplete="username" inputmode="email" autocapitalize="off" spellcheck="false" enterkeyhint="next" aria-describedby="siEmailHelp" required>
+            <label for="siEmail">Email</label>
+          </div>
+          <p class="d-help" id="siEmailHelp" aria-live="polite"></p>
+        </div>
+        <div class="d-field" id="fiPw">
+          <div class="d-box">
+            <span class="d-ico"><svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="9.5" rx="3"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg></span>
+            <input class="d-input" type="password" id="siPassword" placeholder=" " autocomplete="current-password" enterkeyhint="go" aria-describedby="siPasswordHelp" required>
+            <label for="siPassword">Password</label>
+            <span class="d-end"><button type="button" class="d-eye" data-toggle="siPassword" aria-label="Show password"></button></span>
+          </div>
+          <p class="d-caps" id="siCaps" role="status">Caps Lock is on.</p>
+          <p class="d-help" id="siPasswordHelp" aria-live="polite"></p>
+        </div>
+        <button type="button" id="forgotPasswordLink" class="d-link r">Forgot your password?</button>
         <div class="d-error" id="siError" role="alert"></div>
         <button type="submit" class="d-btn d-btn-p" data-label="Sign in" data-busy="Signing in">Sign in<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
-        <button type="button" id="forgotPasswordLink" class="d-link">Forgot your password?</button>
       </form>
 
       <form id="forgotForm" class="d-form" novalidate hidden>
         <p class="d-copy">Enter your email. If an account matches it, we will send a reset link.</p>
-        <div class="d-field"><label for="fpEmail">Email</label><input class="d-input" type="email" id="fpEmail" placeholder="you@example.com" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" required></div>
+        <div class="d-field" id="ffEmail">
+          <div class="d-box">
+            <span class="d-ico"><svg viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="13" rx="3.2"/><path d="M4.5 7.6l7.5 5.4 7.5-5.4"/></svg></span>
+            <input class="d-input" type="email" id="fpEmail" placeholder=" " autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" aria-describedby="fpEmailHelp" required>
+            <label for="fpEmail">Email</label>
+          </div>
+          <p class="d-help" id="fpEmailHelp" aria-live="polite"></p>
+        </div>
         <div class="d-error" id="fpError" role="alert"></div>
         <div class="d-notice" id="fpNotice" role="status" hidden></div>
         <button type="submit" class="d-btn d-btn-p" data-label="Send reset link" data-busy="Sending">Send reset link</button>
@@ -73,6 +140,7 @@ var m='in';try{m=new URLSearchParams(location.search).get('mode')==='signup'?'up
       <button type="button" class="d-btn d-btn-g" id="guestBtn">Try it first, no account</button>
       <p class="d-note" id="authHonesty"></p>
       <p class="d-legal">By continuing you agree to the <a href="terms.html">Terms</a> and <a href="privacy.html">Privacy</a>.</p>
+     </div>
     </div>
   </main>
 </div>
@@ -89,6 +157,7 @@ var m='in';try{m=new URLSearchParams(location.search).get('mode')==='signup'?'up
   var $ = function (id) { return document.getElementById(id); };
   var auth = window.VS && window.VS.auth;
   var root = document.documentElement;
+  var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
   /* ---- show / hide password ---- */
   document.querySelectorAll('.d-eye').forEach(function (btn) {
@@ -104,22 +173,138 @@ var m='in';try{m=new URLSearchParams(location.search).get('mode')==='signup'?'up
     });
   });
 
-  /* ---- password length hint ---- */
-  var suPassword = $('suPassword'), suHint = $('suPasswordHint');
-  suPassword.addEventListener('input', function () {
-    var len = suPassword.value.length;
-    suHint.classList.toggle('invalid', len > 0 && len < 6); suHint.classList.toggle('ok', len >= 6);
-    suHint.textContent = !len ? '' : len < 6 ? (6 - len) + ' more character' + (6 - len === 1 ? '' : 's') : 'Good to go';
-  });
+  /* ---- field helpers: one place decides how a field looks when it is fine, wrong, or being checked ---- */
+  function fieldOf(input) { return input.closest('.d-field'); }
+  function helpOf(input) { return $(input.getAttribute('aria-describedby')); }
+  function mark(input, state, msg) {            // state: '' | 'ok' | 'bad' | 'checking' | 'taken'
+    var f = fieldOf(input), h = helpOf(input);
+    f.dataset.s = state; f.classList.toggle('bad', state === 'bad' || state === 'taken');
+    input.setAttribute('aria-invalid', String(state === 'bad' || state === 'taken'));
+    if (h) { h.className = 'd-help' + (state === 'ok' ? ' ok' : (state === 'bad' || state === 'taken') ? ' bad' : ''); if (msg !== undefined) h.textContent = msg; }
+  }
 
-  /* ---- the lower third on the stage shows the name you type, live ---- */
-  var lower = $('lower'), lowerName = $('lowerName'), suName = $('suName');
-  function paintName() {
-    var v = suName.value.replace(/\s+/g, ' ').trim();
+  /* ---- the lower third on the stage shows the name AND the @handle you type, live ---- */
+  var lower = $('lower'), lowerName = $('lowerName'), lowerSub = $('lowerSub');
+  var suName = $('suName'), suUser = $('suUser'), suEmail = $('suEmail'), suPassword = $('suPassword');
+  function paintLower() {
+    var v = suName.value.replace(/\s+/g, ' ').trim(), u = suUser.value;
     lowerName.textContent = v || 'Your name here';
+    lowerSub.textContent = (u ? '@' + u + ' · ' : '') + 'Host · Genesis Studio';
     lower.classList.toggle('empty', !v); lower.classList.toggle('typing', !!v);
   }
-  suName.addEventListener('input', paintName);
+
+  /* ---- full name ---- */
+  function nameProblem(v) { v = v.replace(/\s+/g, ' ').trim(); return v.length < 2 ? 'Add your name, at least 2 letters.' : ''; }
+  function slugFromName(v) {
+    var s = v.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '.').replace(/^\.+|\.+$/g, '');
+    if (s.length > 24) s = s.slice(0, 24).replace(/\.+$/, '');
+    return s.length >= 3 ? s : '';
+  }
+
+  /* ---- username: lowercase, tidy, checked live. The server has the last word. ---- */
+  var RESERVED = ['admin','administrator','genesis','support','help','root','api','www','mail','staff','team','owner','official','studio','settings','login','signin','signup','auth','home','null','undefined','me','you'];
+  function tidyUser(v) { return v.toLowerCase().replace(/^@+/, '').replace(/[^a-z0-9._]/g, '').slice(0, 24); }
+  function userProblem(v) {
+    if (!v) return 'Pick a username.';
+    if (v.length < 3) return 'Use at least 3 characters.';
+    if (!/^[a-z0-9]/.test(v) || !/[a-z0-9]$/.test(v)) return 'Start and end with a letter or number.';
+    if (/\.\./.test(v)) return 'No two dots in a row.';
+    if (RESERVED.indexOf(v) > -1) return 'That one is reserved. Try another.';
+    return '';
+  }
+  var USER_HINT = 'Letters, numbers, dots and underscores. This is your public @handle.';
+  var uCache = {}, uSeq = 0, uTimer = 0, uState = '', uPending = null, uTouched = false;
+  function setUser(state, msg) { uState = state; mark(suUser, state === 'unknown' || state === 'idle' ? '' : state, msg); }
+  function suggestFree(v) { return (v.length > 21 ? v.slice(0, 21) : v) + (10 + Math.floor(Math.random() * 90)); }
+  function checkUser() {
+    clearTimeout(uTimer);
+    var v = suUser.value;
+    if (!v) { uSeq++; setUser('idle', document.activeElement === suUser ? USER_HINT : ''); return; }
+    var pr = userProblem(v);
+    if (pr) { uSeq++; setUser('bad', pr); return; }
+    if (uCache[v]) { applyUser(v, uCache[v]); return; }
+    setUser('checking', 'Checking…');
+    var my = ++uSeq;
+    uTimer = setTimeout(function () {
+      uPending = Promise.resolve(auth.isUsernameAvailable(v)).then(function (r) {
+        var st = r === true ? 'ok' : r === false ? 'taken' : 'unknown';
+        uCache[v] = st; if (my === uSeq) applyUser(v, st); return st;
+      }, function () { if (my === uSeq) applyUser(v, 'unknown'); return 'unknown'; });
+    }, 380);
+  }
+  function applyUser(v, st) {
+    if (v !== suUser.value) return;
+    if (st === 'ok') setUser('ok', '@' + v + ' is yours if you want it.');
+    else if (st === 'taken') {
+      var alt = suggestFree(v);
+      setUser('taken', '@' + v + ' is taken.');
+      var b = document.createElement('button'); b.type = 'button'; b.textContent = 'Use @' + alt;
+      b.addEventListener('click', function () { uTouched = true; suUser.value = alt; onUserInput(); suUser.focus({ preventScroll: true }); });
+      $('suUserHelp').appendChild(b);
+    } else setUser('unknown', USER_HINT + ' We will confirm it when you create your account.');
+    progress();
+  }
+  function onUserInput() {
+    var t = tidyUser(suUser.value); if (t !== suUser.value) suUser.value = t;
+    paintLower(); checkUser(); progress();
+  }
+  suUser.addEventListener('input', function () { uTouched = true; onUserInput(); });
+  suName.addEventListener('input', function () {
+    paintLower();
+    if (!uTouched) { suUser.value = slugFromName(suName.value); onUserInput(); }   // until you type your own, the handle follows your name
+    var f = fieldOf(suName); f.dataset.s = nameProblem(suName.value) ? '' : 'ok'; f.classList.remove('bad'); $('suNameHelp').textContent = '';
+    progress();
+  });
+  suName.addEventListener('blur', function () { if (suName.value && nameProblem(suName.value)) mark(suName, 'bad', nameProblem(suName.value)); });
+  suUser.addEventListener('focus', function () { if (uState === 'idle') $('suUserHelp').textContent = USER_HINT; });
+  suUser.addEventListener('blur', function () { if (!suUser.value) { if (uTouched) setUser('bad', 'Pick a username.'); else $('suUserHelp').textContent = ''; } });
+
+  /* ---- email ---- */
+  suEmail.addEventListener('input', function () {
+    var ok = EMAIL_RE.test(suEmail.value.trim());
+    if (ok) mark(suEmail, 'ok', ''); else { fieldOf(suEmail).dataset.s = ''; fieldOf(suEmail).classList.remove('bad'); $('suEmailHelp').textContent = ''; }
+    progress();
+  });
+  suEmail.addEventListener('blur', function () { var v = suEmail.value.trim(); if (v && !EMAIL_RE.test(v)) mark(suEmail, 'bad', 'That email does not look right.'); });
+
+  /* ---- password strength (guidance only: the rule stays "at least 6") ---- */
+  var meter = $('meter'), meterWord = $('meterWord'), pwHelp = $('suPasswordHelp');
+  var WORDS = ['', 'Weak', 'Okay', 'Good', 'Strong'], PW_HINT = 'At least 6 characters. A longer phrase is stronger.';
+  suPassword.addEventListener('focus', function () { if (!suPassword.value) pwHelp.textContent = PW_HINT; });
+  suPassword.addEventListener('blur', function () { if (!suPassword.value) pwHelp.textContent = ''; });
+  function strength(p) {
+    if (p.length < 6) return 0;
+    var s = 1;
+    if (p.length >= 10) s++;
+    if ((/[a-z]/.test(p) && /[A-Z]/.test(p)) || (/[a-zA-Z]/.test(p) && /\d/.test(p))) s++;
+    if (/[^a-zA-Z0-9]/.test(p) || p.length >= 14) s++;
+    return Math.min(4, s);
+  }
+  suPassword.addEventListener('input', function () {
+    var p = suPassword.value, l = strength(p);
+    meter.dataset.l = String(l); meterWord.textContent = !p ? '' : l === 0 ? (6 - p.length) + ' more' : WORDS[l];
+    pwHelp.className = 'd-help'; fieldOf(suPassword).classList.remove('bad');
+    pwHelp.textContent = !p ? PW_HINT : l === 0 ? '' : l < 3 ? 'Add length or a number to make it stronger.' : 'Nice and strong.';
+    if (l >= 3) pwHelp.classList.add('ok');
+    progress();
+  });
+
+  /* ---- the gold hairline along the sheet's top edge fills as the form comes right ---- */
+  var prog = $('prog');
+  function progress() {
+    var n = 0;
+    if (!nameProblem(suName.value)) n++;
+    if (suUser.value && !userProblem(suUser.value) && uState !== 'taken') n++;
+    if (EMAIL_RE.test(suEmail.value.trim())) n++;
+    if (suPassword.value.length >= 6) n++;
+    prog.style.setProperty('--p', current === 'up' ? String(n / 4) : '0');
+  }
+
+  /* ---- Caps Lock hint on the sign-in password ---- */
+  var siPassword = $('siPassword'), caps = $('siCaps');
+  function capsCheck(e) { try { caps.classList.toggle('on', !!(e.getModifierState && e.getModifierState('CapsLock'))); } catch (x) {} }
+  siPassword.addEventListener('keydown', capsCheck); siPassword.addEventListener('keyup', capsCheck);
+  siPassword.addEventListener('blur', function () { caps.classList.remove('on'); });
 
   /* ---- where to go after signing in: ?next=<page> from an allow-list, otherwise Home. Never an external URL. ---- */
   function nextUrl() {
@@ -149,15 +334,18 @@ var m='in';try{m=new URLSearchParams(location.search).get('mode')==='signup'?'up
     seg.dataset.on = m === 'in' ? 'in' : 'up';
     tabUp.setAttribute('aria-pressed', String(m === 'up')); tabIn.setAttribute('aria-pressed', String(m === 'in'));
     lower.style.visibility = m === 'up' ? '' : 'hidden';
-    if (m !== 'up') { lowerName.textContent = 'Welcome back'; } else paintName();
+    if (m !== 'up') { lowerName.textContent = 'Welcome back'; lowerSub.textContent = 'Host · Genesis Studio'; } else paintLower();
     if (m === 'in') { lower.style.visibility = ''; lower.classList.remove('empty'); }
+    progress();
     if (focus) { var first = form.querySelector('input'); if (first) first.focus({ preventScroll: true }); }
   }
   tabUp.addEventListener('click', function () { setMode('up', true); });
   tabIn.addEventListener('click', function () { setMode('in', true); });
-  $('forgotPasswordLink').addEventListener('click', function () { $('fpEmail').value = $('siEmail').value; setMode('reset', true); });
+  $('forgotPasswordLink').addEventListener('click', function () { $('fpEmail').value = $('siEmail').value; fpEmail.dispatchEvent(new Event('input')); setMode('reset', true); });
   $('backToSignInLink').addEventListener('click', function () { setMode('in', true); });
+  var fpEmail = $('fpEmail');
   setMode(root.dataset.mode === 'up' ? 'up' : 'in', false);
+  setUser('idle', '');
 
   /* ---- busy state on a submit button ---- */
   function busy(btn, on) {
@@ -165,53 +353,85 @@ var m='in';try{m=new URLSearchParams(location.search).get('mode')==='signup'?'up
     btn.disabled = on; btn.setAttribute('aria-busy', String(on));
     if (on) btn.textContent = btn.dataset.busy; else btn.innerHTML = btn.dataset.html;
   }
-  function need(form) {   // our own messages instead of the browser's bubbles, in the same voice as the page
-    var inputs = form.querySelectorAll('input[required]');
-    for (var i = 0; i < inputs.length; i++) {
-      var el = inputs[i], v = el.value.trim();
-      if (!v) { el.focus(); return 'Please fill in ' + (el.labels && el.labels[0] ? el.labels[0].textContent.toLowerCase() : 'this field') + '.'; }
-      if (el.type === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) { el.focus(); return 'That email does not look right.'; }
-      if (el.minLength > 0 && el.value.length < el.minLength) { el.focus(); return 'Use at least ' + el.minLength + ' characters for your password.'; }
-    }
-    return '';
+  /* success: the key light comes up on the stage, the button turns ivory, then on to the studio */
+  var CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  function celebrate(btn, label, go) {
+    btn.disabled = true; btn.setAttribute('aria-busy', 'false'); btn.classList.add('done'); btn.innerHTML = label + CHECK;
+    document.body.classList.add('is-done');
+    setTimeout(function () { location.href = go; }, 650);
+  }
+
+  /* friendly versions of the messages the server sends */
+  function friendly(m) {
+    m = String(m || '');
+    if (/already registered|already exists|already been registered/i.test(m)) return 'There is already an account with this email. Try signing in instead.';
+    if (/invalid login|incorrect email or password|invalid credentials/i.test(m)) return 'That email and password do not match. Check them and try again.';
+    if (/rate limit|too many/i.test(m)) return 'Too many tries in a short time. Please wait a minute and try again.';
+    if (/network|failed to fetch/i.test(m)) return 'Cannot reach the server. Check your connection and try again.';
+    if (/username/i.test(m) && /taken|exists|duplicate/i.test(m)) return 'That username was just taken. Please pick another.';
+    return m || 'Something went wrong. Please try again.';
+  }
+  function firstBad(list) {                // list of [input, problemText]; marks all, focuses the first
+    var first = null;
+    list.forEach(function (it) { if (it[1]) { mark(it[0], 'bad', it[1]); if (!first) first = it[0]; } });
+    if (first) first.focus({ preventScroll: false });
+    return !!first;
   }
 
   signInForm.addEventListener('submit', async function (e) {
     e.preventDefault();
-    var err = $('siError'), btn = signInForm.querySelector('[type="submit"]');
-    err.textContent = need(signInForm); if (err.textContent) return;
+    var err = $('siError'), btn = signInForm.querySelector('[type="submit"]'), em = $('siEmail'), pw = $('siPassword');
+    err.textContent = '';
+    if (firstBad([[em, !em.value.trim() ? 'Enter your email.' : !EMAIL_RE.test(em.value.trim()) ? 'That email does not look right.' : ''], [pw, pw.value ? '' : 'Enter your password.']])) return;
     busy(btn, true);
-    try { await auth.signIn($('siEmail').value.trim(), $('siPassword').value); location.href = nextUrl(); }
-    catch (ex) { err.textContent = ex.message; busy(btn, false); }
+    try { await auth.signIn(em.value.trim(), pw.value); celebrate(btn, 'Welcome back', nextUrl()); }
+    catch (ex) { err.textContent = friendly(ex.message); busy(btn, false); }
   });
+  [$('siEmail'), $('siPassword'), fpEmail].forEach(function (i) { i.addEventListener('input', function () { fieldOf(i).classList.remove('bad'); fieldOf(i).dataset.s = ''; var h = helpOf(i); if (h) { h.textContent = ''; h.className = 'd-help'; } }); });
 
   forgotForm.addEventListener('submit', async function (e) {
     e.preventDefault();
     var err = $('fpError'), note = $('fpNotice'), btn = forgotForm.querySelector('[type="submit"]');
-    note.hidden = true; err.textContent = need(forgotForm); if (err.textContent) return;
+    note.hidden = true; err.textContent = '';
+    if (firstBad([[fpEmail, !fpEmail.value.trim() ? 'Enter your email.' : !EMAIL_RE.test(fpEmail.value.trim()) ? 'That email does not look right.' : '']])) return;
     busy(btn, true);
-    try { await auth.resetPassword($('fpEmail').value.trim()); note.textContent = 'If an account matches this address, a reset link is on its way.'; note.hidden = false; }
-    catch (ex) { err.textContent = ex.message; }
+    try { await auth.resetPassword(fpEmail.value.trim()); note.textContent = 'If an account matches this address, a reset link is on its way.'; note.hidden = false; }
+    catch (ex) { err.textContent = friendly(ex.message); }
     finally { busy(btn, false); }
   });
 
   signUpForm.addEventListener('submit', async function (e) {
     e.preventDefault();
     var err = $('suError'), note = $('suNotice'), btn = signUpForm.querySelector('[type="submit"]');
-    note.hidden = true; err.textContent = need(signUpForm); if (err.textContent) return;
-    var name = suName.value.trim(), email = $('suEmail').value.trim(), pw = suPassword.value;
+    note.hidden = true; err.textContent = '';
+    if (uState === 'checking' && uPending) { try { await uPending; } catch (x) {} }     // let a check that is still running finish
+    if (uState === 'taken') { applyUser(suUser.value, 'taken'); suUser.focus(); return; }
+    var pw = suPassword.value;
+    if (firstBad([
+      [suName, nameProblem(suName.value)],
+      [suUser, userProblem(suUser.value)],
+      [suEmail, !suEmail.value.trim() ? 'Enter your email.' : !EMAIL_RE.test(suEmail.value.trim()) ? 'That email does not look right.' : ''],
+      [suPassword, pw.length < 6 ? 'Use at least 6 characters.' : '']
+    ])) return;
+    var name = suName.value.replace(/\s+/g, ' ').trim(), username = suUser.value, email = suEmail.value.trim();
     busy(btn, true);
     try {
-      var result = await auth.signUp(name, email, pw);
+      var result = await auth.signUp(name, email, pw, username);
       if (result && result.needsConfirmation) {
         /* If Supabase still has "Confirm email" on, try signing in right away (works the moment confirmation is off / auto-confirmed). */
-        try { await auth.signIn(email, pw); location.href = nextUrl(); return; } catch (e2) { /* really needs the email */ }
+        try { await auth.signIn(email, pw); celebrate(btn, 'You are in', nextUrl()); return; } catch (e2) { /* really needs the email */ }
         note.textContent = 'Almost there. Check your email to confirm your account, then sign in.';
-        note.hidden = false; signUpForm.reset(); suHint.textContent = ''; paintName(); busy(btn, false);
+        note.hidden = false; signUpForm.reset(); meter.dataset.l = '0'; meterWord.textContent = ''; uTouched = false; uCache = {};
+        ['suName', 'suUser', 'suEmail'].forEach(function (id) { var f = fieldOf($(id)); f.dataset.s = ''; f.classList.remove('bad'); });
+        setUser('idle', ''); paintLower(); progress(); busy(btn, false);
       } else {
-        location.href = nextUrl();
+        celebrate(btn, 'You are in', nextUrl());
       }
-    } catch (ex) { err.textContent = ex.message; busy(btn, false); }
+    } catch (ex) {
+      var m = friendly(ex.message);
+      if (/already an account/i.test(m)) mark(suEmail, 'bad', m); else if (/username/i.test(m)) { uCache[username] = 'taken'; applyUser(username, 'taken'); } else err.textContent = m;
+      busy(btn, false);
+    }
   });
 
   /* ---- guest ---- */

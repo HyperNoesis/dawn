@@ -8,6 +8,7 @@ create table if not exists public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
   name text not null,
   email text not null,
+  username text,   -- added in v1.15; run supabase/migrations/20261206_username.sql on an existing project
   created_at timestamptz not null default now()
 );
 

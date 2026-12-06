@@ -2,10 +2,11 @@
  * AuthProvider — interface contract, both implementations return Promises
  * so the app works identically whether accounts are local or real:
  *
- *   async signUp(name, email, password) -> { name, email, needsConfirmation }
- *   async signIn(email, password) -> { name, email }
+ *   async signUp(name, email, password, username?) -> { name, username, email, needsConfirmation }
+ *   async signIn(email, password) -> { name, username, email }
  *   async signOut() -> void
- *   async getCurrentUser() -> { name, email } | null
+ *   async getCurrentUser() -> { name, username, email } | null
+ *   async isUsernameAvailable(username) -> true | false | null   (null = cannot tell right now; the server has the last word)
  *   async updateProfile(newName) -> void
  *   async updatePassword(newPassword, currentPassword?) -> void
  *   async resetPassword(email) -> void   (sends/handles a reset — see per-provider notes)
@@ -28,16 +29,24 @@ class LocalAuthProvider {
   _saveUsers(u) { localStorage.setItem(this.USERS_KEY, JSON.stringify(u)); }
   _getSession() { return JSON.parse(localStorage.getItem(this.SESSION_KEY) || 'null'); }
 
-  async signUp(name, email, password) {
+  async signUp(name, email, password, username) {
     email = email.trim().toLowerCase();
+    username = username ? String(username).trim().replace(/^@+/, '').toLowerCase() : '';
     if (!name || !email || !password) throw new Error('Name, email, and password are all required.');
     if (password.length < 6) throw new Error('Password must be at least 6 characters.');
     const users = this._getUsers();
     if (users[email]) throw new Error('An account with that email already exists on this device.');
-    users[email] = { name, passwordHash: await this._hash(password), createdAt: Date.now() };
+    if (username && Object.keys(users).some(k => (users[k].username || '') === username)) throw new Error('That username is already taken on this device.');
+    users[email] = { name, username, passwordHash: await this._hash(password), createdAt: Date.now() };
     this._saveUsers(users);
     localStorage.setItem(this.SESSION_KEY, JSON.stringify({ email }));
-    return { name, email, needsConfirmation: false };
+    return { name, username, email, needsConfirmation: false };
+  }
+
+  async isUsernameAvailable(username) {
+    const u = String(username || '').trim().replace(/^@+/, '').toLowerCase();
+    const users = this._getUsers();
+    return !Object.keys(users).some(k => (users[k].username || '') === u);
   }
 
   async signIn(email, password) {
@@ -48,7 +57,7 @@ class LocalAuthProvider {
       throw new Error('Incorrect email or password.');
     }
     localStorage.setItem(this.SESSION_KEY, JSON.stringify({ email }));
-    return { name: user.name, email };
+    return { name: user.name, username: user.username || '', email };
   }
 
   async getAccessToken() { return null; }
@@ -63,7 +72,7 @@ class LocalAuthProvider {
     const users = this._getUsers();
     const user = users[session.email];
     if (!user) return null;
-    return { name: user.name, email: session.email };
+    return { name: user.name, username: user.username || '', email: session.email };
   }
 
   async updateProfile(newName) {
@@ -119,19 +128,36 @@ class SupabaseAuthProvider {
     this.client = window.supabase.createClient(url, anonKey);
   }
 
-  async signUp(name, email, password) {
+  async signUp(name, email, password, username) {
+    username = username ? String(username).trim().replace(/^@+/, '').toLowerCase() : '';
+    const meta = username ? { name, username } : { name };
     const { data, error } = await this.client.auth.signUp({
-      email, password, options: { data: { name } }
+      email, password, options: { data: meta }
     });
     if (error) throw new Error(error.message);
     // If email confirmation is required (project default), there's no
     // session yet — auth.uid() is unresolved for RLS, so the profile row
     // can't be written now. signIn() below upserts it once they're actually
     // authenticated, so this never gets permanently skipped.
+    // (The database trigger also creates the row, with the username from the metadata above, once supabase/migrations/20261206_username.sql is applied.)
     if (data.session && data.user) {
-      await this.client.from('profiles').upsert({ id: data.user.id, name, email });
+      const r = await this.client.from('profiles').upsert({ id: data.user.id, name, email });
+      // Username is written on its own, best effort: if the column is not there yet, or someone took the name a second ago, the account
+      // (and the name and email above) must still be saved. The username stays in the account metadata either way.
+      if (username && !(r && r.error)) {
+        try { await this.client.from('profiles').update({ username }).eq('id', data.user.id); } catch (e) { /* keep going */ }
+      }
     }
-    return { name, email, needsConfirmation: !data.session };
+    return { name, username, email, needsConfirmation: !data.session };
+  }
+
+  // true = free, false = taken or not allowed, null = cannot tell (function not installed yet, offline): the form then lets the server decide.
+  async isUsernameAvailable(username) {
+    try {
+      const { data, error } = await this.client.rpc('is_username_available', { candidate: String(username || '').trim().replace(/^@+/, '').toLowerCase() });
+      if (error || typeof data !== 'boolean') return null;
+      return data;
+    } catch (e) { return null; }
   }
 
   async signIn(email, password) {
@@ -141,7 +167,7 @@ class SupabaseAuthProvider {
     // earlier (email-confirmation-pending case above).
     const name = data.user.user_metadata?.name || email;
     await this.client.from('profiles').upsert({ id: data.user.id, name, email: data.user.email }).select().maybeSingle().catch(() => {});
-    return { name, email };
+    return { name, username: data.user.user_metadata?.username || '', email };
   }
 
   async getAccessToken() {
@@ -157,7 +183,7 @@ class SupabaseAuthProvider {
   async getCurrentUser() {
     const { data: { session } } = await this.client.auth.getSession();
     if (!session) return null;
-    return { name: session.user.user_metadata?.name || session.user.email, email: session.user.email };
+    return { name: session.user.user_metadata?.name || session.user.email, username: session.user.user_metadata?.username || '', email: session.user.email };
   }
 
   async updateProfile(newName) {
