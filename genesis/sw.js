@@ -6,7 +6,7 @@
 
 // Bump on every deploy that touches js/*, css/*, or SHELL_ASSETS — this is
 // what forces an already-installed client to drop stale cached files.
-const SHELL_CACHE = 'genesis-shell-v209';
+const SHELL_CACHE = 'genesis-shell-v210';
 const RUNTIME_CACHE = 'genesis-runtime-v11';
 
 const SHELL_ASSETS = [
@@ -67,7 +67,7 @@ const SHELL_ASSETS = [
   'js/studio-shell.js', 'js/studio-ux.js', 'js/supabase-loader.js', 'js/teleprompter.js',
   'js/templates.js', 'js/trim.js', 'js/worklets/lufs-worklet.js', 'js/worklets/rnnoise-worklet.js',
   'landing.html', 'manifest.json', 'privacy.html', 'projects.html',
-  'remote.html', 'reset-password.html', 'settings.html', 'studio.html', 'subscription.html',
+  'remote.html', 'reset-password.html', 'settings.html', 'studio.html', 'subscription.html', 'profile.html',
   'terms.html', 'tests.html', 'vendor/webm-muxer/webm-muxer.js', 'vendor/supabase/supabase.js',
 ];
 

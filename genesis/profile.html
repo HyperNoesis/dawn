@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Genesis — Profile</title>
+<link rel="icon" href="assets/logo.png">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0B0E14">
+<link rel="stylesheet" href="css/genesis-system.css">
+<link rel="stylesheet" href="css/atelier-tokens.css">
+<script>(function(){try{var d=document.documentElement,s={};try{s=JSON.parse(localStorage.getItem('genesis.appearance.v1')||'{}')}catch(e){}var m=s.mode||'system',k=m==='system'?(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches):m==='dark',a=s.accent;if(!a||(a==='violet'&&!localStorage.getItem('genesis.atelier.v2')))a='amber';d.dataset.theme=k?'dark':'light';d.dataset.style=s.style||'atelier';d.dataset.accent=a;d.dataset.density=s.density||'creator';d.style.colorScheme=k?'dark':'light'}catch(e){}})()</script>
+<style>
+  .pf-hero{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+  .pf-av{position:relative;width:96px;height:96px;border-radius:50%;flex:none;overflow:hidden;border:2px solid var(--g-accent,#e8a33d);display:grid;place-items:center;background:var(--g-raised,#1b1f27);font-size:2rem;font-weight:700;color:var(--g-text,#fff)}
+  .pf-av img{width:100%;height:100%;object-fit:cover;display:block}
+  .pf-id{min-width:0;display:grid;gap:4px}
+  .pf-id h2{margin:0;font-size:1.4rem;overflow-wrap:anywhere}
+  .pf-id .pf-sub{color:var(--g-text-2,#aab);overflow-wrap:anywhere}
+  .pf-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+  .pf-row .btn,.pf-row .g-btn,.pf-actions .btn{min-height:44px}
+  .pf-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .pf-stat{border:1px solid var(--g-border,rgba(128,128,128,.3));border-radius:14px;padding:14px 10px;text-align:center}
+  .pf-stat b{display:block;font-size:1.5rem}
+  .pf-stat span{font-size:.8rem;opacity:.75}
+  .pf-next{border:1px solid var(--g-accent,#e8a33d);border-radius:16px;padding:16px;display:grid;gap:10px}
+  .pf-next h3{margin:0;font-size:1.05rem}
+  .pf-next p{margin:0;opacity:.85;line-height:1.45}
+  .pf-plan{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+  .pf-recent{display:grid;gap:10px}
+  .pf-rec{display:flex;gap:12px;align-items:center;text-decoration:none;color:inherit;border:1px solid var(--g-border,rgba(128,128,128,.3));border-radius:14px;padding:8px;min-height:64px}
+  .pf-th{width:72px;height:48px;border-radius:10px;flex:none;background:var(--g-raised,#1b1f27) center/cover no-repeat}
+  .pf-rec b{display:block;overflow-wrap:anywhere}
+  .pf-rec small{opacity:.7}
+  .pf-form{display:grid;gap:12px}
+  .pf-form[hidden]{display:none}
+  .pf-msg{min-height:1.2em;font-size:.9rem}
+  .pf-guest{border:1px dashed var(--g-border,rgba(128,128,128,.5));border-radius:16px;padding:16px;display:grid;gap:10px}
+  .pf-guest[hidden]{display:none}
+  .pf-file{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+</style>
+</head>
+<body>
+  <div class="app-shell">
+    <a class="skip-link" href="#mainContent">Skip to main content</a>
+    <div id="nav-root"></div>
+    <div class="main-content" id="mainContent" role="main">
+      <div class="page-head">
+        <div>
+          <h1>Profile</h1>
+          <p class="subtitle" id="pfSub">Your name, photo and plan.</p>
+        </div>
+      </div>
+
+      <section class="settings-section" aria-labelledby="h-me">
+        <h2 id="h-me" class="sr-only" style="position:absolute;left:-9999px">You</h2>
+        <div class="pf-hero">
+          <div class="pf-av" id="pfAv" aria-hidden="true"></div>
+          <div class="pf-id">
+            <h2 id="pfName">&nbsp;</h2>
+            <div class="pf-sub" id="pfHandle"></div>
+            <div class="pf-sub" id="pfEmail"></div>
+            <div class="pf-row">
+              <span class="g-chip g-chip--tag" id="pfPlanChip">Free</span>
+            </div>
+          </div>
+        </div>
+        <div class="pf-row">
+          <label class="btn ghost" for="pfFile" id="pfPhotoBtn" style="min-height:44px;display:inline-flex;align-items:center;cursor:pointer">Change photo</label>
+          <input class="pf-file" type="file" id="pfFile" accept="image/*">
+          <button type="button" class="btn ghost" id="pfRemovePhoto" hidden style="min-height:44px">Remove photo</button>
+          <button type="button" class="btn ghost" id="pfEditBtn" style="min-height:44px">Edit name</button>
+        </div>
+        <p class="honesty-note" id="pfPhotoNote">Your photo stays on this device. It is not uploaded.</p>
+
+        <div class="pf-form" id="pfForm" hidden>
+          <div class="field"><label for="pfNameInput">Name</label><input type="text" id="pfNameInput" autocomplete="name" maxlength="60"></div>
+          <div class="field" id="pfUserField" hidden><label for="pfUserInput">Username</label><input type="text" id="pfUserInput" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="20" placeholder="letters, numbers, underscore"><p class="honesty-note">3 to 20 characters. Lowercase letters, numbers and underscore.</p></div>
+          <div class="set-actions"><button type="button" class="btn primary" id="pfSave" style="min-height:44px">Save</button><button type="button" class="btn ghost" id="pfCancel" style="min-height:44px">Cancel</button><span id="pfMsg" class="set-msg pf-msg" role="status"></span></div>
+        </div>
+      </section>
+
+      <section class="pf-guest" id="pfGuest" hidden aria-label="Guest profile">
+        <b>You are using Genesis as a guest.</b>
+        <span>Everything stays on this device. Create an account if you want to sign in again later or use Plans.</span>
+        <div><a class="btn primary" href="auth.html?next=profile.html" style="min-height:44px">Create an account</a></div>
+      </section>
+
+      <section class="settings-section" aria-labelledby="h-stats">
+        <h2 id="h-stats">Your studio</h2>
+        <div class="pf-stats" id="pfStats" aria-live="polite">
+          <div class="pf-stat"><b>&ndash;</b><span>Recordings</span></div>
+          <div class="pf-stat"><b>&ndash;</b><span>This week</span></div>
+          <div class="pf-stat"><b>&ndash;</b><span>Stored</span></div>
+        </div>
+      </section>
+
+      <section class="pf-next" id="pfNext" hidden aria-label="Suggested next step"></section>
+
+      <section class="settings-section" aria-labelledby="h-plan">
+        <h2 id="h-plan">Plan</h2>
+        <div class="pf-plan">
+          <div><div class="set-t" id="pfPlanTitle">Free</div><div class="set-d" id="pfPlanDesc"></div></div>
+          <a class="btn ghost" href="subscription.html" id="pfPlanBtn" style="min-height:44px">See plans</a>
+        </div>
+      </section>
+
+      <section class="settings-section" aria-labelledby="h-recent">
+        <h2 id="h-recent">Recent recordings</h2>
+        <div class="pf-recent" id="pfRecent"><div class="g-skel p-skel"></div></div>
+        <p style="margin:10px 0 0"><a href="projects.html">All recordings &rarr;</a></p>
+      </section>
+
+      <section class="settings-section" aria-labelledby="h-invite">
+        <h2 id="h-invite">Invite a creator</h2>
+        <div class="settings-row">
+          <div><div class="set-t">Know someone who films on their phone?</div><div class="set-d">Send them a link to Genesis.</div></div>
+          <button type="button" class="btn ghost" id="pfInvite" style="min-height:44px">Invite</button>
+        </div>
+        <span id="pfInviteMsg" class="set-msg" role="status"></span>
+      </section>
+
+      <section class="settings-section" aria-labelledby="h-more">
+        <h2 id="h-more">More</h2>
+        <div class="settings-row">
+          <div><div class="set-t">Settings and account</div><div class="set-d">Password, appearance, studio defaults and sign out.</div></div>
+          <a class="btn ghost" href="settings.html" style="min-height:44px">Open Settings</a>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script src="js/error-boundary.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/supabase-loader.js"></script>
+  <script src="js/providers/auth-provider.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/providers/storage-provider.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/icons.js"></script>
+  <script src="js/nav.js"></script>
+  <script src="js/net-status.js"></script>
+  <script>
+  (async () => {
+    const user = await window.VS.renderNav('profile');
+    if (!user) return;
+    const cfg = window.VS.config || {};
+    const $ = (id) => document.getElementById(id);
+    const guest = !!user.guest;
+    const cloud = window.VS.auth.mode === 'supabase';
+    const AV_KEY = 'genesis.avatar.v1:' + (user.email || 'guest');
+    const SUB_KEY = 'genesis.subscription.v1';
+    const flash = (id, t, ok) => { const m = $(id); m.textContent = t; m.style.color = ok === false ? 'var(--g-danger)' : (ok ? 'var(--g-success)' : ''); clearTimeout(m._h); m._h = setTimeout(() => { m.textContent = ''; }, 3500); };
+    const readJson = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
+    let current = { name: user.name, username: user.username || '' };
+
+    // ---------- Identity ----------
+    function initials(n) { const p = String(n || '?').trim().split(/\s+/); return ((p[0] || '?')[0] + (p.length > 1 ? p[p.length - 1][0] : '')).toUpperCase(); }
+    function renderAvatar() {
+      const box = $('pfAv'); let src = ''; try { src = localStorage.getItem(AV_KEY) || ''; } catch (e) {}
+      box.innerHTML = '';
+      if (src) { const i = document.createElement('img'); i.alt = ''; i.src = src; box.appendChild(i); } else { box.textContent = initials(current.name); }
+      $('pfRemovePhoto').hidden = !src;
+    }
+    function renderIdentity() {
+      $('pfName').textContent = current.name || 'Creator';
+      $('pfHandle').textContent = current.username ? '@' + current.username : '';
+      $('pfEmail').textContent = guest ? 'Saved on this device only' : (user.email || '');
+      renderAvatar();
+    }
+    renderIdentity();
+    if (guest) { $('pfGuest').hidden = false; $('pfEditBtn').hidden = true; $('pfSub').textContent = 'Guest profile'; }
+
+    // Photo: centre-crop to a 256 px square JPEG so it stays tiny in localStorage.
+    $('pfFile').addEventListener('change', (e) => {
+      const f = e.target.files && e.target.files[0]; if (!f) return;
+      const url = URL.createObjectURL(f), img = new Image();
+      img.onload = () => {
+        try {
+          const s = Math.min(img.naturalWidth, img.naturalHeight), c = document.createElement('canvas'); c.width = c.height = 256;
+          c.getContext('2d').drawImage(img, (img.naturalWidth - s) / 2, (img.naturalHeight - s) / 2, s, s, 0, 0, 256, 256);
+          localStorage.setItem(AV_KEY, c.toDataURL('image/jpeg', 0.85)); renderAvatar();
+        } catch (err) { flash('pfMsg', 'Could not save that photo.', false); }
+        URL.revokeObjectURL(url); e.target.value = '';
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); flash('pfMsg', 'That file is not a usable picture.', false); };
+      img.src = url;
+    });
+    $('pfRemovePhoto').addEventListener('click', () => { try { localStorage.removeItem(AV_KEY); } catch (e) {} renderAvatar(); });
+
+    // Edit name (and username when a cloud account is on).
+    $('pfEditBtn').addEventListener('click', () => {
+      $('pfNameInput').value = current.name || ''; $('pfUserInput').value = current.username || '';
+      $('pfUserField').hidden = !cloud; $('pfForm').hidden = false; $('pfEditBtn').hidden = true; $('pfNameInput').focus();
+    });
+    $('pfCancel').addEventListener('click', () => { $('pfForm').hidden = true; $('pfEditBtn').hidden = false; });
+    $('pfSave').addEventListener('click', async () => {
+      const name = $('pfNameInput').value.trim(); if (!name) { flash('pfMsg', 'Name cannot be empty.', false); return; }
+      const uname = $('pfUserInput').value.trim().replace(/^@+/, '').toLowerCase();
+      if (cloud && uname && !/^[a-z0-9_]{3,20}$/.test(uname)) { flash('pfMsg', 'Username: 3 to 20 letters, numbers or underscore.', false); return; }
+      $('pfSave').disabled = true;
+      try {
+        await window.VS.auth.updateProfile(name); current.name = name;
+        if (cloud && uname && uname !== current.username) {
+          const free = await window.VS.auth.isUsernameAvailable(uname);
+          if (free === false) throw new Error('That username is taken.');
+          const c = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey);
+          const { data: { session } } = await c.auth.getSession();
+          if (!session) throw new Error('Sign in again to change your username.');
+          const r = await c.from('profiles').update({ username: uname }).eq('id', session.user.id);
+          if (r.error) throw new Error('Could not save the username. It may be taken.');
+          try { await c.auth.updateUser({ data: { username: uname } }); } catch (e) {}
+          current.username = uname;
+        }
+        renderIdentity(); $('pfForm').hidden = true; $('pfEditBtn').hidden = false; flash('pfInviteMsg', '', true);
+      } catch (err) { flash('pfMsg', err.message || 'Could not save.', false); }
+      $('pfSave').disabled = false;
+    });
+
+    // ---------- Plan ----------
+    let planActive = null;
+    async function cloudPlan() {
+      if (!cloud || !window.supabase) return null;
+      try {
+        const c = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey);
+        const { data: { session } } = await c.auth.getSession(); if (!session) return null;
+        const { data } = await c.from('subscriptions').select('plan,period,expires_at').eq('user_id', session.user.id).maybeSingle();
+        if (data && data.plan !== 'free' && data.expires_at && new Date(data.expires_at) > new Date()) return data;
+      } catch (e) {}
+      return null;
+    }
+    function renderPlan() {
+      const local = readJson(SUB_KEY);
+      const fmt = (d) => new Date(d).toLocaleDateString('en-NG', { day: 'numeric', month: 'short', year: 'numeric' });
+      let chip = 'Free', title = 'Free', desc = 'Record, trim and share your videos.', btn = 'See plans';
+      if (planActive) { chip = 'Pro'; title = 'Pro'; desc = 'Active until ' + fmt(planActive.expires_at) + '.'; btn = 'Manage'; }
+      else if (local && local.status === 'pending') { chip = 'Pending'; title = 'Waiting for confirmation'; desc = 'Reference ' + local.ref + '. We confirm after we see your transfer.'; btn = 'View'; }
+      $('pfPlanChip').textContent = chip; $('pfPlanTitle').textContent = title; $('pfPlanDesc').textContent = desc; $('pfPlanBtn').textContent = btn;
+    }
+    renderPlan();
+    cloudPlan().then((p) => { planActive = p; renderPlan(); renderNext(); });
+
+    // ---------- Stats and recent ----------
+    let recs = null;
+    const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    function renderNext() {
+      const box = $('pfNext'); if (recs === null) return;
+      if (!recs.length) { box.hidden = false; box.innerHTML = '<h3>Make your first recording</h3><p>Pick a room, find your frame and press Record. It takes about a minute.</p><div><a class="btn primary" href="studio.html?action=start" style="min-height:44px">Start recording</a></div>'; return; }
+      if (!planActive && !guest) { box.hidden = false; box.innerHTML = '<h3>Ready for more?</h3><p>Plans are weekly or monthly, paid in naira.</p><div><a class="btn primary" href="subscription.html" style="min-height:44px">See plans</a></div>'; return; }
+      box.hidden = true;
+    }
+    try {
+      recs = await window.VS.storage.listRecordings();
+      const now = Date.now(), week = 7 * 864e5;
+      const total = recs.reduce((n, r) => n + ((r.blob && r.blob.size) || 0), 0);
+      const mb = total / 1048576;
+      const stored = mb >= 1024 ? (mb / 1024).toFixed(1) + ' GB' : Math.round(mb) + ' MB';
+      const stat = (v, l) => '<div class="pf-stat"><b>' + v + '</b><span>' + l + '</span></div>';
+      $('pfStats').innerHTML = stat(recs.length, 'Recordings') + stat(recs.filter((r) => now - r.createdAt < week).length, 'This week') + stat(recs.length ? stored : '0 MB', 'Stored');
+      const box = $('pfRecent');
+      if (!recs.length) box.innerHTML = '<div class="g-empty"><h3>No recordings yet</h3><p class="g-text-2">Your takes will show up here.</p></div>';
+      else {
+        box.innerHTML = '';
+        recs.slice(0, 3).forEach((r) => {
+          const a = document.createElement('a'); a.className = 'pf-rec'; a.href = 'projects.html#rec-' + r.id;
+          const title = (r.meta && (r.meta.title || r.meta.environment)) || 'Recording';
+          let when = ''; try { when = new Date(r.createdAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }); } catch (e) {}
+          a.innerHTML = '<span class="pf-th"></span><span><b></b><small></small></span>';
+          if (r.meta && r.meta.thumb) a.querySelector('.pf-th').style.backgroundImage = 'url("' + String(r.meta.thumb).replace(/"/g, '') + '")';
+          a.querySelector('b').textContent = title; a.querySelector('small').textContent = when;
+          box.appendChild(a);
+        });
+      }
+    } catch (e) {
+      recs = null;
+      $('pfStats').innerHTML = '<div class="g-errorstate" style="grid-column:1/-1"><p class="g-text-2">Could not read your recordings. Nothing was changed.</p></div>';
+      $('pfRecent').innerHTML = '';
+    }
+    renderNext();
+
+    // ---------- Invite ----------
+    $('pfInvite').addEventListener('click', async () => {
+      const url = new URL('landing.html', location.href).href;
+      const text = 'I make studio-style videos on my phone with Genesis. Try it: ' + url;
+      try {
+        if (navigator.share) { await navigator.share({ title: 'Genesis', text, url }); return; }
+        await navigator.clipboard.writeText(text); flash('pfInviteMsg', 'Link copied. Paste it in WhatsApp or any chat.', true);
+      } catch (e) { if (e && e.name !== 'AbortError') flash('pfInviteMsg', 'Could not share. Copy this link: ' + url, false); }
+    });
+  })();
+  </script>
+<script src="js/genesis-design.js"></script>
+</body>
+</html>

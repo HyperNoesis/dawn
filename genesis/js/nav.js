@@ -38,6 +38,7 @@
     { id: 'projects', href: 'projects.html', label: 'Projects', icon: 'projects', group: 'Library' },
     { id: 'editor', href: 'editor.html', label: 'Editor', icon: 'layers', group: 'Craft' },
     { id: 'audio', href: 'audio.html', label: 'Audio', icon: 'audio', group: 'Craft' },
+    { id: 'profile', href: 'profile.html', label: 'Profile', icon: 'user', group: 'Account' },
     { id: 'subscription', href: 'subscription.html', label: 'Plans', icon: 'layers', group: 'Account' },
     { id: 'settings', href: 'settings.html', label: 'Settings', icon: 'settings', group: 'Account' },
   ];
@@ -69,6 +70,7 @@
         <div class="g-pmenu" id="profileMenu${suffix}" role="menu" aria-label="Account" hidden>
           <div class="g-pmenu-head"><b>${esc(user.name)}</b><small>${guest ? 'Saved on this device only' : esc(user.email || '')}</small></div>
           <button role="menuitem" type="button" data-appearance>${ic('palette', 16)}<span>Appearance</span></button>
+          ${guest ? '' : `<a role="menuitem" href="profile.html">${ic('user', 16)}<span>Profile</span></a>`}
           <a role="menuitem" href="settings.html">${ic('settings', 16)}<span>Settings</span></a>
           ${guest ? `<a role="menuitem" href="auth.html?next=${encodeURIComponent((location.pathname.split('/').pop() || 'home.html'))}">${ic('user', 16)}<span>Create an account</span></a>` : ''}
           <button role="menuitem" type="button" data-signout>${ic('logout', 16)}<span>${guest ? 'Leave guest mode' : 'Sign out'}</span></button>
