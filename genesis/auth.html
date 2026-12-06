@@ -25,10 +25,6 @@ var m='in';try{m=new URLSearchParams(location.search).get('mode')==='signup'?'up
     <figure class="d-photo"><picture><source media="(max-width:599px)" srcset="assets/landing/auth-portrait-sm.webp"><img id="portrait" src="assets/landing/auth-portrait.webp" alt="" width="736" height="920" decoding="async" fetchpriority="high"></picture></figure>
     <div class="d-key"></div>
     <div class="d-glow"></div>
-    <div class="d-chip d-rec"><b></b>LIVE</div>
-    <div class="d-chip d-cut"><i><svg viewBox="0 0 24 24" fill="none" stroke="#17130D" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i><span>Cutout<small>Hair-clean · live</small></span></div>
-    <p class="d-caption">Your room.<br>Your light. You.</p>
-    <div class="d-lower empty" id="lower"><i></i><div><strong id="lowerName">Your name here</strong><small id="lowerSub">Host · Genesis Studio</small></div></div>
   </aside>
 
   <main class="d-main" id="main">
@@ -37,7 +33,6 @@ var m='in';try{m=new URLSearchParams(location.search).get('mode')==='signup'?'up
       <span class="d-prog" id="prog" aria-hidden="true"></span>
       <div class="d-top">
         <a class="d-brand" href="landing.html?stay=1" aria-label="Genesis home"><img src="assets/genesis-logo-atelier.png" alt="" width="22" height="24">Genesis</a>
-        <span class="d-badge">Early access</span>
       </div>
       <h1 class="d-title" id="authTitle">Create your <em>studio.</em></h1>
       <p class="d-sub" id="authSub">Free while in early testing.</p>
@@ -134,10 +129,8 @@ var m='in';try{m=new URLSearchParams(location.search).get('mode')==='signup'?'up
         <button type="button" id="backToSignInLink" class="d-link">Back to sign in</button>
       </form>
 
-      <div class="d-or">or</div>
-      <button type="button" class="d-btn d-btn-g" id="guestBtn">Try it first, no account</button>
+            <button type="button" class="d-btn d-btn-g" id="guestBtn">Try it first, no account</button>
       <p class="d-note" id="authHonesty"></p>
-      <ul class="d-trust" aria-label="What you get"><li>Free in early access</li><li>No card needed</li><li>Runs in your browser</li></ul>
       <p class="d-legal">By continuing you agree to the <a href="terms.html">Terms</a> and <a href="privacy.html">Privacy</a>.</p>
      </div>
     </div>
@@ -183,7 +176,7 @@ var m='in';try{m=new URLSearchParams(location.search).get('mode')==='signup'?'up
   }
 
   /* ---- the lower third on the stage shows the name AND the @handle you type, live ---- */
-  var lower = $('lower'), lowerName = $('lowerName'), lowerSub = $('lowerSub');
+  var lower = $('lower') || document.createElement('div'), lowerName = $('lowerName') || document.createElement('i'), lowerSub = $('lowerSub') || document.createElement('i');
   var suName = $('suName'), suUser = $('suUser'), suEmail = $('suEmail'), suPassword = $('suPassword');
   function paintLower() {
     var v = suName.value.replace(/\s+/g, ' ').trim(), u = suUser.value;
@@ -211,7 +204,7 @@ var m='in';try{m=new URLSearchParams(location.search).get('mode')==='signup'?'up
     if (RESERVED.indexOf(v) > -1) return 'That one is reserved. Try another.';
     return '';
   }
-  var USER_HINT = 'Letters, numbers, dots and underscores. This is your public @handle.';
+  var USER_HINT = 'Letters, numbers, dots and underscores.';
   var uCache = {}, uSeq = 0, uTimer = 0, uState = '', uPending = null, uTouched = false;
   function setUser(state, msg) { uState = state; mark(suUser, state === 'unknown' || state === 'idle' ? '' : state, msg); }
   function suggestFree(v) { return (v.length > 21 ? v.slice(0, 21) : v) + (10 + Math.floor(Math.random() * 90)); }

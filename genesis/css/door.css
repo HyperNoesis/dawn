@@ -230,3 +230,43 @@ html.lite .d-form.d-swap .d-field{animation:none}
   .d-form{gap:10px}.d-input{height:54px}.d-btn{min-height:52px}.d-or{margin:14px 0 10px}.d-legal{margin-top:12px}.d-trust{margin-top:12px}
   .d-title{font-size:clamp(30px,2.6vw,38px)}
 }
+
+/* ---------- v4: calm and quiet. The portrait, one form, nothing else. ---------- */
+.d-sub,.d-note,.d-prog,.d-glow{display:none!important}
+.d-key{background:linear-gradient(180deg,rgba(10,16,12,.22) 0,transparent 24%,transparent 58%,rgba(10,16,12,.7) 92%,var(--ink) 100%)}
+@media (min-width:920px){
+  .d-shell{grid-template-columns:minmax(0,1.12fr) minmax(460px,.88fr)}
+  .d-key{background:linear-gradient(90deg,transparent 62%,rgba(10,16,12,.6) 88%,var(--ink) 100%),linear-gradient(180deg,rgba(10,16,12,.2),transparent 20%,transparent 80%,rgba(10,16,12,.35))}
+  .d-main{background:radial-gradient(60% 50% at 50% 38%,rgba(70,110,74,.16),transparent 72%),var(--ink)}
+  .d-main::before{display:none}
+  .d-card{max-width:408px}
+  .d-sheet{padding:0;background:none;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;border-radius:0}
+  .d-sheet::before{display:none}
+}
+.d-photo img{animation:dFade 1.2s var(--ease) both,dBreathe 30s ease-in-out 1.2s infinite alternate}
+@keyframes dBreathe{to{transform:translate3d(var(--px,0),var(--py,0),0) scale(1.06)}}
+.d-stage::after{opacity:.08}
+
+.d-top{margin:0 0 34px}
+.d-brand{font-size:18px;gap:11px}.d-brand img{width:24px}
+.d-title{font-size:clamp(36px,9.5vw,52px);line-height:1;letter-spacing:-.04em;margin:0 0 26px}
+.d-title em{font-size:1.08em}
+.d-seg{margin-bottom:24px;background:rgba(255,255,255,.04);border-color:rgba(244,240,232,.08)}
+.d-form{gap:12px}
+.d-input{height:58px;border-radius:16px;background:rgba(255,255,255,.04);border-color:rgba(244,240,232,.1)}
+.d-input:focus{border-color:rgba(214,173,112,.8);background:rgba(214,173,112,.05);box-shadow:0 0 0 4px rgba(214,173,112,.12)}
+.d-btn-p{margin-top:10px;min-height:58px;font-size:16.5px;letter-spacing:-.005em}
+/* guest entry: a quiet link, not a second button */
+.d-btn-g{margin-top:14px;min-height:44px;background:none;border:0;color:var(--mut);font-weight:500;font-size:14.5px;width:auto;align-self:center;display:flex;margin-inline:auto;
+  text-decoration:underline;text-decoration-color:rgba(244,240,232,.25);text-underline-offset:4px}
+.d-btn-g:hover{background:none;color:var(--txt);text-decoration-color:var(--key)}
+.d-legal{margin-top:26px;font-size:12px}
+@media (max-width:919px){
+  .d-stage{height:clamp(300px,44vh,420px)}
+  .d-main{margin-top:-34px}
+  .d-sheet{padding:28px 22px 30px}
+  .d-top{margin-bottom:22px}.d-title{margin-bottom:20px}
+}
+@media (min-width:920px) and (max-height:820px){.d-top{margin-bottom:22px}.d-title{margin-bottom:18px}.d-input{height:54px}.d-btn-p{min-height:54px}.d-seg{margin-bottom:16px}.d-legal{margin-top:16px}}
+.d-meter[data-l="0"]{opacity:0;height:0;overflow:hidden}
+.d-meter{transition:opacity .25s,height .25s}
