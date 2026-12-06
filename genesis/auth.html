@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#0A100C">
 <link rel="preload" href="assets/fonts/SpaceGrotesk-Variable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" as="image" href="assets/landing/auth-portrait.webp" type="image/webp" fetchpriority="high" media="(min-width:600px)">
-<link rel="preload" as="image" href="assets/landing/auth-portrait-sm.webp" type="image/webp" fetchpriority="high" media="(max-width:599px)">
+<link rel="preload" as="image" href="assets/landing/auth-portrait-m.webp" type="image/webp" fetchpriority="high" media="(max-width:599px)">
 <link rel="stylesheet" href="css/door.css">
 <script>/* Same lite rule as the landing page. Mode is picked before first paint so the right form shows with no flicker:
    ?mode=signup (from "Start free" on the landing page) opens on Create account, everything else on Sign in. */
@@ -22,7 +22,7 @@ var m='in';try{m=new URLSearchParams(location.search).get('mode')==='signup'?'up
 <div class="d-shell">
 
   <aside class="d-stage" aria-hidden="true">
-    <figure class="d-photo"><picture><source media="(max-width:599px)" srcset="assets/landing/auth-portrait-sm.webp"><img id="portrait" src="assets/landing/auth-portrait.webp" alt="" width="736" height="920" decoding="async" fetchpriority="high"></picture></figure>
+    <figure class="d-photo"><picture><source media="(max-width:599px)" srcset="assets/landing/auth-portrait-m.webp"><img id="portrait" src="assets/landing/auth-portrait.webp" alt="" width="736" height="920" decoding="async" fetchpriority="high"></picture></figure>
     <div class="d-key"></div>
     <div class="d-glow"></div>
   </aside>
@@ -40,6 +40,11 @@ var m='in';try{m=new URLSearchParams(location.search).get('mode')==='signup'?'up
       <div class="d-seg" id="seg" role="group" aria-label="Create an account or sign in" data-on="up">
         <button type="button" id="tabSignUp" aria-pressed="true">Create account</button>
         <button type="button" id="tabSignIn" aria-pressed="false">Sign in</button>
+      </div>
+
+      <div class="d-social" id="social" hidden>
+        <button type="button" class="d-btn d-btn-s" id="googleBtn"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.6c0-1.6-.1-3.1-.4-4.6H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.7c4.3-4 6.9-9.9 6.9-17z"/><path fill="#FBBC05" d="M10.5 28.7a14.5 14.5 0 0 1 0-9.4l-7.9-6.1a24 24 0 0 0 0 21.6l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.7c-2.1 1.4-4.8 2.3-8.5 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>Continue with Google</button>
+        <div class="d-or">or</div>
       </div>
 
       <form id="signUpForm" class="d-form" novalidate>
@@ -108,8 +113,9 @@ var m='in';try{m=new URLSearchParams(location.search).get('mode')==='signup'?'up
           <p class="d-caps" id="siCaps" role="status">Caps Lock is on.</p>
           <p class="d-help" id="siPasswordHelp" aria-live="polite"></p>
         </div>
-        <button type="button" id="forgotPasswordLink" class="d-link r">Forgot your password?</button>
+        <div class="d-row"><button type="button" id="magicLink" class="d-link" hidden>Email me a sign-in link</button><button type="button" id="forgotPasswordLink" class="d-link r">Forgot your password?</button></div>
         <div class="d-error" id="siError" role="alert"></div>
+        <div class="d-notice" id="siNotice" role="status" hidden></div>
         <button type="submit" class="d-btn d-btn-p" data-label="Sign in" data-busy="Signing in">Sign in<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
       </form>
 
@@ -322,7 +328,7 @@ var m='in';try{m=new URLSearchParams(location.search).get('mode')==='signup'?'up
     [signUpForm, signInForm, forgotForm].forEach(function (f) { f.hidden = f !== form; });
     form.classList.remove('d-swap'); void form.offsetWidth; form.classList.add('d-swap');
     title.innerHTML = COPY[m].t; sub.textContent = COPY[m].s; document.title = COPY[m].doc;
-    seg.hidden = m === 'reset';
+    seg.hidden = m === 'reset'; if (typeof syncSocial === 'function') syncSocial();
     seg.dataset.on = m === 'in' ? 'in' : 'up';
     tabUp.setAttribute('aria-pressed', String(m === 'up')); tabIn.setAttribute('aria-pressed', String(m === 'in'));
     lower.style.visibility = m === 'up' ? '' : 'hidden';
@@ -350,6 +356,7 @@ var m='in';try{m=new URLSearchParams(location.search).get('mode')==='signup'?'up
   function celebrate(btn, label, go) {
     btn.disabled = true; btn.setAttribute('aria-busy', 'false'); btn.classList.add('done'); btn.innerHTML = label + CHECK;
     document.body.classList.add('is-done');
+    setTimeout(function () { document.body.classList.add('is-leaving'); }, 280);
     setTimeout(function () { location.href = go; }, 650);
   }
 
@@ -425,6 +432,53 @@ var m='in';try{m=new URLSearchParams(location.search).get('mode')==='signup'?'up
       busy(btn, false);
     }
   });
+
+  /* ---- extra ways in: shown only when the project has them switched on ---- */
+  var social = $('social'), canGoogle = false;
+  function syncSocial() { if (!social) return; social.hidden = !(canGoogle && current !== 'reset'); }
+  auth.getAuthSettings().then(function (s) {
+    if (!s) return;
+    canGoogle = !!s.google; syncSocial();
+    $('magicLink').hidden = !s.email;
+  }, function () {});
+  $('googleBtn').addEventListener('click', async function () {
+    var b = this; b.disabled = true; b.setAttribute('aria-busy', 'true');
+    try { await auth.signInWithGoogle(); }
+    catch (ex) { b.disabled = false; b.removeAttribute('aria-busy'); var t = current === 'up' ? $('suError') : $('siError'); t.textContent = friendly(ex.message); }
+  });
+  $('magicLink').addEventListener('click', async function () {
+    var em = $('siEmail'), err = $('siError'), note = $('siNotice'); err.textContent = ''; note.hidden = true;
+    if (firstBad([[em, !em.value.trim() ? 'Enter your email first.' : !EMAIL_RE.test(em.value.trim()) ? 'That email does not look right.' : '']])) return;
+    var b = this; b.disabled = true;
+    try { await auth.sendMagicLink(em.value.trim()); note.textContent = 'Check your inbox. The link signs you straight in.'; note.hidden = false; }
+    catch (ex) { err.textContent = /signups not allowed|not allowed for otp/i.test(ex.message) ? 'No account uses this email yet. Create one first.' : friendly(ex.message); }
+    finally { b.disabled = false; }
+  });
+
+  /* ---- "did you mean gmail.com?" for common typos ---- */
+  var DOMAINS = ['gmail.com', 'yahoo.com', 'outlook.com', 'hotmail.com', 'icloud.com', 'proton.me', 'protonmail.com', 'live.com', 'yahoo.co.uk', 'me.com'];
+  function dist(a, b) { var d = [], i, j; for (i = 0; i <= a.length; i++) d[i] = [i]; for (j = 1; j <= b.length; j++) d[0][j] = j;
+    for (i = 1; i <= a.length; i++) for (j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return d[a.length][b.length]; }
+  function suggestEmail(v) {
+    var at = v.lastIndexOf('@'); if (at < 1) return ''; var dom = v.slice(at + 1).toLowerCase(), best = '', bd = 3;
+    if (DOMAINS.indexOf(dom) > -1) return '';
+    DOMAINS.forEach(function (c) { var d = dist(dom, c); if (d < bd) { bd = d; best = c; } });
+    return best && bd <= 2 ? v.slice(0, at + 1) + best : '';
+  }
+  suEmail.addEventListener('blur', function () {
+    setTimeout(function () {
+      var v = suEmail.value.trim(); if (!EMAIL_RE.test(v)) return; var s = suggestEmail(v); if (!s) return;
+      var h = $('suEmailHelp'); h.className = 'd-help'; h.textContent = 'Did you mean ';
+      var b = document.createElement('button'); b.type = 'button'; b.textContent = s; b.style.marginLeft = '0';
+      b.addEventListener('click', function () { suEmail.value = s; suEmail.dispatchEvent(new Event('input')); h.textContent = ''; });
+      h.appendChild(b); h.appendChild(document.createTextNode('?'));
+    }, 0);
+  });
+
+  /* ---- small things that make it feel instant ---- */
+  var warmed = false;
+  document.addEventListener('focusin', function () { if (warmed) return; warmed = true; var l = document.createElement('link'); l.rel = 'prefetch'; l.href = 'home.html'; document.head.appendChild(l); }, { once: true });
+  try { if (matchMedia('(pointer:fine)').matches && !location.hash) { var f0 = (current === 'up' ? signUpForm : signInForm).querySelector('input'); if (f0) f0.focus({ preventScroll: true }); } } catch (e) {}
 
   /* ---- guest ---- */
   $('guestBtn').addEventListener('click', function () { auth.continueAsGuest(); location.href = 'home.html'; });

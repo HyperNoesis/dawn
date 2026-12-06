@@ -270,3 +270,22 @@ html.lite .d-form.d-swap .d-field{animation:none}
 @media (min-width:920px) and (max-height:820px){.d-top{margin-bottom:22px}.d-title{margin-bottom:18px}.d-input{height:54px}.d-btn-p{min-height:54px}.d-seg{margin-bottom:16px}.d-legal{margin-top:16px}}
 .d-meter[data-l="0"]{opacity:0;height:0;overflow:hidden}
 .d-meter{transition:opacity .25s,height .25s}
+
+/* ---------- v5: more ways in, and the finishing touches ---------- */
+.d-social{display:flex;flex-direction:column;margin:-4px 0 4px}
+.d-social[hidden]{display:none}
+.d-btn-s{background:rgba(255,255,255,.06);color:var(--txt);border:1px solid rgba(244,240,232,.16);min-height:56px;font-weight:600;font-size:15.5px}
+.d-btn-s svg{width:20px;height:20px;transition:none}.d-btn-s:hover svg{transform:none}
+.d-btn-s:hover{background:rgba(255,255,255,.1);border-color:rgba(244,240,232,.3)}
+.d-social .d-or{margin:18px 0 6px}
+.d-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:-2px 0 0}
+.d-row .d-link{align-self:auto;margin:0}.d-row .d-link[hidden]{display:none}
+.d-row #forgotPasswordLink{margin-left:auto}
+.d-shell{transition:opacity .38s var(--ease),transform .38s var(--ease)}
+body.is-leaving .d-shell{opacity:0;transform:scale(.992)}
+/* a wrong answer gets a short shake, so it is noticed without a red flash */
+@keyframes dShake{0%,100%{transform:none}20%{transform:translateX(-5px)}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}80%{transform:translateX(3px)}}
+.d-field.bad .d-box,.d-error:not(:empty){animation:dShake .42s var(--ease)}
+.d-photo img{object-position:50% 6%}
+@media (max-width:919px){.d-photo img{object-position:50% 0%}}
+@media (prefers-reduced-motion:reduce){.d-field.bad .d-box,.d-error:not(:empty){animation:none!important}body.is-leaving .d-shell{transform:none}}

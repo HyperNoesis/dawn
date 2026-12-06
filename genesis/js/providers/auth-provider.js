@@ -126,6 +126,28 @@ class SupabaseAuthProvider {
       throw new Error('Supabase JS client not loaded — check the script tag in <head>.');
     }
     this.client = window.supabase.createClient(url, anonKey);
+    this.url = url; this.anonKey = anonKey;
+  }
+
+  // Which sign-in methods the project has switched on (Google, email). null = cannot tell, so the page shows only password sign-in.
+  async getAuthSettings() {
+    try {
+      const r = await fetch(this.url.replace(/\/$/, '') + '/auth/v1/settings', { headers: { apikey: this.anonKey } });
+      if (!r.ok) return null;
+      const j = await r.json();
+      return { google: !!(j.external && j.external.google), email: !!(j.external && j.external.email) };
+    } catch (e) { return null; }
+  }
+
+  async signInWithGoogle() {
+    const { error } = await this.client.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: window.location.origin + window.location.pathname } });
+    if (error) throw new Error(error.message);
+  }
+
+  // Passwordless: emails a one-time sign-in link. Only for people who already have an account.
+  async sendMagicLink(email) {
+    const { error } = await this.client.auth.signInWithOtp({ email, options: { shouldCreateUser: false, emailRedirectTo: window.location.origin + window.location.pathname } });
+    if (error) throw new Error(error.message);
   }
 
   async signUp(name, email, password, username) {
