@@ -164,6 +164,7 @@
     card.innerHTML = thumb +
       '<div class="ux-done-body"><h3>Saved on this device</h3><p class="ux-done-meta">' + fmt(d.durationMs || 0) + ' \u00b7 ' + (d.mb ? d.mb + ' MB' : 'ready') + '</p>' +
       '<div class="ux-done-actions"><button type="button" class="btn primary sm" data-a="dl">' + icon('download', 15) + '<span>Download</span></button>' +
+      (canShareFile(d) ? '<button type="button" class="btn sm" data-a="share">' + icon('upload', 15) + '<span>Share</span></button>' : '') +
       '<button type="button" class="btn sm" data-a="trim">' + icon('crop', 15) + '<span>Trim</span></button>' +
       '<button type="button" class="btn sm" data-a="retake">' + icon('video', 15) + '<span>Retake</span></button>' +
       '<a class="btn ghost sm" href="projects.html">' + icon('projects', 15) + '<span>Open in Projects</span></a>' +
@@ -178,6 +179,11 @@
       hideCard(); const tb = d.item && d.item.querySelector('.trim-btn'); if (tb) { setTimeout(() => { tb.scrollIntoView({ block: 'center' }); tb.click(); }, 60); }
     });
     // Retake: the saved take is kept. A 3-2-1 countdown gives the person time to get back in frame, then Record starts again.
+    const shBtn = card.querySelector('[data-a="share"]');
+    if (shBtn) shBtn.addEventListener('click', async () => {
+      try { await navigator.share({ files: [shareFile(d)], title: 'My Genesis recording' }); }
+      catch (e) { if (e && e.name !== 'AbortError') { shBtn.querySelector('span').textContent = 'Could not share. Use Download'; } }
+    });
     card.querySelector('[data-a="retake"]').addEventListener('click', () => { hideCard(); startRetake(); });
     const delBtn = card.querySelector('[data-a="del"]');
     if (delBtn) {
@@ -191,6 +197,15 @@
     card.querySelector('.ux-done-x').addEventListener('click', () => { hideCard(); const rb = $('recordBtn'); if (rb) rb.focus({ preventScroll: true }); });
     card.addEventListener('keydown', (e) => { if (e.key === 'Escape') { hideCard(); const rb = $('recordBtn'); if (rb) rb.focus({ preventScroll: true }); } });
   });
+
+  // Share: uses the phone's own share sheet (WhatsApp, Telegram, etc.). Offered only when this browser can share a file of this type.
+  function shareFile(d) {
+    const ext = (d.link && /\.(\w+)$/.exec(d.link.download || '')) ? RegExp.$1 : 'webm';
+    return new File([d.blob], 'genesis-take.' + ext, { type: d.blob.type || 'video/webm' });
+  }
+  function canShareFile(d) {
+    try { return !!(d && d.blob && navigator.share && navigator.canShare && navigator.canShare({ files: [shareFile(d)] })); } catch (e) { return false; }
+  }
 
   function startRetake() {
     const rb = $('recordBtn'); if (!rb || rb.disabled) return;
