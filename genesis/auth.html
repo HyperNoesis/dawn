@@ -6,10 +6,10 @@
 <title>Create your studio · Genesis</title>
 <meta name="description" content="Create your Genesis studio, or sign in.">
 <link rel="icon" href="assets/genesis-logo-atelier.png"><link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#0F1114">
+<meta name="theme-color" content="#0A100C">
 <link rel="preload" href="assets/fonts/SpaceGrotesk-Variable.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="assets/landing/midnight.webp" as="image">
-<link rel="preload" href="assets/landing/cutout-laugh.webp" as="image" fetchpriority="high">
+<link rel="preload" as="image" href="assets/landing/auth-portrait.webp" type="image/webp" fetchpriority="high" media="(min-width:600px)">
+<link rel="preload" as="image" href="assets/landing/auth-portrait-sm.webp" type="image/webp" fetchpriority="high" media="(max-width:599px)">
 <link rel="stylesheet" href="css/door.css">
 <script>/* Same lite rule as the landing page. Mode is picked before first paint so the right form shows with no flicker:
    ?mode=signup (from "Start free" on the landing page) opens on Create account, everything else on Sign in. */
@@ -22,9 +22,7 @@ var m='in';try{m=new URLSearchParams(location.search).get('mode')==='signup'?'up
 <div class="d-shell">
 
   <aside class="d-stage" aria-hidden="true">
-    <div class="d-room"></div>
-    <div class="d-floor"></div>
-    <div class="d-fig"><img src="assets/landing/cutout-laugh.webp" alt="" width="513" height="760" decoding="async" fetchpriority="high"></div>
+    <figure class="d-photo"><picture><source media="(max-width:599px)" srcset="assets/landing/auth-portrait-sm.webp"><img id="portrait" src="assets/landing/auth-portrait.webp" alt="" width="736" height="920" decoding="async" fetchpriority="high"></picture></figure>
     <div class="d-key"></div>
     <div class="d-glow"></div>
     <div class="d-chip d-rec"><b></b>LIVE</div>
@@ -139,6 +137,7 @@ var m='in';try{m=new URLSearchParams(location.search).get('mode')==='signup'?'up
       <div class="d-or">or</div>
       <button type="button" class="d-btn d-btn-g" id="guestBtn">Try it first, no account</button>
       <p class="d-note" id="authHonesty"></p>
+      <ul class="d-trust" aria-label="What you get"><li>Free in early access</li><li>No card needed</li><li>Runs in your browser</li></ul>
       <p class="d-legal">By continuing you agree to the <a href="terms.html">Terms</a> and <a href="privacy.html">Privacy</a>.</p>
      </div>
     </div>
@@ -443,6 +442,14 @@ var m='in';try{m=new URLSearchParams(location.search).get('mode')==='signup'?'up
   /* Already signed in: go straight on. */
   auth.getCurrentUser().then(function (user) { if (user && !user.guest) location.href = nextUrl(); }, function () {});
 })();
+</script>
+<script>
+/* Soft parallax on the portrait (fine pointers only, skipped for reduced motion and lite devices). */
+(function(){var img=document.getElementById('portrait'),st=document.querySelector('.d-stage');
+if(!img||!st||document.documentElement.classList.contains('lite'))return;
+try{if(matchMedia('(prefers-reduced-motion:reduce)').matches||!matchMedia('(pointer:fine)').matches)return}catch(e){return}
+var raf=0,tx=0,ty=0;document.addEventListener('pointermove',function(e){tx=(e.clientX/innerWidth-.5)*-14;ty=(e.clientY/innerHeight-.5)*-10;
+if(!raf)raf=requestAnimationFrame(function(){raf=0;st.style.setProperty('--px',tx.toFixed(1)+'px');st.style.setProperty('--py',ty.toFixed(1)+'px')})},{passive:true})})();
 </script>
 </body>
 </html>
