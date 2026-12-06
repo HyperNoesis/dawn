@@ -3117,8 +3117,8 @@
       const ts = new Date().toLocaleString();
       const cues = stopCaptionsIfNeeded(); // safe no-op if captions were never started for this session
       let ex = {}; try { ex = extras ? await extras.finish() : {}; } catch (e) {} window.VS.recLive = null;
-      let saveOk = true;
-      try { await window.VS.storage.saveRecording(blob, {
+      let saveOk = true, savedId = null;
+      try { savedId = await window.VS.storage.saveRecording(blob, {
         createdAt: ts,
         environment: els.envSelect.value,
         quality: els.qualitySelect.value,
@@ -3155,7 +3155,7 @@
           try { await window.VS.storage.saveRecording(nb, { createdAt: new Date().toLocaleString(), environment: envNow, title: 'Enhanced quality', aspect: compositionEngine.aspectId }); } catch (e) {} });
       }
       els.recordingsList.prepend(item);
-      if (saveOk) try { window.dispatchEvent(new CustomEvent('vs:recording-saved', { detail: { durationMs: uxDurMs, thumb: ex.thumb || '', mb: Math.max(0.1, Math.round(blob.size / 104857.6) / 10), link, item } })); } catch (e) {}   // v0.59 UI only
+      if (saveOk) try { window.dispatchEvent(new CustomEvent('vs:recording-saved', { detail: { id: savedId, durationMs: uxDurMs, thumb: ex.thumb || '', mb: Math.max(0.1, Math.round(blob.size / 104857.6) / 10), link, item } })); } catch (e) {}   // v0.59 UI only
 
       els.recordBtn.classList.remove('recording');
     updateStudioChrome();

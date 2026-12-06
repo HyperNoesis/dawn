@@ -165,7 +165,10 @@
       '<div class="ux-done-body"><h3>Saved on this device</h3><p class="ux-done-meta">' + fmt(d.durationMs || 0) + ' \u00b7 ' + (d.mb ? d.mb + ' MB' : 'ready') + '</p>' +
       '<div class="ux-done-actions"><button type="button" class="btn primary sm" data-a="dl">' + icon('download', 15) + '<span>Download</span></button>' +
       '<button type="button" class="btn sm" data-a="trim">' + icon('crop', 15) + '<span>Trim</span></button>' +
-      '<a class="btn ghost sm" href="projects.html">' + icon('projects', 15) + '<span>Open in Projects</span></a></div></div>' +
+      '<button type="button" class="btn sm" data-a="retake">' + icon('video', 15) + '<span>Retake</span></button>' +
+      '<a class="btn ghost sm" href="projects.html">' + icon('projects', 15) + '<span>Open in Projects</span></a>' +
+      (d.id ? '<button type="button" class="btn ghost sm" data-a="del">Delete this take</button>' : '') + '</div>' +
+      '<p class="ux-done-meta">Retake keeps this one. Delete it only if you do not need it.</p></div>' +
       '<button type="button" class="ux-done-x" aria-label="Close">' + icon('close', 16) + '</button>';
     frame.appendChild(card);
     const dl = card.querySelector('[data-a="dl"]'); dl.focus({ preventScroll: true });
@@ -174,9 +177,36 @@
       const tab = document.querySelector('.tool-tab[data-target="panel-recordings"]'); if (tab) tab.click();
       hideCard(); const tb = d.item && d.item.querySelector('.trim-btn'); if (tb) { setTimeout(() => { tb.scrollIntoView({ block: 'center' }); tb.click(); }, 60); }
     });
+    // Retake: the saved take is kept. A 3-2-1 countdown gives the person time to get back in frame, then Record starts again.
+    card.querySelector('[data-a="retake"]').addEventListener('click', () => { hideCard(); startRetake(); });
+    const delBtn = card.querySelector('[data-a="del"]');
+    if (delBtn) {
+      let armed = 0;
+      delBtn.addEventListener('click', async () => {
+        if (!armed) { armed = setTimeout(() => { armed = 0; delBtn.textContent = 'Delete this take'; }, 4000); delBtn.textContent = 'Tap again to delete'; return; }
+        clearTimeout(armed); delBtn.disabled = true;
+        try { await window.VS.storage.deleteRecording(d.id); if (d.item) d.item.remove(); hideCard(); } catch (e) { delBtn.disabled = false; delBtn.textContent = 'Could not delete. Try again'; armed = 0; }
+      });
+    }
     card.querySelector('.ux-done-x').addEventListener('click', () => { hideCard(); const rb = $('recordBtn'); if (rb) rb.focus({ preventScroll: true }); });
     card.addEventListener('keydown', (e) => { if (e.key === 'Escape') { hideCard(); const rb = $('recordBtn'); if (rb) rb.focus({ preventScroll: true }); } });
   });
+
+  function startRetake() {
+    const rb = $('recordBtn'); if (!rb || rb.disabled) return;
+    const ov = document.createElement('div'); ov.setAttribute('role', 'status'); ov.setAttribute('aria-live', 'assertive');
+    ov.style.cssText = 'position:absolute;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:rgba(0,0,0,.45);color:#fff;font-weight:700;cursor:pointer';
+    ov.innerHTML = '<div style="font-size:min(30vw,140px);line-height:1"></div><div style="font-size:.9rem;font-weight:400">Tap to cancel</div>';
+    const num = ov.firstChild; let n = 3, t = 0;
+    const stop = () => { clearInterval(t); ov.remove(); };
+    num.textContent = n; frame.appendChild(ov);
+    ov.addEventListener('click', stop);
+    t = setInterval(() => {
+      n--;
+      if (n <= 0) { stop(); if (!rb.disabled && !rb.classList.contains('recording')) rb.click(); return; }
+      num.textContent = n;
+    }, 1000);
+  }
 
   buildGuide();
   tickReady();
