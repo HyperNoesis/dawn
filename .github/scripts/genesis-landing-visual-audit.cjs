@@ -2,20 +2,18 @@ const { chromium } = require('playwright');
 const fs = require('node:fs');
 const path = require('node:path');
 
+// BASE_URL is the landing page itself (the workflow points it at the live site).
 const BASE_URL = process.env.BASE_URL || 'https://genesis-studio.onrender.com/';
 const OUT = path.resolve('artifacts');
 const ASSETS = [
-  'assets/landing/person.webp',
-  'assets/landing/room-podcast.webp',
-  'assets/landing/room-talkshow.webp',
-  'assets/landing/room-classroom.webp',
-  'assets/landing/room-library.webp',
-  'assets/landing/room-tech.webp',
-  'assets/landing/room-terrace.webp',
-  'assets/landing/room-stage.webp',
-  'assets/landing/room-sports.webp',
-  'assets/landing/room-living.webp',
-  'assets/landing/room-minimal.webp',
+  'assets/landing/spot-wall.webp',
+  'assets/landing/midnight.webp',
+  'assets/landing/sunset.webp',
+  'assets/landing/soundstage.webp',
+  'assets/landing/gallery-chair.webp',
+  'assets/landing/home-desk.webp',
+  'assets/landing/cutout-amara.webp',
+  'assets/landing/joy.webp',
 ];
 
 function assert(condition, message, detail) {
@@ -27,6 +25,7 @@ async function main() {
   fs.mkdirSync(OUT, { recursive: true });
   const browser = await chromium.launch({
     headless: true,
+    executablePath: process.env.CHROME_PATH || undefined,
     args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-webgl'],
   });
   const results = [];
@@ -40,102 +39,92 @@ async function main() {
       const pageErrors = [];
       page.on('pageerror', error => pageErrors.push(error.message));
 
-      // Wait for Render to serve the merged version, not a cached older page.
+      // The host may still be serving an older build right after a deploy, so retry for a while.
       let loaded = false;
       for (let attempt = 0; attempt < 18; attempt++) {
         try {
           await page.goto(BASE_URL, { waitUntil: 'domcontentloaded', timeout: 30000 });
-          if (await page.locator('#room-gallery').count()) { loaded = true; break; }
+          if (await page.locator('#hero h1').count() && await page.locator('#close .close-photo img').count()) { loaded = true; break; }
         } catch (error) {
           console.log('WAIT ' + viewport.name + ' ' + (attempt + 1) + ': ' + error.message);
         }
         await page.waitForTimeout(5000);
       }
-      assert(loaded, 'Render serves the image-integrated landing page', viewport.name);
+      assert(loaded, 'The current landing page is being served', viewport.name);
       await page.locator('#hero h1').waitFor({ state: 'visible', timeout: 30000 });
       await page.evaluate(() => document.fonts.ready.then(() => true));
-      // Reveal every scroll-in section before taking a full-page capture.
+      // Reveal every scroll-in section before measuring.
       await page.locator('.rv').evaluateAll(nodes => nodes.forEach(node => node.classList.add('on')));
 
       const assetResults = await page.evaluate(async paths => Promise.all(paths.map(async asset => {
         try {
-          const response = await fetch(new URL(asset, location.origin + '/'), { cache: 'no-store' });
+          const response = await fetch(new URL(asset, location.href), { cache: 'no-store' });
           return { asset, status: response.status, type: response.headers.get('content-type') || '' };
         } catch (error) {
           return { asset, status: 0, error: String(error) };
         }
       })), ASSETS);
       const badAssets = assetResults.filter(item => item.status !== 200 || !item.type.includes('image'));
-      assert(badAssets.length === 0, 'All 11 prepared image assets return HTTP 200 as images', badAssets);
+      assert(badAssets.length === 0, 'All ' + ASSETS.length + ' landing images return HTTP 200 as images', badAssets);
 
-      await page.locator('.proof-visual img').evaluate(img => img.decode());
-      const galleryImages = await page.locator('.room-gallery img').all();
-      for (const image of galleryImages) {
-        await image.scrollIntoViewIfNeeded();
-        await image.evaluate(img => img.decode());
+      // The 3D stage settles on either "gl-ready" or the "nogl" image fallback.
+      let webglState = 'initializing';
+      for (let i = 0; i < 40 && webglState === 'initializing'; i++) {
+        webglState = await page.evaluate(() => document.documentElement.classList.contains('gl-ready') ? 'ready' : (document.documentElement.classList.contains('nogl') ? 'fallback' : 'initializing'));
+        if (webglState === 'initializing') await page.waitForTimeout(500);
       }
+
+      const closeImg = page.locator('#close .close-photo img');
+      await closeImg.scrollIntoViewIfNeeded();
+      await closeImg.evaluate(img => img.decode());
       await page.evaluate(() => window.scrollTo(0, 0));
-      await page.waitForTimeout(800);
+      await page.waitForTimeout(600);
 
       const layout = await page.evaluate(() => {
-        const proof = document.querySelector('.proof-visual');
-        const proofImage = proof && proof.querySelector('img');
-        const proofRect = proof && proof.getBoundingClientRect();
-        const imageRect = proofImage && proofImage.getBoundingClientRect();
-        const proofStyle = proof && getComputedStyle(proof);
-        const proofContent = proofRect && proofStyle ? {
-          left: proofRect.left + parseFloat(proofStyle.borderLeftWidth),
-          top: proofRect.top + parseFloat(proofStyle.borderTopWidth),
-          right: proofRect.right - parseFloat(proofStyle.borderRightWidth),
-          bottom: proofRect.bottom - parseFloat(proofStyle.borderBottomWidth)
-        } : null;
-        const tiles = [...document.querySelectorAll('.room-tile')].map(tile => {
-          const image = tile.querySelector('img');
-          const rect = tile.getBoundingClientRect();
-          const style = image && getComputedStyle(image);
-          return { width: Math.round(rect.width), height: Math.round(rect.height), objectFit: style && style.objectFit, loaded: !!image && image.complete && image.naturalWidth > 0 };
-        });
+        const cta = document.querySelector('#hero .hero-copy .btn-p');
+        const ctaRect = cta && cta.getBoundingClientRect();
+        const photo = document.querySelector('#close .close-photo');
+        const img = photo && photo.querySelector('img');
+        const text = document.body.innerText;
         return {
           viewportWidth: innerWidth,
+          viewportHeight: innerHeight,
           documentWidth: document.documentElement.scrollWidth,
           noHorizontalOverflow: document.documentElement.scrollWidth <= innerWidth + 1,
           overflowOffenders: [...document.querySelectorAll('body *')].map(el => {
             const rect = el.getBoundingClientRect();
             return { tag: el.tagName.toLowerCase(), id: el.id || '', className: typeof el.className === 'string' ? el.className.slice(0, 90) : '', left: Math.round(rect.left), right: Math.round(rect.right), width: Math.round(rect.width) };
           }).filter(item => item.width > 0 && (item.right > innerWidth + 1 || item.left < -1)).slice(0, 12),
-          placeholderRemoved: !document.body.innerText.includes('STUDIO PREVIEW SLOT') && !document.body.innerText.includes('Studio screenshot slot'),
-          proofImageLoaded: !!proofImage && proofImage.complete && proofImage.naturalWidth > 0,
-          proofImageFillsPanel: !!proofContent && !!imageRect
-            && Math.abs(imageRect.left - proofContent.left) <= 1
-            && Math.abs(imageRect.top - proofContent.top) <= 1
-            && Math.abs(imageRect.right - proofContent.right) <= 1
-            && Math.abs(imageRect.bottom - proofContent.bottom) <= 1,
-          proofRect: proofRect && { left: Math.round(proofRect.left), top: Math.round(proofRect.top), width: Math.round(proofRect.width), height: Math.round(proofRect.height) },
-          proofContentRect: proofContent && { left: Math.round(proofContent.left), top: Math.round(proofContent.top), width: Math.round(proofContent.right - proofContent.left), height: Math.round(proofContent.bottom - proofContent.top) },
-          proofImageRect: imageRect && { left: Math.round(imageRect.left), top: Math.round(imageRect.top), width: Math.round(imageRect.width), height: Math.round(imageRect.height) },
-          proofObjectFit: proofImage && getComputedStyle(proofImage).objectFit,
-          galleryTiles: tiles,
-          galleryCount: tiles.length,
-          webglState: document.documentElement.classList.contains('gl-ready') ? 'ready' : (document.documentElement.classList.contains('nogl') ? 'fallback' : 'initializing')
+          heroCtaBottom: ctaRect ? Math.round(ctaRect.bottom) : null,
+          closePhotoLoaded: !!img && img.complete && img.naturalWidth > 0,
+          closePhotoCover: !!img && getComputedStyle(img).objectFit === 'cover',
+          closePhotoSrc: img && (img.currentSrc || img.src).split('/').pop(),
+          noPlaceholders: !/STUDIO PREVIEW SLOT|Studio screenshot slot|lorem ipsum/i.test(text),
+          roomsStagePresent: !!document.querySelector('#rooms #stage'),
+          roomChips: document.querySelectorAll('#roomChips .chip').length,
         };
       });
+      layout.webglState = webglState;
       console.log('LAYOUT ' + viewport.name + ' ' + JSON.stringify(layout));
-      await page.screenshot({ path: path.join(OUT, 'genesis-landing-' + viewport.name + '-debug.png'), fullPage: true, animations: 'disabled' });
       fs.writeFileSync(path.join(OUT, 'layout-' + viewport.name + '.json'), JSON.stringify(layout, null, 2));
+
+      await page.screenshot({ path: path.join(OUT, 'genesis-landing-' + viewport.name + '-top.png'), animations: 'disabled' });
       await page.locator('#rooms').scrollIntoViewIfNeeded();
-      await page.waitForTimeout(900);
-      await page.screenshot({ path: path.join(OUT, 'genesis-landing-' + viewport.name + '-room-stage.png'), animations: 'disabled' });
+      await page.waitForTimeout(1200);
+      await page.screenshot({ path: path.join(OUT, 'genesis-landing-' + viewport.name + '-rooms.png'), animations: 'disabled' });
+      await closeImg.scrollIntoViewIfNeeded();
+      await page.waitForTimeout(800);
+      await page.screenshot({ path: path.join(OUT, 'genesis-landing-' + viewport.name + '-close.png'), animations: 'disabled' });
       await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+
       assert(layout.noHorizontalOverflow, viewport.name + ' has no horizontal overflow', { viewportWidth: layout.viewportWidth, documentWidth: layout.documentWidth, overflowOffenders: layout.overflowOffenders });
-      assert(layout.placeholderRemoved, 'Studio screenshot placeholder is removed', viewport.name);
-      assert(layout.proofImageLoaded && layout.proofImageFillsPanel && layout.proofObjectFit === 'cover', 'Creator image fills the entire preview panel', { viewport: viewport.name, proofObjectFit: layout.proofObjectFit });
-      assert(layout.galleryCount === 4 && layout.galleryTiles.every(tile => tile.loaded && tile.objectFit === 'cover' && tile.width > 0 && tile.height > 0), 'All four room gallery images fill their cards', layout.galleryTiles);
+      assert(layout.noPlaceholders, 'No placeholder text left on the page', viewport.name);
+      assert(layout.heroCtaBottom !== null && layout.heroCtaBottom <= layout.viewportHeight, 'The main button is on the first screen', { viewport: viewport.name, bottom: layout.heroCtaBottom, height: layout.viewportHeight });
+      assert(layout.closePhotoLoaded && layout.closePhotoCover, 'Closing portrait loads and fills its frame', { viewport: viewport.name, file: layout.closePhotoSrc });
+      assert(layout.roomsStagePresent && layout.roomChips >= 4, 'Room stage and room buttons are present', { viewport: viewport.name, chips: layout.roomChips });
       assert(layout.webglState !== 'initializing', '3D room stage or its image fallback is ready', { viewport: viewport.name, state: layout.webglState });
       assert(pageErrors.length === 0, 'No uncaught browser JavaScript errors', pageErrors);
 
-      const suffix = viewport.name;
-      await page.screenshot({ path: path.join(OUT, 'genesis-landing-' + suffix + '-full.png'), fullPage: true, animations: 'disabled' });
-      await page.locator('#room-gallery').screenshot({ path: path.join(OUT, 'genesis-landing-' + suffix + '-rooms.png'), animations: 'disabled' });
       results.push({ viewport, layout, assetResults, pageErrors });
       await context.close();
     }
