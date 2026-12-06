@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Genesis — Plans</title>
+<link rel="icon" href="assets/logo.png">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0B0E14">
+
+<link rel="stylesheet" href="css/genesis-system.css">
+<link rel="stylesheet" href="css/atelier-tokens.css">
+<script>(function(){try{var d=document.documentElement,s={};try{s=JSON.parse(localStorage.getItem('genesis.appearance.v1')||'{}')}catch(e){}var m=s.mode||'system',k=m==='system'?(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches):m==='dark',a=s.accent;if(!a||(a==='violet'&&!localStorage.getItem('genesis.atelier.v2')))a='amber';d.dataset.theme=k?'dark':'light';d.dataset.style=s.style||'atelier';d.dataset.accent=a;d.dataset.density=s.density||'creator';d.style.colorScheme=k?'dark':'light'}catch(e){}})()</script>
+<style>
+  .sub-toggle{display:inline-flex;gap:4px;padding:4px;border-radius:999px;border:1px solid var(--g-border,rgba(128,128,128,.3));margin:4px 0 16px}
+  .sub-toggle button{min-height:44px;padding:0 18px;border:0;border-radius:999px;background:transparent;color:inherit;font:inherit;cursor:pointer}
+  .sub-toggle button[aria-pressed="true"]{background:var(--g-accent,#e8a33d);color:#111;font-weight:600}
+  .sub-plans{display:grid;gap:12px;grid-template-columns:1fr}
+  @media(min-width:720px){.sub-plans{grid-template-columns:1fr 1fr}}
+  .sub-card{border:1px solid var(--g-border,rgba(128,128,128,.3));border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:10px}
+  .sub-card.is-featured{border-color:var(--g-accent,#e8a33d)}
+  .sub-card h3{margin:0;font-size:1.05rem}
+  .sub-price{font-size:1.8rem;font-weight:700}
+  .sub-price small{font-size:.85rem;font-weight:400;opacity:.7}
+  .sub-card ul{margin:0;padding-left:18px;display:grid;gap:6px}
+  .sub-card .btn{margin-top:auto;min-height:44px;justify-content:center}
+  .sub-badge{align-self:flex-start;font-size:.75rem;padding:2px 10px;border-radius:999px;background:var(--g-accent,#e8a33d);color:#111}
+  .sub-status{padding:12px 14px;border-radius:12px;border:1px solid var(--g-border,rgba(128,128,128,.3));margin-bottom:16px}
+  .sub-status[hidden]{display:none}
+  .sub-bank{display:grid;gap:8px;margin:12px 0}
+  .sub-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;border:1px solid var(--g-border,rgba(128,128,128,.3))}
+  .sub-row b{word-break:break-all}
+  .sub-row .btn{min-height:44px}
+  .sub-steps{margin:8px 0 0;padding-left:20px;display:grid;gap:6px}
+  #payPanel[hidden]{display:none}
+</style>
+</head>
+<body>
+  <div class="app-shell">
+    <a class="skip-link" href="#mainContent">Skip to main content</a>
+    <div id="nav-root"></div>
+    <div class="main-content" id="mainContent" role="main">
+      <div class="page-head">
+        <div>
+          <h1>Plans</h1>
+          <p class="subtitle">Pay in naira. Pick weekly or monthly.</p>
+        </div>
+      </div>
+
+      <div id="subStatus" class="sub-status" role="status" hidden></div>
+
+      <section class="settings-section" aria-labelledby="h-plans">
+        <h2 id="h-plans">Choose a plan</h2>
+        <div class="sub-toggle" role="group" aria-label="Billing period">
+          <button type="button" id="perWeek" aria-pressed="true">Weekly</button>
+          <button type="button" id="perMonth" aria-pressed="false">Monthly</button>
+        </div>
+        <div class="sub-plans" id="planGrid"></div>
+        <p class="honesty-note" id="planNote"></p>
+      </section>
+
+      <section class="settings-section" id="payPanel" aria-labelledby="h-pay" hidden>
+        <h2 id="h-pay">Pay by bank transfer</h2>
+        <p class="set-d" id="payIntro"></p>
+        <div class="sub-bank" id="bankBox"></div>
+        <ol class="sub-steps">
+          <li>Transfer the exact amount above from your bank app or USSD.</li>
+          <li>Put the reference in the transfer narration so we can match it.</li>
+          <li>Tap <b>I have paid</b>. We confirm and switch your plan on, usually within a few hours.</li>
+        </ol>
+        <div class="set-actions" style="margin-top:14px;flex-wrap:wrap">
+          <button type="button" class="btn primary" id="paidBtn" style="min-height:44px">I have paid</button>
+          <button type="button" class="btn ghost" id="cancelPay" style="min-height:44px">Back</button>
+          <span id="payMsg" class="set-msg" role="status"></span>
+        </div>
+        <p class="honesty-note">Payments are confirmed by a person for now, not automatically. Nothing is charged by this page.</p>
+      </section>
+
+      <section class="settings-section" aria-labelledby="h-help">
+        <h2 id="h-help">Questions</h2>
+        <div class="settings-row">
+          <div><div class="set-t">Paid and not switched on yet?</div><div class="set-d">Message us with your reference and we will fix it.</div></div>
+          <a class="btn ghost" id="helpLink" href="#" style="min-height:44px">Message us</a>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script src="js/error-boundary.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/supabase-loader.js"></script>
+  <script src="js/providers/auth-provider.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/icons.js"></script>
+  <script src="js/nav.js"></script>
+  <script src="js/net-status.js"></script>
+  <script>
+  (async () => {
+    const user = await window.VS.renderNav('subscription');
+    if (!user) return;
+
+    // ---- Config. Add `plans` and `bank` to js/config.js to override these defaults. ----
+    // PLACEHOLDER PRICES: set your real naira prices in js/config.js before launch.
+    const cfg = window.VS.config || {};
+    const plans = cfg.plans || {
+      free: { name: 'Free', week: 0, month: 0, perks: ['Record and download your video', 'Background removal', 'Basic scenes'] },
+      pro:  { name: 'Pro', week: 1500, month: 4500, featured: true, perks: ['All premium scenes', 'Brand kit and lower thirds', 'Longer recordings', 'Priority help on WhatsApp'] }
+    };
+    const bank = cfg.bank || { bankName: '', accountName: '', accountNumber: '' };
+    const wa = (cfg.business && cfg.business.whatsapp || '').replace(/\D/g, '');
+    const KEY = 'genesis.subscription.v1';
+    const naira = (n) => '\u20A6' + Number(n).toLocaleString('en-NG');
+    const $ = (id) => document.getElementById(id);
+    const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } };
+    const save = (v) => { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) {} };
+
+    // ---- Cloud sync (only when real accounts are on). Own client shares the signed-in session. ----
+    let _sb = null;
+    const sb = () => {
+      if (_sb || !(window.VS.auth.mode === 'supabase') || !window.supabase) return _sb;
+      try { _sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey); } catch (e) { _sb = null; }
+      return _sb;
+    };
+    async function cloudPlan() {
+      const c = sb(); if (!c) return null;
+      try {
+        const { data: { session } } = await c.auth.getSession(); if (!session) return null;
+        const { data } = await c.from('subscriptions').select('plan,period,expires_at').eq('user_id', session.user.id).maybeSingle();
+        if (data && data.plan !== 'free' && data.expires_at && new Date(data.expires_at) > new Date()) return data;
+      } catch (e) {}
+      return null;
+    }
+    async function cloudRequest(r) {
+      const c = sb(); if (!c) return false;
+      try {
+        const { data: { session } } = await c.auth.getSession(); if (!session) return false;
+        const { error } = await c.from('subscription_requests').insert({ user_id: session.user.id, plan: r.plan, period: r.period, amount_ngn: r.amount, ref: r.ref });
+        return !error || /duplicate/i.test(error.message || '');
+      } catch (e) { return false; }
+    }
+
+    let period = 'week';
+    let chosen = null; // { plan, period, amount, ref }
+
+    function renderStatus() {
+      const s = load(), box = $('subStatus');
+      if (!s) { box.hidden = true; return; }
+      box.hidden = false;
+      if (s.status === 'active') box.innerHTML = '<b>' + esc(plans[s.plan].name) + ' is active.</b>' + (s.expires ? ' Until ' + new Date(s.expires).toLocaleDateString('en-NG', { day: 'numeric', month: 'short', year: 'numeric' }) + '.' : ' Thank you.');
+      else box.innerHTML = '<b>Waiting for confirmation.</b> ' + esc(plans[s.plan].name) + ', ' + (s.period === 'week' ? 'weekly' : 'monthly') + ', ' + naira(s.amount) + '. Reference <b>' + esc(s.ref) + '</b>.';
+    }
+
+    function renderPlans() {
+      $('perWeek').setAttribute('aria-pressed', period === 'week');
+      $('perMonth').setAttribute('aria-pressed', period === 'month');
+      const s = load();
+      $('planGrid').innerHTML = Object.keys(plans).map((id) => {
+        const p = plans[id], price = p[period], isFree = price === 0;
+        const current = s && s.plan === id && s.status === 'active';
+        const label = current ? 'Your plan' : (isFree ? 'Keep free' : 'Choose ' + esc(p.name));
+        return '<article class="sub-card' + (p.featured ? ' is-featured' : '') + '">' +
+          (p.featured ? '<span class="sub-badge">Most popular</span>' : '') +
+          '<h3>' + esc(p.name) + '</h3>' +
+          '<div class="sub-price">' + (isFree ? 'Free' : naira(price)) + (isFree ? '' : '<small> / ' + period + '</small>') + '</div>' +
+          '<ul>' + p.perks.map((x) => '<li>' + esc(x) + '</li>').join('') + '</ul>' +
+          '<button type="button" class="btn ' + (p.featured ? 'primary' : 'ghost') + '" data-plan="' + id + '"' + ((isFree || current) ? ' disabled' : '') + '>' + label + '</button>' +
+          '</article>';
+      }).join('');
+      $('planGrid').querySelectorAll('button[data-plan]').forEach((b) => b.addEventListener('click', () => startPay(b.dataset.plan)));
+      const monthSave = Object.keys(plans).map((k) => plans[k]).find((p) => p.week && p.month && p.week * 4 > p.month);
+      $('planNote').textContent = monthSave ? 'Monthly saves you ' + naira(monthSave.week * 4 - monthSave.month) + ' compared with four weekly payments.' : '';
+    }
+
+    function newRef() {
+      const a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let r = '';
+      const buf = new Uint8Array(5); (window.crypto || {}).getRandomValues ? crypto.getRandomValues(buf) : buf.forEach((_, i) => buf[i] = Math.random() * 255);
+      buf.forEach((v) => { r += a[v % a.length]; });
+      return 'GEN-' + r;
+    }
+
+    function startPay(planId) {
+      const p = plans[planId], amount = p[period];
+      const prev = load();
+      const ref = (prev && prev.status === 'pending' && prev.plan === planId && prev.period === period) ? prev.ref : newRef();
+      chosen = { plan: planId, period, amount, ref };
+      $('payIntro').innerHTML = 'Send <b>' + naira(amount) + '</b> for <b>' + esc(p.name) + '</b> (' + (period === 'week' ? 'weekly' : 'monthly') + ').';
+      const ready = bank.accountNumber && bank.accountName && bank.bankName;
+      const row = (k, v, copy) => '<div class="sub-row"><div><div class="set-d">' + k + '</div><b>' + esc(v) + '</b></div>' + (copy ? '<button type="button" class="btn ghost" data-copy="' + esc(v) + '">Copy</button>' : '') + '</div>';
+      $('bankBox').innerHTML = ready
+        ? row('Bank', bank.bankName) + row('Account name', bank.accountName) + row('Account number', bank.accountNumber, true) + row('Amount', naira(amount)) + row('Reference (put in narration)', ref, true)
+        : '<div class="sub-status">Payment details are not set up yet. Add <code>bank</code> to js/config.js.</div>';
+      $('paidBtn').disabled = !ready;
+      $('bankBox').querySelectorAll('[data-copy]').forEach((b) => b.addEventListener('click', async () => {
+        try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = 'Copied'; } catch (e) { b.textContent = 'Press and hold to copy'; }
+        setTimeout(() => { b.textContent = 'Copy'; }, 1800);
+      }));
+      $('payMsg').textContent = '';
+      $('payPanel').hidden = false;
+      $('payPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    $('perWeek').addEventListener('click', () => { period = 'week'; renderPlans(); });
+    $('perMonth').addEventListener('click', () => { period = 'month'; renderPlans(); });
+    $('cancelPay').addEventListener('click', () => { $('payPanel').hidden = true; chosen = null; });
+
+    $('paidBtn').addEventListener('click', async () => {
+      if (!chosen) return;
+      const synced = await cloudRequest(chosen);
+      save({ plan: chosen.plan, period: chosen.period, amount: chosen.amount, ref: chosen.ref, status: 'pending', email: user.email || '', createdAt: Date.now() });
+      renderStatus(); renderPlans();
+      $('payMsg').textContent = synced ? 'Saved to your account. We will confirm soon.' : 'Saved on this device. We will confirm soon.';
+      const text = 'Hi, I paid ' + naira(chosen.amount) + ' for Genesis ' + plans[chosen.plan].name + ' (' + chosen.period + '). Reference: ' + chosen.ref + (user.email ? '. Email: ' + user.email : '') + '.';
+      if (wa) window.open('https://wa.me/' + wa + '?text=' + encodeURIComponent(text), '_blank', 'noopener');
+      $('payPanel').hidden = true;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+
+    const help = $('helpLink');
+    if (wa) help.href = 'https://wa.me/' + wa;
+    else if (cfg.business && cfg.business.email) help.href = 'mailto:' + cfg.business.email;
+    else help.hidden = true;
+
+    // Hosted pay link (e.g. Paystack page): if set, Pro goes there instead of the transfer flow.
+    if (cfg.payLinks && cfg.payLinks.pro) {
+      window.__payLink = cfg.payLinks.pro;
+      $('planGrid').addEventListener('click', (e) => {
+        const b = e.target.closest('button[data-plan="pro"]');
+        if (b) { e.stopImmediatePropagation(); location.href = window.__payLink; }
+      }, true);
+    }
+
+    renderStatus(); renderPlans();
+    const cp = await cloudPlan();
+    if (cp) { save({ plan: cp.plan, period: cp.period, amount: 0, ref: '', status: 'active', expires: cp.expires_at, createdAt: Date.now() }); renderStatus(); renderPlans(); }
+    else if (sb() && load() && load().status === 'active') { try { localStorage.removeItem(KEY); } catch (e) {} renderStatus(); renderPlans(); }
+  })();
+  </script>
+<script src="js/genesis-design.js"></script>
+</body>
+</html>

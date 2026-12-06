@@ -38,6 +38,7 @@
     { id: 'projects', href: 'projects.html', label: 'Projects', icon: 'projects', group: 'Library' },
     { id: 'editor', href: 'editor.html', label: 'Editor', icon: 'layers', group: 'Craft' },
     { id: 'audio', href: 'audio.html', label: 'Audio', icon: 'audio', group: 'Craft' },
+    { id: 'subscription', href: 'subscription.html', label: 'Plans', icon: 'layers', group: 'Account' },
     { id: 'settings', href: 'settings.html', label: 'Settings', icon: 'settings', group: 'Account' },
   ];
 
