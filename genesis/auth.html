@@ -6,10 +6,9 @@
 <title>Create your studio · Genesis</title>
 <meta name="description" content="Create your Genesis studio, or sign in.">
 <link rel="icon" href="assets/genesis-logo-atelier.png"><link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#0A100C">
+<meta name="theme-color" content="#0F1114">
 <link rel="preload" href="assets/fonts/SpaceGrotesk-Variable.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" as="image" href="assets/landing/auth-portrait.webp" type="image/webp" fetchpriority="high" media="(min-width:600px)">
-<link rel="preload" as="image" href="assets/landing/auth-portrait-m.webp" type="image/webp" fetchpriority="high" media="(max-width:599px)">
+<link rel="preload" as="image" href="assets/landing/auth-vr.webp" type="image/webp" fetchpriority="high">
 <link rel="stylesheet" href="css/door.css">
 <script>/* Same lite rule as the landing page. Mode is picked before first paint so the right form shows with no flicker:
    ?mode=signup (from "Start free" on the landing page) opens on Create account, everything else on Sign in. */
@@ -22,7 +21,7 @@ var m='in';try{m=new URLSearchParams(location.search).get('mode')==='signup'?'up
 <div class="d-shell">
 
   <aside class="d-stage" aria-hidden="true">
-    <figure class="d-photo"><picture><source media="(max-width:599px)" srcset="assets/landing/auth-portrait-m.webp"><img id="portrait" src="assets/landing/auth-portrait.webp" alt="" width="736" height="920" decoding="async" fetchpriority="high"></picture></figure>
+    <figure class="d-photo"><div class="d-set" aria-hidden="true"></div><img id="portrait" class="d-vr" src="assets/landing/auth-vr.webp" alt="" width="736" height="469" decoding="async" fetchpriority="high"></figure>
     <div class="d-key"></div>
     <div class="d-glow"></div>
   </aside>
