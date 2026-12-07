@@ -1,7 +1,7 @@
 /* Genesis Appearance Studio — persistent, user-controlled themes */
 (()=>{'use strict';
  const root=document.documentElement, KEY='genesis.appearance.v1';
- const defaults={mode:'system',accent:'amber',style:'atelier',density:'creator'};
+ const defaults={mode:'dark',accent:'amber',style:'atelier',density:'creator'};
  let state={...defaults};
  try{state={...defaults,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch{}
  if(!['system','dark','light'].includes(state.mode))state.mode=defaults.mode;

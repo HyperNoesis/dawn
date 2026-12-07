@@ -17,7 +17,7 @@
 (function(){try{
  const root=document.documentElement;let s={};
  try{s=JSON.parse(localStorage.getItem('genesis.appearance.v1')||'{}')}catch(e){}
- const mode=s.mode||'system',dark=mode==='dark'||(mode==='system'&&matchMedia('(prefers-color-scheme: dark)').matches);
+ const mode=s.mode||'dark',dark=mode==='dark'||(mode==='system'&&matchMedia('(prefers-color-scheme: dark)').matches);
  root.dataset.theme=dark?'dark':'light';root.dataset.style=s.style||'atelier';root.dataset.accent=s.accent||'amber';root.dataset.density=s.density||'creator';root.style.colorScheme=dark?'dark':'light';
 }catch(e){}})();
 </script>

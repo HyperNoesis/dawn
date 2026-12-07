@@ -15,13 +15,20 @@
 (function(){var d=document.documentElement,n=navigator,c=n.connection||{},co=false;try{co=matchMedia('(pointer:coarse)').matches}catch(e){}
 if(c.saveData||(n.deviceMemory&&n.deviceMemory<=4)||(co&&n.hardwareConcurrency&&n.hardwareConcurrency<=4))d.classList.add('lite');
 var m='in';try{m=new URLSearchParams(location.search).get('mode')==='signup'?'up':'in'}catch(e){}d.dataset.mode=m})()</script>
+<style>
+  /* The creator on the stage is Amara, the same host as the landing page. Centred, full height of the photo area. */
+  .d-photo img.d-vr.d-amara{--w:auto;left:0;right:0;margin-inline:auto;width:auto;height:100%;max-width:none}
+  /* "Try it first" is the easiest way in, so it is a real button, not a footnote. */
+  #guestBtn{display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;margin:12px 0 0;border:1px solid var(--line2);border-radius:999px;background:rgba(244,240,232,.05);color:var(--txt);font-weight:600;font-size:15px;text-decoration:none}
+  #guestBtn:hover{background:rgba(244,240,232,.1);border-color:rgba(244,240,232,.4)}
+</style>
 </head>
 <body class="door">
 <a class="d-skip" href="#main">Skip to the form</a>
 <div class="d-shell">
 
   <aside class="d-stage" aria-hidden="true">
-    <figure class="d-photo"><div class="d-set" aria-hidden="true"></div><img id="portrait" class="d-vr" src="assets/landing/auth-vr.webp" alt="" width="736" height="469" decoding="async" fetchpriority="high"></figure>
+    <figure class="d-photo"><div class="d-set" aria-hidden="true"></div><img id="portrait" class="d-vr d-amara" src="assets/landing/cutout-amara.webp" alt="" width="537" height="1096" decoding="async" fetchpriority="high"></figure>
     <div class="d-key"></div>
     <div class="d-glow"></div>
   </aside>
