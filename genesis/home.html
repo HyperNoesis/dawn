@@ -12,45 +12,6 @@
 <link rel="stylesheet" href="css/splash.css">
 <link rel="stylesheet" href="css/home-v2.css">
 <script>(function(){try{var d=document.documentElement,s={};try{s=JSON.parse(localStorage.getItem('genesis.appearance.v1')||'{}')}catch(e){}var m=s.mode||'dark',k=m==='system'?(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches):m==='dark',a=s.accent;if(!a||(a==='violet'&&!localStorage.getItem('genesis.atelier.v2')))a='amber';d.dataset.theme=k?'dark':'light';d.dataset.style=s.style||'atelier';d.dataset.accent=a;d.dataset.density=s.density||'creator';d.style.colorScheme=k?'dark':'light'}catch(e){}})()</script>
-<style>
-  .hx{--gold:#F0C17C;display:grid;grid-template-columns:minmax(0,1fr);gap:26px;max-width:920px;padding-bottom:12px}
-  .hx h1{margin:0;font-size:1.75rem;letter-spacing:-.035em;line-height:1.1}
-  .hx a{text-decoration:none;color:#fff;-webkit-tap-highlight-color:transparent}
-  .hx-card{position:relative;overflow:hidden;isolation:isolate;border-radius:28px;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 22px 40px -22px rgba(0,0,0,.8);transition:transform .18s cubic-bezier(.2,.8,.2,1)}
-  .hx-card:active{transform:scale(.97)}
-  .hx-card:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
-  .hx-card img{position:absolute;pointer-events:none;filter:drop-shadow(0 24px 20px rgba(0,0,0,.5));animation:hx-float 6s ease-in-out infinite}
-  .hx-card b{display:block;font-size:1.12rem;font-weight:700;letter-spacing:-.02em;line-height:1.2}
-  .hx-card small{display:block;margin-top:3px;font-size:.82rem;color:rgba(255,255,255,.74)}
-  @keyframes hx-float{50%{translate:0 -8px}}
-  .hx-new{min-height:208px;display:flex;flex-direction:column;justify-content:flex-end;padding:22px;background:radial-gradient(75% 90% at 82% 38%,#B9772C 0,transparent 70%),linear-gradient(150deg,#2B2118,#140F0C 70%)}
-  .hx-new img{right:-8px;top:12px;width:56%;max-width:270px;height:auto}
-  .hx-new strong{display:block;font-size:1.9rem;line-height:1;letter-spacing:-.04em;max-width:6em}
-  .hx-rec{display:inline-flex;align-items:center;gap:9px;align-self:flex-start;margin-top:18px;min-height:48px;padding:0 22px 0 8px;border-radius:99px;background:#fff;color:#17110A;font-weight:700}
-  .hx-rec i{width:32px;height:32px;border-radius:50%;background:#FF3B30;box-shadow:inset 0 0 0 3px #fff,0 0 0 2px #FF3B30;transform:scale(.88)}
-  .hx-tools{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-  .hx-tool{height:228px;display:flex;flex-direction:column;justify-content:flex-end;padding:16px}
-  .hx-tool img{left:50%;top:10px;height:138px;width:auto;max-width:92%;object-fit:contain;transform:translateX(-50%)}
-  .hx-audio{background:radial-gradient(80% 55% at 50% 30%,#7B5CFF 0,transparent 75%),linear-gradient(165deg,#241B4D,#100D22)}
-  .hx-prompt{background:radial-gradient(80% 55% at 50% 30%,#E0663C 0,transparent 75%),linear-gradient(165deg,#47201A,#1C0E0C)}
-  .hx-prompt img{animation-delay:-3s!important}
-  .hx-edit{grid-column:1/-1;height:132px;display:flex;flex-direction:column;justify-content:center;padding:20px;background:radial-gradient(60% 120% at 82% 50%,#178B7E 0,transparent 75%),linear-gradient(100deg,#0C2624,#0B1615)}
-  .hx-edit img{right:20px;top:8px;height:116px;width:auto;animation-delay:-1.5s}
-  .hx-head{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:12px}
-  .hx-head h2{margin:0;font-size:1.2rem;letter-spacing:-.02em}
-  .hx .hx-head a{color:var(--gold);font-size:.9rem;font-weight:600;padding:8px 0}
-  #envGallery{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin-inline:calc(-1 * var(--hx-bleed,14px));padding-inline:var(--hx-bleed,14px);scroll-padding-inline:var(--hx-bleed,14px)}
-  #envGallery::-webkit-scrollbar{display:none}
-  .hx-room{flex:0 0 150px;height:196px;scroll-snap-align:start;border-radius:22px;background:#17181c}
-  .hx-room span{position:absolute;inset:0;z-index:-1;background-size:cover;background-position:center}
-  .hx-room b{position:absolute;inset:auto 0 0;padding:34px 12px 12px;font-size:.92rem;background:linear-gradient(transparent,rgba(0,0,0,.85))}
-  .hx-empty{display:flex;align-items:center;gap:14px;padding:16px;border-radius:22px;border:1.5px dashed rgba(128,128,128,.4);color:var(--g-text,#fff)}
-  .hx .hx-empty{color:inherit}
-  .hx-empty i{flex:none;width:44px;height:44px;border-radius:50%;border:3px solid currentColor;display:grid;place-items:center}
-  .hx-empty i::after{content:"";width:28px;height:28px;border-radius:50%;background:#FF3B30}
-  @media (min-width:760px){.hx{--hx-bleed:0px}.hx-new{min-height:260px;padding:32px}.hx-new img{right:40px;top:6px;max-width:300px}.hx-tools{grid-template-columns:1fr 1fr 1fr}.hx-edit{grid-column:auto;height:228px;justify-content:flex-end;padding:16px}.hx-edit img{right:auto;left:50%;top:20px;height:140px;transform:translateX(-50%)}}
-  @media (prefers-reduced-motion:reduce){.hx-card img{animation:none}}
-</style>
 </head>
 <body class="hx2">
 <script src="js/splash-core.js"></script><script src="js/splash.js"></script>
@@ -59,28 +20,35 @@
     <div id="nav-root"></div>
     <div class="main-content" id="mainContent" role="main">
       <div class="hx">
-        <div class="hx-greet"><h1 id="greeting">Welcome</h1><p class="hx-sub">Pick a room, press record.</p></div>
+        <div><p id="greeting">Welcome</p><h1>Where are you <em>recording</em> today?</h1></div>
 
-        <a class="hx-card hx-new" id="ctaStudio" href="studio.html?action=start">
-          <img src="assets/home/camera.webp" alt="">
-          <span class="hx-eyebrow">Studio</span><strong>New recording</strong>
-          <span class="hx-rec"><i></i>Record</span>
-        </a>
-
-        <div class="hx-tools">
-          <a class="hx-card hx-tool hx-audio" href="audio.html"><img src="assets/home/mic.webp" alt=""><b>Audio studio</b><small>Polish your voice</small><span class="hx-go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg></span></a>
-          <a class="hx-card hx-tool hx-prompt" href="studio.html?panel=prompter"><img src="assets/home/prompter.webp" alt=""><b>Teleprompter</b><small>Read and look natural</small><span class="hx-go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg></span></a>
-          <a class="hx-card hx-edit" href="editor.html"><img src="assets/home/clapper.webp" alt=""><b>Editor</b><small>Cut and caption</small><span class="hx-go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg></span></a>
-        </div>
-
-        <section aria-labelledby="hx-rooms">
-          <div class="hx-head"><h2 id="hx-rooms">Rooms</h2><a href="environments.html">See all<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></a></div>
-          <div id="envGallery"></div>
+        <section class="hx-hero" aria-label="Start a recording">
+          <div class="hx-stage">
+            <div id="hxScenes" aria-hidden="true"></div>
+            <span class="hx-tag">Preview</span>
+            <div class="hx-cta">
+              <p id="hxRoom" aria-live="polite">Podcast room</p>
+              <a class="hx-rec" id="ctaStudio" href="studio.html?env=scene-premium-podcast&amp;action=start"><i></i>Record here</a>
+            </div>
+          </div>
+          <div class="hx-picks" id="hxPicks" role="group" aria-label="Choose a room"></div>
         </section>
 
+        <nav class="hx-tools" aria-label="Tools">
+          <a class="hx-tool" href="studio.html?panel=prompter"><span><img src="assets/home/prompter.webp" alt=""></span>Teleprompter</a>
+          <a class="hx-tool" href="audio.html"><span><img src="assets/home/mic.webp" alt=""></span>Audio</a>
+          <a class="hx-tool" href="editor.html"><span><img src="assets/home/clapper.webp" alt=""></span>Editor</a>
+          <a class="hx-tool" href="call.html"><span><img src="assets/home/camera.webp" alt=""></span>Live call</a>
+        </nav>
+
         <section aria-labelledby="hx-takes">
-          <div class="hx-head"><h2 id="hx-takes">Your takes</h2><a href="projects.html">See all<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></a></div>
+          <div class="hx-head"><h2 id="hx-takes">Your takes</h2><a href="projects.html">See all</a></div>
           <div id="recentRecordings" class="h-recent" aria-live="polite"></div>
+        </section>
+
+        <section aria-labelledby="hx-rooms">
+          <div class="hx-head"><h2 id="hx-rooms">More rooms</h2><a href="environments.html">See all</a></div>
+          <div id="envGallery"></div>
         </section>
       </div>
     </div>
@@ -96,6 +64,8 @@
   <script src="js/icons.js"></script>
   <script src="js/nav.js"></script>
   <script src="js/iris.js"></script>
+  <script src="js/providers/scene-meta.js"></script>
+  <script src="js/providers/scene-library.js"></script>
   <script src="js/providers/environment-provider.js"></script>
   <script>
     function formatDuration(seconds) {
@@ -121,6 +91,30 @@
       const first = user.name.split(' ')[0];
       const h = new Date().getHours();
       document.getElementById('greeting').textContent = `${h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'}${first && first !== 'Guest' ? ', ' + first : ''}`;
+
+      // Hero: each preview is built from the room photo, a creator cutout, then the desk drawn again on top.
+      // person = [file, left %, top %, height %, cut-off %]; desk = clip-path polygon over the 16:9 room.
+      const ROOMS = [
+        ['podcast', 'Podcast', ['team-man', 36.8, 20, 66, 0], '0 64.7%,100% 64.7%,100% 100%,0 100%'],
+        ['talkshow', 'Talk show', ['cutout-amara', 38, 23.3, 87.5, 35], '1% 81%,3% 77%,12% 73%,28% 70%,50% 69.2%,72% 70%,88% 73%,97% 77%,99% 81%,97% 86%,80% 92%,50% 93%,20% 92%,3% 86%'],
+        ['terrace', 'Rooftop', ['cutout-laugh', 37.6, 21.7, 65.5, 0], '0 73.6%,35% 65.8%,73.9% 80%,67% 100%,0 100%'],
+        ['minimal', 'Minimal', ['cutout-amara', 37.5, 24.4, 90, 38], '13.6% 77.2%,86.4% 77.2%,91.3% 89%,91.3% 96%,8.7% 96%,8.7% 89%']
+      ];
+      const scene = ([id, , p, desk]) => {
+        const src = `assets/environments/scene-premium-${id}.jpg`;
+        return `<span class="hx-scene" data-room="${id}"><span><img src="${src}" alt=""><img class="who" src="assets/landing/${p[0]}.webp" alt="" style="left:${p[1]}%;top:${p[2]}%;height:${p[3]}%;clip-path:inset(0 0 ${p[4]}% 0)"><img src="${src}" alt="" style="clip-path:polygon(${desk})"></span></span>`;
+      };
+      document.getElementById('hxScenes').innerHTML = ROOMS.map(scene).join('');
+      const pickBar = document.getElementById('hxPicks');
+      pickBar.innerHTML = ROOMS.map(r => `<button type="button" class="hx-pick" data-room="${r[0]}"><span>${scene(r)}</span>${r[1]}</button>`).join('');
+      const show = (id) => {
+        document.querySelectorAll('#hxScenes .hx-scene').forEach(s => s.classList.toggle('on', s.dataset.room === id));
+        pickBar.querySelectorAll('.hx-pick').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.room === id)));
+        document.getElementById('hxRoom').textContent = ROOMS.find(r => r[0] === id)[1] + ' room';
+        document.getElementById('ctaStudio').href = 'studio.html?env=scene-premium-' + id + '&action=start';
+      };
+      pickBar.addEventListener('click', e => { const b = e.target.closest('.hx-pick'); if (b) show(b.dataset.room); });
+      show('podcast');
 
       const recContainer = document.getElementById('recentRecordings');
       const homeUrls = [];
@@ -156,9 +150,9 @@
       envProvider.hydrateFromStorage().then(() => {
         const container = document.getElementById('envGallery');
         container.innerHTML = '';
-        envProvider.list().filter(e => /premium/.test(e.id)).concat(envProvider.list()).filter((e, i, a) => a.indexOf(e) === i).slice(0, 10).forEach(env => {
+        envProvider.list().filter(e => /premium/.test(e.id) && !/-(podcast|talkshow|terrace|minimal)$/.test(e.id)).slice(0, 6).forEach(env => {
           const card = document.createElement('a');
-          card.className = 'hx-card hx-room'; card.href = `studio.html?env=${env.id}`;
+          card.className = 'hx-room'; card.href = `studio.html?env=${env.id}`;
           card.setAttribute('aria-label', `Use ${env.name} in Studio`);
           card.innerHTML = `<span style="${envProvider.getPreviewStyle(env.id)}"></span><b></b>`;
           card.querySelector('b').textContent = env.name;
