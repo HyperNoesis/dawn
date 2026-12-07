@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="css/genesis-system.css">
 <link rel="stylesheet" href="css/atelier-tokens.css">
 <link rel="stylesheet" href="css/splash.css">
+<link rel="stylesheet" href="css/home-v2.css">
 <script>(function(){try{var d=document.documentElement,s={};try{s=JSON.parse(localStorage.getItem('genesis.appearance.v1')||'{}')}catch(e){}var m=s.mode||'dark',k=m==='system'?(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches):m==='dark',a=s.accent;if(!a||(a==='violet'&&!localStorage.getItem('genesis.atelier.v2')))a='amber';d.dataset.theme=k?'dark':'light';d.dataset.style=s.style||'atelier';d.dataset.accent=a;d.dataset.density=s.density||'creator';d.style.colorScheme=k?'dark':'light'}catch(e){}})()</script>
 <style>
   .hx{--gold:#F0C17C;display:grid;grid-template-columns:minmax(0,1fr);gap:26px;max-width:920px;padding-bottom:12px}
@@ -51,34 +52,34 @@
   @media (prefers-reduced-motion:reduce){.hx-card img{animation:none}}
 </style>
 </head>
-<body>
+<body class="hx2">
 <script src="js/splash-core.js"></script><script src="js/splash.js"></script>
   <div class="app-shell">
     <a class="skip-link" href="#mainContent">Skip to main content</a>
     <div id="nav-root"></div>
     <div class="main-content" id="mainContent" role="main">
       <div class="hx">
-        <h1 id="greeting">Welcome</h1>
+        <div class="hx-greet"><h1 id="greeting">Welcome</h1><p class="hx-sub">Pick a room, press record.</p></div>
 
         <a class="hx-card hx-new" id="ctaStudio" href="studio.html?action=start">
           <img src="assets/home/camera.webp" alt="">
-          <strong>New recording</strong>
+          <span class="hx-eyebrow">Studio</span><strong>New recording</strong>
           <span class="hx-rec"><i></i>Record</span>
         </a>
 
         <div class="hx-tools">
-          <a class="hx-card hx-tool hx-audio" href="audio.html"><img src="assets/home/mic.webp" alt=""><b>Audio studio</b><small>Polish your voice</small></a>
-          <a class="hx-card hx-tool hx-prompt" href="studio.html?panel=prompter"><img src="assets/home/prompter.webp" alt=""><b>Teleprompter</b><small>Read and look natural</small></a>
-          <a class="hx-card hx-edit" href="editor.html"><img src="assets/home/clapper.webp" alt=""><b>Editor</b><small>Cut and caption</small></a>
+          <a class="hx-card hx-tool hx-audio" href="audio.html"><img src="assets/home/mic.webp" alt=""><b>Audio studio</b><small>Polish your voice</small><span class="hx-go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg></span></a>
+          <a class="hx-card hx-tool hx-prompt" href="studio.html?panel=prompter"><img src="assets/home/prompter.webp" alt=""><b>Teleprompter</b><small>Read and look natural</small><span class="hx-go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg></span></a>
+          <a class="hx-card hx-edit" href="editor.html"><img src="assets/home/clapper.webp" alt=""><b>Editor</b><small>Cut and caption</small><span class="hx-go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg></span></a>
         </div>
 
         <section aria-labelledby="hx-rooms">
-          <div class="hx-head"><h2 id="hx-rooms">Rooms</h2><a href="environments.html">See all</a></div>
+          <div class="hx-head"><h2 id="hx-rooms">Rooms</h2><a href="environments.html">See all<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></a></div>
           <div id="envGallery"></div>
         </section>
 
         <section aria-labelledby="hx-takes">
-          <div class="hx-head"><h2 id="hx-takes">Your takes</h2><a href="projects.html">See all</a></div>
+          <div class="hx-head"><h2 id="hx-takes">Your takes</h2><a href="projects.html">See all<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></a></div>
           <div id="recentRecordings" class="h-recent" aria-live="polite"></div>
         </section>
       </div>
@@ -107,6 +108,16 @@
     (async () => {
       const user = await window.VS.renderNav('home');
       if (!user) return;
+      // Home v2: clearer nav icons (Studio = camera, Editor = scissors, Plans = sparkles)
+      try {
+        const scissors = '<circle cx="6" cy="6.5" r="2.6"/><circle cx="6" cy="17.5" r="2.6"/><path d="M8.2 8 20 18.5M8.2 16 20 5.5"/>';
+        const put = (sel, svgInner) => document.querySelectorAll(sel).forEach(a => { const v = a.querySelector('svg'); if (v) v.innerHTML = svgInner; });
+        const grab = (n) => { const d = document.createElement('div'); d.innerHTML = window.VS.icon(n, 18); return d.querySelector('svg').innerHTML; };
+        put('#nav-root a[href="studio.html"]:not(.tab-create)', grab('video'));
+        put('#nav-root a.tab-create', grab('video'));
+        put('#nav-root a[href="editor.html"]', scissors);
+        put('#nav-root a[href="subscription.html"]', grab('sparkles'));
+      } catch (e) {}
       const first = user.name.split(' ')[0];
       const h = new Date().getHours();
       document.getElementById('greeting').textContent = `${h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'}${first && first !== 'Guest' ? ', ' + first : ''}`;
@@ -138,7 +149,7 @@
       });
       function showEmpty() {
         recContainer.className = '';
-        recContainer.innerHTML = '<a class="hx-empty" href="studio.html?action=start"><i></i><span>Record your first take</span></a>';
+        recContainer.innerHTML = '<a class="hx-empty" href="studio.html?action=start"><i>' + window.VS.icon('video', 22) + '</i><span><strong>Record your first take</strong><small>Your recordings will appear here</small></span><em>' + window.VS.icon('chevronRight', 18) + '</em></a>';
       }
 
       const envProvider = new window.VS.StaticEnvironmentProvider();
