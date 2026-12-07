@@ -12,8 +12,43 @@
 <link rel="stylesheet" href="css/splash.css">
 <script>(function(){try{var d=document.documentElement,s={};try{s=JSON.parse(localStorage.getItem('genesis.appearance.v1')||'{}')}catch(e){}var m=s.mode||'dark',k=m==='system'?(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches):m==='dark',a=s.accent;if(!a||(a==='violet'&&!localStorage.getItem('genesis.atelier.v2')))a='amber';d.dataset.theme=k?'dark':'light';d.dataset.style=s.style||'atelier';d.dataset.accent=a;d.dataset.density=s.density||'creator';d.style.colorScheme=k?'dark':'light'}catch(e){}})()</script>
 <style>
-  /* Phones: a shorter room preview so the Record button and the room choices fit on the first screen. */
-  @media (max-width:700px){ .hv-stage{aspect-ratio:16/8} .hv-primary{gap:var(--g-space-4)} }
+  .hx{--gold:#F0C17C;display:grid;grid-template-columns:minmax(0,1fr);gap:26px;max-width:920px;padding-bottom:12px}
+  .hx h1{margin:0;font-size:1.75rem;letter-spacing:-.035em;line-height:1.1}
+  .hx a{text-decoration:none;color:#fff;-webkit-tap-highlight-color:transparent}
+  .hx-card{position:relative;overflow:hidden;isolation:isolate;border-radius:28px;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 22px 40px -22px rgba(0,0,0,.8);transition:transform .18s cubic-bezier(.2,.8,.2,1)}
+  .hx-card:active{transform:scale(.97)}
+  .hx-card:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+  .hx-card img{position:absolute;pointer-events:none;filter:drop-shadow(0 24px 20px rgba(0,0,0,.5));animation:hx-float 6s ease-in-out infinite}
+  .hx-card b{display:block;font-size:1.12rem;font-weight:700;letter-spacing:-.02em;line-height:1.2}
+  .hx-card small{display:block;margin-top:3px;font-size:.82rem;color:rgba(255,255,255,.74)}
+  @keyframes hx-float{50%{translate:0 -8px}}
+  .hx-new{min-height:208px;display:flex;flex-direction:column;justify-content:flex-end;padding:22px;background:radial-gradient(75% 90% at 82% 38%,#B9772C 0,transparent 70%),linear-gradient(150deg,#2B2118,#140F0C 70%)}
+  .hx-new img{right:-8px;top:12px;width:56%;max-width:270px;height:auto}
+  .hx-new strong{display:block;font-size:1.9rem;line-height:1;letter-spacing:-.04em;max-width:6em}
+  .hx-rec{display:inline-flex;align-items:center;gap:9px;align-self:flex-start;margin-top:18px;min-height:48px;padding:0 22px 0 8px;border-radius:99px;background:#fff;color:#17110A;font-weight:700}
+  .hx-rec i{width:32px;height:32px;border-radius:50%;background:#FF3B30;box-shadow:inset 0 0 0 3px #fff,0 0 0 2px #FF3B30;transform:scale(.88)}
+  .hx-tools{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .hx-tool{height:228px;display:flex;flex-direction:column;justify-content:flex-end;padding:16px}
+  .hx-tool img{left:50%;top:10px;height:138px;width:auto;max-width:92%;object-fit:contain;transform:translateX(-50%)}
+  .hx-audio{background:radial-gradient(80% 55% at 50% 30%,#7B5CFF 0,transparent 75%),linear-gradient(165deg,#241B4D,#100D22)}
+  .hx-prompt{background:radial-gradient(80% 55% at 50% 30%,#E0663C 0,transparent 75%),linear-gradient(165deg,#47201A,#1C0E0C)}
+  .hx-prompt img{animation-delay:-3s!important}
+  .hx-edit{grid-column:1/-1;height:132px;display:flex;flex-direction:column;justify-content:center;padding:20px;background:radial-gradient(60% 120% at 82% 50%,#178B7E 0,transparent 75%),linear-gradient(100deg,#0C2624,#0B1615)}
+  .hx-edit img{right:20px;top:8px;height:116px;width:auto;animation-delay:-1.5s}
+  .hx-head{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:12px}
+  .hx-head h2{margin:0;font-size:1.2rem;letter-spacing:-.02em}
+  .hx .hx-head a{color:var(--gold);font-size:.9rem;font-weight:600;padding:8px 0}
+  #envGallery{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin-inline:calc(-1 * var(--hx-bleed,14px));padding-inline:var(--hx-bleed,14px);scroll-padding-inline:var(--hx-bleed,14px)}
+  #envGallery::-webkit-scrollbar{display:none}
+  .hx-room{flex:0 0 150px;height:196px;scroll-snap-align:start;border-radius:22px;background:#17181c}
+  .hx-room span{position:absolute;inset:0;z-index:-1;background-size:cover;background-position:center}
+  .hx-room b{position:absolute;inset:auto 0 0;padding:34px 12px 12px;font-size:.92rem;background:linear-gradient(transparent,rgba(0,0,0,.85))}
+  .hx-empty{display:flex;align-items:center;gap:14px;padding:16px;border-radius:22px;border:1.5px dashed rgba(128,128,128,.4);color:var(--g-text,#fff)}
+  .hx .hx-empty{color:inherit}
+  .hx-empty i{flex:none;width:44px;height:44px;border-radius:50%;border:3px solid currentColor;display:grid;place-items:center}
+  .hx-empty i::after{content:"";width:28px;height:28px;border-radius:50%;background:#FF3B30}
+  @media (min-width:760px){.hx{--hx-bleed:0px}.hx-new{min-height:260px;padding:32px}.hx-new img{right:40px;top:6px;max-width:300px}.hx-tools{grid-template-columns:1fr 1fr 1fr}.hx-edit{grid-column:auto;height:228px;justify-content:flex-end;padding:16px}.hx-edit img{right:auto;left:50%;top:20px;height:140px;transform:translateX(-50%)}}
+  @media (prefers-reduced-motion:reduce){.hx-card img{animation:none}}
 </style>
 </head>
 <body>
@@ -22,49 +57,30 @@
     <a class="skip-link" href="#mainContent">Skip to main content</a>
     <div id="nav-root"></div>
     <div class="main-content" id="mainContent" role="main">
-      <header class="hv-head">
+      <div class="hx">
         <h1 id="greeting">Welcome</h1>
-        <p class="hv-greet" id="stageEyebrow">Pick up where you left off, or start a new recording.</p>
-      </header>
 
-      <section class="hv-primary" id="heroBanner" aria-labelledby="hmPrimaryTitle">
-        <div class="hv-copy">
-          <h2 id="hmPrimaryTitle">Ready to record?</h2>
-          <p id="hmPrimaryText">Pick a room, find your frame and press record. Your recordings are saved on this device.</p>
-          <div class="hv-actions">
-            <a href="studio.html?action=start" class="g-btn g-btn--primary" id="ctaStudio">Record a take</a>
-            <a href="environments.html" class="g-btn g-btn--secondary">Browse environments</a>
-          </div>
-          <div class="hv-picker" id="stagePicker" role="group" aria-label="Choose a room to preview"></div>
+        <a class="hx-card hx-new" id="ctaStudio" href="studio.html?action=start">
+          <img src="assets/home/camera.webp" alt="">
+          <strong>New recording</strong>
+          <span class="hx-rec"><i></i>Record</span>
+        </a>
+
+        <div class="hx-tools">
+          <a class="hx-card hx-tool hx-audio" href="audio.html"><img src="assets/home/mic.webp" alt=""><b>Audio studio</b><small>Polish your voice</small></a>
+          <a class="hx-card hx-tool hx-prompt" href="studio.html?panel=prompter"><img src="assets/home/prompter.webp" alt=""><b>Teleprompter</b><small>Read and look natural</small></a>
+          <a class="hx-card hx-edit" href="editor.html"><img src="assets/home/clapper.webp" alt=""><b>Editor</b><small>Cut and caption</small></a>
         </div>
-        <figure class="hv-preview">
-          <div class="hv-stage" id="stageMedia" role="img" aria-label="Preview of the selected room"></div>
-          <figcaption class="hv-cap"><span id="stageNow" aria-live="polite"></span><span class="g-chip g-chip--info">Scene preview</span></figcaption>
-        </figure>
-      </section>
 
-      <div class="h-quick" aria-label="Quick links"><a href="editor.html" data-ic="layers">Open editor</a><a href="audio.html" data-ic="audio">Audio studio</a><a href="projects.html" data-ic="projects">All recordings</a></div>
+        <section aria-labelledby="hx-rooms">
+          <div class="hx-head"><h2 id="hx-rooms">Rooms</h2><a href="environments.html">See all</a></div>
+          <div id="envGallery"></div>
+        </section>
 
-      <nav class="path" id="howPath" aria-label="How it works" hidden>
-        <a href="environments.html"><b>Choose a world</b><small>Browse the scene library</small></a>
-        <a href="studio.html"><b>Find your frame</b><small>Start the camera, check light and mic</small></a>
-        <a href="studio.html" class="make"><b>Record your take</b><small>One tap, saved to Projects</small></a>
-      </nav>
-
-      <div class="section h-section">
-        <div class="section-head">
-          <h2>Continue where you left off</h2>
-          <a href="projects.html" class="section-note">View all &rarr;</a>
-        </div>
-        <div id="recentRecordings" class="h-recent" aria-live="polite"></div>
-      </div>
-
-      <div class="section h-section">
-        <div class="section-head">
-          <h2>Rooms to try</h2>
-          <a href="environments.html" class="section-note">View library &rarr;</a>
-        </div>
-        <div id="envGallery" class="hv-row"></div>
+        <section aria-labelledby="hx-takes">
+          <div class="hx-head"><h2 id="hx-takes">Your takes</h2><a href="projects.html">See all</a></div>
+          <div id="recentRecordings" class="h-recent" aria-live="polite"></div>
+        </section>
       </div>
     </div>
   </div>
@@ -95,82 +111,46 @@
       const h = new Date().getHours();
       document.getElementById('greeting').textContent = `${h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'}${first && first !== 'Guest' ? ', ' + first : ''}`;
 
-      // Room picker: chips swap the framed preview. No auto-rotating slideshow; the page stays still until you choose.
-      const heroProvider = new window.VS.StaticEnvironmentProvider();
-      heroProvider.hydrateFromStorage().then(() => {
-        const all = heroProvider.list().filter(e => e.type !== 'image');
-        const pick = (all.filter(e => /premium/.test(e.id)).concat(all)).filter((e, i, a) => a.indexOf(e) === i).slice(0, 3);
-        const stage = document.getElementById('stageMedia');
-        const picker = document.getElementById('stagePicker');
-        const now = document.getElementById('stageNow');
-        if (!pick.length) return;
-        pick.forEach((env, i) => {
-          const chip = document.createElement('button');
-          chip.type = 'button'; chip.className = 'hv-chip'; chip.setAttribute('aria-pressed', 'false');
-          chip.innerHTML = `<span class="hv-th" style="${heroProvider.getPreviewStyle(env.id)}"></span><span></span>`;
-          chip.lastChild.textContent = env.name;
-          chip.addEventListener('click', () => show(i));
-          picker.appendChild(chip);
-        });
-        function show(i) {
-          stage.style.cssText = heroProvider.getPreviewStyle(pick[i].id);
-          picker.querySelectorAll('.hv-chip').forEach((c, k) => c.setAttribute('aria-pressed', String(k === i)));
-          now.textContent = pick[i].name;
-          stage.setAttribute('aria-label', 'Preview of ' + pick[i].name);
-          document.getElementById('ctaStudio').href = `studio.html?env=${pick[i].id}&action=start`;
-        }
-        show(0);
-      });
-
-      document.querySelectorAll('.h-quick [data-ic]').forEach(a => a.insertAdjacentHTML('afterbegin', window.VS.icon(a.dataset.ic, 16)));
       const recContainer = document.getElementById('recentRecordings');
       const homeUrls = [];
       recContainer.innerHTML = '<div class="g-skel p-skel"></div><div class="g-skel p-skel"></div><div class="g-skel p-skel"></div>';
       window.VS.storage.listRecordings().then(recs => {
-        if (recs.length === 0) {
-          document.getElementById('howPath').hidden = false;
-          // First-time visitor: the main card becomes the one clear next step; the empty state below no longer repeats the button.
-          document.getElementById('hmPrimaryTitle').textContent = 'Record your first take';
-          document.getElementById('hmPrimaryText').textContent = 'Choose a room, then press Record. It takes about a minute, and your take is saved on this device.';
-          document.getElementById('ctaStudio').textContent = 'Record my first take';
-          recContainer.className = '';
-          recContainer.innerHTML = `
-            <div class="g-empty" style="max-width:560px">
-              <h3>Nothing here yet</h3>
-              <p class="g-text-2">Your takes will show up here as soon as you record one.</p>
-            </div>`;
-          return;
-        }
+        if (recs.length === 0) { showEmpty(); return; }
         recContainer.innerHTML = '';
         const sorted = recs.slice().sort((a, b) => b.createdAt - a.createdAt).slice(0, 4);
         sorted.forEach(rec => {
-          const url = URL.createObjectURL(rec.blob); homeUrls.push(url);
+          const url = rec.blob ? URL.createObjectURL(rec.blob) : ''; if (url) homeUrls.push(url);
           const title = rec.meta.title || rec.meta.environment || 'Recording';
           const card = document.createElement('a');
           card.className = 'p-card'; card.href = 'projects.html#rec-' + rec.id; card.setAttribute('aria-label', 'Play ' + title);
-          card.innerHTML = `<span class="p-thumb" style="pointer-events:none"><video src="${url}" muted preload="auto" playsinline></video><span class="p-play">${window.VS.icon('play', 18)}</span></span><span class="p-body"><h3 class="p-title"></h3><span class="p-sub"></span></span>`;
+          card.innerHTML = `<span class="p-thumb" style="pointer-events:none">${url ? `<video src="${url}" muted preload="auto" playsinline></video>` : ''}<span class="p-play">${window.VS.icon('play', 18)}</span></span><span class="p-body"><h3 class="p-title"></h3><span class="p-sub"></span></span>`;
           card.querySelector('.p-title').textContent = title;
-          const hv = card.querySelector('video'); hv.addEventListener('loadeddata', () => { hv.play().then(() => setTimeout(() => { hv.pause(); try { hv.currentTime = 0; } catch (e) {} }, 140)).catch(() => {}); }, { once: true });
+          const hv = card.querySelector('video'); if (hv) hv.addEventListener('loadeddata', () => { hv.play().then(() => setTimeout(() => { hv.pause(); try { hv.currentTime = 0; } catch (e) {} }, 140)).catch(() => {}); }, { once: true });
           let when = ''; try { when = new Date(rec.createdAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }); } catch (e) {}
           card.querySelector('.p-sub').textContent = (rec.meta.createdAt || when) + ' \u00b7 Play';
           recContainer.appendChild(card);
         });
         window.addEventListener('beforeunload', () => homeUrls.forEach(u => URL.revokeObjectURL(u)));
       }).catch(() => {
-        recContainer.innerHTML = '<div class="g-errorstate" style="max-width:560px"><h3>Genesis could not load your recordings</h3><p class="g-text-2">Nothing has been changed. Open Projects to try again.</p><a class="g-btn g-btn--secondary" href="projects.html">Open Projects</a></div>';
+        if (user.guest) { showEmpty(); return; }
+        recContainer.className = '';
+        recContainer.innerHTML = '<div class="g-errorstate"><h3>Genesis could not load your recordings</h3><p class="g-text-2">Nothing has been changed. Open Projects to try again.</p><a class="g-btn g-btn--secondary" href="projects.html">Open Projects</a></div>';
       });
+      function showEmpty() {
+        recContainer.className = '';
+        recContainer.innerHTML = '<a class="hx-empty" href="studio.html?action=start"><i></i><span>Record your first take</span></a>';
+      }
 
       const envProvider = new window.VS.StaticEnvironmentProvider();
       envProvider.hydrateFromStorage().then(() => {
         const container = document.getElementById('envGallery');
         container.innerHTML = '';
-        envProvider.list().filter(e => /premium/.test(e.id)).concat(envProvider.list()).filter((e, i, a) => a.indexOf(e) === i).slice(0, 6).forEach(env => {
+        envProvider.list().filter(e => /premium/.test(e.id)).concat(envProvider.list()).filter((e, i, a) => a.indexOf(e) === i).slice(0, 10).forEach(env => {
           const card = document.createElement('a');
-          card.className = 'hv-scene'; card.href = `studio.html?env=${env.id}`;
+          card.className = 'hx-card hx-room'; card.href = `studio.html?env=${env.id}`;
           card.setAttribute('aria-label', `Use ${env.name} in Studio`);
-          card.innerHTML = `<span class="hv-scene-img" style="${envProvider.getPreviewStyle(env.id)}"></span><span class="hv-scene-body"><b></b><small></small></span>`;
+          card.innerHTML = `<span style="${envProvider.getPreviewStyle(env.id)}"></span><b></b>`;
           card.querySelector('b').textContent = env.name;
-          card.querySelector('small').textContent = env.type === 'image' ? 'Your image' : (env.category || 'Included');
           container.appendChild(card);
         });
       });

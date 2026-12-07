@@ -5035,5 +5035,8 @@
     pushEnvironment(els.envSelect.value); // covers the plain-default case; redundant (harmless) if a branch above already pushed one
     // Deep links may focus Studio, but never start the camera automatically.
     if (requestedAction === 'focus') toggleFocusMode();
+    // Home's tool cards link straight to a panel, e.g. ?panel=prompter.
+    const requestedPanel = urlParams.get('panel');
+    if (requestedPanel && /^[a-z]+$/.test(requestedPanel)) { const tab = document.querySelector('.tool-tab[data-target="panel-' + requestedPanel + '"]'); if (tab) tab.click(); }
   });
 })();

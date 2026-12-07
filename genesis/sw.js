@@ -6,10 +6,11 @@
 
 // Bump on every deploy that touches js/*, css/*, or SHELL_ASSETS — this is
 // what forces an already-installed client to drop stale cached files.
-const SHELL_CACHE = 'genesis-shell-v213';
+const SHELL_CACHE = 'genesis-shell-v214';
 const RUNTIME_CACHE = 'genesis-runtime-v11';
 
 const SHELL_ASSETS = [
+  'assets/home/camera.webp', 'assets/home/mic.webp', 'assets/home/prompter.webp', 'assets/home/clapper.webp',
   'js/providers/longpipe-direct.js',
   'assets/fonts/InstrumentSerif-Regular.woff2', 'assets/fonts/InstrumentSerif-Italic.woff2', 'assets/landing/person.webp', 'assets/landing/cutout-amara.webp', 'assets/landing/av-joy.webp', 'assets/landing/av-person.webp', 'assets/landing/av-blur-focus.webp',
   'assets/environments/brick-podcast-room.jpg', 'assets/environments/broadcast-wall.jpg', 'assets/environments/classroom.jpg', 'assets/environments/color-backdrop-studio.jpg',
