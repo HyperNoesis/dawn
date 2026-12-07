@@ -315,6 +315,16 @@
 
     wireCmdk(user);
 
+    // One icon language on every screen: Studio = camera, Editor = scissors, Plans = sparkles.
+    try {
+      const scissors = '<circle cx="6" cy="6.5" r="2.6"/><circle cx="6" cy="17.5" r="2.6"/><path d="M8.2 8 20 18.5M8.2 16 20 5.5"/>';
+      const grab = (n) => { const d = document.createElement('div'); d.innerHTML = window.VS.icon(n, 18); return d.querySelector('svg').innerHTML; };
+      const put = (sel, inner) => root.querySelectorAll(sel).forEach(a => { const v = a.querySelector('svg'); if (v) v.innerHTML = inner; });
+      put('a[href="studio.html"]', grab('video'));
+      put('a[href="editor.html"]', scissors);
+      put('a[href="subscription.html"]', grab('sparkles'));
+    } catch (e) {}
+
     const sheet = document.getElementById('moreSheet');
     const openMore = document.getElementById('openMore');
     if (sheet && openMore) {

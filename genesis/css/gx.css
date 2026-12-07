@@ -1,0 +1,85 @@
+/* Genesis gx — one design language for every app screen (Atelier).
+   Tokens come from atelier-tokens.css. Scoped to :root[data-style=atelier] and not Home (Home has its own file).
+   Rules: tonal surfaces not outlined boxes; one champagne key; serif page titles; pill controls; calm empty states. */
+@font-face{font-family:'Instrument Serif';src:url('../assets/fonts/InstrumentSerif-Regular.woff2') format('woff2');font-display:swap}
+@font-face{font-family:'Instrument Serif';font-style:italic;src:url('../assets/fonts/InstrumentSerif-Italic.woff2') format('woff2');font-display:swap}
+:root[data-style="atelier"] body:not(.hx2){
+  --gx-surface:color-mix(in srgb,var(--g-text) 5%,var(--g-canvas));
+  --gx-surface-2:color-mix(in srgb,var(--g-text) 8%,var(--g-canvas));
+  --gx-line:color-mix(in srgb,var(--g-text) 9%,transparent);
+  --gx-key-wash:color-mix(in srgb,var(--g-key) 13%,transparent);
+  background:var(--g-canvas);
+}
+/* Page header: serif title, quiet subtitle, no rule */
+:root[data-style="atelier"] body:not(.hx2) :is(.page-head,.pg-head){border:0;padding-bottom:4px;margin-bottom:18px}
+:root[data-style="atelier"] body:not(.hx2) :is(.page-head,.pg-head) h1{font-family:'Instrument Serif',Georgia,serif!important;font-weight:400!important;font-size:clamp(2.2rem,9vw,3rem)!important;line-height:1.05;letter-spacing:-.01em;color:var(--g-text);text-wrap:balance}
+:root[data-style="atelier"] body:not(.hx2) :is(.subtitle,.pg-count){color:var(--g-muted);font-size:.95rem;line-height:1.45;margin-top:8px}
+
+/* Surfaces: tonal, soft, one level */
+:root[data-style="atelier"] body:not(.hx2) :is(.panel-card,.settings-section,.sub-card,.empty-state,.set-nav,.p-card){background:var(--gx-surface);border:1px solid var(--gx-line);border-radius:24px;box-shadow:none}
+:root[data-style="atelier"] body:not(.hx2) .panel-card:hover{border-color:var(--gx-line)}
+:root[data-style="atelier"] body:not(.hx2) .panel-card h3{text-transform:none;letter-spacing:0;font-size:1rem;font-weight:650;color:var(--g-text)}
+:root[data-style="atelier"] body:not(.hx2) .settings-section{padding:20px}
+:root[data-style="atelier"] body:not(.hx2) .settings-row{border-color:var(--gx-line)}
+:root[data-style="atelier"] body:not(.hx2) .sub-card:is(.pop,.popular,.featured,[data-popular]){border-color:var(--g-key);background:linear-gradient(180deg,var(--gx-key-wash),transparent 60%),var(--gx-surface)}
+
+/* Empty states: centred, calm, one action */
+:root[data-style="atelier"] body:not(.hx2) .empty-state{display:grid;justify-items:center;text-align:center;gap:10px;padding:34px 22px;border-style:solid;background:radial-gradient(70% 90% at 50% 0,var(--gx-key-wash),transparent 70%),var(--gx-surface)}
+:root[data-style="atelier"] body:not(.hx2) .empty-state :is(h2,h3){font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:1.65rem;line-height:1.1;margin:0;color:var(--g-text)}
+:root[data-style="atelier"] body:not(.hx2) .empty-state p{margin:0;max-width:30ch;color:var(--g-muted)}
+
+/* Buttons: pills, 46px touch target, secondary is a quiet tonal fill */
+:root[data-style="atelier"] body:not(.hx2) :is(.btn,.g-btn){min-height:46px;padding-inline:20px;border-radius:999px;font-weight:650;letter-spacing:0;transition:transform .12s,background .2s}
+:root[data-style="atelier"] body:not(.hx2) :is(.btn,.g-btn):active:not(:disabled){transform:scale(.97)}
+:root[data-style="atelier"] body:not(.hx2) :is(.btn.sm,.btn.xs,.g-btn--sm){min-height:38px;padding-inline:15px}
+:root[data-style="atelier"] body:not(.hx2) :is(.btn.ghost,.g-btn--secondary,.g-btn--ghost){background:var(--gx-surface-2);border-color:transparent;color:var(--g-text)}
+:root[data-style="atelier"] body:not(.hx2) :is(.btn.ghost,.g-btn--secondary,.g-btn--ghost):hover:not(:disabled){background:color-mix(in srgb,var(--g-text) 13%,var(--g-canvas))}
+:root[data-style="atelier"] body:not(.hx2) :is(a,button,input,select,textarea,summary):focus-visible{outline:3px solid var(--g-key);outline-offset:3px}
+
+/* Fields */
+:root[data-style="atelier"] body:not(.hx2) :is(.field input,.field select,.field textarea,.g-input,.g-select,.pg-toolbar input,.pg-toolbar select){min-height:48px;padding-inline:16px;border-radius:16px;background:var(--g-canvas);border:1px solid var(--gx-line);color:var(--g-text)}
+:root[data-style="atelier"] body:not(.hx2) :is(.field input,.field select,.field textarea,.g-input,.g-select):focus{border-color:var(--g-key);outline:0;box-shadow:0 0 0 4px var(--gx-key-wash)}
+:root[data-style="atelier"] body:not(.hx2) .field label{color:var(--g-muted);font-size:.8rem;font-weight:600;letter-spacing:.02em}
+
+/* Segmented controls and tab rows: one pill rail, selected = champagne */
+:root[data-style="atelier"] body:not(.hx2) :is(.g-seg,.set-nav){display:flex;gap:4px;padding:4px;border-radius:999px;background:var(--gx-surface);border:1px solid var(--gx-line);overflow-x:auto;scrollbar-width:none;max-width:100%}
+:root[data-style="atelier"] body:not(.hx2) :is(.g-seg,.set-nav)::-webkit-scrollbar{display:none}
+:root[data-style="atelier"] body:not(.hx2) :is(.g-seg,.set-nav) :is(button,a){flex:none;min-height:40px;padding:0 16px;border:0;border-radius:999px;background:transparent;color:var(--g-muted);font-weight:600;white-space:nowrap}
+:root[data-style="atelier"] body:not(.hx2) :is(.g-seg,.set-nav) :is([aria-pressed="true"],[aria-selected="true"],[aria-current],.active,.on){background:var(--g-key);color:var(--g-on-key)}
+
+/* Notes: a soft wash, not a bordered box */
+:root[data-style="atelier"] body:not(.hx2) :is(.honesty-note,.pg-note){background:var(--gx-key-wash);border:0;border-radius:16px;padding:12px 14px;color:var(--g-muted);font-size:.88rem;line-height:1.45}
+
+/* Shell: header, tab bar, Studio orb in one language (same as Home) */
+:root[data-style="atelier"] body:not(.hx2) #nav-root .mobile-topbar{background:color-mix(in srgb,var(--g-canvas) 94%,transparent);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border-bottom:1px solid var(--gx-line)}
+:root[data-style="atelier"] body:not(.hx2) #nav-root :is(.g-iconbtn-sm,.g-avatar-btn){width:40px!important;height:40px!important;border:0!important;border-radius:50%!important;background:var(--gx-surface-2)!important;box-shadow:none!important}
+:root[data-style="atelier"] body:not(.hx2) #nav-root .g-avatar-btn{color:var(--g-key)!important;font-weight:650}
+:root[data-style="atelier"] body:not(.hx2) #nav-root .bottom-tabbar{background:color-mix(in srgb,var(--g-shell) 90%,transparent);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border-top:1px solid var(--gx-line)}
+:root[data-style="atelier"] body:not(.hx2) #nav-root .bottom-tabbar :is(a,.tab-more){color:var(--g-quiet);font-weight:600}
+:root[data-style="atelier"] body:not(.hx2) #nav-root .bottom-tabbar :is(a.active,.tab-more.active){color:var(--g-key)}
+:root[data-style="atelier"] body:not(.hx2) #nav-root .bottom-tabbar a.active::after{top:auto;bottom:2px;width:4px;height:4px;border-radius:50%;background:var(--g-key);box-shadow:none}
+:root[data-style="atelier"] body:not(.hx2) #nav-root .bottom-tabbar a.tab-create .tc-orb{background:var(--g-key);color:var(--g-on-key);box-shadow:0 0 0 5px var(--g-canvas),0 10px 26px color-mix(in srgb,var(--g-key) 30%,transparent)}
+:root[data-style="atelier"] body:not(.hx2) #nav-root .bottom-tabbar a.tab-create .tc-orb svg{color:var(--g-on-key)}
+:root[data-style="atelier"] body:not(.hx2) .nav-link.active{background:var(--gx-key-wash);border-color:transparent}
+:root[data-style="atelier"] body:not(.hx2) .nav-link.active svg{color:var(--g-key)}
+@media (prefers-reduced-motion:reduce){:root[data-style="atelier"] body:not(.hx2) :is(.btn,.g-btn){transition:none}}
+
+/* ---- Round 2: beat id-scoped legacy rules, remove header rule and dashed boxes ---- */
+:root[data-style="atelier"] body:not(.hx2) .page-head::after{display:none!important}
+:root[data-style="atelier"] body:not(.hx2) .page-head{border:0!important}
+:root[data-style="atelier"] body:not(.hx2) :is(.empty-state,.g-empty,.g-errorstate,.upload-card){border-style:solid;border-color:var(--gx-line);border-radius:24px;max-width:none}
+:root[data-style="atelier"] body:not(.hx2) :is(.g-empty,.g-errorstate){align-items:center;text-align:center;padding:30px 22px;background:radial-gradient(70% 90% at 50% 0,var(--gx-key-wash),transparent 70%),var(--gx-surface)}
+:root[data-style="atelier"] body:not(.hx2) .upload-card{background:var(--gx-surface);color:var(--g-muted)}
+:root[data-style="atelier"] body:not(.hx2) #mainContent .g-seg{display:flex;width:max-content;max-width:100%;padding:4px;gap:4px;border-radius:999px;background:var(--gx-surface);border:1px solid var(--gx-line);overflow-x:auto;scrollbar-width:none}
+:root[data-style="atelier"] body:not(.hx2) #mainContent .g-seg button{min-height:40px;padding:0 18px;border-radius:999px;background:transparent;color:var(--g-muted);box-shadow:none}
+:root[data-style="atelier"] body:not(.hx2) #mainContent .g-seg button:hover{background:var(--gx-surface-2);color:var(--g-text)}
+:root[data-style="atelier"] body:not(.hx2) #mainContent .g-seg :is(button[aria-selected="true"],button[aria-pressed="true"],button.active){background:var(--g-key);color:var(--g-on-key);box-shadow:none}
+:root[data-style="atelier"] body:not(.hx2) .pg-toolbar{background:none;border:0;padding:0}
+:root[data-style="atelier"] body:not(.hx2) .set-nav{mask-image:linear-gradient(90deg,#000 88%,transparent);-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent)}
+
+/* ---- Round 3: Plans toggle, featured plan, serif empty titles ---- */
+:root[data-style="atelier"] body:not(.hx2) :has(>#perWeek){display:inline-flex;gap:4px;padding:4px;border-radius:999px;background:var(--gx-surface);border:1px solid var(--gx-line)}
+:root[data-style="atelier"] body:not(.hx2) :is(#perWeek,#perMonth){min-height:40px;padding:0 20px;border:0;border-radius:999px;background:transparent;color:var(--g-muted);font-weight:600}
+:root[data-style="atelier"] body:not(.hx2) :is(#perWeek,#perMonth)[aria-pressed="true"]{background:var(--g-key);color:var(--g-on-key)}
+:root[data-style="atelier"] body:not(.hx2) .sub-card.is-featured{border-color:var(--g-key);background:linear-gradient(180deg,var(--gx-key-wash),transparent 60%),var(--gx-surface)}
+:root[data-style="atelier"] body:not(.hx2) :is(.g-empty,.g-errorstate) h3{font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:1.65rem;line-height:1.1;margin:0}
