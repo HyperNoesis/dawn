@@ -204,12 +204,9 @@
         if (cloud && uname && uname !== current.username) {
           const free = await window.VS.auth.isUsernameAvailable(uname);
           if (free === false) throw new Error('That username is taken.');
-          const c = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey);
-          const { data: { session } } = await c.auth.getSession();
-          if (!session) throw new Error('Sign in again to change your username.');
-          const r = await c.from('profiles').update({ username: uname }).eq('id', session.user.id);
-          if (r.error) throw new Error('Could not save the username. It may be taken.');
-          try { await c.auth.updateUser({ data: { username: uname } }); } catch (e) {}
+          const x = await rest((sub) => 'profiles?id=eq.' + sub, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: () => JSON.stringify({ username: uname }) });
+          if (!x) throw new Error('Sign in again to change your username.');
+          if (!x.r.ok) throw new Error('Could not save the username. It may be taken.');
           current.username = uname;
         }
         renderIdentity(); $('pfForm').hidden = true; $('pfEditBtn').hidden = false; flash('pfInviteMsg', '', true);
@@ -219,13 +216,21 @@
 
     // ---------- Plan ----------
     let planActive = null;
+    // Cloud calls go straight to Supabase REST with the signed-in access token: no second Supabase client (that causes token-refresh races).
+    async function rest(path, opts) {
+      if (window.VS.auth.mode !== 'supabase') return null;
+      const t = await window.VS.auth.getAccessToken(); if (!t) return null;
+      let sub = ''; try { sub = JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).sub; } catch (e) {}
+      if (typeof path === 'function') path = path(sub);
+      if (opts && typeof opts.body === 'function') opts = Object.assign({}, opts, { body: opts.body(sub) });
+      const r = await fetch(cfg.supabaseUrl + '/rest/v1/' + path, Object.assign({}, opts, { headers: Object.assign({ apikey: cfg.supabaseAnonKey, Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' }, (opts && opts.headers) || {}) }));
+      return { r, sub };
+    }
     async function cloudPlan() {
-      if (!cloud || !window.supabase) return null;
       try {
-        const c = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey);
-        const { data: { session } } = await c.auth.getSession(); if (!session) return null;
-        const { data } = await c.from('subscriptions').select('plan,period,expires_at').eq('user_id', session.user.id).maybeSingle();
-        if (data && data.plan !== 'free' && data.expires_at && new Date(data.expires_at) > new Date()) return data;
+        const x = await rest('subscriptions?select=plan,period,expires_at&limit=1'); if (!x || !x.r.ok) return null;
+        const d = (await x.r.json())[0];
+        if (d && d.plan !== 'free' && d.expires_at && new Date(d.expires_at) > new Date()) return d;
       } catch (e) {}
       return null;
     }
