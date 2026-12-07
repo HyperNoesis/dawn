@@ -1,0 +1,55 @@
+/* Genesis gx — Studio (record screen). Visual only: no ids, markup or behaviour changed.
+   Atelier tokens; same language as gx.css. Tool rail restyle is phone-only so the desktop side rail is untouched. */
+:root[data-style="atelier"] #studioShell,:root[data-style="atelier"] body{--sx-surface:color-mix(in srgb,var(--g-text) 6%,var(--g-canvas));--sx-line:color-mix(in srgb,var(--g-text) 10%,transparent);--sx-wash:color-mix(in srgb,var(--g-key) 14%,transparent)}
+
+/* Idle overlay: one clear action, one quiet alternative */
+:root[data-style="atelier"] .preview-overlay{gap:12px}
+:root[data-style="atelier"] .preview-overlay #startBtn{min-height:54px;min-width:min(78%,300px);padding:0 28px;border-radius:999px;font-size:1.05rem;font-weight:700}
+:root[data-style="atelier"] .preview-overlay a.btn:not(.primary){min-height:46px;padding:0 22px;border:0;border-radius:999px;background:rgba(15,17,20,.55);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:var(--g-text);font-weight:600}
+:root[data-style="atelier"] .preview-frame{border-radius:28px;border:1px solid var(--sx-line);box-shadow:0 30px 50px -34px #000}
+
+/* Getting-started guide: a small glass pill, not a bordered bar */
+:root[data-style="atelier"] .ux-guide{border:0;background:rgba(15,17,20,.62);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);box-shadow:0 10px 30px -14px #000}
+
+/* Top actions */
+:root[data-style="atelier"] .studio-quick-actions .studio-top-action{min-height:40px;border:0;border-radius:999px;background:var(--sx-surface);color:var(--g-text);font-weight:600}
+:root[data-style="atelier"] #quickRecordBtn{background:var(--g-key);color:var(--g-on-key)}
+
+/* Record: the hero control. Champagne when ready, red while recording, quiet when the camera is off */
+:root[data-style="atelier"] .transport{border-top:1px solid var(--sx-line);background:color-mix(in srgb,var(--g-shell) 92%,transparent);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+:root[data-style="atelier"] .record-control{min-height:60px;padding:0 30px;gap:12px;border:0;border-radius:999px;background:var(--g-key);color:var(--g-on-key);font-weight:700;font-size:1.05rem;box-shadow:0 14px 30px -14px color-mix(in srgb,var(--g-key) 70%,transparent);transition:transform .12s}
+:root[data-style="atelier"] .record-control:active:not(.disabled){transform:scale(.96)}
+:root[data-style="atelier"] .record-control .rec-dot-wrap{width:26px;height:26px;background:#D92D20;box-shadow:0 0 0 3px var(--g-key),0 0 0 5px var(--g-on-key)}
+:root[data-style="atelier"] .record-control .rec-time{color:var(--g-on-key);font-weight:600}
+:root[data-style="atelier"] .record-control.disabled{background:var(--sx-surface);box-shadow:none;color:var(--g-quiet)}
+:root[data-style="atelier"] .record-control.disabled .rec-text{color:var(--g-quiet)}
+:root[data-style="atelier"] .record-control.disabled .rec-dot-wrap{background:color-mix(in srgb,var(--g-text) 18%,transparent);box-shadow:none;opacity:1}
+:root[data-style="atelier"] .record-control.recording{background:#2A1512;color:#FFD9D4;box-shadow:0 0 0 2px #D92D20 inset}
+:root[data-style="atelier"] .record-control.recording .rec-time{color:#FFD9D4}
+:root[data-style="atelier"] .record-control.saved{background:color-mix(in srgb,var(--success,#34d399) 18%,var(--g-canvas));color:var(--g-text)}
+:root[data-style="atelier"] .transport .btn.ghost,:root[data-style="atelier"] .go-live-control{border:0;border-radius:999px;background:var(--sx-surface);color:var(--g-text)}
+
+@media (max-width:760px){
+  /* Tool strip: icon-over-label tabs, active = champagne wash */
+  :root[data-style="atelier"] #toolRail{background:transparent;border:0;border-top:1px solid var(--sx-line);padding:6px 8px;gap:4px;scrollbar-width:none}
+  :root[data-style="atelier"] #toolRail::-webkit-scrollbar{display:none}
+  :root[data-style="atelier"] #toolRail .tool-tab{min-width:64px;min-height:58px;border:0;border-radius:18px;background:transparent;color:var(--g-quiet);box-shadow:none;font-weight:600}
+  :root[data-style="atelier"] #toolRail .tool-tab.active{background:var(--sx-wash);color:var(--g-key);box-shadow:none}
+  :root[data-style="atelier"] #toolRail .tool-tab:active{transform:scale(.95)}
+}
+@media (prefers-reduced-motion:reduce){:root[data-style="atelier"] .record-control{transition:none}}
+
+/* ---- Round 2: legacy rules use !important and hover states; match them ---- */
+:root[data-style="atelier"] #studioShell .record-control,:root[data-style="atelier"] #studioShell .record-control:hover:not(.disabled){background:var(--g-key)!important;color:var(--g-on-key)!important;border:0!important;box-shadow:0 14px 30px -14px color-mix(in srgb,var(--g-key) 70%,transparent)!important}
+:root[data-style="atelier"] #studioShell .record-control .rec-text{color:inherit!important}
+:root[data-style="atelier"] #studioShell .record-control .rec-dot-wrap{width:26px!important;height:26px!important;background:#D92D20!important;box-shadow:0 0 0 3px var(--g-key),0 0 0 5px var(--g-on-key)!important;opacity:1!important}
+:root[data-style="atelier"] #studioShell .record-control.disabled,:root[data-style="atelier"] #studioShell .record-control.disabled:hover{background:var(--sx-surface)!important;color:var(--g-quiet)!important;box-shadow:none!important}
+:root[data-style="atelier"] #studioShell .record-control.disabled .rec-dot-wrap{background:color-mix(in srgb,var(--g-text) 22%,transparent)!important;box-shadow:none!important}
+:root[data-style="atelier"] #studioShell .record-control.recording,:root[data-style="atelier"] #studioShell .record-control.recording:hover{background:#2A1512!important;color:#FFD9D4!important;box-shadow:0 0 0 2px #D92D20 inset!important}
+:root[data-style="atelier"] #studioShell .record-control.recording .rec-dot-wrap{background:#D92D20!important;box-shadow:none!important}
+:root[data-style="atelier"] #studioShell .record-control.saved{background:color-mix(in srgb,#34d399 18%,var(--g-canvas))!important;color:var(--g-text)!important}
+@media (max-width:760px){
+  :root[data-style="atelier"] #studioShell #toolRail .tool-tab{border:0!important;border-radius:18px!important;background:transparent!important;color:var(--g-quiet)!important;min-width:64px}
+  :root[data-style="atelier"] #studioShell #toolRail .tool-tab.active{background:var(--sx-wash)!important;color:var(--g-key)!important;border:0!important}
+  :root[data-style="atelier"] #studioShell #toolRail .tool-tab.active svg{color:var(--g-key)}
+}
