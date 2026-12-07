@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Genesis — Home</title>
 <link rel="icon" href="assets/logo.png">
 <link rel="manifest" href="manifest.json">
@@ -10,62 +10,41 @@
 <link rel="stylesheet" href="css/genesis-system.css">
 <link rel="stylesheet" href="css/atelier-tokens.css">
 <link rel="stylesheet" href="css/splash.css">
+<link rel="stylesheet" href="css/home.css">
+<link rel="preload" as="image" href="assets/landing/cutout-amara.webp" type="image/webp">
 <script>(function(){try{var d=document.documentElement,s={};try{s=JSON.parse(localStorage.getItem('genesis.appearance.v1')||'{}')}catch(e){}var m=s.mode||'dark',k=m==='system'?(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches):m==='dark',a=s.accent;if(!a||(a==='violet'&&!localStorage.getItem('genesis.atelier.v2')))a='amber';d.dataset.theme=k?'dark':'light';d.dataset.style=s.style||'atelier';d.dataset.accent=a;d.dataset.density=s.density||'creator';d.style.colorScheme=k?'dark':'light'}catch(e){}})()</script>
-<style>
-  /* Phones: a shorter room preview so the Record button and the room choices fit on the first screen. */
-  @media (max-width:700px){ .hv-stage{aspect-ratio:16/8} .hv-primary{gap:var(--g-space-4)} }
-</style>
 </head>
 <body>
 <script src="js/splash-core.js"></script><script src="js/splash.js"></script>
-  <div class="app-shell">
+  <div class="app-shell hm-key">
     <a class="skip-link" href="#mainContent">Skip to main content</a>
     <div id="nav-root"></div>
-    <div class="main-content" id="mainContent" role="main">
-      <header class="hv-head">
-        <h1 id="greeting">Welcome</h1>
-        <p class="hv-greet" id="stageEyebrow">Pick up where you left off, or start a new recording.</p>
-      </header>
+    <div class="main-content hm-main" id="mainContent" role="main">
 
-      <section class="hv-primary" id="heroBanner" aria-labelledby="hmPrimaryTitle">
-        <div class="hv-copy">
-          <h2 id="hmPrimaryTitle">Ready to record?</h2>
-          <p id="hmPrimaryText">Pick a room, find your frame and press record. Your recordings are saved on this device.</p>
-          <div class="hv-actions">
-            <a href="studio.html?action=start" class="g-btn g-btn--primary" id="ctaStudio">Record a take</a>
-            <a href="environments.html" class="g-btn g-btn--secondary">Browse environments</a>
+      <!-- The stage: a room, the sample presenter in it, swipe to change room, one button to record there. -->
+      <section class="hm-stage" id="hmStage" tabindex="0" role="group" aria-roledescription="carousel" aria-label="Room preview">
+        <div class="hm-bg" id="hmBgA"></div>
+        <div class="hm-bg" id="hmBgB"></div>
+        <div class="hm-light"></div>
+        <img class="hm-pres" src="assets/landing/cutout-amara.webp" alt="" width="537" height="1096" decoding="async">
+        <div class="hm-veil-t"></div>
+        <div class="hm-top"><span class="hm-chip" id="hmChip"><i></i><span id="hmChipText">Preview &middot; sample presenter &middot; camera off</span></span></div>
+        <button type="button" class="hm-arrow" data-dir="-1" aria-label="Previous room"></button>
+        <button type="button" class="hm-arrow" data-dir="1" aria-label="Next room"></button>
+        <div class="hm-hint" id="hmHint" aria-hidden="true">Swipe to change room</div>
+        <div class="hm-ui">
+          <h1 id="greeting">Welcome</h1>
+          <p class="hm-line" id="hmLine">Pick a room, then press record.</p>
+          <div class="hm-room"><div><b id="hmRoomName">&nbsp;</b><small id="hmRoomCat">&nbsp;</small></div><span class="hm-count" id="hmCount"></span></div>
+          <div class="hm-ctas">
+            <a href="studio.html?action=start" class="g-btn g-btn--primary" id="ctaStudio"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7" fill="currentColor"/></svg><span class="hm-ctat">Record</span></a>
+            <button type="button" class="g-btn hm-ghost" id="hmBrowse" aria-label="Browse rooms"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg><span class="hm-gt">Browse rooms</span></button>
           </div>
-          <div class="hv-picker" id="stagePicker" role="group" aria-label="Choose a room to preview"></div>
         </div>
-        <figure class="hv-preview">
-          <div class="hv-stage" id="stageMedia" role="img" aria-label="Preview of the selected room"></div>
-          <figcaption class="hv-cap"><span id="stageNow" aria-live="polite"></span><span class="g-chip g-chip--info">Scene preview</span></figcaption>
-        </figure>
+        <div class="hm-live" id="hmLive" aria-live="polite"></div>
       </section>
 
-      <div class="h-quick" aria-label="Quick links"><a href="editor.html" data-ic="layers">Open editor</a><a href="audio.html" data-ic="audio">Audio studio</a><a href="projects.html" data-ic="projects">All recordings</a></div>
-
-      <nav class="path" id="howPath" aria-label="How it works" hidden>
-        <a href="environments.html"><b>Choose a world</b><small>Browse the scene library</small></a>
-        <a href="studio.html"><b>Find your frame</b><small>Start the camera, check light and mic</small></a>
-        <a href="studio.html" class="make"><b>Record your take</b><small>One tap, saved to Projects</small></a>
-      </nav>
-
-      <div class="section h-section">
-        <div class="section-head">
-          <h2>Continue where you left off</h2>
-          <a href="projects.html" class="section-note">View all &rarr;</a>
-        </div>
-        <div id="recentRecordings" class="h-recent" aria-live="polite"></div>
-      </div>
-
-      <div class="section h-section">
-        <div class="section-head">
-          <h2>Rooms to try</h2>
-          <a href="environments.html" class="section-note">View library &rarr;</a>
-        </div>
-        <div id="envGallery" class="hv-row"></div>
-      </div>
+      <div class="hm-wrap" id="hmBody"></div>
     </div>
   </div>
 
@@ -79,103 +58,10 @@
   <script src="js/icons.js"></script>
   <script src="js/nav.js"></script>
   <script src="js/iris.js"></script>
+  <script src="js/providers/scene-meta.js"></script>
+  <script src="js/providers/scene-library.js"></script>
   <script src="js/providers/environment-provider.js"></script>
-  <script>
-    function formatDuration(seconds) {
-      if (!seconds || !isFinite(seconds)) return '';
-      const m = Math.floor(seconds / 60);
-      const s = Math.round(seconds % 60);
-      return `${m}:${String(s).padStart(2, '0')}`;
-    }
-
-    (async () => {
-      const user = await window.VS.renderNav('home');
-      if (!user) return;
-      const first = user.name.split(' ')[0];
-      const h = new Date().getHours();
-      document.getElementById('greeting').textContent = `${h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'}${first && first !== 'Guest' ? ', ' + first : ''}`;
-
-      // Room picker: chips swap the framed preview. No auto-rotating slideshow; the page stays still until you choose.
-      const heroProvider = new window.VS.StaticEnvironmentProvider();
-      heroProvider.hydrateFromStorage().then(() => {
-        const all = heroProvider.list().filter(e => e.type !== 'image');
-        const pick = (all.filter(e => /premium/.test(e.id)).concat(all)).filter((e, i, a) => a.indexOf(e) === i).slice(0, 3);
-        const stage = document.getElementById('stageMedia');
-        const picker = document.getElementById('stagePicker');
-        const now = document.getElementById('stageNow');
-        if (!pick.length) return;
-        pick.forEach((env, i) => {
-          const chip = document.createElement('button');
-          chip.type = 'button'; chip.className = 'hv-chip'; chip.setAttribute('aria-pressed', 'false');
-          chip.innerHTML = `<span class="hv-th" style="${heroProvider.getPreviewStyle(env.id)}"></span><span></span>`;
-          chip.lastChild.textContent = env.name;
-          chip.addEventListener('click', () => show(i));
-          picker.appendChild(chip);
-        });
-        function show(i) {
-          stage.style.cssText = heroProvider.getPreviewStyle(pick[i].id);
-          picker.querySelectorAll('.hv-chip').forEach((c, k) => c.setAttribute('aria-pressed', String(k === i)));
-          now.textContent = pick[i].name;
-          stage.setAttribute('aria-label', 'Preview of ' + pick[i].name);
-          document.getElementById('ctaStudio').href = `studio.html?env=${pick[i].id}&action=start`;
-        }
-        show(0);
-      });
-
-      document.querySelectorAll('.h-quick [data-ic]').forEach(a => a.insertAdjacentHTML('afterbegin', window.VS.icon(a.dataset.ic, 16)));
-      const recContainer = document.getElementById('recentRecordings');
-      const homeUrls = [];
-      recContainer.innerHTML = '<div class="g-skel p-skel"></div><div class="g-skel p-skel"></div><div class="g-skel p-skel"></div>';
-      window.VS.storage.listRecordings().then(recs => {
-        if (recs.length === 0) {
-          document.getElementById('howPath').hidden = false;
-          // First-time visitor: the main card becomes the one clear next step; the empty state below no longer repeats the button.
-          document.getElementById('hmPrimaryTitle').textContent = 'Record your first take';
-          document.getElementById('hmPrimaryText').textContent = 'Choose a room, then press Record. It takes about a minute, and your take is saved on this device.';
-          document.getElementById('ctaStudio').textContent = 'Record my first take';
-          recContainer.className = '';
-          recContainer.innerHTML = `
-            <div class="g-empty" style="max-width:560px">
-              <h3>Nothing here yet</h3>
-              <p class="g-text-2">Your takes will show up here as soon as you record one.</p>
-            </div>`;
-          return;
-        }
-        recContainer.innerHTML = '';
-        const sorted = recs.slice().sort((a, b) => b.createdAt - a.createdAt).slice(0, 4);
-        sorted.forEach(rec => {
-          const url = URL.createObjectURL(rec.blob); homeUrls.push(url);
-          const title = rec.meta.title || rec.meta.environment || 'Recording';
-          const card = document.createElement('a');
-          card.className = 'p-card'; card.href = 'projects.html#rec-' + rec.id; card.setAttribute('aria-label', 'Play ' + title);
-          card.innerHTML = `<span class="p-thumb" style="pointer-events:none"><video src="${url}" muted preload="auto" playsinline></video><span class="p-play">${window.VS.icon('play', 18)}</span></span><span class="p-body"><h3 class="p-title"></h3><span class="p-sub"></span></span>`;
-          card.querySelector('.p-title').textContent = title;
-          const hv = card.querySelector('video'); hv.addEventListener('loadeddata', () => { hv.play().then(() => setTimeout(() => { hv.pause(); try { hv.currentTime = 0; } catch (e) {} }, 140)).catch(() => {}); }, { once: true });
-          let when = ''; try { when = new Date(rec.createdAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }); } catch (e) {}
-          card.querySelector('.p-sub').textContent = (rec.meta.createdAt || when) + ' \u00b7 Play';
-          recContainer.appendChild(card);
-        });
-        window.addEventListener('beforeunload', () => homeUrls.forEach(u => URL.revokeObjectURL(u)));
-      }).catch(() => {
-        recContainer.innerHTML = '<div class="g-errorstate" style="max-width:560px"><h3>Genesis could not load your recordings</h3><p class="g-text-2">Nothing has been changed. Open Projects to try again.</p><a class="g-btn g-btn--secondary" href="projects.html">Open Projects</a></div>';
-      });
-
-      const envProvider = new window.VS.StaticEnvironmentProvider();
-      envProvider.hydrateFromStorage().then(() => {
-        const container = document.getElementById('envGallery');
-        container.innerHTML = '';
-        envProvider.list().filter(e => /premium/.test(e.id)).concat(envProvider.list()).filter((e, i, a) => a.indexOf(e) === i).slice(0, 6).forEach(env => {
-          const card = document.createElement('a');
-          card.className = 'hv-scene'; card.href = `studio.html?env=${env.id}`;
-          card.setAttribute('aria-label', `Use ${env.name} in Studio`);
-          card.innerHTML = `<span class="hv-scene-img" style="${envProvider.getPreviewStyle(env.id)}"></span><span class="hv-scene-body"><b></b><small></small></span>`;
-          card.querySelector('b').textContent = env.name;
-          card.querySelector('small').textContent = env.type === 'image' ? 'Your image' : (env.category || 'Included');
-          container.appendChild(card);
-        });
-      });
-    })();
-  </script>
+  <script src="js/home-page.js"></script>
 <script src="js/net-status.js"></script>
 <script src="js/first-run.js"></script>
 <script src="js/genesis-design.js"></script>
