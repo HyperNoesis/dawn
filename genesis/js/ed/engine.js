@@ -173,10 +173,24 @@
     const k = Math.max(this.w / sw, this.h / sh) * 1.2, x = this.x; x.save(); x.filter = 'blur(22px) brightness(.55)';
     x.drawImage(s, (this.w - sw * k) / 2, (this.h - sh * k) / 2, sw * k, sh * k); x.restore();
   };
+  /* chroma key / cutout: work on a (possibly downscaled) copy of the frame so the original element stays untouched */
+  P._prep = function (c, lt, s, sw, sh) {
+    const C = root.EdCutout, ck = c.ck && c.ck.on && C ? M.ckOf(c) : null; let mt = null;
+    if (c.cutout && c.cutout.on && C) { mt = C.matteAt(c.assetId, M.srcAt(c, Math.max(0, lt))); if (!mt) C.ensure(c.assetId).then((ok) => { if (ok && this.onMatte) this.onMatte(); }); }
+    if (!ck && !mt) return { s, sw, sh };
+    const k = Math.min(1, (ck ? 640 : 1280) / Math.max(sw, sh)), w = Math.max(2, Math.round(sw * k)), h = Math.max(2, Math.round(sh * k));
+    if (!this._W) { const cv = document.createElement('canvas'); this._W = { cv, x: cv.getContext('2d', { willReadFrequently: true }) }; }
+    const W = this._W; if (W.cv.width !== w || W.cv.height !== h) { W.cv.width = w; W.cv.height = h; }
+    const x = W.x; x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; x.filter = 'none'; x.clearRect(0, 0, w, h); x.drawImage(s, 0, 0, w, h);
+    if (ck) C.applyKey(x, w, h, ck);
+    if (mt) { x.globalCompositeOperation = 'destination-in'; x.imageSmoothingQuality = 'high'; x.drawImage(C.matteCanvas(mt), 0, 0, w, h); x.globalCompositeOperation = 'source-over'; }
+    return { s: W.cv, sw: w, sh: h };
+  };
   P._layer = function (c, t, L) {
     const x = L.x, w = this.w, h = this.h; x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; x.filter = 'none'; x.clearRect(0, 0, w, h);
-    const s = this._src(c); if (!s) return false; const sw = s.videoWidth || s.naturalWidth || s.width, sh = s.videoHeight || s.naturalHeight || s.height; if (!sw || !sh) return false;
-    const lt = t - c.start, px = M.propAt(c, 'x', lt), py = M.propAt(c, 'y', lt), ps = M.propAt(c, 's', lt), pr = M.propAt(c, 'r', lt);
+    let s = this._src(c); if (!s) return false; let sw = s.videoWidth || s.naturalWidth || s.width, sh = s.videoHeight || s.naturalHeight || s.height; if (!sw || !sh) return false;
+    const lt = t - c.start, pre = this._prep(c, lt, s, sw, sh); s = pre.s; sw = pre.sw; sh = pre.sh;
+    const px = M.propAt(c, 'x', lt), py = M.propAt(c, 'y', lt), ps = M.propAt(c, 's', lt), pr = M.propAt(c, 'r', lt);
     const cr = M.cropOf(c), ms = M.maskOf(c), cw = sw * (1 - cr.l - cr.r), ch = sh * (1 - cr.t - cr.b); if (cw < 2 || ch < 2) return false;
     const k = c.fit === 'fill' ? Math.max(w / cw, h / ch) : Math.min(w / cw, h / ch), dw = cw * k * ps, dh = ch * k * ps, a = M.effAdj(c), src = [cr.l * sw, cr.t * sh, cw, ch];
     const place = (cx) => { cx.translate(w / 2 + px * w, h / 2 + py * h); cx.rotate(pr * Math.PI / 180); cx.scale(c.tf.fx ? -1 : 1, c.tf.fy ? -1 : 1); };

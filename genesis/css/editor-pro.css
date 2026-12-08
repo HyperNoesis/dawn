@@ -167,3 +167,5 @@ input[type=range]{width:100%;accent-color:var(--key);height:28px;touch-action:pa
 /* keyframe markers on the selected clip */
 .clip .kfm{position:absolute;bottom:3px;width:9px;height:9px;margin-left:-4.5px;background:var(--key);transform:rotate(45deg);border:1px solid #0d0f14;z-index:4;cursor:pointer}
 .clip .kfm::after{content:"";position:absolute;inset:-9px}
+.prog{height:6px;border-radius:3px;background:rgba(255,255,255,.1);overflow:hidden;margin:8px 0}.prog i{display:block;height:100%;width:0;background:var(--key);transition:width .2s}
+.ckpick{width:40px;height:34px;padding:0;border:1px solid var(--line);border-radius:10px;background:none}

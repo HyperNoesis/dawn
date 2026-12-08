@@ -198,6 +198,32 @@
     requestAnimationFrame(draw); return wrap;
   }
 
+  /* ---------- cutout + chroma key ---------- */
+  PANELS.key = {
+    title: 'Cutout & key', keep: true, needsSel: true,
+    build(body) {
+      const f = sc(); if (!f || (f.c.type !== 'video' && f.c.type !== 'image')) { body.append(h('p', { class: 'empty' }, 'Select a video or photo clip.')); return; } const c = f.c, C = root.EdCutout;
+      if (c.type === 'video' && C) {
+        const rec = C.get(c.assetId), on = !!(c.cutout && c.cutout.on), bar = h('i'), prog = h('div', { class: 'prog', hidden: true }, bar), status = h('p', { class: 'mut' });
+        status.textContent = rec ? 'Cutout ready (' + rec.frames.length + ' frames).' : 'Removes the background with the Longpipe matting engine. It plays the clip through once, so it takes about as long as the clip.';
+        let ctl = null; const go = h('button', { class: 'btn key', onclick: async () => {
+          if (ctl) { ctl.abort(); return; } const a = S.eng.assets[c.assetId]; if (!a || !a.url) { toast('Media is not ready yet'); return; }
+          ctl = new AbortController(); go.textContent = 'Cancel'; prog.hidden = false; status.textContent = 'Starting the matting engine…';
+          try {
+            await C.run({ assetId: c.assetId, url: a.url, from: Math.max(0, c.in - 0.1), to: c.in + c.dur * c.speed + 0.1, signal: ctl.signal, onProgress: (p) => { bar.style.width = Math.round(p * 100) + '%'; status.textContent = 'Cutting out… ' + Math.round(p * 100) + '%'; } });
+            edit(() => { c.cutout = { on: true }; }); toast('Cutout ready');
+          } catch (e) { ctl = null; prog.hidden = true; go.textContent = rec ? 'Redo cutout' : 'Remove background'; status.textContent = e && e.cancelled ? 'Cancelled.' : 'Cutout failed: ' + (e && e.message || e); }
+        } }, rec ? 'Redo cutout' : 'Remove background');
+        body.append(sect('Cutout'), go, prog, status);
+        if (rec) body.append(h('div', { class: 'chips' }, h('button', { class: 'chip' + (on ? ' on' : ''), onclick: () => edit(() => { c.cutout = { on: !on }; }) }, on ? 'Cutout on' : 'Cutout off'), h('button', { class: 'chip', onclick: () => edit(() => { C.drop(c.assetId); c.cutout = null; }) }, 'Delete cutout')));
+      }
+      const ck = M.ckOf(c), setCk = (o) => { c.ck = Object.assign(M.ckOf(c), o); };
+      body.append(sect('Chroma key'), h('div', { class: 'chips' }, [h('button', { class: 'chip' + (ck.on ? ' on' : ''), onclick: () => edit(() => setCk({ on: !ck.on })) }, ck.on ? 'Key on' : 'Key off')].concat(M.CK_COLORS.map((k) => h('button', { class: 'chip' + (ck.color.toLowerCase() === k[0] ? ' on' : ''), onclick: () => edit(() => setCk({ color: k[0], on: true })) }, k[1])),
+        h('input', { type: 'color', class: 'ckpick', value: ck.color, 'aria-label': 'Key colour', onchange: (e) => edit(() => setCk({ color: e.target.value, on: true })) }))));
+      if (ck.on) body.append(slider('Tolerance', 0, 1, 0.01, () => M.ckOf(c).tol, (v) => setCk({ tol: v }), (v) => Math.round(v * 100) + '%'), slider('Softness', 0, 1, 0.01, () => M.ckOf(c).soft, (v) => setCk({ soft: v }), (v) => Math.round(v * 100) + '%'), slider('Spill removal', 0, 1, 0.01, () => M.ckOf(c).spill, (v) => setCk({ spill: v }), (v) => Math.round(v * 100) + '%'));
+    }
+  };
+
   /* ---------- crop + mask ---------- */
   PANELS.crop = {
     title: 'Crop & mask', keep: true, needsSel: true,
