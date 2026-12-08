@@ -165,7 +165,7 @@
       c.sc = [[0, m0]].concat(c.sc.filter((q) => q[0] > u0 + 1e-6 && q[0] < u1 - 1e-6).map((q) => [(q[0] - u0) / du, q[1]]), [[1, m1]]);
     }
     c.in = lo; c.dur = nd; c.speed = Math.max(0.02, nd > 0 ? S2 / nd : c.speed);
-    if (shiftKf && a && c.kf) Object.keys(c.kf).forEach((k) => { c.kf[k] = c.kf[k].map((q) => ({ t: q.t - a, v: q.v })); });
+    if (shiftKf && a && c.kf) Object.keys(c.kf).forEach((k) => { c.kf[k] = c.kf[k].map((q) => Object.assign({}, q, { t: q.t - a })); });
   }
   function splitAt(p, id, t) {
     const f = findClip(p, id); if (!f) return null; const c = f.c, lt = t - c.start;
@@ -202,6 +202,10 @@
     else addClip(p, b);
     return b.id;
   }
+  /* chroma key (c.ck) and AI cutout (c.cutout) */
+  const CK_COLORS = [['#1fd04a', 'Green'], ['#1b4bff', 'Blue'], ['#ffffff', 'White'], ['#000000', 'Black']];
+  const ckOf = (c) => Object.assign({ on: false, color: '#1fd04a', tol: 0.35, soft: 0.2, spill: 0.5 }, c.ck || {});
+  const cutoutOn = (c) => !!(c.cutout && c.cutout.on);
   const cropOf = (c) => Object.assign({ l: 0, t: 0, r: 0, b: 0 }, c.crop || {});
   /* SRT captions: parse to [{start,end,text}] and write back from the project's text clips */
   function parseSRT(txt) {
@@ -216,25 +220,6 @@
     const f = (t) => { const ms = Math.round(t * 1000), h = Math.floor(ms / 3600000), m = Math.floor(ms % 3600000 / 60000), s = Math.floor(ms % 60000 / 1000), z = ms % 1000, d = (n, w) => String(n).padStart(w, '0'); return d(h, 2) + ':' + d(m, 2) + ':' + d(s, 2) + ',' + d(z, 3); };
     const cl = []; p.tracks.forEach((tr) => tr.clips.forEach((c) => { if (c.type === 'text' && c.text && String(c.text.str).trim()) cl.push(c); })); cl.sort((a, b) => a.start - b.start);
     return cl.map((c, i) => (i + 1) + '\n' + f(c.start) + ' --> ' + f(c.start + c.dur) + '\n' + String(c.text.str).trim() + '\n').join('\n');
-  }
-  /* chroma key: pure pixel maths on RGBA bytes (non-premultiplied ImageData). key = { on, color:'#rrggbb', tol 0..1, soft 0..1, spill 0..1 } */
-  const keyOf = (c) => Object.assign({ on: false, color: '#00ff00', tol: 0.3, soft: 0.12, spill: 0.6 }, c.key || {});
-  function chromaKey(d, key) {
-    const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(key.color || '#00ff00'); if (!m) return d;
-    const kr = parseInt(m[1], 16), kg = parseInt(m[2], 16), kb = parseInt(m[3], 16);
-    const cbOf = (r, g, b) => -0.168736 * r - 0.331264 * g + 0.5 * b, crOf = (r, g, b) => 0.5 * r - 0.418688 * g - 0.081312 * b;
-    const kcb = cbOf(kr, kg, kb), kcr = crOf(kr, kg, kb), t0 = key.tol, t1 = key.tol + Math.max(0.001, key.soft), ks = [kr, kg, kb];
-    const dom = ks[0] >= ks[1] && ks[0] >= ks[2] ? 0 : ks[1] >= ks[2] ? 1 : 2, sp = Math.max(0, Math.min(1, key.spill));
-    for (let i = 0; i < d.length; i += 4) {
-      const r = d[i], g = d[i + 1], b = d[i + 2], dist = Math.hypot(cbOf(r, g, b) - kcb, crOf(r, g, b) - kcr) / 160;
-      let a = dist <= t0 ? 0 : dist >= t1 ? 1 : (dist - t0) / (t1 - t0); a = a * a * (3 - 2 * a);
-      if (sp > 0 && a > 0) {
-        const px = [r, g, b], o = (px[(dom + 1) % 3] + px[(dom + 2) % 3]) / 2;
-        if (px[dom] > o) { const n = o + (px[dom] - o) * (1 - sp); d[i + dom] = n; }
-      }
-      d[i + 3] = Math.round(d[i + 3] * a);
-    }
-    return d;
   }
   const maskOf = (c) => Object.assign({ shape: 'none', feather: 0, size: 1, inv: false }, c.mask || {});
   /* centered source crop with the given w:h ratio, for a source of sw x sh */
@@ -262,18 +247,37 @@
 
   /* ---------- keyframes ---------- */
   const ease = (t) => t * t * (3 - 2 * t);
+  /* easing for the segment that starts at a keyframe (kf.e); default 'smooth' keeps old projects unchanged */
+  const EASINGS = [['smooth', 'Smooth'], ['linear', 'Linear'], ['in', 'Ease in'], ['out', 'Ease out'], ['inout', 'Strong'], ['back', 'Overshoot'], ['bounce', 'Bounce'], ['hold', 'Hold']];
+  function easeFn(name, t) {
+    t = clamp(t, 0, 1);
+    switch (name) {
+      case 'linear': return t;
+      case 'in': return t * t * t;
+      case 'out': return 1 - Math.pow(1 - t, 3);
+      case 'inout': return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+      case 'back': { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); }
+      case 'bounce': { const n = 7.5625, d = 2.75; if (t < 1 / d) return n * t * t; if (t < 2 / d) { t -= 1.5 / d; return n * t * t + 0.75; } if (t < 2.5 / d) { t -= 2.25 / d; return n * t * t + 0.9375; } t -= 2.625 / d; return n * t * t + 0.984375; }
+      case 'hold': return t >= 1 ? 1 : 0;
+      default: return ease(t);
+    }
+  }
   function propAt(c, prop, lt) {
     const k = c.kf && c.kf[prop];
     if (!k || !k.length) return c.tf[prop];
     if (lt <= k[0].t) return k[0].v;
     const L = k[k.length - 1]; if (lt >= L.t) return L.v;
-    for (let i = 1; i < k.length; i++) if (lt <= k[i].t) { const a = k[i - 1], b = k[i]; return a.v + (b.v - a.v) * ease((lt - a.t) / (b.t - a.t)); }
+    for (let i = 1; i < k.length; i++) if (lt <= k[i].t) { const a = k[i - 1], b = k[i]; return a.v + (b.v - a.v) * easeFn(a.e, (lt - a.t) / (b.t - a.t)); }
     return L.v;
   }
   function upsertKf(c, prop, lt, v) {
     const a = c.kf[prop] = c.kf[prop] || []; const e = a.find((k) => Math.abs(k.t - lt) < 0.04);
     if (e) e.v = v; else { a.push({ t: lt, v }); a.sort((p, q) => p.t - q.t); }
   }
+  /* set the easing of every keyframe at local time lt (all = every keyframe of the clip) */
+  function setEase(c, lt, name, all) { KF_PROPS.forEach((p) => (c.kf[p] || []).forEach((k) => { if (all || Math.abs(k.t - lt) < 0.04) { if (name === 'smooth') delete k.e; else k.e = name; } })); }
+  const easeAt = (c, lt) => { for (const p of KF_PROPS) { const k = (c.kf[p] || []).find((q) => Math.abs(q.t - lt) < 0.04); if (k) return k.e || 'smooth'; } return null; };
+  const kfTimes = (c) => { const o = []; KF_PROPS.forEach((p) => (c.kf[p] || []).forEach((k) => { if (!o.some((t) => Math.abs(t - k.t) < 0.04)) o.push(k.t); })); return o.sort((a, b) => a - b); };
   const hasKf = (c) => KF_PROPS.some((p) => (c.kf[p] || []).length > 0);
   const hasKfAt = (c, lt) => KF_PROPS.some((p) => (c.kf[p] || []).some((k) => Math.abs(k.t - lt) < 0.04));
   function setProp(c, prop, v, lt) { if (c.kf[prop] && c.kf[prop].length) upsertKf(c, prop, lt, v); else c.tf[prop] = v; }
@@ -348,9 +352,9 @@
 
   const fmt = (s) => { s = Math.max(0, s || 0); const m = Math.floor(s / 60), r = s - m * 60; return m + ':' + (r < 10 ? '0' : '') + r.toFixed(1); };
 
-  root.EdModel = { uid, clamp, clone, RATIOS, ratioOf, FILTERS, ADJ, ADJ_KEYS, FX, TRANSITIONS, TEXT_PRESETS, FONTS, ANIM_IN, ANIM_OUT, ANIM_LOOP, STICKERS, BLENDS, MASKS, CROP_RATIOS, SPEED_CURVES, KF_PROPS, KF_PRESETS,
-    hasCurve, mAt, srcAt, rateAt, ltAt, cut, trimL, trimR, toggleReverse, setCurve, pasteClip, cropOf, maskOf, parseSRT, toSRT, keyOf, chromaKey, cropToRatio,
+  root.EdModel = { uid, clamp, clone, RATIOS, ratioOf, FILTERS, ADJ, ADJ_KEYS, FX, TRANSITIONS, TEXT_PRESETS, FONTS, ANIM_IN, ANIM_OUT, ANIM_LOOP, STICKERS, BLENDS, MASKS, CK_COLORS, ckOf, cutoutOn, CROP_RATIOS, SPEED_CURVES, KF_PROPS, KF_PRESETS,
+    hasCurve, mAt, srcAt, rateAt, ltAt, cut, trimL, trimR, toggleReverse, setCurve, pasteClip, cropOf, maskOf, parseSRT, toSRT, cropToRatio,
     newProject, baseClip, textClip, stickerClip, fxClip, kindOfClip, findClip, duration, mainTrack, repack, overlaps, laneFor, tidy, displayLanes, addClip, removeClip, dupClip, splitAt, moveClip,
-    srcLimit, setSpeed, maxDur, ease, propAt, upsertKf, hasKf, hasKfAt, setProp, toggleKf, applyKfPreset, effAdj, cssFilter, plan, activeOf, detectBeats, snap, History, restore, fmt };
+    srcLimit, setSpeed, maxDur, ease, propAt, EASINGS, easeFn, setEase, easeAt, kfTimes, upsertKf, hasKf, hasKfAt, setProp, toggleKf, applyKfPreset, effAdj, cssFilter, plan, activeOf, detectBeats, snap, History, restore, fmt };
   if (typeof module !== 'undefined') module.exports = root.EdModel;
 })(typeof window !== 'undefined' ? window : globalThis);

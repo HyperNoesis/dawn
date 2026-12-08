@@ -222,21 +222,29 @@
     requestAnimationFrame(draw); return wrap;
   }
 
-  /* ---------- chroma key ---------- */
-  PANELS.chroma = {
-    title: 'Chroma key', keep: true, needsSel: true,
+  /* ---------- cutout + chroma key ---------- */
+  PANELS.key = {
+    title: 'Cutout & key', keep: true, needsSel: true,
     build(body) {
-      const f = sc(); if (!f || (f.c.type !== 'video' && f.c.type !== 'image')) { body.append(h('p', { class: 'empty' }, 'Select a video or photo clip.')); return; } const c = f.c, ky = M.keyOf(c);
-      const set = (o) => { c.key = Object.assign(M.keyOf(c), o); };
-      const swatches = [['#00ff00', 'Green'], ['#0047ff', 'Blue'], ['#ff00ff', 'Magenta']];
-      body.append(h('div', { class: 'chips' }, h('button', { class: 'chip' + (ky.on ? ' on' : ''), onclick: () => edit(() => set({ on: !ky.on })) }, ky.on ? 'Key is on' : 'Turn key on')));
-      if (!ky.on) { body.append(h('p', { class: 'mut' }, 'Removes a solid background colour (green screen). Pick the colour, then raise Tolerance until the background disappears.')); return; }
-      body.append(h('div', { class: 'chips' }, swatches.map((s2) => h('button', { class: 'chip' + (ky.color.toLowerCase() === s2[0] ? ' on' : ''), onclick: () => edit(() => set({ color: s2[0] })) }, s2[1])),
-        h('label', { class: 'chip' }, 'Custom', h('input', { type: 'color', value: ky.color, 'aria-label': 'Key colour', onchange: (e) => edit(() => set({ color: e.target.value })) }))),
-        slider('Tolerance', 0, 1, 0.01, () => M.keyOf(c).tol, (v) => set({ tol: v }), (v) => Math.round(v * 100) + '%'),
-        slider('Softness', 0, 0.5, 0.01, () => M.keyOf(c).soft, (v) => set({ soft: v }), (v) => Math.round(v * 100) + '%'),
-        slider('Spill removal', 0, 1, 0.01, () => M.keyOf(c).spill, (v) => set({ spill: v }), (v) => Math.round(v * 100) + '%'),
-        h('p', { class: 'mut' }, 'Tip: put a picture or video on a lower layer and it shows through the keyed area.'));
+      const f = sc(); if (!f || (f.c.type !== 'video' && f.c.type !== 'image')) { body.append(h('p', { class: 'empty' }, 'Select a video or photo clip.')); return; } const c = f.c, C = root.EdCutout;
+      if (c.type === 'video' && C) {
+        const rec = C.get(c.assetId), on = !!(c.cutout && c.cutout.on), bar = h('i'), prog = h('div', { class: 'prog', hidden: true }, bar), status = h('p', { class: 'mut' });
+        status.textContent = rec ? 'Cutout ready (' + rec.frames.length + ' frames).' : 'Removes the background with the Longpipe matting engine. It plays the clip through once, so it takes about as long as the clip.';
+        let ctl = null; const go = h('button', { class: 'btn key', onclick: async () => {
+          if (ctl) { ctl.abort(); return; } const a = S.eng.assets[c.assetId]; if (!a || !a.url) { toast('Media is not ready yet'); return; }
+          ctl = new AbortController(); go.textContent = 'Cancel'; prog.hidden = false; status.textContent = 'Starting the matting engine…';
+          try {
+            await C.run({ assetId: c.assetId, url: a.url, from: Math.max(0, c.in - 0.1), to: c.in + c.dur * c.speed + 0.1, signal: ctl.signal, onProgress: (p) => { bar.style.width = Math.round(p * 100) + '%'; status.textContent = 'Cutting out… ' + Math.round(p * 100) + '%'; } });
+            edit(() => { c.cutout = { on: true }; }); toast('Cutout ready');
+          } catch (e) { ctl = null; prog.hidden = true; go.textContent = rec ? 'Redo cutout' : 'Remove background'; status.textContent = e && e.cancelled ? 'Cancelled.' : 'Cutout failed: ' + (e && e.message || e); }
+        } }, rec ? 'Redo cutout' : 'Remove background');
+        body.append(sect('Cutout'), go, prog, status);
+        if (rec) body.append(h('div', { class: 'chips' }, h('button', { class: 'chip' + (on ? ' on' : ''), onclick: () => edit(() => { c.cutout = { on: !on }; }) }, on ? 'Cutout on' : 'Cutout off'), h('button', { class: 'chip', onclick: () => edit(() => { C.drop(c.assetId); c.cutout = null; }) }, 'Delete cutout')));
+      }
+      const ck = M.ckOf(c), setCk = (o) => { c.ck = Object.assign(M.ckOf(c), o); };
+      body.append(sect('Chroma key'), h('div', { class: 'chips' }, [h('button', { class: 'chip' + (ck.on ? ' on' : ''), onclick: () => edit(() => setCk({ on: !ck.on })) }, ck.on ? 'Key on' : 'Key off')].concat(M.CK_COLORS.map((k) => h('button', { class: 'chip' + (ck.color.toLowerCase() === k[0] ? ' on' : ''), onclick: () => edit(() => setCk({ color: k[0], on: true })) }, k[1])),
+        h('input', { type: 'color', class: 'ckpick', value: ck.color, 'aria-label': 'Key colour', onchange: (e) => edit(() => setCk({ color: e.target.value, on: true })) }))));
+      if (ck.on) body.append(slider('Tolerance', 0, 1, 0.01, () => M.ckOf(c).tol, (v) => setCk({ tol: v }), (v) => Math.round(v * 100) + '%'), slider('Softness', 0, 1, 0.01, () => M.ckOf(c).soft, (v) => setCk({ soft: v }), (v) => Math.round(v * 100) + '%'), slider('Spill removal', 0, 1, 0.01, () => M.ckOf(c).spill, (v) => setCk({ spill: v }), (v) => Math.round(v * 100) + '%'));
     }
   };
 
@@ -274,13 +282,14 @@
       const f = sc(); if (!f) { body.append(h('p', { class: 'empty' }, 'Select a clip to animate.')); return; } const c = f.c, media = c.type === 'video' || c.type === 'image', lt = () => clamp(S.eng.t - c.start, 0, c.dur), rows = [];
       const kf = h('button', { class: 'btn kfbtn', onclick: () => edit(() => { M.toggleKf(c, lt()); }) }, I('diamond', 16), 'Keyframe at playhead');
       const sl = (label, prop, min, max, step, fmt) => { const r = slider(label, min, max, step, () => M.propAt(c, prop, lt()), (v) => { M.setProp(c, prop, v, lt()); }, fmt); rows.push(r); return r; };
-      body.append(kf, sect('Motion presets'), h('div', { class: 'chips' }, [['zoomIn', 'Zoom in'], ['zoomOut', 'Zoom out'], ['panL', 'Pan left'], ['panR', 'Pan right'], ['drift', 'Drift'], ['spin', 'Spin'], ['pop', 'Pop'], ['fadeIn', 'Fade in']].map((p) => h('button', { class: 'chip', onclick: () => { edit(() => M.applyKfPreset(c, p[0])); previewAt(c.start, Math.min(3000, c.dur * 1000)); } }, p[1])).concat(M.hasKf(c) ? [h('button', { class: 'chip warn', onclick: () => edit(() => { c.kf = {}; }) }, 'Clear')] : [])),
+      const ez = h('div'); const drawEase = () => { ez.innerHTML = ''; const cur = M.easeAt(c, lt()); if (!cur) return; ez.append(sect('Easing into next keyframe'), h('div', { class: 'chips' }, M.EASINGS.map((e) => h('button', { class: 'chip' + (cur === e[0] ? ' on' : ''), onclick: () => edit(() => M.setEase(c, lt(), e[0], false)) }, e[1])).concat(h('button', { class: 'chip', onclick: () => edit(() => M.setEase(c, 0, cur, true)) }, 'Use for all')))); };
+      body.append(kf, ez, sect('Motion presets'), h('div', { class: 'chips' }, [['zoomIn', 'Zoom in'], ['zoomOut', 'Zoom out'], ['panL', 'Pan left'], ['panR', 'Pan right'], ['drift', 'Drift'], ['spin', 'Spin'], ['pop', 'Pop'], ['fadeIn', 'Fade in']].map((p) => h('button', { class: 'chip', onclick: () => { edit(() => M.applyKfPreset(c, p[0])); previewAt(c.start, Math.min(3000, c.dur * 1000)); } }, p[1])).concat(M.hasKf(c) ? [h('button', { class: 'chip warn', onclick: () => edit(() => { c.kf = {}; }) }, 'Clear')] : [])),
         sect('Transform'), sl('Scale', 's', 0.1, 4, 0.01, (v) => Math.round(v * 100) + '%'), sl('Rotation', 'r', -360, 360, 1, (v) => Math.round(v) + '°'),
         sl('Position X', 'x', -1, 1, 0.005, (v) => Math.round(v * 100) + '%'), sl('Position Y', 'y', -1, 1, 0.005, (v) => Math.round(v * 100) + '%'), sl('Opacity', 'o', 0, 1, 0.01, (v) => Math.round(v * 100) + '%'));
       if (media) body.append(h('div', { class: 'chips' }, h('button', { class: 'chip' + (c.fit === 'fill' ? ' on' : ''), onclick: () => edit(() => { c.fit = c.fit === 'fill' ? 'fit' : 'fill'; }) }, c.fit === 'fill' ? 'Fill frame' : 'Fit in frame'),
         h('button', { class: 'chip' + (c.tf.fx ? ' on' : ''), onclick: () => edit(() => { c.tf.fx = !c.tf.fx; }) }, 'Flip H'), h('button', { class: 'chip' + (c.tf.fy ? ' on' : ''), onclick: () => edit(() => { c.tf.fy = !c.tf.fy; }) }, 'Flip V'),
         h('button', { class: 'chip', onclick: () => edit(() => { M.setProp(c, 'r', M.propAt(c, 'r', lt()) + 90, lt()); }) }, 'Rotate 90°')), sect('Blend'), chips(M.BLENDS, c.blend, (v) => edit(() => { c.blend = v; })));
-      S.refresh = () => { kf.classList.toggle('on', M.hasKfAt(c, lt())); rows.forEach((r) => r.sync()); }; S.refresh();
+      S.refresh = () => { kf.classList.toggle('on', M.hasKfAt(c, lt())); rows.forEach((r) => r.sync()); drawEase(); }; S.refresh();
     }
   };
 
@@ -297,31 +306,33 @@
   };
 
   /* ---------- export ---------- */
-  U.openExport = function () {
+  U.openExport = async function () {
     if (!M.duration(S.p)) { toast('Add something to the timeline first'); return; }
-    if (!root.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) { U.modal([h('h3', null, 'Export not supported here'), h('p', { class: 'mut' }, 'This browser cannot record video from the editor. Open Genesis in Chrome on Android or desktop to export.'), h('button', { class: 'btn key', onclick: (e) => e.target.closest('.modal').remove() }, 'OK')]); return; }
-    const o = { res: 720, fps: 30, q: 0.16 }, box = h('div'); let m;
+    const E = root.EdExport, caps = E ? await E.capabilities(S.p.ratio).catch(() => ({ mp4: false })) : { mp4: false }, rec = !!(root.MediaRecorder && HTMLCanvasElement.prototype.captureStream);
+    if (!caps.mp4 && !rec) { U.modal([h('h3', null, 'Export not supported here'), h('p', { class: 'mut' }, 'This browser cannot record or encode video from the editor. Open Genesis in Chrome on Android or desktop to export.'), h('button', { class: 'btn key', onclick: (e) => e.target.closest('.modal').remove() }, 'OK')]); return; }
+    const o = { res: 720, fps: 30, q: 0.16, fmt: caps.mp4 ? 'mp4' : 'webm', preset: 'custom' }, box = h('div'); let m;
     const draw = () => {
-      box.innerHTML = ''; const r = M.ratioOf(S.p.ratio), dur = M.duration(S.p);
-      const PRESETS = [['tiktok', 'TikTok', '9:16', 1080, 30, 0.16], ['reels', 'Reels', '9:16', 1080, 30, 0.16], ['shorts', 'Shorts', '9:16', 1080, 30, 0.16], ['youtube', 'YouTube', '16:9', 1080, 30, 0.16], ['square', 'Square post', '1:1', 1080, 30, 0.16], ['quick', 'Quick share', null, 540, 30, 0.1]];
-      const pre = PRESETS.find((x) => x[0] === o.preset), off = pre && pre[2] && pre[2] !== S.p.ratio;
-      box.append(sect('Platform'), h('div', { class: 'chips' }, PRESETS.map((x) => h('button', { class: 'chip' + (o.preset === x[0] ? ' on' : ''), onclick: () => { o.preset = x[0]; o.res = x[3]; o.fps = x[4]; o.q = x[5]; draw(); } }, x[1]))));
-      if (off) box.append(h('p', { class: 'mut' }, pre[1] + ' works best at ' + pre[2] + '. This project is ' + S.p.ratio + '.'), h('button', { class: 'btn', onclick: () => { edit(() => { S.p.ratio = pre[2]; }); draw(); } }, 'Switch project to ' + pre[2]));
-      box.append(sect('Resolution'), chips([[540, '540p'], [720, '720p'], [1080, '1080p']], o.res, (v) => { o.res = v; draw(); }), sect('Frame rate'), chips([[24, '24'], [30, '30'], [60, '60']], o.fps, (v) => { o.fps = v; draw(); }),
+      box.innerHTML = ''; const r = M.ratioOf(S.p.ratio), dur = M.duration(S.p), mp4 = o.fmt === 'mp4', maxRes = mp4 ? caps.maxRes : 1080;
+      if (o.res > maxRes) o.res = maxRes;
+      if (E) box.append(sect('For'), h('div', { class: 'chips' }, [h('button', { class: 'chip' + (o.preset === 'custom' ? ' on' : ''), onclick: () => { o.preset = 'custom'; draw(); } }, 'Custom')].concat(E.PRESETS.map((p) => h('button', { class: 'chip' + (o.preset === p.id ? ' on' : ''), onclick: () => { o.preset = p.id; o.res = Math.min(p.res, caps.mp4 ? caps.maxRes : 1080); o.fps = p.fps; o.q = 0.16; if (caps.mp4) o.fmt = 'mp4'; draw(); } }, p.label)))));
+      const pr = E && E.PRESETS.find((p) => p.id === o.preset); if (pr && pr.ratio !== S.p.ratio) box.append(h('p', { class: 'mut' }, 'This project is ' + S.p.ratio + ' and ' + pr.label + ' is usually ' + pr.ratio + '. Change the canvas in the Canvas tool if you want it to fill the screen.'));
+      if (caps.mp4 && rec) box.append(sect('Format'), chips([['mp4', 'MP4 (fast)'], ['webm', 'WebM (real time)']], o.fmt, (v) => { o.fmt = v; draw(); }));
+      const resOpts = [[540, '540p'], [720, '720p'], [1080, '1080p']].concat(mp4 && caps.maxRes >= 2160 ? [[2160, '4K']] : []);
+      box.append(sect('Resolution'), chips(resOpts, o.res, (v) => { o.res = v; o.preset = 'custom'; draw(); }), sect('Frame rate'), chips([[24, '24'], [30, '30'], [60, '60']], o.fps, (v) => { o.fps = v; o.preset = 'custom'; draw(); }),
         sect('Quality'), chips([[0.1, 'Good'], [0.16, 'High'], [0.26, 'Max']], o.q, (v) => { o.q = v; draw(); }));
-      const mb = (Math.round(o.res * o.res * (Math.max(r.w, r.h) / Math.min(r.w, r.h)) * o.fps * o.q * dur / 8 / 1e6 * 10) / 10);
-      box.append(h('p', { class: 'mut' }, r.id + ' · about ' + mb + ' MB · exports in real time (about ' + Math.ceil(dur) + 's). Keep this screen open.'));
+      const long = E ? E.longSide(o.res, r) : o.res, mb = Math.round((E ? E.bitrateFor(long, o.res, o.fps, o.q) : long * o.res * o.fps * o.q) * dur / 8 / 1e5) / 10;
+      box.append(h('p', { class: 'mut' }, r.id + ' · about ' + mb + ' MB · ' + (mp4 ? 'renders frame by frame, usually faster than real time. Keep this screen open.' : 'exports in real time (about ' + Math.ceil(dur) + 's). Keep this screen open.')));
     }; draw();
     m = U.modal([h('h3', null, 'Export video'), box, h('div', { class: 'mbtns' }, h('button', { class: 'btn', onclick: () => m.close() }, 'Cancel'), h('button', { class: 'btn key', onclick: () => { m.close(); run(o); } }, 'Export'))]);
   };
   async function run(o) {
-    const r = M.ratioOf(S.p.ratio), long = Math.round(o.res * Math.max(r.w, r.h) / Math.min(r.w, r.h)), opt = { long, fps: o.fps, bitrate: Math.round(long * o.res * o.fps * o.q) };
-    const bar = h('div', { class: 'bar' }, h('i')), pct = h('b', null, '0%'); U.selectClip(null);
+    const r = M.ratioOf(S.p.ratio), E = root.EdExport, long = E ? E.longSide(o.res, r) : Math.round(o.res * Math.max(r.w, r.h) / Math.min(r.w, r.h)), opt = { long, fps: o.fps, bitrate: E ? E.bitrateFor(long, o.res, o.fps, o.q) : Math.round(long * o.res * o.fps * o.q) };
+    const bar = h('div', { class: 'bar' }, h('i')), pct = h('b', null, '0%'); U.selectClip(null); const t0 = performance.now();
     const m = U.modal([h('h3', null, 'Exporting…'), bar, pct, h('p', { class: 'mut' }, 'Keep this screen open until it finishes.'), h('button', { class: 'btn', onclick: () => { if (opt.cancel) opt.cancel(); } }, 'Cancel')], { lock: true });
     let wl = null; try { wl = await navigator.wakeLock.request('screen'); } catch (e) { /* optional */ }
     opt.onProgress = (p) => { bar.firstChild.style.width = (p * 100) + '%'; pct.textContent = Math.round(p * 100) + '%'; };
-    try { const blob = await S.eng.exportVideo(opt); m.close(); if (!blob) { toast('Export cancelled'); return; } result(blob); }
-    catch (e) { m.close(); toast('Export failed: ' + (e && e.message ? e.message : e)); }
+    try { const blob = o.fmt === 'mp4' ? await E.exportMp4(S.eng, opt) : await S.eng.exportVideo(opt); m.close(); if (!blob) { toast('Export cancelled'); return; } S.lastExport = { fmt: o.fmt, ms: Math.round(performance.now() - t0), bytes: blob.size }; result(blob); }
+    catch (e) { m.close(); toast((o.fmt === 'mp4' ? 'MP4 export failed: ' : 'Export failed: ') + (e && e.message ? e.message : e) + (o.fmt === 'mp4' ? '. You can try WebM instead.' : '')); }
     finally { if (wl && wl.release) wl.release(); U.updPlay(); }
   }
 

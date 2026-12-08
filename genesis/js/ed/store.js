@@ -26,8 +26,9 @@
   /* derived data (thumbnails, waveform peaks) is cached in IndexedDB so reopening a project does not decode every clip again. Best effort: failures are ignored. */
   const cacheGet = (key) => tx('cache', 'readonly', (s) => s.get(key)).catch(() => undefined);
   const cachePut = (key, val) => tx('cache', 'readwrite', (s) => s.put(val, key)).catch(() => undefined);
+  const cachePut2 = cachePut, cacheDel = (key) => tx('cache', 'readwrite', (s) => s.delete(key)).catch(() => undefined);
   function cacheDrop(id) {
-    open().then((d) => { const t = d.transaction('cache', 'readwrite'), s = t.objectStore('cache'); ['th:', 'pk:'].forEach((p) => s.delete(IDBKeyRange.bound(p + id + ':', p + id + ':\uffff'))); }).catch(() => undefined);
+    open().then((d) => { const t = d.transaction('cache', 'readwrite'), s = t.objectStore('cache'); ['th:', 'pk:', 'mt:'].forEach((p) => s.delete(IDBKeyRange.bound(p + id + ':', p + id + ':\uffff'))); }).catch(() => undefined);
   }
 
   /* ---- probing ---- */
@@ -105,5 +106,5 @@
     c.getContext('2d').drawImage(canvas, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', 0.7);
   }
 
-  root.EdStore = { open, putProject, getProject, listProjects, delProject, putMedia, getMedia, delMedia, kindOf, probe, thumbs, posterOf, peaks, snapshotImage, cacheGet };
+  root.EdStore = { open, putProject, getProject, listProjects, delProject, putMedia, getMedia, delMedia, kindOf, probe, thumbs, posterOf, peaks, snapshotImage, cacheGet, cachePut: cachePut2, cacheDel };
 })(typeof window !== 'undefined' ? window : globalThis);

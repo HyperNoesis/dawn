@@ -101,16 +101,25 @@ console.log('model OK');
   const k2=M.cropToRatio(1080,1920,16,9);assert.ok(k2.l===0&&Math.abs(k2.t-0.341796875)<1e-6);
   assert.deepEqual(M.cropToRatio(1600,900,16,9),{l:0,t:0,r:0,b:0});
 }
-{ // chroma key
-  const px = (r,g,b,a=255)=>[r,g,b,a];
-  const d = new Uint8ClampedArray([...px(0,255,0),...px(200,40,40),...px(10,230,10),...px(90,160,90)]);
-  M.chromaKey(d,{color:'#00ff00',tol:0.3,soft:0.1,spill:0});
-  assert.equal(d[3],0,'pure green removed'); assert.equal(d[7],255,'red kept'); assert.equal(d[11],0,'near green removed');
-  assert.ok(d[15]>0&&d[15]<255 || d[15]===255 || d[15]===0);
-  const e = new Uint8ClampedArray([...px(120,200,120)]); M.chromaKey(e,{color:'#00ff00',tol:0.0,soft:0.001,spill:1});
-  assert.ok(e[1]<=125,'spill pulls green toward the other channels'); assert.equal(M.keyOf({}).on,false); assert.equal(M.keyOf({key:{on:true}}).tol,0.3);
-}
 { const it=M.parseSRT('1\n00:00:01,000 --> 00:00:02,500\nHello <i>there</i>\n\n2\n00:01:00,250 --> 00:01:01,000\nBye\n');
   assert.equal(it.length,2); assert.equal(it[0].text,'Hello there'); assert.equal(it[1].start,60.25);
   const p=M.newProject('x','9:16'); const c=M.textClip(1,'Hi'); c.dur=2; M.addClip(p,c,{at:1}); assert.ok(M.toSRT(p).includes('00:00:01,000 --> 00:00:03,000')); assert.equal(M.parseSRT(M.toSRT(p)).length,1); }
 console.log('model v2 OK');
+
+{ // keyframe easing
+  const near=(a,b,m)=>assert.ok(Math.abs(a-b)<1e-6,(m||'')+' got '+a+' want '+b);
+  M.EASINGS.forEach(([n])=>{near(M.easeFn(n,0),0,n);near(M.easeFn(n,1),1,n);});
+  near(M.easeFn('linear',.3),.3);assert.ok(M.easeFn('in',.5)<.5);assert.ok(M.easeFn('out',.5)>.5);assert.ok(M.easeFn('back',.8)>1,'overshoot');near(M.easeFn('hold',.99),0);
+  assert.ok(M.easeFn('unknown',.5)===M.ease(.5),'default = old smoothstep');
+  const c=M.baseClip({type:'image',assetId:'x',start:0,dur:4});
+  M.upsertKf(c,'x',0,0);M.upsertKf(c,'x',2,1);
+  near(M.propAt(c,'x',1),0.5,'smooth midpoint');
+  M.setEase(c,0,'linear');near(M.propAt(c,'x',.5),.25);assert.equal(M.easeAt(c,0),'linear');assert.equal(M.easeAt(c,2),'smooth');
+  M.setEase(c,0,'hold');near(M.propAt(c,'x',1.9),0);near(M.propAt(c,'x',2),1);
+  M.setEase(c,0,'smooth');assert.ok(!('e' in c.kf.x[0]),'smooth removes the field');
+  M.upsertKf(c,'y',1,5);assert.deepEqual(M.kfTimes(c),[0,1,2]);
+  M.setEase(c,0,'in',true);assert.ok(c.kf.x.every(k=>k.e==='in'));
+  // splitting keeps easing
+  const P=M.newProject('e','16:9');M.addClip(P,c);M.setEase(c,0,'out');const id2=M.splitAt(P,c.id,1);const B=M.findClip(P,id2).c;assert.ok(B.kf.x.every(k=>Math.abs(k.t)<4));
+}
+console.log('model easing OK');

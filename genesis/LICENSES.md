@@ -48,6 +48,7 @@ assets/fonts/InstrumentSerif-Regular.woff2 and InstrumentSerif-Italic.woff2 (lat
 
 ## Added 30 Oct 2026 (Prompt 1 + 2)
 - webm-muxer 5.1.0 (Vanilagy), MIT: vendor/webm-muxer/ (licence file kept). Used by Enhance export.
+- mp4-muxer 5.2.2 (Vanilagy), MIT: vendor/mp4-muxer/ (licence file kept). Used by Editor Pro MP4 export.
 - BiRefNet (ZhengPeng7), MIT: https://github.com/ZhengPeng7/BiRefNet/blob/main/LICENSE. Optional explicit WebGPU route; excluded from the Advanced Adaptive automatic chain. Its training-dataset terms still need independent commercial review.
 - BEN2 (PramaLLC), MIT: https://github.com/PramaLLC/BEN2/blob/main/LICENSE. Registry entry only; NOT shipped, NOT enabled.
 
