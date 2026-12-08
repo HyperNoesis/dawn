@@ -3,6 +3,16 @@
   'use strict';
   const M = root.EdModel, clamp = M.clamp, TAU = Math.PI * 2;
   const mk = (w, h) => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; return { cv, x: cv.getContext('2d'), has: false }; };
+  /* mask outlines, drawn around (0,0) with half-width hw and half-height hh */
+  function maskPath(x, shape, hw, hh) {
+    const m = Math.min(hw, hh); x.beginPath();
+    if (shape === 'circle') x.arc(0, 0, m, 0, Math.PI * 2);
+    else if (shape === 'rect') { const r = m * 0.22; x.moveTo(-hw + r, -hh); x.arcTo(hw, -hh, hw, hh, r); x.arcTo(hw, hh, -hw, hh, r); x.arcTo(-hw, hh, -hw, -hh, r); x.arcTo(-hw, -hh, hw, -hh, r); x.closePath(); }
+    else if (shape === 'diamond') { x.moveTo(0, -hh); x.lineTo(hw, 0); x.lineTo(0, hh); x.lineTo(-hw, 0); x.closePath(); }
+    else if (shape === 'star') { for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? m * 0.42 : m; if (i) x.lineTo(Math.cos(a) * r, Math.sin(a) * r); else x.moveTo(Math.cos(a) * r, Math.sin(a) * r); } x.closePath(); }
+    else if (shape === 'heart') { const k = m / 16.5; for (let i = 0; i <= 64; i++) { const t = i / 64 * Math.PI * 2, px = 16 * Math.pow(Math.sin(t), 3) * k, py = (-(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) - 2.5) * k; if (i) x.lineTo(px, py); else x.moveTo(px, py); } x.closePath(); }
+    else x.rect(-hw, -hh, hw * 2, hh * 2);
+  }
   const tri = (v) => 2 * Math.abs(2 * (v - Math.floor(v + 0.5))) - 1;
   const back = (p) => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(p - 1, 3) + c1 * Math.pow(p - 1, 2); };
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -19,13 +29,28 @@
     this.long = long; this._ratio = this.p.ratio; const r = M.ratioOf(this.p.ratio); let w, h;
     if (r.w >= r.h) { w = long; h = Math.round(long * r.h / r.w); } else { h = long; w = Math.round(long * r.w / r.h); }
     w = Math.max(2, w & ~1); h = Math.max(2, h & ~1); this.w = this.cv.width = w; this.h = this.cv.height = h;
-    this.L = [mk(w, h), mk(w, h)]; this.T = mk(w, h); this.S = mk(w, h); this.G = mk(w, h);
+    this.L = [mk(w, h), mk(w, h)]; this.T = mk(w, h); this.S = mk(w, h); this.G = mk(w, h); this.K = mk(w, h);
   };
   P.addAsset = function (id, info) { this.assets[id] = info; };
   P.refresh = function () { if (this._ratio !== this.p.ratio) this.setSize(this.long); this.dur = M.duration(this.p); this.gc(); return this.renderAt(clamp(this.t, 0, Math.max(0, this.dur - 0.001))); };
   P.gc = function () {
     const ids = new Set(); this.p.tracks.forEach((tr) => tr.clips.forEach((c) => ids.add(c.id)));
-    this.pool.forEach((e, id) => { if (!ids.has(id)) { try { e.el.pause(); e.el.removeAttribute('src'); e.el.load(); } catch (_) { /* ignore */ } this.pool.delete(id); } });
+    this.pool.forEach((e, id) => { if (!ids.has(id)) this._drop(id, e); });
+  };
+  P._drop = function (id, e) {
+    try { e.el.pause(); e.el.removeAttribute('src'); e.el.load(); } catch (_) { /* ignore */ }
+    try { if (e.node) e.node.disconnect(); if (e.gain) e.gain.disconnect(); } catch (_) { /* ignore */ }
+    this.pool.delete(id);
+  };
+  /* Cap on live <video>/<audio> elements: phones decode only a few at once. Least recently used, not-needed elements go first. */
+  P.maxEls = function () { const n = root.navigator || {}; return (n.deviceMemory && n.deviceMemory <= 2) || (n.hardwareConcurrency && n.hardwareConcurrency <= 4) ? 4 : 8; };
+  P._evict = function () {
+    const cap = this.maxEls();
+    while (this.pool.size >= cap) {
+      let vid = null, best = Infinity;
+      this.pool.forEach((e, id) => { if (this._need && this._need.has(id)) return; if (e.used < best) { best = e.used; vid = id; } });
+      if (vid == null) return; this._drop(vid, this.pool.get(vid));
+    }
   };
 
   /* ---------- audio ---------- */
@@ -41,10 +66,10 @@
     try { e.node = this.ac.createMediaElementSource(e.el); e.gain = this.ac.createGain(); e.node.connect(e.gain); e.gain.connect(this.bus); } catch (_) { e.node = null; }
   };
   P._el = function (c) {
-    let e = this.pool.get(c.id); if (e) return e;
-    const a = this.assets[c.assetId]; if (!a || !a.url) return null;
+    let e = this.pool.get(c.id); if (e) { e.used = performance.now(); return e; }
+    const a = this.assets[c.assetId]; if (!a || !a.url) return null; this._evict();
     const el = document.createElement(c.type === 'audio' ? 'audio' : 'video'); el.preload = 'auto'; el.playsInline = true; el.src = a.url;
-    e = { el, node: null, gain: null, video: c.type !== 'audio' }; this.pool.set(c.id, e); this._wire(e); return e;
+    e = { el, node: null, gain: null, video: c.type !== 'audio', used: performance.now(), shown: false }; this.pool.set(c.id, e); this._wire(e); return e;
   };
   P._gain = function (c, t) {
     const lt = t - c.start; let g = c.muted ? 0 : c.vol;
@@ -58,16 +83,20 @@
     const need = new Map(), mult = {};
     pl.forEach((it) => { if (it.c) need.set(it.c.id, it.c); else { need.set(it.a.id, it.a); need.set(it.b.id, it.b); mult[it.a.id] = 1 - it.p; mult[it.b.id] = it.p; } });
     M.activeOf(this.p, ['audio'], t).forEach((c) => need.set(c.id, c));
-    const ents = [];
+    this._need = need; const ents = [];
     need.forEach((c) => {
       if (c.type === 'image') return; const e = this._el(c); if (!e) return; ents.push(e); const el = e.el, a = this.assets[c.assetId];
-      const lt = t - c.start, st = clamp(c.in + Math.max(0, lt) * c.speed, 0, Math.max(0, ((a && a.dur) || 1e9) - 0.04));
-      try { el.playbackRate = clamp(c.speed, 0.0625, 16); } catch (_) { /* ignore */ }
-      const g = this._gain(c, t) * (mult[c.id] == null ? 1 : mult[c.id]);
+      const lt = t - c.start, lim = Math.max(0, ((a && a.dur) || 1e9) - 0.04), st = clamp(M.srcAt(c, clamp(lt, 0, c.dur)), 0, lim);
+      const back = c.rev && c.type === 'video'; /* reversed video is driven by seeking each frame; its sound is muted */
+      try { el.playbackRate = back ? 1 : clamp(M.rateAt(c, Math.max(0, lt)), 0.0625, 16); } catch (_) { /* ignore */ }
+      const g = back ? 0 : this._gain(c, t) * (mult[c.id] == null ? 1 : mult[c.id]);
       if (e.gain) e.gain.gain.value = g; else el.volume = clamp(g, 0, 1);
       if (playing && lt >= 0) {
-        if (Math.abs(el.currentTime - st) > 0.28) el.currentTime = st;
-        if (el.paused) { if (Math.abs(el.currentTime - st) > 0.05) el.currentTime = st; el.play().catch(() => {}); }
+        if (back) { if (!el.paused) el.pause(); if (!el.seeking && Math.abs(el.currentTime - st) > 0.012) el.currentTime = st; }
+        else {
+          if (Math.abs(el.currentTime - st) > (M.hasCurve(c) ? 0.15 : 0.28)) el.currentTime = st;
+          if (el.paused) { if (Math.abs(el.currentTime - st) > 0.05) el.currentTime = st; el.play().catch(() => {}); }
+        }
       } else { if (!el.paused) el.pause(); if (Math.abs(el.currentTime - st) > 0.03) el.currentTime = st; }
     });
     this.pool.forEach((e, id) => { if (!need.has(id) && !e.el.paused) e.el.pause(); });
@@ -75,7 +104,7 @@
       if (tr.kind === 'text' || tr.kind === 'fx') return;
       tr.clips.forEach((c) => {
         if (c.type === 'image' || need.has(c.id)) return; const d = c.start - t;
-        if (d > 0 && d < 1.5) { const e = this._el(c); if (e && e.el.paused && Math.abs(e.el.currentTime - c.in) > 0.05) e.el.currentTime = c.in; }
+        if (d > 0 && d < 1.5) { const e = this._el(c), s0 = M.srcAt(c, 0); if (e && e.el.paused && Math.abs(e.el.currentTime - s0) > 0.05) e.el.currentTime = s0; }
       });
     });
     return ents;
@@ -137,7 +166,7 @@
   P._src = function (c) {
     const a = this.assets[c.assetId]; if (!a) return null;
     if (c.type === 'image') return a.img && a.img.complete ? a.img : null;
-    const e = this._el(c); return e && e.el.readyState >= 2 ? e.el : null;
+    const e = this._el(c); if (!e) return null; if (e.el.readyState >= 2) { e.shown = true; return e.el; } return e.shown && e.el.seeking && e.el.videoWidth ? e.el : null;
   };
   P._blurBg = function (c) {
     const s = this._src(c); if (!s) return; const sw = s.videoWidth || s.naturalWidth, sh = s.videoHeight || s.naturalHeight; if (!sw) return;
@@ -148,9 +177,23 @@
     const x = L.x, w = this.w, h = this.h; x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; x.filter = 'none'; x.clearRect(0, 0, w, h);
     const s = this._src(c); if (!s) return false; const sw = s.videoWidth || s.naturalWidth || s.width, sh = s.videoHeight || s.naturalHeight || s.height; if (!sw || !sh) return false;
     const lt = t - c.start, px = M.propAt(c, 'x', lt), py = M.propAt(c, 'y', lt), ps = M.propAt(c, 's', lt), pr = M.propAt(c, 'r', lt);
-    const k = c.fit === 'fill' ? Math.max(w / sw, h / sh) : Math.min(w / sw, h / sh), dw = sw * k * ps, dh = sh * k * ps, a = M.effAdj(c);
-    x.save(); x.translate(w / 2 + px * w, h / 2 + py * h); x.rotate(pr * Math.PI / 180); x.scale(c.tf.fx ? -1 : 1, c.tf.fy ? -1 : 1); x.filter = M.cssFilter(a);
-    x.drawImage(s, -dw / 2, -dh / 2, dw, dh); x.restore(); x.filter = 'none'; this._grade(x, a, w, h);
+    const cr = M.cropOf(c), ms = M.maskOf(c), cw = sw * (1 - cr.l - cr.r), ch = sh * (1 - cr.t - cr.b); if (cw < 2 || ch < 2) return false;
+    const k = c.fit === 'fill' ? Math.max(w / cw, h / ch) : Math.min(w / cw, h / ch), dw = cw * k * ps, dh = ch * k * ps, a = M.effAdj(c), src = [cr.l * sw, cr.t * sh, cw, ch];
+    const place = (cx) => { cx.translate(w / 2 + px * w, h / 2 + py * h); cx.rotate(pr * Math.PI / 180); cx.scale(c.tf.fx ? -1 : 1, c.tf.fy ? -1 : 1); };
+    if (ms.shape === 'none') { x.save(); place(x); x.filter = M.cssFilter(a); x.drawImage(s, src[0], src[1], src[2], src[3], -dw / 2, -dh / 2, dw, dh); x.restore(); }
+    else {
+      const hw = dw / 2 * ms.size, hh = dh / 2 * ms.size, fe = ms.feather / 100 * Math.min(hw, hh) * 0.5, big = Math.max(w, h) * 4;
+      const path = (cx) => { maskPath(cx, ms.shape, hw, hh); if (ms.inv) cx.rect(-big, -big, big * 2, big * 2); };
+      if (fe < 0.5) { x.save(); place(x); path(x); x.clip(ms.inv ? 'evenodd' : 'nonzero'); x.filter = M.cssFilter(a); x.drawImage(s, src[0], src[1], src[2], src[3], -dw / 2, -dh / 2, dw, dh); x.restore(); }
+      else {
+        const K = this.K, kx = K.x; kx.setTransform(1, 0, 0, 1, 0, 0); kx.globalCompositeOperation = 'source-over'; kx.globalAlpha = 1; kx.filter = 'none'; kx.clearRect(0, 0, w, h);
+        kx.save(); place(kx); kx.drawImage(s, src[0], src[1], src[2], src[3], -dw / 2, -dh / 2, dw, dh); kx.restore();
+        kx.save(); place(kx); kx.globalCompositeOperation = ms.inv ? 'destination-out' : 'destination-in'; kx.filter = 'blur(' + fe.toFixed(1) + 'px)'; kx.fillStyle = '#000';
+        maskPath(kx, ms.shape, hw, hh); kx.fill(); kx.restore();
+        x.save(); x.filter = M.cssFilter(a); x.drawImage(K.cv, 0, 0); x.restore();
+      }
+    }
+    x.filter = 'none'; this._grade(x, a, w, h);
     this.boxes[c.id] = { cx: w / 2 + px * w, cy: h / 2 + py * h, w: dw, h: dh, r: pr };
     return true;
   };

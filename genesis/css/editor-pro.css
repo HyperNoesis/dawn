@@ -37,7 +37,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .pmeta .dots{position:absolute;right:4px;top:6px;border:0;background:none;color:var(--mut);width:36px;height:36px}
 
 /* studio layout */
-.studio{position:absolute;inset:0;display:grid;--tlh:206px;grid-template-rows:auto minmax(0,1fr) auto var(--tlh) auto;grid-template-areas:"top" "stage" "trans" "tl" "bottom";padding-bottom:env(safe-area-inset-bottom)}
+.studio{position:absolute;inset:0;display:grid;grid-template-columns:minmax(0,1fr);--tlh:206px;grid-template-rows:auto minmax(0,1fr) auto var(--tlh) auto;grid-template-areas:"top" "stage" "trans" "tl" "bottom";padding-bottom:env(safe-area-inset-bottom)}
 .sheet-open .studio{--tlh:150px}
 .top{grid-area:top;display:flex;align-items:center;gap:8px;padding:max(6px,env(safe-area-inset-top)) 10px 6px}
 .pname{flex:1;min-width:0;text-align:center;background:none;border:0;font-weight:700;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -146,3 +146,18 @@ input[type=range]{width:100%;accent-color:var(--key);height:28px;touch-action:pa
   .sheet-open .tools{display:flex}.tools{grid-area:tools;justify-content:center}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation-duration:.01ms!important}}
+
+/* ---- track controls (hide / lock) ---- */
+.ln-ctl{position:sticky;left:5px;z-index:6;display:flex;gap:3px;width:max-content;height:0;overflow:visible;margin-top:5px}
+.lnb{width:20px;height:20px;padding:0;border-radius:50%;display:grid;place-items:center;background:rgba(18,20,26,.82);border:1px solid var(--line);color:var(--mut,#98a0ad);opacity:.8}
+.lnb.on{background:var(--key);color:var(--ink);border-color:var(--key);opacity:1}
+.tl-lane.hid .clip{opacity:.35;filter:grayscale(1)}
+.tl-lane.lck .clip{background-image:repeating-linear-gradient(135deg,rgba(0,0,0,.22) 0 6px,transparent 6px 12px)}
+/* ---- speed curve editor ---- */
+.crv{position:relative;height:110px;margin:6px 0 4px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid var(--line);touch-action:none;overflow:hidden}
+.crv svg{position:absolute;inset:0;width:100%;height:100%}
+.crv .ln{fill:none;stroke:var(--key);stroke-width:2}
+.crv .ar{fill:var(--key);opacity:.12}
+.crv .mid{stroke:var(--line);stroke-dasharray:3 4}
+.crv .pt{fill:var(--key);stroke:#0d0f14;stroke-width:2;cursor:grab}
+.crv .hint{position:absolute;left:8px;top:5px;font-size:10px;color:var(--mut,#98a0ad)}

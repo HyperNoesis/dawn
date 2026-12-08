@@ -163,6 +163,55 @@
       const info = h('p', { class: 'mut' }); const upd = () => { info.textContent = 'Clip length ' + c.dur.toFixed(2) + 's'; };
       const row = slider('Speed', 0.1, 4, 0.05, () => c.speed, (v) => { M.setSpeed(S.p, c, v); upd(); }, (v) => v.toFixed(2) + 'x', true); upd();
       body.append(row, chips([[0.5, '0.5x'], [1, '1x'], [1.5, '1.5x'], [2, '2x'], [3, '3x'], [4, '4x']], c.speed, (v) => edit(() => M.setSpeed(S.p, c, v))), info);
+      if (c.type === 'video') {
+        const cur = M.hasCurve(c) ? 'custom' : 'none', names = { montage: 'Montage', hero: 'Hero', bullet: 'Bullet', flashIn: 'Flash in', flashOut: 'Flash out', jump: 'Jump' };
+        body.append(sect('Speed curve'), h('div', { class: 'chips' }, [h('button', { class: 'chip' + (cur === 'none' ? ' on' : ''), onclick: () => edit(() => M.setCurve(c, null)) }, 'Off')].concat(Object.keys(names).map((k) => h('button', { class: 'chip', onclick: () => { edit(() => M.setCurve(c, k)); previewAt(c.start, Math.min(4000, c.dur * 1000)); } }, names[k])))));
+        if (M.hasCurve(c)) body.append(curveEditor(c), h('p', { class: 'mut' }, 'Drag a point up to speed up, down to slow down. Tap the graph to add a point. The clip keeps its length.'));
+      }
+    }
+  };
+  /* draggable speed-curve graph: x = position in the clip, y = relative speed (log scale, 0.1x to 4x) */
+  function curveEditor(c) {
+    const NS = 'http://www.w3.org/2000/svg', wrap = h('div', { class: 'crv' }), svg = document.createElementNS(NS, 'svg'); wrap.append(svg, h('span', { class: 'hint' }, 'Faster'));
+    let sel = -1, W = 300; const H = 110, PAD = 10, LG = Math.log(40);
+    const yOf = (m) => H - PAD - (Math.log(clamp(m, 0.1, 4) / 0.1) / LG) * (H - 2 * PAD), mOf = (y) => clamp(0.1 * Math.exp(((H - PAD - y) / (H - 2 * PAD)) * LG), 0.1, 4);
+    const xOf = (u) => PAD + u * (W - 2 * PAD), uOf = (x) => clamp((x - PAD) / (W - 2 * PAD), 0, 1);
+    const el = (tag, attrs) => { const e = document.createElementNS(NS, tag); Object.keys(attrs).forEach((k) => e.setAttribute(k, attrs[k])); return e; };
+    function draw() {
+      W = wrap.clientWidth || 300; svg.innerHTML = ''; const pts = c.sc.map((q) => xOf(q[0]).toFixed(1) + ',' + yOf(q[1]).toFixed(1));
+      svg.append(el('line', { class: 'mid', x1: 0, x2: W, y1: yOf(1), y2: yOf(1) }), el('polygon', { class: 'ar', points: xOf(0) + ',' + (H - PAD) + ' ' + pts.join(' ') + ' ' + xOf(1) + ',' + (H - PAD) }), el('polyline', { class: 'ln', points: pts.join(' ') }));
+      c.sc.forEach((q, i) => svg.append(el('circle', { class: 'pt', cx: xOf(q[0]), cy: yOf(q[1]), r: i === sel ? 9 : 7, 'data-i': i })));
+    }
+    let drag = -1, moved = false;
+    svg.addEventListener('pointerdown', (e) => {
+      const r = wrap.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, t = e.target.closest && e.target.closest('circle');
+      if (t) { drag = +t.getAttribute('data-i'); sel = drag; moved = false; U.beginLive(); svg.setPointerCapture(e.pointerId); draw(); return; }
+      const u = uOf(x); if (u <= 0.02 || u >= 0.98) return; edit(() => { c.sc.push([u, mOf(y)]); c.sc.sort((a, b) => a[0] - b[0]); });
+    });
+    svg.addEventListener('pointermove', (e) => {
+      if (drag < 0) return; const r = wrap.getBoundingClientRect(), q = c.sc[drag]; moved = true;
+      live(() => { if (drag > 0 && drag < c.sc.length - 1) q[0] = clamp(uOf(e.clientX - r.left), c.sc[drag - 1][0] + 0.02, c.sc[drag + 1][0] - 0.02); q[1] = mOf(e.clientY - r.top); }); draw();
+    });
+    const up = () => { if (drag < 0) return; drag = -1; if (moved) U.endLive(); else S.sliderSnap = null; };
+    svg.addEventListener('pointerup', up); svg.addEventListener('pointercancel', up);
+    wrap.append(h('div', { class: 'chips', style: 'position:absolute;right:6px;bottom:4px;margin:0' }, h('button', { class: 'chip', onclick: () => { if (sel > 0 && sel < c.sc.length - 1 && c.sc.length > 2) edit(() => { c.sc.splice(sel, 1); }); else toast('Tap a middle point, then Delete point'); } }, 'Delete point')));
+    requestAnimationFrame(draw); return wrap;
+  }
+
+  /* ---------- crop + mask ---------- */
+  PANELS.crop = {
+    title: 'Crop & mask', keep: true, needsSel: true,
+    build(body) {
+      const f = sc(); if (!f || (f.c.type !== 'video' && f.c.type !== 'image')) { body.append(h('p', { class: 'empty' }, 'Select a video or photo clip.')); return; } const c = f.c, a = S.p.assets[c.assetId] || {}, rows = [];
+      const setCrop = (k, v) => { const cr = M.cropOf(c), other = k === 'l' ? cr.r : k === 'r' ? cr.l : k === 't' ? cr.b : cr.t; cr[k] = clamp(v, 0, Math.max(0, 0.9 - other)); c.crop = cr; };
+      const csl = (label, k) => { const r = slider(label, 0, 0.8, 0.005, () => M.cropOf(c)[k], (v) => setCrop(k, v), (v) => Math.round(v * 100) + '%'); rows.push(r); return r; };
+      const ratios = M.CROP_RATIOS.map((r) => h('button', { class: 'chip', onclick: () => edit(() => { if (r[0] === 'free') { c.crop = null; return; } const q = r[0].split(':').map(Number); c.crop = M.cropToRatio(a.w || 16, a.h || 9, q[0], q[1]); }) }, r[1]));
+      body.append(sect('Crop'), h('div', { class: 'chips' }, ratios), csl('Left', 'l'), csl('Right', 'r'), csl('Top', 't'), csl('Bottom', 'b'));
+      const ms = M.maskOf(c), setMask = (o) => { c.mask = Object.assign(M.maskOf(c), o); if (c.mask.shape === 'none') c.mask = null; };
+      body.append(sect('Mask shape'), chips(M.MASKS, ms.shape, (v) => edit(() => setMask({ shape: v }))));
+      if (ms.shape !== 'none') body.append(slider('Size', 0.2, 1.5, 0.01, () => M.maskOf(c).size, (v) => setMask({ size: v }), (v) => Math.round(v * 100) + '%'),
+        slider('Feather', 0, 100, 1, () => M.maskOf(c).feather, (v) => setMask({ feather: v }), (v) => Math.round(v) + '%'),
+        h('div', { class: 'chips' }, h('button', { class: 'chip' + (ms.inv ? ' on' : ''), onclick: () => edit(() => setMask({ inv: !ms.inv })) }, 'Invert mask')));
     }
   };
   PANELS.volume = {

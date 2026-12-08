@@ -4,5 +4,5 @@
    ffmpeg -f lavfi -i mandelbrot=size=360x640:rate=30 -t 3 -f lavfi -i sine=frequency=660:duration=3 -c:v libvpx -b:v 1M -c:a libvorbis -shortest b.webm
    ffmpeg -f lavfi -i sine=frequency=220:duration=5 -c:a libvorbis m.ogg
 2. Serve the genesis folder: python3 -m http.server 8765
-3. node tests/editor_model.test.js ; node tests/editor_engine_smoke.test.js ; python3 tests/editor_e2e.py ; python3 tests/editor_freeze_e2e.py
+3. node tests/editor_model.test.js ; node tests/editor_engine_smoke.test.js ; python3 tests/editor_e2e.py ; python3 tests/editor_freeze_e2e.py ; python3 tests/editor_clip_tools_e2e.py
 (Tests resolve paths relative to the repo, so they run from any checkout.)

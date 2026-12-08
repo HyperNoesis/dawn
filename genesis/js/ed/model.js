@@ -65,6 +65,13 @@
   const ANIM_LOOP = [['none', 'None'], ['wave', 'Wave'], ['zigzag', 'Zigzag'], ['pulse', 'Pulse'], ['shake', 'Shake'], ['blink', 'Blink']];
   const STICKERS = '😀 😂 🥹 😍 😎 🤯 🥳 😭 🔥 ✨ 💫 ⭐ 💥 ❤️ 💜 🧡 👍 👏 🙌 🙏 💯 ✅ ❌ ⚡ 🎬 🎵 🎧 🎤 📸 🎥 🚀 🌈 ☀️ 🌙 ⏰ 💡 🎯 🏆 👑 💎 🎁 🎉 🎈 🍿 ☕ 🍕 🌸 🌴 🦋 🐶 🐱 👀 👉 👇 🔔 💬 ➡️ ⬅️ ⬆️ ⬇️'.split(' ');
   const BLENDS = [['source-over', 'Normal'], ['screen', 'Screen'], ['multiply', 'Multiply'], ['overlay', 'Overlay'], ['lighten', 'Lighten'], ['darken', 'Darken'], ['soft-light', 'Soft light'], ['difference', 'Difference']];
+  const MASKS = [['none', 'None'], ['rect', 'Rounded'], ['circle', 'Circle'], ['heart', 'Heart'], ['star', 'Star'], ['diamond', 'Diamond']];
+  const CROP_RATIOS = [['free', 'Free'], ['1:1', '1:1'], ['4:5', '4:5'], ['9:16', '9:16'], ['16:9', '16:9'], ['3:4', '3:4']];
+  /* speed curves: [u, m] points, u = 0..1 along the clip, m = relative speed. Shape only; clip length stays the same. */
+  const SPEED_CURVES = {
+    montage: [[0, .35], [.5, 2.6], [1, .35]], hero: [[0, 1.5], [.3, .25], [.7, .25], [1, 1.5]], bullet: [[0, 1], [.38, 1], [.5, .1], [.62, 1], [1, 1]],
+    flashIn: [[0, 3], [.35, .6], [1, .6]], flashOut: [[0, .6], [.65, .6], [1, 3]], jump: [[0, .5], [.3, .5], [.36, 3], [.64, 3], [.7, .5], [1, .5]]
+  };
   const KF_PROPS = ['x', 'y', 's', 'r', 'o'];
   const KF_PRESETS = {
     zoomIn: { s: [[0, 1], [1, 1.3]] }, zoomOut: { s: [[0, 1.3], [1, 1]] },
@@ -125,12 +132,82 @@
     else { b.start = f.c.start + f.c.dur; const tr = laneFor(p, f.tr.kind, b.start, b.dur); tr.clips.push(b); }
     tidy(p); return b.id;
   }
+  /* ---------- source time: speed, reverse, speed curves ---------- */
+  const hasCurve = (c) => !!(c.sc && c.sc.length > 1);
+  function mAt(sc, u) {
+    u = clamp(u, 0, 1); if (u <= sc[0][0]) return sc[0][1];
+    for (let i = 1; i < sc.length; i++) if (u <= sc[i][0]) { const a = sc[i - 1], b = sc[i], d = b[0] - a[0]; return d < 1e-9 ? b[1] : a[1] + (b[1] - a[1]) * (u - a[0]) / d; }
+    return sc[sc.length - 1][1];
+  }
+  function cum(sc, u) {
+    let s = 0, pu = 0, pv = mAt(sc, 0);
+    const pts = sc.filter((q) => q[0] > 0 && q[0] < u).concat([[u, mAt(sc, u)]]);
+    pts.forEach((q) => { s += (q[0] - pu) * (q[1] + pv) / 2; pu = q[0]; pv = q[1]; }); return s;
+  }
+  const frac = (c, u) => { u = clamp(u, 0, 1); if (!hasCurve(c)) return u; const tot = cum(c.sc, 1); return tot > 1e-9 ? cum(c.sc, u) / tot : u; };
+  const spanOf = (c) => c.dur * c.speed;
+  /* source time shown at local clip time lt */
+  function srcAt(c, lt) { const S = spanOf(c), f = frac(c, c.dur > 0 ? lt / c.dur : 0); return c.rev ? c.in + S * (1 - f) : c.in + S * f; }
+  /* source seconds consumed per timeline second at local time lt (always positive) */
+  function rateAt(c, lt) { if (!hasCurve(c)) return c.speed; const tot = cum(c.sc, 1); return tot > 1e-9 ? c.speed * mAt(c.sc, c.dur > 0 ? lt / c.dur : 0) / tot : c.speed; }
+  /* inverse of srcAt: local time where source time ts is shown */
+  function ltAt(c, ts) {
+    if (!hasCurve(c) && !c.rev) return (ts - c.in) / c.speed; if (!hasCurve(c)) return (c.in + spanOf(c) - ts) / c.speed;
+    let lo = 0, hi = c.dur; const inc = srcAt(c, c.dur) >= srcAt(c, 0);
+    for (let i = 0; i < 24; i++) { const mid = (lo + hi) / 2; if ((srcAt(c, mid) < ts) === inc) lo = mid; else hi = mid; } return (lo + hi) / 2;
+  }
+  /* keep only the local-time window [a, b] of a clip (mutates c) */
+  function cut(c, a, b, shiftKf) {
+    const d0 = c.dur, S = d0 * c.speed, u0 = a / d0, u1 = b / d0, f0 = frac(c, u0), f1 = frac(c, u1), nd = b - a;
+    const lo = c.rev ? c.in + S * (1 - f1) : c.in + S * f0, S2 = S * (f1 - f0);
+    if (hasCurve(c)) {
+      const m0 = mAt(c.sc, u0), m1 = mAt(c.sc, u1), du = Math.max(1e-9, u1 - u0);
+      c.sc = [[0, m0]].concat(c.sc.filter((q) => q[0] > u0 + 1e-6 && q[0] < u1 - 1e-6).map((q) => [(q[0] - u0) / du, q[1]]), [[1, m1]]);
+    }
+    c.in = lo; c.dur = nd; c.speed = Math.max(0.02, nd > 0 ? S2 / nd : c.speed);
+    if (shiftKf && a && c.kf) Object.keys(c.kf).forEach((k) => { c.kf[k] = c.kf[k].map((q) => ({ t: q.t - a, v: q.v })); });
+  }
   function splitAt(p, id, t) {
     const f = findClip(p, id); if (!f) return null; const c = f.c, lt = t - c.start;
     if (lt < 0.1 || lt > c.dur - 0.1) return null;
-    const b = clone(c); b.id = uid('c'); b.start = t; b.dur = c.dur - lt; b.in = c.in + lt * c.speed; b.tr = null; b.fadeIn = 0; c.fadeOut = 0; c.dur = lt;
-    Object.keys(b.kf).forEach((k) => { b.kf[k] = b.kf[k].map((q) => ({ t: q.t - lt, v: q.v })); });
+    const b = clone(c); b.id = uid('c'); b.tr = null; b.fadeIn = 0; c.fadeOut = 0;
+    cut(b, lt, c.dur, true); b.start = t; cut(c, 0, lt, false);
     f.tr.clips.push(b); tidy(p); return b.id;
+  }
+  /* trim helpers return a modified copy of c0 (so a drag can re-run from the original every move) */
+  function trimL(p, c0, dd) {
+    const n = clone(c0), media = c0.type === 'video' || c0.type === 'audio';
+    if (!media) { dd = clamp(dd, -c0.start, c0.dur - 0.1); n.start = c0.start + dd; n.dur = c0.dur - dd; return n; }
+    let ext;
+    if (hasCurve(c0)) ext = 0; else if (c0.rev) { const lim = srcLimit(p, c0); ext = lim === Infinity ? Infinity : Math.max(0, (lim - (c0.in + spanOf(c0))) / c0.speed); } else ext = c0.in / c0.speed;
+    dd = clamp(dd, -Math.min(c0.start, ext), c0.dur - 0.1); n.start = c0.start + dd;
+    if (dd >= 0) cut(n, dd, c0.dur, false); else { n.dur = c0.dur - dd; if (!c0.rev) n.in = c0.in + dd * c0.speed; }
+    return n;
+  }
+  function trimR(p, c0, nd) {
+    const n = clone(c0), media = c0.type === 'video' || c0.type === 'audio'; nd = Math.max(0.1, nd);
+    if (!media) { n.dur = Math.min(nd, 600); return n; }
+    if (nd <= c0.dur + 1e-9) { cut(n, 0, nd, false); return n; }
+    if (hasCurve(c0)) return n;
+    if (c0.rev) { const e = Math.min(nd - c0.dur, c0.in / c0.speed); n.dur = c0.dur + e; n.in = c0.in - e * c0.speed; } else n.dur = Math.min(nd, maxDur(p, c0));
+    return n;
+  }
+  /* reverse a media clip: it now plays its source range backwards */
+  const toggleReverse = (c) => { c.rev = !c.rev; };
+  function setCurve(c, name) { const pr = SPEED_CURVES[name]; c.sc = pr ? pr.map((q) => [q[0], q[1]]) : null; }
+  /* paste a copied clip at time `at` on the same kind of lane */
+  function pasteClip(p, src, kind, at) {
+    const b = clone(src); b.id = uid('c'); b.tr = null; b.start = Math.max(0, at);
+    if (b.type === 'video' || b.type === 'image') { if (kind === 'overlay') addClip(p, b, { overlay: true }); else { b.start = Math.max(0, at - 0.001); addClip(p, b, { at: b.start }); } }
+    else addClip(p, b);
+    return b.id;
+  }
+  const cropOf = (c) => Object.assign({ l: 0, t: 0, r: 0, b: 0 }, c.crop || {});
+  const maskOf = (c) => Object.assign({ shape: 'none', feather: 0, size: 1, inv: false }, c.mask || {});
+  /* centered source crop with the given w:h ratio, for a source of sw x sh */
+  function cropToRatio(sw, sh, rw, rh) {
+    const tr = rw / rh, sr = sw / sh; if (Math.abs(tr - sr) < 1e-3) return { l: 0, t: 0, r: 0, b: 0 };
+    if (tr < sr) { const k = (1 - tr / sr) / 2; return { l: k, t: 0, r: k, b: 0 }; } const k = (1 - sr / tr) / 2; return { l: 0, t: k, r: 0, b: k };
   }
   function moveClip(p, id, trackId, start) {
     const f = findClip(p, id); if (!f) return false; const c = f.c;
@@ -148,7 +225,7 @@
   function setSpeed(p, c, sp) {
     sp = clamp(sp, 0.1, 8); const span = c.dur * c.speed; c.speed = sp; c.dur = Math.max(0.1, span / sp); tidy(p);
   }
-  const maxDur = (p, c) => { const lim = srcLimit(p, c); return lim === Infinity ? 600 : Math.max(0.1, (lim - c.in) / c.speed); };
+  const maxDur = (p, c) => { if (c.rev) return Math.max(0.1, c.dur + c.in / c.speed); const lim = srcLimit(p, c); return lim === Infinity ? 600 : Math.max(0.1, (lim - c.in) / c.speed); };
 
   /* ---------- keyframes ---------- */
   const ease = (t) => t * t * (3 - 2 * t);
@@ -198,6 +275,7 @@
   function plan(p, t) {
     const items = [];
     p.tracks.forEach((tr) => {
+      if (tr.hidden) return;
       if (tr.kind === 'main') {
         const cl = tr.clips;
         for (let i = 0; i < cl.length - 1; i++) {
@@ -214,7 +292,7 @@
     });
     return items;
   }
-  const activeOf = (p, kinds, t) => { const out = []; p.tracks.forEach((tr) => { if (kinds.includes(tr.kind)) tr.clips.forEach((c) => { if (t >= c.start - 1e-6 && t < c.start + c.dur - 1e-6) out.push(c); }); }); return out; };
+  const activeOf = (p, kinds, t) => { const out = []; p.tracks.forEach((tr) => { if (!tr.hidden && kinds.includes(tr.kind)) tr.clips.forEach((c) => { if (t >= c.start - 1e-6 && t < c.start + c.dur - 1e-6) out.push(c); }); }); return out; };
 
   /* ---------- beats from peaks (20/s) ---------- */
   function detectBeats(peaks, rate) {
@@ -237,7 +315,8 @@
 
   const fmt = (s) => { s = Math.max(0, s || 0); const m = Math.floor(s / 60), r = s - m * 60; return m + ':' + (r < 10 ? '0' : '') + r.toFixed(1); };
 
-  root.EdModel = { uid, clamp, clone, RATIOS, ratioOf, FILTERS, ADJ, ADJ_KEYS, FX, TRANSITIONS, TEXT_PRESETS, FONTS, ANIM_IN, ANIM_OUT, ANIM_LOOP, STICKERS, BLENDS, KF_PROPS, KF_PRESETS,
+  root.EdModel = { uid, clamp, clone, RATIOS, ratioOf, FILTERS, ADJ, ADJ_KEYS, FX, TRANSITIONS, TEXT_PRESETS, FONTS, ANIM_IN, ANIM_OUT, ANIM_LOOP, STICKERS, BLENDS, MASKS, CROP_RATIOS, SPEED_CURVES, KF_PROPS, KF_PRESETS,
+    hasCurve, mAt, srcAt, rateAt, ltAt, cut, trimL, trimR, toggleReverse, setCurve, pasteClip, cropOf, maskOf, cropToRatio,
     newProject, baseClip, textClip, stickerClip, fxClip, kindOfClip, findClip, duration, mainTrack, repack, overlaps, laneFor, tidy, displayLanes, addClip, removeClip, dupClip, splitAt, moveClip,
     srcLimit, setSpeed, maxDur, ease, propAt, upsertKf, hasKf, hasKfAt, setProp, toggleKf, applyKfPreset, effAdj, cssFilter, plan, activeOf, detectBeats, snap, History, restore, fmt };
   if (typeof module !== 'undefined') module.exports = root.EdModel;

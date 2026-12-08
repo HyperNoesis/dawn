@@ -33,3 +33,72 @@ console.log(M.cssFilter(a));
 // beats
 const pk=Array.from({length:200},(_,i)=>i%10===0?1:0.1);console.log(M.detectBeats(pk).length);
 console.log('model OK');
+
+/* ---- v2: source time, reverse, speed curves, trims ---- */
+{
+  const near=(a,b,m)=>assert.ok(Math.abs(a-b)<1e-6,(m||'')+' got '+a+' want '+b);
+  const P=M.newProject('t','16:9');P.assets.a={id:'a',kind:'video',dur:20};
+  // plain clip: unchanged behaviour
+  let c=M.baseClip({type:'video',assetId:'a',start:0,dur:4,in:2,speed:2});
+  near(M.srcAt(c,0),2);near(M.srcAt(c,1),4);near(M.srcAt(c,4),10);near(M.rateAt(c,1),2);near(M.ltAt(c,6),2);
+  // reverse: plays source [in, in+span] backwards
+  c.rev=true;near(M.srcAt(c,0),10);near(M.srcAt(c,4),2);near(M.srcAt(c,2),6);near(M.ltAt(c,6),2);
+  // curve: total source span preserved, monotone, speed varies
+  c=M.baseClip({type:'video',assetId:'a',start:0,dur:4,in:1,speed:1.5});M.setCurve(c,'hero');
+  near(M.srcAt(c,0),1);near(M.srcAt(c,4),1+6);
+  let prev=-1;for(let i=0;i<=40;i++){const v=M.srcAt(c,i/10);assert.ok(v>=prev-1e-9);prev=v;}
+  assert.ok(M.rateAt(c,0)>M.rateAt(c,2));
+  near(M.ltAt(c,M.srcAt(c,1.7)),1.7);
+  let avg=0;for(let i=0;i<4000;i++)avg+=M.rateAt(c,(i+.5)/1000)/1000;near(avg/4,1.5,'mean rate');
+  c.rev=true;near(M.srcAt(c,0),7);near(M.srcAt(c,4),1);near(M.ltAt(c,M.srcAt(c,2.2)),2.2);
+}
+{ // split keeps frames continuous (plain, reverse, curve)
+  const near=(a,b,m)=>assert.ok(Math.abs(a-b)<1e-6,(m||'')+' got '+a+' want '+b);
+  [{},{rev:true},{sc:M.SPEED_CURVES.montage.map(q=>q.slice())},{rev:true,sc:M.SPEED_CURVES.bullet.map(q=>q.slice())}].forEach((o,k)=>{
+    const P=M.newProject('s','16:9');P.assets.a={id:'a',kind:'video',dur:30};
+    const c=M.baseClip(Object.assign({type:'video',assetId:'a',start:0,dur:6,in:3,speed:1.25},o));M.addClip(P,c);
+    const ref=M.clone(c),id2=M.splitAt(P,c.id,2.5);assert.ok(id2,'split '+k);
+    const A=M.findClip(P,c.id).c,B=M.findClip(P,id2).c;
+    near(A.dur,2.5);near(B.dur,3.5);near(B.start,2.5);
+    [0,.7,1.9,2.4].forEach(t=>near(M.srcAt(A,t),M.srcAt(ref,t),'A'+k));
+    [0,.7,1.9,3.4].forEach(t=>near(M.srcAt(B,t),M.srcAt(ref,t+2.5),'B'+k));
+    near(A.speed*A.dur+B.speed*B.dur,ref.speed*ref.dur,'span'+k);
+  });
+}
+{ // trims
+  const near=(a,b,m)=>assert.ok(Math.abs(a-b)<1e-6,(m||'')+' got '+a+' want '+b);
+  const P=M.newProject('t','16:9');P.assets.a={id:'a',kind:'video',dur:20};
+  const c=M.baseClip({type:'video',assetId:'a',start:5,dur:4,in:6,speed:1});
+  let n=M.trimL(P,c,1);near(n.start,6);near(n.dur,3);near(M.srcAt(n,0),7);
+  n=M.trimL(P,c,-2);near(n.start,3);near(n.dur,6);near(n.in,4);
+  n=M.trimL(P,c,-50);near(n.in,1,'limited by timeline start (5s)');near(n.start,0);
+  const far=M.baseClip({type:'video',assetId:'a',start:30,dur:4,in:6,speed:1});n=M.trimL(P,far,-50);near(n.in,0,'cant go before source start');
+  n=M.trimR(P,c,2);near(n.dur,2);near(n.in,6);
+  n=M.trimR(P,c,100);near(n.dur,14,'capped by source');
+  const r=M.baseClip({type:'video',assetId:'a',start:5,dur:4,in:6,speed:1,rev:true});
+  // reverse: right-trim must keep the first shown frame (source 10) the same
+  n=M.trimR(P,r,2);near(M.srcAt(n,0),10);near(n.dur,2);
+  n=M.trimR(P,r,6);near(M.srcAt(n,0),10);near(n.dur,6);near(n.in,4);
+  n=M.trimR(P,r,100);near(n.in,0);near(n.dur,10);
+  n=M.trimL(P,r,1);near(M.srcAt(n,0),9);near(n.dur,3);
+  n=M.trimL(P,r,-2);near(M.srcAt(n,2),10,'old first frame stays aligned');near(n.in,6);
+  const k=M.baseClip({type:'video',assetId:'a',start:0,dur:4,in:0,speed:1});M.setCurve(k,'montage');
+  n=M.trimR(P,k,9);near(n.dur,4,'curve clip cannot extend');
+  n=M.trimR(P,k,2);near(n.dur,2);assert.ok(n.sc[0][0]===0&&n.sc[n.sc.length-1][0]===1);
+}
+{ // hidden track, paste, crop helpers
+  const P=M.newProject('h','16:9');P.assets.a={id:'a',kind:'video',dur:10};
+  const c=M.baseClip({type:'video',assetId:'a',start:0,dur:3});M.addClip(P,c);
+  const o=M.baseClip({type:'video',assetId:'a',start:1,dur:2});M.addClip(P,o,{overlay:true});
+  assert.equal(M.plan(P,1.5).length,2);
+  const ot=M.findClip(P,o.id).tr;ot.hidden=true;assert.equal(M.plan(P,1.5).length,1);
+  M.mainTrack(P).hidden=true;assert.equal(M.plan(P,1.5).length,0);
+  M.mainTrack(P).hidden=false;ot.hidden=false;
+  const id=M.pasteClip(P,c,'main',1.5);assert.equal(M.mainTrack(P).clips.length,2);assert.ok(M.findClip(P,id));
+  const idO=M.pasteClip(P,o,'overlay',0);assert.ok(M.findClip(P,idO).tr.kind==='overlay');
+  assert.deepEqual(M.cropOf({}),{l:0,t:0,r:0,b:0});assert.equal(M.maskOf({}).shape,'none');
+  const k=M.cropToRatio(1920,1080,1,1);assert.ok(Math.abs(k.l-0.21875)<1e-9&&k.t===0);
+  const k2=M.cropToRatio(1080,1920,16,9);assert.ok(k2.l===0&&Math.abs(k2.t-0.341796875)<1e-6);
+  assert.deepEqual(M.cropToRatio(1600,900,16,9),{l:0,t:0,r:0,b:0});
+}
+console.log('model v2 OK');
