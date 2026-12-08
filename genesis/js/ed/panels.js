@@ -271,6 +271,8 @@
       body.append(slider('Volume', 0, 2, 0.01, () => c.vol, (v) => { c.vol = v; }, (v) => Math.round(v * 100) + '%'),
         slider('Fade in', 0, Math.max(0.5, Math.min(6, c.dur / 2)), 0.1, () => c.fadeIn, (v) => { c.fadeIn = v; }, (v) => v.toFixed(1) + 's'),
         slider('Fade out', 0, Math.max(0.5, Math.min(6, c.dur / 2)), 0.1, () => c.fadeOut, (v) => { c.fadeOut = v; }, (v) => v.toFixed(1) + 's'),
+        slider('Auto-lower for other sound', 0, 0.9, 0.05, () => c.duck || 0, (v) => { c.duck = v; }, (v) => v ? Math.round(v * 100) + '% quieter' : 'Off'),
+        h('p', { class: 'mut' }, 'Ducking: this clip gets quieter while any other clip with sound plays (music under a voice). Works in preview and in the exported file.'),
         h('div', { class: 'chips' }, h('button', { class: 'chip' + (c.muted ? ' on' : ''), onclick: () => edit(() => { c.muted = !c.muted; }) }, c.muted ? 'Muted' : 'Mute')));
     }
   };

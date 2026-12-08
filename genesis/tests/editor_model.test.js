@@ -123,3 +123,14 @@ console.log('model v2 OK');
   const P=M.newProject('e','16:9');M.addClip(P,c);M.setEase(c,0,'out');const id2=M.splitAt(P,c.id,1);const B=M.findClip(P,id2).c;assert.ok(B.kf.x.every(k=>Math.abs(k.t)<4));
 }
 console.log('model easing OK');
+
+{ // ducking
+  const p=M.newProject('d','9:16'); const v=M.baseClip({type:'video',assetId:'a',start:2,dur:2,in:0}); M.addClip(p,v);
+  const m=M.baseClip({type:'audio',assetId:'b',start:0,dur:10,in:0}); m.duck=0.7; M.addClip(p,m,{overlay:true});
+  assert.equal(M.duckGain(p,m,5),1,'full level with nothing else playing');
+  assert.ok(Math.abs(M.duckGain(p,m,1)-0.3)<1e-9,'30% while the voice plays');
+  const mid=M.duckGain(p,m,2.1); assert.ok(mid<1&&mid>0.3,'ramps in before the voice: '+mid);
+  assert.equal(M.duckGain(p,m,3),1,'recovers after'); m.duck=0; assert.equal(M.duckGain(p,m,1),1,'off when duck is 0');
+  v.muted=true; m.duck=0.7; assert.equal(M.duckGain(p,m,1),1,'muted clips do not trigger');
+}
+console.log('ducking OK');

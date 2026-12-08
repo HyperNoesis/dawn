@@ -75,6 +75,7 @@
     const lt = t - c.start; let g = c.muted ? 0 : c.vol;
     if (c.fadeIn > 0) g *= clamp(lt / c.fadeIn, 0, 1);
     if (c.fadeOut > 0) g *= clamp((c.dur - lt) / c.fadeOut, 0, 1);
+    if (c.duck > 0) g *= M.duckGain(this.p, c, t);
     return clamp(g, 0, 2.5);
   };
 

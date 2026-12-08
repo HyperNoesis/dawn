@@ -329,6 +329,13 @@
     });
     return items;
   }
+  /* Auto-ducking: a clip with c.duck (0..0.9 = how much quieter) dips while any OTHER clip with sound is playing; 0.25 s ramps either side. Returns a gain multiplier 0.1..1. */
+  const soundAt = (p, c, t) => { for (const tr of p.tracks) { if (tr.hidden) continue; for (const o of tr.clips) { if (o === c || o.id === c.id || o.duck > 0 || (o.type !== 'video' && o.type !== 'audio') || o.muted || !(o.vol > 0.05)) continue; if (t >= o.start && t < o.start + o.dur) return true; } } return false; };
+  function duckGain(p, c, t) {
+    const amt = Math.max(0, Math.min(0.9, c && c.duck || 0)); if (!amt || !p) return 1;
+    const R = 0.25; let s = 0; for (let k = -4; k <= 4; k++) { const d = k * R / 4; if (soundAt(p, c, t + d)) s = Math.max(s, 1 - Math.abs(d) / (R + 1e-9)); }
+    return 1 - amt * Math.min(1, s * 1.0 + (s > 0 ? 0 : 0));
+  }
   const activeOf = (p, kinds, t) => { const out = []; p.tracks.forEach((tr) => { if (!tr.hidden && kinds.includes(tr.kind)) tr.clips.forEach((c) => { if (t >= c.start - 1e-6 && t < c.start + c.dur - 1e-6) out.push(c); }); }); return out; };
 
   /* ---------- beats from peaks (20/s) ---------- */
@@ -353,7 +360,7 @@
   const fmt = (s) => { s = Math.max(0, s || 0); const m = Math.floor(s / 60), r = s - m * 60; return m + ':' + (r < 10 ? '0' : '') + r.toFixed(1); };
 
   root.EdModel = { uid, clamp, clone, RATIOS, ratioOf, FILTERS, ADJ, ADJ_KEYS, FX, TRANSITIONS, TEXT_PRESETS, FONTS, ANIM_IN, ANIM_OUT, ANIM_LOOP, STICKERS, BLENDS, MASKS, CK_COLORS, ckOf, cutoutOn, CROP_RATIOS, SPEED_CURVES, KF_PROPS, KF_PRESETS,
-    hasCurve, mAt, srcAt, rateAt, ltAt, cut, trimL, trimR, toggleReverse, setCurve, pasteClip, cropOf, maskOf, parseSRT, toSRT, cropToRatio,
+    hasCurve, mAt, srcAt, rateAt, ltAt, cut, trimL, trimR, toggleReverse, setCurve, pasteClip, duckGain, cropOf, maskOf, parseSRT, toSRT, cropToRatio,
     newProject, baseClip, textClip, stickerClip, fxClip, kindOfClip, findClip, duration, mainTrack, repack, overlaps, laneFor, tidy, displayLanes, addClip, removeClip, dupClip, splitAt, moveClip,
     srcLimit, setSpeed, maxDur, ease, propAt, EASINGS, easeFn, setEase, easeAt, kfTimes, upsertKf, hasKf, hasKfAt, setProp, toggleKf, applyKfPreset, effAdj, cssFilter, plan, activeOf, detectBeats, snap, History, restore, fmt };
   if (typeof module !== 'undefined') module.exports = root.EdModel;
