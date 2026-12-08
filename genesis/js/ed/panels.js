@@ -282,27 +282,33 @@
   };
 
   /* ---------- export ---------- */
-  U.openExport = function () {
+  U.openExport = async function () {
     if (!M.duration(S.p)) { toast('Add something to the timeline first'); return; }
-    if (!root.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) { U.modal([h('h3', null, 'Export not supported here'), h('p', { class: 'mut' }, 'This browser cannot record video from the editor. Open Genesis in Chrome on Android or desktop to export.'), h('button', { class: 'btn key', onclick: (e) => e.target.closest('.modal').remove() }, 'OK')]); return; }
-    const o = { res: 720, fps: 30, q: 0.16 }, box = h('div'); let m;
+    const E = root.EdExport, caps = E ? await E.capabilities(S.p.ratio).catch(() => ({ mp4: false })) : { mp4: false }, rec = !!(root.MediaRecorder && HTMLCanvasElement.prototype.captureStream);
+    if (!caps.mp4 && !rec) { U.modal([h('h3', null, 'Export not supported here'), h('p', { class: 'mut' }, 'This browser cannot record or encode video from the editor. Open Genesis in Chrome on Android or desktop to export.'), h('button', { class: 'btn key', onclick: (e) => e.target.closest('.modal').remove() }, 'OK')]); return; }
+    const o = { res: 720, fps: 30, q: 0.16, fmt: caps.mp4 ? 'mp4' : 'webm', preset: 'custom' }, box = h('div'); let m;
     const draw = () => {
-      box.innerHTML = ''; const r = M.ratioOf(S.p.ratio), dur = M.duration(S.p);
-      box.append(sect('Resolution'), chips([[540, '540p'], [720, '720p'], [1080, '1080p']], o.res, (v) => { o.res = v; draw(); }), sect('Frame rate'), chips([[24, '24'], [30, '30'], [60, '60']], o.fps, (v) => { o.fps = v; draw(); }),
+      box.innerHTML = ''; const r = M.ratioOf(S.p.ratio), dur = M.duration(S.p), mp4 = o.fmt === 'mp4', maxRes = mp4 ? caps.maxRes : 1080;
+      if (o.res > maxRes) o.res = maxRes;
+      if (E) box.append(sect('For'), h('div', { class: 'chips' }, [h('button', { class: 'chip' + (o.preset === 'custom' ? ' on' : ''), onclick: () => { o.preset = 'custom'; draw(); } }, 'Custom')].concat(E.PRESETS.map((p) => h('button', { class: 'chip' + (o.preset === p.id ? ' on' : ''), onclick: () => { o.preset = p.id; o.res = Math.min(p.res, caps.mp4 ? caps.maxRes : 1080); o.fps = p.fps; o.q = 0.16; if (caps.mp4) o.fmt = 'mp4'; draw(); } }, p.label)))));
+      const pr = E && E.PRESETS.find((p) => p.id === o.preset); if (pr && pr.ratio !== S.p.ratio) box.append(h('p', { class: 'mut' }, 'This project is ' + S.p.ratio + ' and ' + pr.label + ' is usually ' + pr.ratio + '. Change the canvas in the Canvas tool if you want it to fill the screen.'));
+      if (caps.mp4 && rec) box.append(sect('Format'), chips([['mp4', 'MP4 (fast)'], ['webm', 'WebM (real time)']], o.fmt, (v) => { o.fmt = v; draw(); }));
+      const resOpts = [[540, '540p'], [720, '720p'], [1080, '1080p']].concat(mp4 && caps.maxRes >= 2160 ? [[2160, '4K']] : []);
+      box.append(sect('Resolution'), chips(resOpts, o.res, (v) => { o.res = v; o.preset = 'custom'; draw(); }), sect('Frame rate'), chips([[24, '24'], [30, '30'], [60, '60']], o.fps, (v) => { o.fps = v; o.preset = 'custom'; draw(); }),
         sect('Quality'), chips([[0.1, 'Good'], [0.16, 'High'], [0.26, 'Max']], o.q, (v) => { o.q = v; draw(); }));
-      const mb = (Math.round(o.res * o.res * (Math.max(r.w, r.h) / Math.min(r.w, r.h)) * o.fps * o.q * dur / 8 / 1e6 * 10) / 10);
-      box.append(h('p', { class: 'mut' }, r.id + ' · about ' + mb + ' MB · exports in real time (about ' + Math.ceil(dur) + 's). Keep this screen open.'));
+      const long = E ? E.longSide(o.res, r) : o.res, mb = Math.round((E ? E.bitrateFor(long, o.res, o.fps, o.q) : long * o.res * o.fps * o.q) * dur / 8 / 1e5) / 10;
+      box.append(h('p', { class: 'mut' }, r.id + ' · about ' + mb + ' MB · ' + (mp4 ? 'renders frame by frame, usually faster than real time. Keep this screen open.' : 'exports in real time (about ' + Math.ceil(dur) + 's). Keep this screen open.')));
     }; draw();
     m = U.modal([h('h3', null, 'Export video'), box, h('div', { class: 'mbtns' }, h('button', { class: 'btn', onclick: () => m.close() }, 'Cancel'), h('button', { class: 'btn key', onclick: () => { m.close(); run(o); } }, 'Export'))]);
   };
   async function run(o) {
-    const r = M.ratioOf(S.p.ratio), long = Math.round(o.res * Math.max(r.w, r.h) / Math.min(r.w, r.h)), opt = { long, fps: o.fps, bitrate: Math.round(long * o.res * o.fps * o.q) };
-    const bar = h('div', { class: 'bar' }, h('i')), pct = h('b', null, '0%'); U.selectClip(null);
+    const r = M.ratioOf(S.p.ratio), E = root.EdExport, long = E ? E.longSide(o.res, r) : Math.round(o.res * Math.max(r.w, r.h) / Math.min(r.w, r.h)), opt = { long, fps: o.fps, bitrate: E ? E.bitrateFor(long, o.res, o.fps, o.q) : Math.round(long * o.res * o.fps * o.q) };
+    const bar = h('div', { class: 'bar' }, h('i')), pct = h('b', null, '0%'); U.selectClip(null); const t0 = performance.now();
     const m = U.modal([h('h3', null, 'Exporting…'), bar, pct, h('p', { class: 'mut' }, 'Keep this screen open until it finishes.'), h('button', { class: 'btn', onclick: () => { if (opt.cancel) opt.cancel(); } }, 'Cancel')], { lock: true });
     let wl = null; try { wl = await navigator.wakeLock.request('screen'); } catch (e) { /* optional */ }
     opt.onProgress = (p) => { bar.firstChild.style.width = (p * 100) + '%'; pct.textContent = Math.round(p * 100) + '%'; };
-    try { const blob = await S.eng.exportVideo(opt); m.close(); if (!blob) { toast('Export cancelled'); return; } result(blob); }
-    catch (e) { m.close(); toast('Export failed: ' + (e && e.message ? e.message : e)); }
+    try { const blob = o.fmt === 'mp4' ? await E.exportMp4(S.eng, opt) : await S.eng.exportVideo(opt); m.close(); if (!blob) { toast('Export cancelled'); return; } S.lastExport = { fmt: o.fmt, ms: Math.round(performance.now() - t0), bytes: blob.size }; result(blob); }
+    catch (e) { m.close(); toast((o.fmt === 'mp4' ? 'MP4 export failed: ' : 'Export failed: ') + (e && e.message ? e.message : e) + (o.fmt === 'mp4' ? '. You can try WebM instead.' : '')); }
     finally { if (wl && wl.release) wl.release(); U.updPlay(); }
   }
   function result(blob) {
