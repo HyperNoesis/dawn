@@ -36,7 +36,7 @@
     { id: 'call', href: 'call.html', label: 'Live Call', icon: 'users', group: 'Create' },
     { id: 'environments', href: 'environments.html', label: 'Environments', icon: 'environments', group: 'Library' },
     { id: 'projects', href: 'projects.html', label: 'Projects', icon: 'projects', group: 'Library' },
-    { id: 'editor', href: 'editor.html', label: 'Editor', icon: 'layers', group: 'Craft' },
+    { id: 'editor', href: 'editor-pro.html', label: 'Editor', icon: 'layers', group: 'Craft' },
     { id: 'audio', href: 'audio.html', label: 'Audio', icon: 'audio', group: 'Craft' },
     { id: 'profile', href: 'profile.html', label: 'Profile', icon: 'user', group: 'Account' },
     { id: 'subscription', href: 'subscription.html', label: 'Plans', icon: 'layers', group: 'Account' },
@@ -48,7 +48,7 @@
     { label: 'Start camera in Studio', icon: 'video', href: 'studio.html?action=start' },
     { label: 'Start a live call', icon: 'users', href: 'call.html' },
     { label: 'Choose an environment', icon: 'environments', href: 'environments.html' },
-    { label: 'Open Editor', icon: 'layers', href: 'editor.html' },
+    { label: 'Open Editor', icon: 'layers', href: 'editor-pro.html' },
     { label: 'Open Audio Studio', icon: 'audio', href: 'audio.html' },
     { label: 'Open Projects', icon: 'projects', href: 'projects.html' },
     { label: 'Open Settings', icon: 'settings', href: 'settings.html' },
@@ -321,7 +321,7 @@
       const grab = (n) => { const d = document.createElement('div'); d.innerHTML = window.VS.icon(n, 18); return d.querySelector('svg').innerHTML; };
       const put = (sel, inner) => root.querySelectorAll(sel).forEach(a => { const v = a.querySelector('svg'); if (v) v.innerHTML = inner; });
       put('a[href="studio.html"]', grab('video'));
-      put('a[href="editor.html"]', scissors);
+      put('a[href="editor-pro.html"]', scissors);
       put('a[href="subscription.html"]', grab('sparkles'));
     } catch (e) {}
 

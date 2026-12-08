@@ -1,0 +1,335 @@
+/* Genesis Editor Pro: engine. Canvas compositor + playback clock + audio graph + real-time export. */
+(function (root) {
+  'use strict';
+  const M = root.EdModel, clamp = M.clamp, TAU = Math.PI * 2;
+  const mk = (w, h) => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; return { cv, x: cv.getContext('2d'), has: false }; };
+  const tri = (v) => 2 * Math.abs(2 * (v - Math.floor(v + 0.5))) - 1;
+  const back = (p) => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(p - 1, 3) + c1 * Math.pow(p - 1, 2); };
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+  function Engine(canvas) {
+    this.cv = canvas; this.x = canvas.getContext('2d'); this.p = null; this.assets = {}; this.pool = new Map();
+    this.t = 0; this.dur = 0; this.playing = false; this.tok = 0; this.w = 720; this.h = 1280; this.long = 1280; this.boxes = {};
+    this.onTick = null; this.onEnd = null; this.onDrew = null; this.ac = null; this.L = []; this.T = null; this.S = null; this.G = null; this.grainTile = null;
+  }
+  const P = Engine.prototype;
+
+  P.setProject = function (p) { this.p = p; this.setSize(this.long); this.refresh(); };
+  P.setSize = function (long) {
+    this.long = long; this._ratio = this.p.ratio; const r = M.ratioOf(this.p.ratio); let w, h;
+    if (r.w >= r.h) { w = long; h = Math.round(long * r.h / r.w); } else { h = long; w = Math.round(long * r.w / r.h); }
+    w = Math.max(2, w & ~1); h = Math.max(2, h & ~1); this.w = this.cv.width = w; this.h = this.cv.height = h;
+    this.L = [mk(w, h), mk(w, h)]; this.T = mk(w, h); this.S = mk(w, h); this.G = mk(w, h);
+  };
+  P.addAsset = function (id, info) { this.assets[id] = info; };
+  P.refresh = function () { if (this._ratio !== this.p.ratio) this.setSize(this.long); this.dur = M.duration(this.p); this.gc(); return this.renderAt(clamp(this.t, 0, Math.max(0, this.dur - 0.001))); };
+  P.gc = function () {
+    const ids = new Set(); this.p.tracks.forEach((tr) => tr.clips.forEach((c) => ids.add(c.id)));
+    this.pool.forEach((e, id) => { if (!ids.has(id)) { try { e.el.pause(); e.el.removeAttribute('src'); e.el.load(); } catch (_) { /* ignore */ } this.pool.delete(id); } });
+  };
+
+  /* ---------- audio ---------- */
+  P.initAudio = function () {
+    if (this.ac) { if (this.ac.state === 'suspended') this.ac.resume(); return; }
+    const AC = root.AudioContext || root.webkitAudioContext; if (!AC) return;
+    this.ac = new AC(); this.bus = this.ac.createGain(); this.mon = this.ac.createGain(); this.dest = this.ac.createMediaStreamDestination();
+    this.bus.connect(this.mon); this.mon.connect(this.ac.destination); this.bus.connect(this.dest);
+    this.pool.forEach((e) => this._wire(e));
+  };
+  P._wire = function (e) {
+    if (!this.ac || e.node) return;
+    try { e.node = this.ac.createMediaElementSource(e.el); e.gain = this.ac.createGain(); e.node.connect(e.gain); e.gain.connect(this.bus); } catch (_) { e.node = null; }
+  };
+  P._el = function (c) {
+    let e = this.pool.get(c.id); if (e) return e;
+    const a = this.assets[c.assetId]; if (!a || !a.url) return null;
+    const el = document.createElement(c.type === 'audio' ? 'audio' : 'video'); el.preload = 'auto'; el.playsInline = true; el.src = a.url;
+    e = { el, node: null, gain: null, video: c.type !== 'audio' }; this.pool.set(c.id, e); this._wire(e); return e;
+  };
+  P._gain = function (c, t) {
+    const lt = t - c.start; let g = c.muted ? 0 : c.vol;
+    if (c.fadeIn > 0) g *= clamp(lt / c.fadeIn, 0, 1);
+    if (c.fadeOut > 0) g *= clamp((c.dur - lt) / c.fadeOut, 0, 1);
+    return clamp(g, 0, 2.5);
+  };
+
+  /* ---------- sync media elements to the timeline ---------- */
+  P._sync = function (t, playing, pl) {
+    const need = new Map(), mult = {};
+    pl.forEach((it) => { if (it.c) need.set(it.c.id, it.c); else { need.set(it.a.id, it.a); need.set(it.b.id, it.b); mult[it.a.id] = 1 - it.p; mult[it.b.id] = it.p; } });
+    M.activeOf(this.p, ['audio'], t).forEach((c) => need.set(c.id, c));
+    const ents = [];
+    need.forEach((c) => {
+      if (c.type === 'image') return; const e = this._el(c); if (!e) return; ents.push(e); const el = e.el, a = this.assets[c.assetId];
+      const lt = t - c.start, st = clamp(c.in + Math.max(0, lt) * c.speed, 0, Math.max(0, ((a && a.dur) || 1e9) - 0.04));
+      try { el.playbackRate = clamp(c.speed, 0.0625, 16); } catch (_) { /* ignore */ }
+      const g = this._gain(c, t) * (mult[c.id] == null ? 1 : mult[c.id]);
+      if (e.gain) e.gain.gain.value = g; else el.volume = clamp(g, 0, 1);
+      if (playing && lt >= 0) {
+        if (Math.abs(el.currentTime - st) > 0.28) el.currentTime = st;
+        if (el.paused) { if (Math.abs(el.currentTime - st) > 0.05) el.currentTime = st; el.play().catch(() => {}); }
+      } else { if (!el.paused) el.pause(); if (Math.abs(el.currentTime - st) > 0.03) el.currentTime = st; }
+    });
+    this.pool.forEach((e, id) => { if (!need.has(id) && !e.el.paused) e.el.pause(); });
+    this.p.tracks.forEach((tr) => {
+      if (tr.kind === 'text' || tr.kind === 'fx') return;
+      tr.clips.forEach((c) => {
+        if (c.type === 'image' || need.has(c.id)) return; const d = c.start - t;
+        if (d > 0 && d < 1.5) { const e = this._el(c); if (e && e.el.paused && Math.abs(e.el.currentTime - c.in) > 0.05) e.el.currentTime = c.in; }
+      });
+    });
+    return ents;
+  };
+  P._ready = async function (ents, tok) {
+    const t0 = performance.now();
+    while (performance.now() - t0 < 450) {
+      if (tok !== this.tok) return false;
+      if (ents.every((e) => !e.el.seeking && e.el.readyState >= 2)) return true;
+      await sleep(16);
+    }
+    return true;
+  };
+
+  /* ---------- transport ---------- */
+  P.renderAt = async function (t) {
+    this.t = t; const tok = ++this.tok; const pl = M.plan(this.p, t);
+    const ents = this._sync(t, false, pl); this._draw(pl, t);
+    const vids = ents.filter((e) => e.video); if (!vids.length) return;
+    const ok = await this._ready(vids, tok); if (!ok || tok !== this.tok || this.playing) return;
+    this._draw(M.plan(this.p, t), t);
+  };
+  P.play = function () {
+    if (this.playing) return; this.initAudio(); this.dur = M.duration(this.p); if (this.dur <= 0) return;
+    if (this.t >= this.dur - 0.05) this.t = 0; this.tok++; this.playing = true; this._t0 = performance.now(); this._tb = this.t;
+    const loop = () => {
+      if (!this.playing) return;
+      this.t = this._tb + (performance.now() - this._t0) / 1000;
+      if (this.t >= this.dur) { this.t = this.dur; this._frame(Math.max(0, this.dur - 0.001), false); this.pause(); this.onTick && this.onTick(this.t, true); this.onEnd && this.onEnd(); return; }
+      this._frame(this.t, true); this.onTick && this.onTick(this.t, false); this.raf = requestAnimationFrame(loop);
+    };
+    loop();
+  };
+  P._frame = function (t, playing) { const pl = M.plan(this.p, t); this._sync(t, playing, pl); this._draw(pl, t); };
+  P.pause = function () {
+    this.playing = false; cancelAnimationFrame(this.raf); this.pool.forEach((e) => { if (!e.el.paused) e.el.pause(); });
+  };
+  P.seek = function (t) { this.t = clamp(t, 0, this.dur); return this.renderAt(this.t); };
+
+  /* ---------- drawing ---------- */
+  P._draw = function (pl, t) {
+    const x = this.x, w = this.w, h = this.h; this.boxes = {};
+    x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; x.filter = 'none';
+    x.fillStyle = this.p.bg.color || '#000'; x.fillRect(0, 0, w, h);
+    pl.forEach((it) => {
+      if (it.c) {
+        if (it.main && this.p.bg.type === 'blur') this._blurBg(it.c);
+        if (this._layer(it.c, t, this.L[0])) this._comp(this.L[0], it.c, t);
+      } else {
+        if (this.p.bg.type === 'blur') this._blurBg(it.p < 0.5 ? it.a : it.b);
+        const okA = this._layer(it.a, t, this.L[0]), okB = this._layer(it.b, t, this.L[1]);
+        if (okA && okB) this._trans(it.type, it.p, this.L[0], this.L[1]); else if (okA) this._comp(this.L[0], it.a, t); else if (okB) this._comp(this.L[1], it.b, t);
+      }
+    });
+    M.activeOf(this.p, ['fx'], t).forEach((f) => this._fx(f, t));
+    M.activeOf(this.p, ['text'], t).forEach((c) => { if (c.type === 'text') this._text(c, t); else this._sticker(c, t); });
+    this.onDrew && this.onDrew();
+  };
+  P._src = function (c) {
+    const a = this.assets[c.assetId]; if (!a) return null;
+    if (c.type === 'image') return a.img && a.img.complete ? a.img : null;
+    const e = this._el(c); return e && e.el.readyState >= 2 ? e.el : null;
+  };
+  P._blurBg = function (c) {
+    const s = this._src(c); if (!s) return; const sw = s.videoWidth || s.naturalWidth, sh = s.videoHeight || s.naturalHeight; if (!sw) return;
+    const k = Math.max(this.w / sw, this.h / sh) * 1.2, x = this.x; x.save(); x.filter = 'blur(22px) brightness(.55)';
+    x.drawImage(s, (this.w - sw * k) / 2, (this.h - sh * k) / 2, sw * k, sh * k); x.restore();
+  };
+  P._layer = function (c, t, L) {
+    const x = L.x, w = this.w, h = this.h; x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; x.filter = 'none'; x.clearRect(0, 0, w, h);
+    const s = this._src(c); if (!s) return false; const sw = s.videoWidth || s.naturalWidth || s.width, sh = s.videoHeight || s.naturalHeight || s.height; if (!sw || !sh) return false;
+    const lt = t - c.start, px = M.propAt(c, 'x', lt), py = M.propAt(c, 'y', lt), ps = M.propAt(c, 's', lt), pr = M.propAt(c, 'r', lt);
+    const k = c.fit === 'fill' ? Math.max(w / sw, h / sh) : Math.min(w / sw, h / sh), dw = sw * k * ps, dh = sh * k * ps, a = M.effAdj(c);
+    x.save(); x.translate(w / 2 + px * w, h / 2 + py * h); x.rotate(pr * Math.PI / 180); x.scale(c.tf.fx ? -1 : 1, c.tf.fy ? -1 : 1); x.filter = M.cssFilter(a);
+    x.drawImage(s, -dw / 2, -dh / 2, dw, dh); x.restore(); x.filter = 'none'; this._grade(x, a, w, h);
+    this.boxes[c.id] = { cx: w / 2 + px * w, cy: h / 2 + py * h, w: dw, h: dh, r: pr };
+    return true;
+  };
+  P._grade = function (x, a, w, h) {
+    if (!(a.te || a.fa > 0 || a.vi > 0 || a.gr > 0)) return;
+    x.save(); x.globalCompositeOperation = 'source-atop';
+    if (a.te) { x.fillStyle = a.te > 0 ? 'rgba(255,150,40,' + Math.min(0.35, a.te / 100 * 0.3) + ')' : 'rgba(60,140,255,' + Math.min(0.35, -a.te / 100 * 0.3) + ')'; x.fillRect(0, 0, w, h); }
+    if (a.fa > 0) { x.fillStyle = 'rgba(200,200,206,' + (a.fa / 100 * 0.35) + ')'; x.fillRect(0, 0, w, h); }
+    if (a.vi > 0) { const g = x.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.25, w / 2, h / 2, Math.max(w, h) * 0.7); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,' + (a.vi / 100 * 0.85) + ')'); x.fillStyle = g; x.fillRect(0, 0, w, h); }
+    if (a.gr > 0) {
+      if (!this.grainTile) { const g = mk(64, 64), d = g.x.createImageData(64, 64); for (let i = 0; i < d.data.length; i += 4) { const v = Math.random() * 255; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 255; } g.x.putImageData(d, 0, 0); this.grainTile = g.cv; }
+      x.globalAlpha = a.gr / 100 * 0.4; x.fillStyle = x.createPattern(this.grainTile, 'repeat'); x.translate(Math.random() * 64, Math.random() * 64); x.fillRect(-64, -64, w + 64, h + 64);
+    }
+    x.restore();
+  };
+  P._comp = function (L, c, t) {
+    const x = this.x; x.save(); x.globalAlpha = clamp(M.propAt(c, 'o', t - c.start), 0, 1); x.globalCompositeOperation = c.blend || 'source-over'; x.drawImage(L.cv, 0, 0); x.restore();
+  };
+
+  /* ---------- transitions ---------- */
+  P._trans = function (type, p, A, B) {
+    const x = this.x, w = this.w, h = this.h, e = p * p * (3 - 2 * p); x.save();
+    switch (type) {
+      case 'black': if (p < 0.5) { x.globalAlpha = 1 - p * 2; x.drawImage(A.cv, 0, 0); } else { x.globalAlpha = (p - 0.5) * 2; x.drawImage(B.cv, 0, 0); } break;
+      case 'white': if (p < 0.5) { x.drawImage(A.cv, 0, 0); x.fillStyle = '#fff'; x.globalAlpha = p * 2; x.fillRect(0, 0, w, h); } else { x.drawImage(B.cv, 0, 0); x.fillStyle = '#fff'; x.globalAlpha = (1 - p) * 2; x.fillRect(0, 0, w, h); } break;
+      case 'slideL': x.drawImage(A.cv, -e * w, 0); x.drawImage(B.cv, (1 - e) * w, 0); break;
+      case 'slideR': x.drawImage(A.cv, e * w, 0); x.drawImage(B.cv, -(1 - e) * w, 0); break;
+      case 'slideU': x.drawImage(A.cv, 0, -e * h); x.drawImage(B.cv, 0, (1 - e) * h); break;
+      case 'zoom': { x.drawImage(B.cv, 0, 0); const s = 1 + e * 0.9; x.globalAlpha = 1 - e; x.translate(w / 2, h / 2); x.scale(s, s); x.drawImage(A.cv, -w / 2, -h / 2); break; }
+      case 'zoomout': { x.drawImage(A.cv, 0, 0); const s = 1.7 - 0.7 * e; x.globalAlpha = e; x.translate(w / 2, h / 2); x.scale(s, s); x.drawImage(B.cv, -w / 2, -h / 2); break; }
+      case 'spin': { x.drawImage(B.cv, 0, 0); x.globalAlpha = 1 - e; x.translate(w / 2, h / 2); x.rotate(e * Math.PI); x.scale(1 - e * 0.5, 1 - e * 0.5); x.drawImage(A.cv, -w / 2, -h / 2); break; }
+      case 'wipe': x.drawImage(A.cv, 0, 0); x.beginPath(); x.rect(0, 0, e * w, h); x.clip(); x.drawImage(B.cv, 0, 0); break;
+      case 'zigzag': {
+        x.drawImage(A.cv, 0, 0); const amp = w * 0.07, n = 12, edge = e * (w + amp * 4) - amp * 2; x.beginPath(); x.moveTo(0, 0);
+        for (let i = 0; i <= n; i++) x.lineTo(edge + (i % 2 ? amp : -amp), i * h / n);
+        x.lineTo(0, h); x.closePath(); x.clip(); x.drawImage(B.cv, 0, 0); break;
+      }
+      case 'circle': x.drawImage(A.cv, 0, 0); x.beginPath(); x.arc(w / 2, h / 2, e * Math.hypot(w, h) / 2, 0, TAU); x.clip(); x.drawImage(B.cv, 0, 0); break;
+      case 'glitch': {
+        const base = p < 0.5 ? A : B, other = p < 0.5 ? B : A; x.drawImage(base.cv, 0, 0); const k = Math.sin(p * Math.PI);
+        for (let i = 0; i < 9; i++) { const y = Math.random() * h, sh = h * (0.02 + Math.random() * 0.07), dx = (Math.random() - 0.5) * w * 0.3 * k; x.drawImage(other.cv, 0, y, w, sh, dx, y, w, sh); }
+        break;
+      }
+      case 'blur': x.filter = 'blur(' + (Math.sin(p * Math.PI) * 16).toFixed(1) + 'px)'; x.drawImage(A.cv, 0, 0); x.globalAlpha = e; x.drawImage(B.cv, 0, 0); break;
+      default: x.drawImage(A.cv, 0, 0); x.globalAlpha = e; x.drawImage(B.cv, 0, 0);
+    }
+    x.restore();
+  };
+
+  /* ---------- global effects ---------- */
+  P._rgb = function (src, off) {
+    const x = this.x, S = this.S, w = this.w, h = this.h; x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-over'; x.fillStyle = '#000'; x.fillRect(0, 0, w, h); x.globalCompositeOperation = 'lighter';
+    [['#f00', -off], ['#0f0', 0], ['#00f', off]].forEach((q) => {
+      S.x.setTransform(1, 0, 0, 1, 0, 0); S.x.globalCompositeOperation = 'source-over'; S.x.clearRect(0, 0, w, h); S.x.drawImage(src, q[1], 0);
+      S.x.globalCompositeOperation = 'multiply'; S.x.fillStyle = q[0]; S.x.fillRect(0, 0, w, h); x.drawImage(S.cv, 0, 0);
+    });
+    x.restore();
+  };
+  P._fx = function (f, t) {
+    const x = this.x, w = this.w, h = this.h, i = clamp((f.fxi == null ? 65 : f.fxi) / 100, 0, 1), T = this.T, lt = t - f.start;
+    T.x.setTransform(1, 0, 0, 1, 0, 0); T.x.globalAlpha = 1; T.x.globalCompositeOperation = 'source-over'; T.x.filter = 'none'; T.x.clearRect(0, 0, w, h); T.x.drawImage(this.cv, 0, 0);
+    x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over';
+    switch (f.fx) {
+      case 'shake': x.fillStyle = this.p.bg.color || '#000'; x.fillRect(0, 0, w, h); x.translate(w / 2, h / 2); x.rotate((Math.random() - 0.5) * 0.03 * i); x.scale(1.07, 1.07); x.drawImage(T.cv, -w / 2 + (Math.random() - 0.5) * w * 0.05 * i, -h / 2 + (Math.random() - 0.5) * h * 0.03 * i); break;
+      case 'pulse': { const k = 1 + 0.14 * i * Math.pow(Math.abs(Math.sin(lt * Math.PI * 2)), 6); x.translate(w / 2, h / 2); x.scale(k, k); x.drawImage(T.cv, -w / 2, -h / 2); break; }
+      case 'wave': case 'zigzag': {
+        x.fillStyle = this.p.bg.color || '#000'; x.fillRect(0, 0, w, h); const n = Math.max(24, Math.round(h / 14)), sh = h / n, amp = w * 0.055 * i;
+        for (let k = 0; k < n; k++) { const ph = k / n * 3 + lt * 0.8, o = f.fx === 'wave' ? Math.sin(ph * TAU) : tri(ph); x.drawImage(T.cv, 0, k * sh, w, sh + 1, o * amp - amp, k * sh, w + amp * 2, sh + 1); }
+        break;
+      }
+      case 'glitch': {
+        x.drawImage(T.cv, 0, 0); const n = 5 + Math.round(9 * i);
+        for (let k = 0; k < n; k++) { const y = Math.random() * h, sh = h * (0.01 + Math.random() * 0.06); x.drawImage(T.cv, 0, y, w, sh, (Math.random() - 0.5) * w * 0.28 * i, y, w, sh); }
+        if (Math.random() < 0.6) { T.x.clearRect(0, 0, w, h); T.x.drawImage(this.cv, 0, 0); this._rgb(T.cv, w * 0.012 * i); }
+        break;
+      }
+      case 'rgb': this._rgb(T.cv, w * 0.01 * i + w * 0.008 * i * Math.sin(lt * 18)); break;
+      case 'vhs': { this._rgb(T.cv, w * 0.007 * i + 1); x.fillStyle = 'rgba(0,0,0,' + 0.22 * i + ')'; for (let y = 0; y < h; y += 4) x.fillRect(0, y, w, 1.5); x.fillStyle = 'rgba(255,255,255,' + 0.1 * i + ')'; x.fillRect(0, ((lt * 0.35) % 1) * h, w, h * 0.035); break; }
+      case 'glow': x.globalCompositeOperation = 'lighter'; x.globalAlpha = 0.6 * i; x.filter = 'blur(' + Math.round(w / 50) + 'px) brightness(1.25)'; x.drawImage(T.cv, 0, 0); break;
+      case 'ghost': { if (this.G.has) { x.globalAlpha = 0.18 + 0.5 * i; x.drawImage(this.G.cv, 0, 0); } this.G.x.globalAlpha = 1; this.G.x.drawImage(this.cv, 0, 0); this.G.has = true; break; }
+      case 'mirror': x.translate(w, 0); x.scale(-1, 1); x.drawImage(T.cv, 0, 0, w / 2, h, 0, 0, w / 2, h); break;
+      case 'pixel': {
+        const ps = Math.max(2, Math.round(4 + 40 * i)), sw = Math.ceil(w / ps), sh = Math.ceil(h / ps); this.S.x.setTransform(1, 0, 0, 1, 0, 0); this.S.x.clearRect(0, 0, w, h); this.S.x.drawImage(T.cv, 0, 0, w, h, 0, 0, sw, sh);
+        x.imageSmoothingEnabled = false; x.drawImage(this.S.cv, 0, 0, sw, sh, 0, 0, sw * ps, sh * ps); break;
+      }
+      case 'blur': x.filter = 'blur(' + (i * 12).toFixed(1) + 'px)'; x.drawImage(T.cv, 0, 0); break;
+      case 'flash': x.fillStyle = '#fff'; x.globalAlpha = i * Math.pow(Math.max(0, Math.sin(lt * 10)), 12); x.fillRect(0, 0, w, h); break;
+      case 'bars': x.fillStyle = '#000'; x.fillRect(0, 0, w, h * 0.14 * i); x.fillRect(0, h - h * 0.14 * i, w, h * 0.14 * i); break;
+      default: break;
+    }
+    x.restore();
+  };
+
+  /* ---------- text + stickers ---------- */
+  P._anim = function (c, lt) {
+    const d = c.aDur || 0.45, r = { a: 1, s: 1, dx: 0, dy: 0, rot: 0, chars: 1, glitch: false }, pin = clamp(lt / d, 0, 1), pout = clamp((c.dur - lt) / d, 0, 1), e = M.ease;
+    switch (c.aIn) {
+      case 'fade': r.a *= e(pin); break;
+      case 'pop': r.s *= 0.4 + 0.6 * back(pin); r.a *= clamp(pin * 2.5, 0, 1); break;
+      case 'slide': r.dy += (1 - e(pin)) * 0.08; r.a *= e(pin); break;
+      case 'type': r.chars = pin; break;
+      case 'bounce': r.dy -= (1 - pin) * 0.14 * Math.abs(Math.cos(pin * Math.PI * 3)); r.a *= clamp(pin * 3, 0, 1); break;
+      case 'glitch': if (pin < 1) { r.glitch = true; r.dx += (Math.random() - 0.5) * 0.05 * (1 - pin); } break;
+      default: break;
+    }
+    switch (c.aOut) {
+      case 'fade': r.a *= e(pout); break;
+      case 'pop': r.s *= 0.5 + 0.5 * e(pout); r.a *= e(pout); break;
+      case 'slide': r.dy += (1 - e(pout)) * 0.08; r.a *= e(pout); break;
+      default: break;
+    }
+    switch (c.aLoop) {
+      case 'pulse': r.s *= 1 + 0.06 * Math.sin(lt * 6); break;
+      case 'shake': r.dx += (Math.random() - 0.5) * 0.012; r.dy += (Math.random() - 0.5) * 0.012; break;
+      case 'blink': if (Math.floor(lt * 2.5) % 2) r.a *= 0.25; break;
+      default: break;
+    }
+    return r;
+  };
+  function wrap(x, str, maxW) {
+    const out = [];
+    String(str || '').split('\n').forEach((para) => {
+      let line = ''; para.split(' ').forEach((wd) => { const test = line ? line + ' ' + wd : wd; if (x.measureText(test).width > maxW && line) { out.push(line); line = wd; } else line = test; });
+      out.push(line);
+    });
+    return out;
+  }
+  P._text = function (c, t) {
+    const x = this.x, w = this.w, h = this.h, T = c.text, lt = t - c.start, an = this._anim(c, lt);
+    const px = M.propAt(c, 'x', lt), py = M.propAt(c, 'y', lt), ps = M.propAt(c, 's', lt) * an.s, pr = M.propAt(c, 'r', lt), po = M.propAt(c, 'o', lt) * an.a;
+    const fs = T.size * w / 360, cx = w / 2 + px * w + an.dx * w, cy = h / 2 + py * h + an.dy * h;
+    x.save(); x.translate(cx, cy); x.rotate((pr + an.rot) * Math.PI / 180); x.scale(ps, ps); x.globalAlpha = clamp(po, 0, 1);
+    x.font = (T.italic ? 'italic ' : '') + (T.bold ? '700 ' : '500 ') + fs + 'px ' + T.font; x.textBaseline = 'alphabetic'; x.textAlign = 'left';
+    if (T.spacing && 'letterSpacing' in x) x.letterSpacing = T.spacing + 'px';
+    const lines = wrap(x, T.str, w * 0.86), lh = fs * 1.25, th = lines.length * lh, widths = lines.map((l) => x.measureText(l).width), mw = Math.max(1, ...widths), pad = fs * 0.4;
+    if (T.bg) { x.save(); x.globalAlpha = clamp(po, 0, 1) * (T.bgOp == null ? 1 : T.bgOp); x.fillStyle = T.bg; const rx = -mw / 2 - pad, ry = -th / 2 - pad * 0.6, rw = mw + pad * 2, rh = th + pad * 1.2, rr = fs * 0.3; x.beginPath(); x.moveTo(rx + rr, ry); x.arcTo(rx + rw, ry, rx + rw, ry + rh, rr); x.arcTo(rx + rw, ry + rh, rx, ry + rh, rr); x.arcTo(rx, ry + rh, rx, ry, rr); x.arcTo(rx, ry, rx + rw, ry, rr); x.fill(); x.restore(); }
+    if (T.glow) { x.shadowColor = T.glow; x.shadowBlur = fs * 0.6; }
+    const total = lines.reduce((s, l) => s + l.length, 0), vis = Math.ceil(an.chars * total), per = an.chars < 1 || c.aLoop === 'wave' || c.aLoop === 'zigzag' || an.glitch; let gi = 0;
+    const put = (s, xx, yy) => { if (T.stroke) { x.lineWidth = (T.strokeW || 3) * w / 360; x.lineJoin = 'round'; x.strokeStyle = T.stroke; x.strokeText(s, xx, yy); } x.fillStyle = T.color; x.fillText(s, xx, yy); };
+    lines.forEach((ln, li) => {
+      const y = -th / 2 + li * lh + fs * 0.95, sx = T.align === 'left' ? -mw / 2 : T.align === 'right' ? mw / 2 - widths[li] : -widths[li] / 2;
+      if (!per) { put(ln, sx, y); gi += ln.length; return; }
+      for (let k = 0; k < ln.length; k++, gi++) {
+        if (gi >= vis) break; let dy = 0, dx = 0;
+        if (c.aLoop === 'wave') dy = Math.sin(lt * 6 + gi * 0.6) * fs * 0.18; else if (c.aLoop === 'zigzag') dy = tri(lt * 1.6 + gi * 0.25) * fs * 0.2;
+        if (an.glitch) dx = (Math.random() - 0.5) * fs * 0.3;
+        put(ln[k], sx + x.measureText(ln.slice(0, k)).width + dx, y + dy);
+      }
+    });
+    x.restore(); this.boxes[c.id] = { cx, cy, w: (mw + pad * 2) * ps, h: (th + pad * 1.2) * ps, r: pr + an.rot };
+  };
+  P._sticker = function (c, t) {
+    const x = this.x, w = this.w, h = this.h, lt = t - c.start, an = this._anim(c, lt);
+    const px = M.propAt(c, 'x', lt), py = M.propAt(c, 'y', lt), ps = M.propAt(c, 's', lt) * an.s, pr = M.propAt(c, 'r', lt), po = M.propAt(c, 'o', lt) * an.a;
+    const fs = 72 * w / 360, cx = w / 2 + px * w + an.dx * w, cy = h / 2 + py * h + an.dy * h;
+    x.save(); x.translate(cx, cy); x.rotate((pr + an.rot) * Math.PI / 180); x.scale(ps, ps); x.globalAlpha = clamp(po, 0, 1); x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.font = fs + 'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; x.fillText(c.sticker, 0, 0); x.restore();
+    this.boxes[c.id] = { cx, cy, w: fs * 1.3 * ps, h: fs * 1.3 * ps, r: pr + an.rot };
+  };
+
+  /* ---------- export (real time, honest) ---------- */
+  function pickMime() {
+    if (root.VS && root.VS.pickRecorderMime) { const m = root.VS.pickRecorderMime(); if (m) return m; }
+    const l = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4']; return l.find((m) => { try { return MediaRecorder.isTypeSupported(m); } catch (_) { return false; } }) || '';
+  }
+  P.exportVideo = async function (o) {
+    this.pause(); this.initAudio(); if (!this.ac) throw new Error('Audio engine unavailable in this browser');
+    await this.ac.resume(); this.mon.gain.value = 0; const prev = this.long; this.setSize(o.long); this.t = 0; await this.renderAt(0);
+    const stream = this.cv.captureStream(o.fps || 30); this.dest.stream.getAudioTracks().forEach((tk) => stream.addTrack(tk));
+    const mime = pickMime(), rec = new MediaRecorder(stream, Object.assign({ videoBitsPerSecond: o.bitrate || 8e6, audioBitsPerSecond: 160000 }, mime ? { mimeType: mime } : {}));
+    const chunks = []; rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); }; const stopped = new Promise((r) => { rec.onstop = r; });
+    let cancelled = false, finish; rec.start(500);
+    o.cancel = () => { cancelled = true; this.pause(); if (finish) finish(); };
+    const prevTick = this.onTick; this.onTick = (t) => { o.onProgress && o.onProgress(clamp(t / this.dur, 0, 1)); };
+    await new Promise((res) => { finish = res; this.onEnd = res; this.t = 0; this.play(); });
+    await sleep(250); try { rec.stop(); } catch (_) { /* ignore */ } await stopped;
+    this.onEnd = null; this.onTick = prevTick; this.mon.gain.value = 1; this.setSize(prev); await this.renderAt(0);
+    return cancelled ? null : new Blob(chunks, { type: (mime || 'video/webm').split(';')[0] });
+  };
+
+  root.EdEngine = Engine;
+})(typeof window !== 'undefined' ? window : globalThis);

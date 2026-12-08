@@ -1,0 +1,96 @@
+/* Genesis Editor Pro: persistence (own IndexedDB) + media analysis (thumbnails, waveforms). */
+(function (root) {
+  'use strict';
+  const DB = 'genesis-editor-pro', V = 1;
+  let dbp = null;
+  function open() {
+    if (dbp) return dbp;
+    dbp = new Promise((res, rej) => {
+      const r = indexedDB.open(DB, V);
+      r.onupgradeneeded = () => { const d = r.result; if (!d.objectStoreNames.contains('projects')) d.createObjectStore('projects', { keyPath: 'id' }); if (!d.objectStoreNames.contains('media')) d.createObjectStore('media'); };
+      r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+    });
+    return dbp;
+  }
+  async function tx(store, mode, fn) {
+    const d = await open();
+    return new Promise((res, rej) => { const t = d.transaction(store, mode); const out = fn(t.objectStore(store)); t.oncomplete = () => res(out && out.result !== undefined ? out.result : undefined); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error); });
+  }
+  const putProject = (p) => tx('projects', 'readwrite', (s) => s.put(p));
+  const getProject = (id) => tx('projects', 'readonly', (s) => s.get(id));
+  const listProjects = async () => ((await tx('projects', 'readonly', (s) => s.getAll())) || []).sort((a, b) => b.updated - a.updated);
+  const delProject = (id) => tx('projects', 'readwrite', (s) => s.delete(id));
+  const putMedia = (id, blob, meta) => tx('media', 'readwrite', (s) => s.put({ blob, meta: meta || {} }, id));
+  const getMedia = (id) => tx('media', 'readonly', (s) => s.get(id));
+  const delMedia = (id) => tx('media', 'readwrite', (s) => s.delete(id));
+
+  /* ---- probing ---- */
+  function kindOf(blob, name) {
+    const t = (blob.type || '').toLowerCase(), n = (name || '').toLowerCase();
+    if (t.startsWith('image/') || /\.(png|jpe?g|webp|gif|avif)$/.test(n)) return 'image';
+    if (t.startsWith('audio/') || /\.(mp3|m4a|aac|wav|ogg|flac)$/.test(n)) return 'audio';
+    return 'video';
+  }
+  function probe(blob, name) {
+    const kind = kindOf(blob, name), url = URL.createObjectURL(blob);
+    return new Promise((res, rej) => {
+      if (kind === 'image') { const im = new Image(); im.onload = () => res({ kind, url, w: im.naturalWidth, h: im.naturalHeight, dur: 0, img: im }); im.onerror = () => rej(new Error('Image could not be read')); im.src = url; return; }
+      const el = document.createElement(kind === 'audio' ? 'audio' : 'video'); el.preload = 'metadata'; el.muted = true; el.playsInline = true;
+      const to = setTimeout(() => rej(new Error('Could not read this file')), 15000);
+      el.onloadedmetadata = () => {
+        clearTimeout(to);
+        const fin = () => res({ kind, url, w: el.videoWidth || 0, h: el.videoHeight || 0, dur: el.duration || 0 });
+        if (!isFinite(el.duration)) { el.currentTime = 1e7; el.ontimeupdate = () => { el.ontimeupdate = null; el.currentTime = 0; fin(); }; } else fin();
+      };
+      el.onerror = () => { clearTimeout(to); rej(new Error('Unsupported or damaged file')); };
+      el.src = url;
+    });
+  }
+
+  /* ---- thumbnails: n frames across the asset ---- */
+  async function frames(url, dur, n, h) {
+    const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = url;
+    await new Promise((r) => { v.onloadeddata = r; v.onerror = r; setTimeout(r, 6000); });
+    const out = [], c = document.createElement('canvas'), x = c.getContext('2d');
+    const w = Math.round(h * ((v.videoWidth || 16) / (v.videoHeight || 9))); c.width = w; c.height = h;
+    for (let i = 0; i < n; i++) {
+      const t = Math.min(Math.max(0, dur - 0.05), (i + 0.5) * dur / n);
+      await new Promise((r) => { let done = false; const f = () => { if (!done) { done = true; r(); } }; v.onseeked = f; v.currentTime = t; setTimeout(f, 1200); });
+      try { x.drawImage(v, 0, 0, w, h); out.push(c.toDataURL('image/jpeg', 0.6)); } catch (e) { out.push(''); }
+    }
+    v.removeAttribute('src'); v.load(); return { urls: out, w, t: dur / n };
+  }
+  const frameCache = new Map();
+  function thumbs(id, url, dur, n, h) {
+    if (!frameCache.has(id)) frameCache.set(id, frames(url, dur, n, h || 56).catch(() => ({ urls: [], w: 0, t: 1 })));
+    return frameCache.get(id);
+  }
+  async function posterOf(blob) {
+    const url = URL.createObjectURL(blob);
+    try { const f = await frames(url, 0.6, 1, 120); return f.urls[0]; } finally { URL.revokeObjectURL(url); }
+  }
+
+  /* ---- waveform peaks at 20/s ---- */
+  const peakCache = new Map();
+  function peaks(id, blob) {
+    if (peakCache.has(id)) return peakCache.get(id);
+    const pr = (async () => {
+      if (blob.size > 90 * 1024 * 1024) return null;
+      const AC = root.AudioContext || root.webkitAudioContext; const ac = new AC();
+      try {
+        const buf = await ac.decodeAudioData(await blob.arrayBuffer());
+        const ch = buf.getChannelData(0), per = Math.floor(buf.sampleRate / 20), n = Math.ceil(ch.length / per), out = new Float32Array(n); let mx = 0;
+        for (let i = 0; i < n; i++) { let m = 0; const a = i * per, b = Math.min(ch.length, a + per); for (let j = a; j < b; j += 8) { const v = Math.abs(ch[j]); if (v > m) m = v; } out[i] = m; if (m > mx) mx = m; }
+        if (mx > 0) for (let i = 0; i < n; i++) out[i] /= mx;
+        return out;
+      } catch (e) { return null; } finally { try { ac.close(); } catch (e2) { /* ignore */ } }
+    })();
+    peakCache.set(id, pr); return pr;
+  }
+  async function snapshotImage(canvas, w) {
+    const c = document.createElement('canvas'); c.width = w; c.height = Math.round(w * canvas.height / canvas.width);
+    c.getContext('2d').drawImage(canvas, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', 0.7);
+  }
+
+  root.EdStore = { open, putProject, getProject, listProjects, delProject, putMedia, getMedia, delMedia, kindOf, probe, thumbs, posterOf, peaks, snapshotImage };
+})(typeof window !== 'undefined' ? window : globalThis);

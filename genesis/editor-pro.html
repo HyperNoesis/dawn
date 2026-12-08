@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Genesis Editor</title>
+<link rel="icon" href="assets/logo.png">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0B0C10">
+<link rel="stylesheet" href="css/editor-pro.css">
+</head>
+<body>
+<div class="ed">
+  <section id="home" class="home" hidden>
+    <header class="htop">
+      <a class="hback" href="home.html" aria-label="Back to Genesis"><span id="hbIcon"></span></a>
+      <div class="hbrand"><b>Genesis Editor</b><small>Cut, grade and finish. Everything stays on your device.</small></div>
+      <button id="btnNew" class="btn key sm">New</button>
+    </header>
+    <div id="homeBody" class="hbody"></div>
+  </section>
+
+  <section id="studio" class="studio" hidden>
+    <header class="top">
+      <button id="btnClose" class="ibtn" aria-label="Close project"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button>
+      <button id="pname" class="pname" aria-label="Rename project">Project</button>
+      <button id="btnExport" class="btn key sm">Export</button>
+    </header>
+    <div id="stage" class="stage">
+      <div id="cvWrap" class="cvwrap">
+        <canvas id="cv" width="720" height="1280"></canvas>
+        <div id="selbox" class="selbox"><i class="sbh"></i></div>
+      </div>
+    </div>
+    <div class="trans">
+      <div class="tc"><b id="tcur">0:00.0</b><span>/</span><span id="ttot">0:00.0</span></div>
+      <div class="tmid">
+        <button id="btnUndo" class="ibtn" aria-label="Undo"></button>
+        <button id="btnPlay" class="ibtn play" aria-label="Play or pause"></button>
+        <button id="btnRedo" class="ibtn" aria-label="Redo"></button>
+      </div>
+      <div class="tr">
+        <button id="btnMark" class="ibtn" aria-label="Add marker"></button>
+        <button id="btnFit" class="ibtn" aria-label="Fit timeline to screen"></button>
+        <button id="btnZoomOut" class="ibtn" aria-label="Zoom timeline out"></button>
+        <button id="btnZoomIn" class="ibtn" aria-label="Zoom timeline in"></button>
+      </div>
+    </div>
+    <div class="tl" id="tl">
+      <div class="tl-scroll" id="tlScroll"><div class="tl-inner" id="tlInner"></div></div>
+      <div class="tl-ph"></div>
+      <button id="btnAdd" class="tl-add" aria-label="Add media"></button>
+    </div>
+    <nav id="tools" class="tools" aria-label="Tools"></nav>
+    <aside id="sheet" class="sheet">
+      <div class="sh-head"><b id="sheetTitle"></b><button id="sheetClose" class="ibtn" aria-label="Done"></button></div>
+      <div id="sheetBody" class="sh-body"></div>
+    </aside>
+  </section>
+</div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script src="js/error-boundary.js"></script>
+<script src="js/config.js"></script>
+<script src="js/supabase-loader.js"></script>
+<script src="js/providers/auth-provider.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/providers/storage-provider.js"></script>
+<script src="js/storage.js"></script>
+<script src="js/ed/model.js"></script>
+<script src="js/ed/store.js"></script>
+<script src="js/ed/engine.js"></script>
+<script src="js/ed/ui.js"></script>
+<script>
+  // Icons for the static chrome (the rest are built by ui.js).
+  (function () {
+    var I = EdUI.ic, set = function (id, n, s) { var e = document.getElementById(id); if (e) e.innerHTML = I(n, s || 22); };
+    set('btnUndo', 'undo'); set('btnRedo', 'redo'); set('btnPlay', 'play', 24); set('btnMark', 'flag', 20); set('btnFit', 'fit', 20); set('btnZoomOut', 'minus', 20); set('btnZoomIn', 'plus', 20);
+    set('btnAdd', 'plus', 22); set('sheetClose', 'check', 22); set('hbIcon', 'back', 22);
+  })();
+</script>
+<script src="js/ed/panels.js"></script>
+</body>
+</html>

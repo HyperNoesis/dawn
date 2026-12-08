@@ -1,0 +1,241 @@
+/* Genesis Editor Pro: tool panels + export. */
+(function (root) {
+  'use strict';
+  const U = root.EdUI, S = U.S, M = U.M, Store = U.Store, h = U.h, I = U.I, PANELS = U.PANELS, edit = U.edit, live = U.live, liveStruct = U.liveStruct, toast = U.toast, clamp = M.clamp;
+  const COLORS = ['#ffffff', '#000000', '#D6AD70', '#FF5C8A', '#FFE14D', '#7DF9FF', '#9CFFB0', '#8A7DFF', '#FF7A45'];
+
+  /* ---------- builders ---------- */
+  function slider(label, min, max, step, get, set, fmt, struct) {
+    const out = h('output'), inp = h('input', { type: 'range', min, max, step }), row = h('div', { class: 'row sl' }, h('label', null, label), inp, out);
+    const show = (v) => { out.textContent = fmt ? fmt(v) : String(Math.round(v * 100) / 100); };
+    const sync = () => { const v = get(); inp.value = v; show(v); };
+    inp.addEventListener('pointerdown', U.beginLive);
+    inp.addEventListener('input', () => { U.beginLive(); const v = parseFloat(inp.value); (struct ? liveStruct : live)(() => set(v)); show(v); });
+    inp.addEventListener('change', U.endLive); sync(); row.sync = sync; return row;
+  }
+  const chips = (items, cur, on) => h('div', { class: 'chips' }, items.map((it) => h('button', { class: 'chip' + (cur === it[0] ? ' on' : ''), onclick: () => on(it[0]) }, it[1])));
+  const swatches = (cur, on, none) => h('div', { class: 'sw' }, (none ? [''] : []).concat(COLORS).map((c) => h('button', { class: 'swc' + (cur === c ? ' on' : '') + (c ? '' : ' none'), style: c ? 'background:' + c : '', onclick: () => on(c), 'aria-label': c || 'none' })));
+  const tabs = (list, cur, on) => h('div', { class: 'seg' }, list.map((t) => h('button', { class: cur === t[0] ? 'on' : '', onclick: () => on(t[0]) }, t[1])));
+  const sect = (t) => h('div', { class: 'sect' }, t);
+  const pick = (accept, multiple, cb) => { const inp = h('input', { type: 'file', accept, multiple: !!multiple, hidden: true, onchange: () => { const f = Array.from(inp.files); inp.remove(); if (f.length) cb(f); } }); document.body.append(inp); inp.click(); };
+  const sc = () => U.selClip();
+  function previewAt(t0, ms) { S.eng.t = Math.max(0, t0); S.eng.play(); U.updPlay(); setTimeout(() => { if (S.eng.playing) { S.eng.pause(); U.updPlay(); } }, ms); }
+
+  /* ---------- media ---------- */
+  PANELS.media = {
+    title: () => (S.mediaOverlay ? 'Add overlay (picture-in-picture)' : 'Add media'),
+    build(body) {
+      body.append(tabs([['lib', 'Genesis library'], ['dev', 'This device']], S.mediaTab, (k) => { S.mediaTab = k; U.renderSheet(); }));
+      if (S.mediaTab === 'dev') {
+        body.append(h('button', { class: 'btn key big', onclick: () => pick('video/*,image/*,audio/*', true, (f) => U.importBlobs(f.map((x) => ({ blob: x, name: x.name })), { overlay: S.mediaOverlay })) }, I('plus', 20), 'Choose photos, videos or audio'),
+          h('p', { class: 'mut' }, 'Files are copied into this project so it keeps working offline.')); return;
+      }
+      const wrap = h('div', { class: 'grid media' }), bar = h('div', { class: 'addbar' }); body.append(wrap, bar); let recs = [];
+      const upd = () => { bar.innerHTML = ''; if (S.mediaSel.size) bar.append(h('button', { class: 'btn key wide', onclick: addSel }, 'Add ' + S.mediaSel.size + ' to timeline')); };
+      const addSel = async () => {
+        const items = []; for (const r of recs.filter((x) => S.mediaSel.has(x.id))) { let b = r.blob; if (!b && r.url) { try { b = await (await fetch(r.url)).blob(); } catch (e) { b = null; } } if (b) items.push({ blob: b, name: (r.meta && (r.meta.title || r.meta.name)) || 'Recording' }); }
+        U.importBlobs(items, { overlay: S.mediaOverlay });
+      };
+      (async () => {
+        try { recs = root.VS && root.VS.storage ? await root.VS.storage.listRecordings() : []; } catch (e) { recs = []; }
+        if (!recs.length) { wrap.replaceWith(h('p', { class: 'empty' }, 'No Genesis recordings yet. Record in Studio and they appear here, or use “This device”.')); return; }
+        recs.forEach((r) => {
+          const img = h('div', { class: 'mthumb' }), name = (r.meta && (r.meta.title || r.meta.name)) || 'Recording';
+          const tile = h('button', { class: 'tile m' + (S.mediaSel.has(r.id) ? ' on' : ''), onclick: () => { S.mediaSel.has(r.id) ? S.mediaSel.delete(r.id) : S.mediaSel.add(r.id); tile.classList.toggle('on'); upd(); } }, img, h('span', null, name), h('i', { class: 'tick' }, I('check', 14)));
+          wrap.append(tile); if (r.blob) Store.posterOf(r.blob).then((u) => { if (u) img.style.backgroundImage = 'url(' + u + ')'; }).catch(() => {});
+        });
+      })(); upd();
+    }
+  };
+
+  /* ---------- audio ---------- */
+  async function toggleRec() {
+    if (S.rec) { S.rec.stop(); return; }
+    try {
+      const st = await navigator.mediaDevices.getUserMedia({ audio: true }), mr = new MediaRecorder(st), ch = [], at = S.eng.t;
+      mr.ondataavailable = (e) => { if (e.data.size) ch.push(e.data); };
+      mr.onstop = async () => { st.getTracks().forEach((t) => t.stop()); S.eng.pause(); U.updPlay(); S.rec = null; const blob = new Blob(ch, { type: mr.mimeType || 'audio/webm' }); S.tool = null; await U.importBlobs([{ blob, name: 'Voiceover' }], { at, audio: true }); };
+      S.rec = mr; mr.start(); S.eng.play(); U.updPlay(); U.renderSheet();
+    } catch (e) { toast('Allow microphone access to record a voiceover'); }
+  }
+  PANELS.audio = {
+    title: 'Audio',
+    build(body) {
+      body.append(h('button', { class: 'btn key big', onclick: () => pick('audio/*', true, (f) => U.importBlobs(f.map((x) => ({ blob: x, name: x.name })), { audio: true })) }, I('music', 20), 'Add music or sound'),
+        h('button', { class: 'btn big' + (S.rec ? ' rec' : ''), onclick: toggleRec }, I('mic', 20), S.rec ? 'Stop recording' : 'Record voiceover'),
+        h('p', { class: 'mut' }, 'Voiceover records while the timeline plays, from the playhead. Use headphones. Select an audio clip and tap Beats to drop markers your cuts snap to.'));
+    }
+  };
+
+  /* ---------- text ---------- */
+  PANELS.text = {
+    title: () => { const f = sc(); return f && f.c.type === 'text' ? 'Edit text' : 'Add text'; }, keep: true,
+    build(body) {
+      const f = sc();
+      if (!(f && f.c.type === 'text')) {
+        body.append(h('button', { class: 'btn key big', onclick: () => addText(null) }, I('plus', 20), 'Add text'), sect('Styles'),
+          h('div', { class: 'grid tx' }, M.TEXT_PRESETS.map((p) => h('button', { class: 'tile tp', onclick: () => addText(p.t) }, h('b', { style: 'color:' + (p.t.color || '#fff') + ';' + (p.t.bg ? 'background:' + p.t.bg + ';padding:2px 8px;border-radius:6px;' : '') + (p.t.stroke ? '-webkit-text-stroke:1px ' + p.t.stroke : '') + (p.t.font ? ';font-family:' + p.t.font : '') }, 'Aa'), h('span', null, p.n))))); return;
+      }
+      const c = f.c, T = c.text, sub = S.sub || 'text';
+      body.append(tabs([['text', 'Text'], ['style', 'Style'], ['motion', 'Motion']], sub, (k) => { S.sub = k; U.renderSheet(); }));
+      if (sub === 'text') {
+        const ta = h('textarea', { class: 'txt area', rows: 3 }); ta.value = T.str; let snap = null;
+        ta.addEventListener('focus', () => { snap = M.snap(S.p); }); ta.addEventListener('input', () => live(() => { T.str = ta.value || ' '; }));
+        ta.addEventListener('change', () => { if (snap) { S.hist.push(snap); snap = null; } U.renderTimeline(); U.updUndo(); }); body.append(ta);
+        body.append(h('div', { class: 'row' }, h('label', null, 'Align'), chips([['left', 'Left'], ['center', 'Center'], ['right', 'Right']], T.align, (v) => edit(() => { T.align = v; }))));
+      } else if (sub === 'style') {
+        body.append(sect('Font'), chips(M.FONTS.map((f2) => [f2[1], f2[0]]), T.font, (v) => edit(() => { T.font = v; })),
+          slider('Size', 10, 90, 1, () => T.size, (v) => { T.size = v; }, (v) => Math.round(v)),
+          sect('Color'), swatches(T.color, (v) => edit(() => { T.color = v; })),
+          sect('Outline'), swatches(T.stroke, (v) => edit(() => { T.stroke = v; }), true), slider('Outline width', 0, 12, 0.5, () => T.strokeW || 3, (v) => { T.strokeW = v; }),
+          sect('Background'), swatches(T.bg, (v) => edit(() => { T.bg = v; }), true), slider('Background opacity', 0, 1, 0.05, () => (T.bgOp == null ? 1 : T.bgOp), (v) => { T.bgOp = v; }, (v) => Math.round(v * 100) + '%'),
+          h('div', { class: 'chips' }, h('button', { class: 'chip' + (T.bold ? ' on' : ''), onclick: () => edit(() => { T.bold = !T.bold; }) }, 'Bold'), h('button', { class: 'chip' + (T.italic ? ' on' : ''), onclick: () => edit(() => { T.italic = !T.italic; }) }, 'Italic'), h('button', { class: 'chip' + (T.glow ? ' on' : ''), onclick: () => edit(() => { T.glow = T.glow ? '' : T.color; }) }, 'Glow')));
+      } else {
+        body.append(sect('Enter'), chips(M.ANIM_IN, c.aIn, (v) => { edit(() => { c.aIn = v; }); previewAt(c.start - 0.1, 1200); }),
+          sect('Exit'), chips(M.ANIM_OUT, c.aOut, (v) => { edit(() => { c.aOut = v; }); previewAt(c.start + c.dur - 0.9, 1100); }),
+          sect('Loop'), chips(M.ANIM_LOOP, c.aLoop, (v) => { edit(() => { c.aLoop = v; }); previewAt(c.start, 1400); }),
+          slider('Enter / exit speed', 0.15, 1.5, 0.05, () => c.aDur, (v) => { c.aDur = v; }, (v) => v.toFixed(2) + 's'));
+      }
+    }
+  };
+  function addText(preset) { edit(() => { const c = M.textClip(S.eng.t, 'Your text', preset ? Object.assign({}, preset) : null); M.addClip(S.p, c); S.sel = c.id; S.sub = 'text'; }); }
+
+  /* ---------- stickers ---------- */
+  PANELS.sticker = {
+    title: 'Stickers',
+    build(body) { body.append(h('div', { class: 'grid em' }, M.STICKERS.map((ch) => h('button', { class: 'tile e', onclick: () => edit(() => { const c = M.stickerClip(S.eng.t, ch); M.addClip(S.p, c); S.sel = c.id; }) }, ch)))); }
+  };
+
+  /* ---------- effects ---------- */
+  PANELS.effects = {
+    title: 'Effects', keep: true,
+    build(body) {
+      const f = sc(), cur = f && f.c.type === 'fx' ? f.c : null;
+      body.append(h('div', { class: 'grid fx' }, M.FX.map((fx) => h('button', { class: 'tile fxt' + (cur && cur.fx === fx.id ? ' on' : ''), onclick: () => {
+        if (cur) edit(() => { cur.fx = fx.id; }); else edit(() => { const c = M.fxClip(S.eng.t, fx.id); M.addClip(S.p, c); S.sel = c.id; });
+        const g = sc(); if (g) previewAt(g.c.start, 1500);
+      } }, h('i', { class: 'fxd fx-' + fx.id }), h('span', null, fx.n)))));
+      if (cur) body.append(slider('Intensity', 0, 100, 1, () => (cur.fxi == null ? 65 : cur.fxi), (v) => { cur.fxi = v; }, (v) => Math.round(v) + '%'));
+      body.append(h('p', { class: 'mut' }, cur ? 'Drag the effect’s edges on the timeline to choose where it starts and ends.' : 'An effect is added at the playhead and applies to everything beneath it.'));
+    }
+  };
+
+  /* ---------- filters + adjust ---------- */
+  function mediaTargets() {
+    const f = sc(); if (f && (f.c.type === 'video' || f.c.type === 'image')) return [f.c];
+    const out = []; S.p.tracks.forEach((t) => { if (t.kind === 'main' || t.kind === 'overlay') t.clips.forEach((c) => out.push(c)); }); return out;
+  }
+  PANELS.filters = {
+    title: 'Filters', keep: true,
+    build(body) {
+      const tg = mediaTargets(); if (!tg.length) { body.append(h('p', { class: 'empty' }, 'Add a clip first.')); return; }
+      const cv = document.createElement('canvas'); cv.width = 90; cv.height = Math.round(90 * S.eng.h / S.eng.w); cv.getContext('2d').drawImage(S.eng.cv, 0, 0, cv.width, cv.height); const url = cv.toDataURL('image/jpeg', 0.6), cur = tg[0].filter.id;
+      body.append(h('p', { class: 'mut' }, sc() ? 'Applies to this clip' : 'Nothing selected: applies to all clips'),
+        h('div', { class: 'grid fl' }, M.FILTERS.map((f) => { const full = {}; M.ADJ_KEYS.forEach((k) => { full[k] = f.a[k] || 0; }); return h('button', { class: 'tile ft' + (cur === f.id ? ' on' : ''), onclick: () => edit(() => tg.forEach((c) => { c.filter = { id: f.id, k: 100 }; })) }, h('div', { class: 'fthumb', style: 'background-image:url(' + url + ');filter:' + M.cssFilter(full) }), h('span', null, f.n)); })),
+        slider('Strength', 0, 100, 1, () => tg[0].filter.k, (v) => tg.forEach((c) => { c.filter.k = v; }), (v) => Math.round(v) + '%'));
+    }
+  };
+  PANELS.adjust = {
+    title: 'Adjust', keep: true, needsSel: true,
+    build(body) {
+      const f = sc(); if (!f || !(f.c.type === 'video' || f.c.type === 'image')) { body.append(h('p', { class: 'empty' }, 'Select a video or photo clip to adjust it.')); return; }
+      const c = f.c; const rows = M.ADJ.map((a) => slider(a.n, ['bl', 'vi', 'gr', 'fa'].includes(a.k) ? 0 : -100, 100, 1, () => c.adj[a.k] || 0, (v) => { c.adj[a.k] = v; }, (v) => Math.round(v)));
+      rows.forEach((r) => body.append(r)); body.append(h('button', { class: 'btn', onclick: () => edit(() => { c.adj = {}; }) }, 'Reset'));
+    }
+  };
+
+  /* ---------- canvas ---------- */
+  PANELS.canvas = {
+    title: 'Canvas',
+    build(body) {
+      const bg = S.p.bg;
+      body.append(sect('Aspect ratio'), h('div', { class: 'chips' }, M.RATIOS.map((r) => h('button', { class: 'chip' + (S.p.ratio === r.id ? ' on' : ''), onclick: () => edit(() => { S.p.ratio = r.id; }) }, r.id, h('small', null, r.n)))),
+        sect('Background'), chips([['blur', 'Blur'], ['color', 'Solid']], bg.type, (v) => edit(() => { S.p.bg.type = v; })),
+        swatches(bg.color, (v) => edit(() => { S.p.bg.color = v || '#000000'; S.p.bg.type = 'color'; })));
+    }
+  };
+
+  /* ---------- speed + volume ---------- */
+  PANELS.speed = {
+    title: 'Speed', keep: true, needsSel: true,
+    build(body) {
+      const f = sc(); if (!f || f.c.type === 'image') { body.append(h('p', { class: 'empty' }, 'Select a video or audio clip.')); return; } const c = f.c;
+      const info = h('p', { class: 'mut' }); const upd = () => { info.textContent = 'Clip length ' + c.dur.toFixed(2) + 's'; };
+      const row = slider('Speed', 0.1, 4, 0.05, () => c.speed, (v) => { M.setSpeed(S.p, c, v); upd(); }, (v) => v.toFixed(2) + 'x', true); upd();
+      body.append(row, chips([[0.5, '0.5x'], [1, '1x'], [1.5, '1.5x'], [2, '2x'], [3, '3x'], [4, '4x']], c.speed, (v) => edit(() => M.setSpeed(S.p, c, v))), info);
+    }
+  };
+  PANELS.volume = {
+    title: 'Volume', keep: true, needsSel: true,
+    build(body) {
+      const f = sc(); if (!f || f.c.type === 'image') { body.append(h('p', { class: 'empty' }, 'Select a video or audio clip.')); return; } const c = f.c;
+      body.append(slider('Volume', 0, 2, 0.01, () => c.vol, (v) => { c.vol = v; }, (v) => Math.round(v * 100) + '%'),
+        slider('Fade in', 0, Math.max(0.5, Math.min(6, c.dur / 2)), 0.1, () => c.fadeIn, (v) => { c.fadeIn = v; }, (v) => v.toFixed(1) + 's'),
+        slider('Fade out', 0, Math.max(0.5, Math.min(6, c.dur / 2)), 0.1, () => c.fadeOut, (v) => { c.fadeOut = v; }, (v) => v.toFixed(1) + 's'),
+        h('div', { class: 'chips' }, h('button', { class: 'chip' + (c.muted ? ' on' : ''), onclick: () => edit(() => { c.muted = !c.muted; }) }, c.muted ? 'Muted' : 'Mute')));
+    }
+  };
+
+  /* ---------- transform + keyframes ---------- */
+  PANELS.transform = {
+    title: 'Animate', keep: true, needsSel: true,
+    build(body) {
+      const f = sc(); if (!f) { body.append(h('p', { class: 'empty' }, 'Select a clip to animate.')); return; } const c = f.c, media = c.type === 'video' || c.type === 'image', lt = () => clamp(S.eng.t - c.start, 0, c.dur), rows = [];
+      const kf = h('button', { class: 'btn kfbtn', onclick: () => edit(() => { M.toggleKf(c, lt()); }) }, I('diamond', 16), 'Keyframe at playhead');
+      const sl = (label, prop, min, max, step, fmt) => { const r = slider(label, min, max, step, () => M.propAt(c, prop, lt()), (v) => { M.setProp(c, prop, v, lt()); }, fmt); rows.push(r); return r; };
+      body.append(kf, sect('Motion presets'), h('div', { class: 'chips' }, [['zoomIn', 'Zoom in'], ['zoomOut', 'Zoom out'], ['panL', 'Pan left'], ['panR', 'Pan right'], ['drift', 'Drift'], ['spin', 'Spin'], ['pop', 'Pop'], ['fadeIn', 'Fade in']].map((p) => h('button', { class: 'chip', onclick: () => { edit(() => M.applyKfPreset(c, p[0])); previewAt(c.start, Math.min(3000, c.dur * 1000)); } }, p[1])).concat(M.hasKf(c) ? [h('button', { class: 'chip warn', onclick: () => edit(() => { c.kf = {}; }) }, 'Clear')] : [])),
+        sect('Transform'), sl('Scale', 's', 0.1, 4, 0.01, (v) => Math.round(v * 100) + '%'), sl('Rotation', 'r', -360, 360, 1, (v) => Math.round(v) + '°'),
+        sl('Position X', 'x', -1, 1, 0.005, (v) => Math.round(v * 100) + '%'), sl('Position Y', 'y', -1, 1, 0.005, (v) => Math.round(v * 100) + '%'), sl('Opacity', 'o', 0, 1, 0.01, (v) => Math.round(v * 100) + '%'));
+      if (media) body.append(h('div', { class: 'chips' }, h('button', { class: 'chip' + (c.fit === 'fill' ? ' on' : ''), onclick: () => edit(() => { c.fit = c.fit === 'fill' ? 'fit' : 'fill'; }) }, c.fit === 'fill' ? 'Fill frame' : 'Fit in frame'),
+        h('button', { class: 'chip' + (c.tf.fx ? ' on' : ''), onclick: () => edit(() => { c.tf.fx = !c.tf.fx; }) }, 'Flip H'), h('button', { class: 'chip' + (c.tf.fy ? ' on' : ''), onclick: () => edit(() => { c.tf.fy = !c.tf.fy; }) }, 'Flip V'),
+        h('button', { class: 'chip', onclick: () => edit(() => { M.setProp(c, 'r', M.propAt(c, 'r', lt()) + 90, lt()); }) }, 'Rotate 90°')), sect('Blend'), chips(M.BLENDS, c.blend, (v) => edit(() => { c.blend = v; })));
+      S.refresh = () => { kf.classList.toggle('on', M.hasKfAt(c, lt())); rows.forEach((r) => r.sync()); }; S.refresh();
+    }
+  };
+
+  /* ---------- transitions ---------- */
+  PANELS.transition = {
+    title: 'Transition', keep: true, needsSel: true,
+    build(body) {
+      const f = sc(); if (!f || f.tr.kind !== 'main' || f.tr.clips[0] === f.c) { body.append(h('p', { class: 'empty' }, 'Select a clip that follows another clip on the main track, or tap the small icon between two clips.')); return; } const c = f.c;
+      const set = (id) => { edit(() => { c.tr = id ? { type: id, dur: c.tr ? c.tr.dur : 0.6 } : null; }); if (id) previewAt(c.start - Math.max(0.5, (c.tr ? c.tr.dur : 0.6)), 1800); };
+      body.append(h('div', { class: 'grid tr' }, [{ id: '', n: 'None' }].concat(M.TRANSITIONS).map((t) => h('button', { class: 'tile trt' + ((c.tr ? c.tr.type : '') === t.id ? ' on' : ''), onclick: () => set(t.id) }, h('i', { class: 'trd tr-' + (t.id || 'none') }), h('span', null, t.n)))));
+      if (c.tr) body.append(slider('Duration', 0.2, 2, 0.05, () => c.tr.dur, (v) => { c.tr.dur = v; }, (v) => v.toFixed(2) + 's'),
+        h('button', { class: 'btn', onclick: () => edit(() => { const m = M.mainTrack(S.p); m.clips.forEach((x, i) => { if (i > 0) x.tr = { type: c.tr.type, dur: c.tr.dur }; }); }) }, 'Apply to all cuts'));
+    }
+  };
+
+  /* ---------- export ---------- */
+  U.openExport = function () {
+    if (!M.duration(S.p)) { toast('Add something to the timeline first'); return; }
+    if (!root.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) { U.modal([h('h3', null, 'Export not supported here'), h('p', { class: 'mut' }, 'This browser cannot record video from the editor. Open Genesis in Chrome on Android or desktop to export.'), h('button', { class: 'btn key', onclick: (e) => e.target.closest('.modal').remove() }, 'OK')]); return; }
+    const o = { res: 720, fps: 30, q: 0.16 }, box = h('div'); let m;
+    const draw = () => {
+      box.innerHTML = ''; const r = M.ratioOf(S.p.ratio), dur = M.duration(S.p);
+      box.append(sect('Resolution'), chips([[540, '540p'], [720, '720p'], [1080, '1080p']], o.res, (v) => { o.res = v; draw(); }), sect('Frame rate'), chips([[24, '24'], [30, '30'], [60, '60']], o.fps, (v) => { o.fps = v; draw(); }),
+        sect('Quality'), chips([[0.1, 'Good'], [0.16, 'High'], [0.26, 'Max']], o.q, (v) => { o.q = v; draw(); }));
+      const mb = (Math.round(o.res * o.res * (Math.max(r.w, r.h) / Math.min(r.w, r.h)) * o.fps * o.q * dur / 8 / 1e6 * 10) / 10);
+      box.append(h('p', { class: 'mut' }, r.id + ' · about ' + mb + ' MB · exports in real time (about ' + Math.ceil(dur) + 's). Keep this screen open.'));
+    }; draw();
+    m = U.modal([h('h3', null, 'Export video'), box, h('div', { class: 'mbtns' }, h('button', { class: 'btn', onclick: () => m.close() }, 'Cancel'), h('button', { class: 'btn key', onclick: () => { m.close(); run(o); } }, 'Export'))]);
+  };
+  async function run(o) {
+    const r = M.ratioOf(S.p.ratio), long = Math.round(o.res * Math.max(r.w, r.h) / Math.min(r.w, r.h)), opt = { long, fps: o.fps, bitrate: Math.round(long * o.res * o.fps * o.q) };
+    const bar = h('div', { class: 'bar' }, h('i')), pct = h('b', null, '0%'); U.selectClip(null);
+    const m = U.modal([h('h3', null, 'Exporting…'), bar, pct, h('p', { class: 'mut' }, 'Keep this screen open until it finishes.'), h('button', { class: 'btn', onclick: () => { if (opt.cancel) opt.cancel(); } }, 'Cancel')], { lock: true });
+    let wl = null; try { wl = await navigator.wakeLock.request('screen'); } catch (e) { /* optional */ }
+    opt.onProgress = (p) => { bar.firstChild.style.width = (p * 100) + '%'; pct.textContent = Math.round(p * 100) + '%'; };
+    try { const blob = await S.eng.exportVideo(opt); m.close(); if (!blob) { toast('Export cancelled'); return; } result(blob); }
+    catch (e) { m.close(); toast('Export failed: ' + (e && e.message ? e.message : e)); }
+    finally { if (wl && wl.release) wl.release(); U.updPlay(); }
+  }
+  function result(blob) {
+    const url = URL.createObjectURL(blob), name = (S.p.name.replace(/[^\w-]+/g, '_') || 'video') + (blob.type.indexOf('mp4') >= 0 ? '.mp4' : '.webm'); let m;
+    const btns = [h('a', { class: 'btn key', href: url, download: name }, I('download', 18), 'Save to device')];
+    if (root.VS && root.VS.storage) btns.push(h('button', { class: 'btn', onclick: async (e) => { try { await root.VS.storage.saveRecording(blob, { title: S.p.name + ' (edit)', createdAt: new Date().toLocaleString(), source: 'editor' }); toast('Saved to your Genesis library'); e.target.disabled = true; } catch (er) { toast('Could not save to library'); } } }, 'Save to Genesis library'));
+    if (navigator.canShare && navigator.canShare({ files: [new File([blob], name, { type: blob.type })] })) btns.push(h('button', { class: 'btn', onclick: () => navigator.share({ files: [new File([blob], name, { type: blob.type })], title: S.p.name }).catch(() => {}) }, I('share', 18), 'Share'));
+    m = U.modal([h('h3', null, 'Your video is ready'), h('video', { src: url, controls: true, playsinline: true, class: 'rvid' }), h('div', { class: 'rbtns' }, btns), h('button', { class: 'btn', onclick: () => m.close() }, 'Done')]);
+  }
+
+  U.boot();
+})(window);

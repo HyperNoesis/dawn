@@ -37,7 +37,7 @@
         <nav class="hx-tools" aria-label="Tools">
           <a class="hx-tool" href="studio.html?panel=prompter"><span><img src="assets/home/prompter.webp" alt=""></span>Teleprompter</a>
           <a class="hx-tool" href="audio.html"><span><img src="assets/home/mic.webp" alt=""></span>Audio</a>
-          <a class="hx-tool" href="editor.html"><span><img src="assets/home/clapper.webp" alt=""></span>Editor</a>
+          <a class="hx-tool" href="editor-pro.html"><span><img src="assets/home/clapper.webp" alt=""></span>Editor</a>
           <a class="hx-tool" href="call.html"><span><img src="assets/home/camera.webp" alt=""></span>Live call</a>
         </nav>
 
@@ -85,7 +85,7 @@
         const grab = (n) => { const d = document.createElement('div'); d.innerHTML = window.VS.icon(n, 18); return d.querySelector('svg').innerHTML; };
         put('#nav-root a[href="studio.html"]:not(.tab-create)', grab('video'));
         put('#nav-root a.tab-create', grab('video'));
-        put('#nav-root a[href="editor.html"]', scissors);
+        put('#nav-root a[href="editor-pro.html"]', scissors);
         put('#nav-root a[href="subscription.html"]', grab('sparkles'));
       } catch (e) {}
       const first = user.name.split(' ')[0];
