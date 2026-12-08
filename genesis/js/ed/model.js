@@ -165,7 +165,7 @@
       c.sc = [[0, m0]].concat(c.sc.filter((q) => q[0] > u0 + 1e-6 && q[0] < u1 - 1e-6).map((q) => [(q[0] - u0) / du, q[1]]), [[1, m1]]);
     }
     c.in = lo; c.dur = nd; c.speed = Math.max(0.02, nd > 0 ? S2 / nd : c.speed);
-    if (shiftKf && a && c.kf) Object.keys(c.kf).forEach((k) => { c.kf[k] = c.kf[k].map((q) => ({ t: q.t - a, v: q.v })); });
+    if (shiftKf && a && c.kf) Object.keys(c.kf).forEach((k) => { c.kf[k] = c.kf[k].map((q) => Object.assign({}, q, { t: q.t - a })); });
   }
   function splitAt(p, id, t) {
     const f = findClip(p, id); if (!f) return null; const c = f.c, lt = t - c.start;
@@ -229,18 +229,37 @@
 
   /* ---------- keyframes ---------- */
   const ease = (t) => t * t * (3 - 2 * t);
+  /* easing for the segment that starts at a keyframe (kf.e); default 'smooth' keeps old projects unchanged */
+  const EASINGS = [['smooth', 'Smooth'], ['linear', 'Linear'], ['in', 'Ease in'], ['out', 'Ease out'], ['inout', 'Strong'], ['back', 'Overshoot'], ['bounce', 'Bounce'], ['hold', 'Hold']];
+  function easeFn(name, t) {
+    t = clamp(t, 0, 1);
+    switch (name) {
+      case 'linear': return t;
+      case 'in': return t * t * t;
+      case 'out': return 1 - Math.pow(1 - t, 3);
+      case 'inout': return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+      case 'back': { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); }
+      case 'bounce': { const n = 7.5625, d = 2.75; if (t < 1 / d) return n * t * t; if (t < 2 / d) { t -= 1.5 / d; return n * t * t + 0.75; } if (t < 2.5 / d) { t -= 2.25 / d; return n * t * t + 0.9375; } t -= 2.625 / d; return n * t * t + 0.984375; }
+      case 'hold': return t >= 1 ? 1 : 0;
+      default: return ease(t);
+    }
+  }
   function propAt(c, prop, lt) {
     const k = c.kf && c.kf[prop];
     if (!k || !k.length) return c.tf[prop];
     if (lt <= k[0].t) return k[0].v;
     const L = k[k.length - 1]; if (lt >= L.t) return L.v;
-    for (let i = 1; i < k.length; i++) if (lt <= k[i].t) { const a = k[i - 1], b = k[i]; return a.v + (b.v - a.v) * ease((lt - a.t) / (b.t - a.t)); }
+    for (let i = 1; i < k.length; i++) if (lt <= k[i].t) { const a = k[i - 1], b = k[i]; return a.v + (b.v - a.v) * easeFn(a.e, (lt - a.t) / (b.t - a.t)); }
     return L.v;
   }
   function upsertKf(c, prop, lt, v) {
     const a = c.kf[prop] = c.kf[prop] || []; const e = a.find((k) => Math.abs(k.t - lt) < 0.04);
     if (e) e.v = v; else { a.push({ t: lt, v }); a.sort((p, q) => p.t - q.t); }
   }
+  /* set the easing of every keyframe at local time lt (all = every keyframe of the clip) */
+  function setEase(c, lt, name, all) { KF_PROPS.forEach((p) => (c.kf[p] || []).forEach((k) => { if (all || Math.abs(k.t - lt) < 0.04) { if (name === 'smooth') delete k.e; else k.e = name; } })); }
+  const easeAt = (c, lt) => { for (const p of KF_PROPS) { const k = (c.kf[p] || []).find((q) => Math.abs(q.t - lt) < 0.04); if (k) return k.e || 'smooth'; } return null; };
+  const kfTimes = (c) => { const o = []; KF_PROPS.forEach((p) => (c.kf[p] || []).forEach((k) => { if (!o.some((t) => Math.abs(t - k.t) < 0.04)) o.push(k.t); })); return o.sort((a, b) => a - b); };
   const hasKf = (c) => KF_PROPS.some((p) => (c.kf[p] || []).length > 0);
   const hasKfAt = (c, lt) => KF_PROPS.some((p) => (c.kf[p] || []).some((k) => Math.abs(k.t - lt) < 0.04));
   function setProp(c, prop, v, lt) { if (c.kf[prop] && c.kf[prop].length) upsertKf(c, prop, lt, v); else c.tf[prop] = v; }
@@ -318,6 +337,6 @@
   root.EdModel = { uid, clamp, clone, RATIOS, ratioOf, FILTERS, ADJ, ADJ_KEYS, FX, TRANSITIONS, TEXT_PRESETS, FONTS, ANIM_IN, ANIM_OUT, ANIM_LOOP, STICKERS, BLENDS, MASKS, CROP_RATIOS, SPEED_CURVES, KF_PROPS, KF_PRESETS,
     hasCurve, mAt, srcAt, rateAt, ltAt, cut, trimL, trimR, toggleReverse, setCurve, pasteClip, cropOf, maskOf, cropToRatio,
     newProject, baseClip, textClip, stickerClip, fxClip, kindOfClip, findClip, duration, mainTrack, repack, overlaps, laneFor, tidy, displayLanes, addClip, removeClip, dupClip, splitAt, moveClip,
-    srcLimit, setSpeed, maxDur, ease, propAt, upsertKf, hasKf, hasKfAt, setProp, toggleKf, applyKfPreset, effAdj, cssFilter, plan, activeOf, detectBeats, snap, History, restore, fmt };
+    srcLimit, setSpeed, maxDur, ease, propAt, EASINGS, easeFn, setEase, easeAt, kfTimes, upsertKf, hasKf, hasKfAt, setProp, toggleKf, applyKfPreset, effAdj, cssFilter, plan, activeOf, detectBeats, snap, History, restore, fmt };
   if (typeof module !== 'undefined') module.exports = root.EdModel;
 })(typeof window !== 'undefined' ? window : globalThis);
