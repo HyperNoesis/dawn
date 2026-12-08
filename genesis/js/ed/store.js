@@ -1,13 +1,13 @@
 /* Genesis Editor Pro: persistence (own IndexedDB) + media analysis (thumbnails, waveforms). */
 (function (root) {
   'use strict';
-  const DB = 'genesis-editor-pro', V = 1;
+  const DB = 'genesis-editor-pro', V = 2;
   let dbp = null;
   function open() {
     if (dbp) return dbp;
     dbp = new Promise((res, rej) => {
       const r = indexedDB.open(DB, V);
-      r.onupgradeneeded = () => { const d = r.result; if (!d.objectStoreNames.contains('projects')) d.createObjectStore('projects', { keyPath: 'id' }); if (!d.objectStoreNames.contains('media')) d.createObjectStore('media'); };
+      r.onupgradeneeded = () => { const d = r.result; if (!d.objectStoreNames.contains('projects')) d.createObjectStore('projects', { keyPath: 'id' }); if (!d.objectStoreNames.contains('media')) d.createObjectStore('media'); if (!d.objectStoreNames.contains('cache')) d.createObjectStore('cache'); };
       r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
     });
     return dbp;
@@ -22,7 +22,13 @@
   const delProject = (id) => tx('projects', 'readwrite', (s) => s.delete(id));
   const putMedia = (id, blob, meta) => tx('media', 'readwrite', (s) => s.put({ blob, meta: meta || {} }, id));
   const getMedia = (id) => tx('media', 'readonly', (s) => s.get(id));
-  const delMedia = (id) => tx('media', 'readwrite', (s) => s.delete(id));
+  const delMedia = (id) => { cacheDrop(id); return tx('media', 'readwrite', (s) => s.delete(id)); };
+  /* derived data (thumbnails, waveform peaks) is cached in IndexedDB so reopening a project does not decode every clip again. Best effort: failures are ignored. */
+  const cacheGet = (key) => tx('cache', 'readonly', (s) => s.get(key)).catch(() => undefined);
+  const cachePut = (key, val) => tx('cache', 'readwrite', (s) => s.put(val, key)).catch(() => undefined);
+  function cacheDrop(id) {
+    open().then((d) => { const t = d.transaction('cache', 'readwrite'), s = t.objectStore('cache'); ['th:', 'pk:'].forEach((p) => s.delete(IDBKeyRange.bound(p + id + ':', p + id + ':\uffff'))); }).catch(() => undefined);
+  }
 
   /* ---- probing ---- */
   function kindOf(blob, name) {
@@ -62,7 +68,13 @@
   }
   const frameCache = new Map();
   function thumbs(id, url, dur, n, h) {
-    if (!frameCache.has(id)) frameCache.set(id, frames(url, dur, n, h || 56).catch(() => ({ urls: [], w: 0, t: 1 })));
+    if (!frameCache.has(id)) {
+      const key = 'th:' + id + ':' + n + ':' + (h || 56);
+      frameCache.set(id, (async () => {
+        const hit = await cacheGet(key); if (hit && hit.urls && hit.urls.length && hit.urls.every(Boolean)) return hit;
+        const f = await frames(url, dur, n, h || 56); if (f.urls.length && f.urls.every(Boolean)) cachePut(key, f); return f;
+      })().catch(() => ({ urls: [], w: 0, t: 1 })));
+    }
     return frameCache.get(id);
   }
   async function posterOf(blob) {
@@ -76,13 +88,14 @@
     if (peakCache.has(id)) return peakCache.get(id);
     const pr = (async () => {
       if (blob.size > 90 * 1024 * 1024) return null;
+      const hit = await cacheGet('pk:' + id + ':20'); if (hit instanceof Float32Array) return hit;
       const AC = root.AudioContext || root.webkitAudioContext; const ac = new AC();
       try {
         const buf = await ac.decodeAudioData(await blob.arrayBuffer());
         const ch = buf.getChannelData(0), per = Math.floor(buf.sampleRate / 20), n = Math.ceil(ch.length / per), out = new Float32Array(n); let mx = 0;
         for (let i = 0; i < n; i++) { let m = 0; const a = i * per, b = Math.min(ch.length, a + per); for (let j = a; j < b; j += 8) { const v = Math.abs(ch[j]); if (v > m) m = v; } out[i] = m; if (m > mx) mx = m; }
         if (mx > 0) for (let i = 0; i < n; i++) out[i] /= mx;
-        return out;
+        cachePut('pk:' + id + ':20', out); return out;
       } catch (e) { return null; } finally { try { ac.close(); } catch (e2) { /* ignore */ } }
     })();
     peakCache.set(id, pr); return pr;
@@ -92,5 +105,5 @@
     c.getContext('2d').drawImage(canvas, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', 0.7);
   }
 
-  root.EdStore = { open, putProject, getProject, listProjects, delProject, putMedia, getMedia, delMedia, kindOf, probe, thumbs, posterOf, peaks, snapshotImage };
+  root.EdStore = { open, putProject, getProject, listProjects, delProject, putMedia, getMedia, delMedia, kindOf, probe, thumbs, posterOf, peaks, snapshotImage, cacheGet };
 })(typeof window !== 'undefined' ? window : globalThis);

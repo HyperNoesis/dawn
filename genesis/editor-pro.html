@@ -42,6 +42,7 @@
       <div class="tr">
         <button id="btnMark" class="ibtn" aria-label="Add marker"></button>
         <button id="btnFit" class="ibtn" aria-label="Fit timeline to screen"></button>
+        <button id="btnSnap" class="ibtn on" aria-label="Snapping on" aria-pressed="true"></button>
         <button id="btnZoomOut" class="ibtn" aria-label="Zoom timeline out"></button>
         <button id="btnZoomIn" class="ibtn" aria-label="Zoom timeline in"></button>
       </div>
@@ -75,7 +76,7 @@
   // Icons for the static chrome (the rest are built by ui.js).
   (function () {
     var I = EdUI.ic, set = function (id, n, s) { var e = document.getElementById(id); if (e) e.innerHTML = I(n, s || 22); };
-    set('btnUndo', 'undo'); set('btnRedo', 'redo'); set('btnPlay', 'play', 24); set('btnMark', 'flag', 20); set('btnFit', 'fit', 20); set('btnZoomOut', 'minus', 20); set('btnZoomIn', 'plus', 20);
+    set('btnUndo', 'undo'); set('btnRedo', 'redo'); set('btnPlay', 'play', 24); set('btnMark', 'flag', 20); set('btnFit', 'fit', 20); set('btnSnap', 'magnet', 20); set('btnZoomOut', 'minus', 20); set('btnZoomIn', 'plus', 20);
     set('btnAdd', 'plus', 22); set('sheetClose', 'check', 22); set('hbIcon', 'back', 22);
   })();
 </script>

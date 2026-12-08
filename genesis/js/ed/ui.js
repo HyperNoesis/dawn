@@ -21,7 +21,7 @@
     flip: '<path d="M12 3v18M8 7 3 12l5 5zM16 7l5 5-5 5z"/>', rotate: '<path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5"/>', beat: '<path d="M2 12h3l3-8 4 16 3-8h7"/>',
     share: '<path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M16 6l-4-4-4 4M12 2v13"/>', dots: '<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>',
     audio: '<path d="M3 12h2M7 7v10M11 4v16M15 8v8M19 10v4"/>', fit: '<path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/>',
-    eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', eyeoff: '<path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4M6.5 6.6A16 16 0 0 0 2 12s3.6 7 10 7a9.7 9.7 0 0 0 4.4-1"/>',
+    magnet: '<path d="M6 3v8a6 6 0 0 0 12 0V3h-4v8a2 2 0 0 1-4 0V3zM6 7h4M14 7h4"/>', eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', eyeoff: '<path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4M6.5 6.6A16 16 0 0 0 2 12s3.6 7 10 7a9.7 9.7 0 0 0 4.4-1"/>',
     lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>', unlock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.5-2"/>',
     rewind: '<path d="M11 6 3 12l8 6zM21 6l-8 6 8 6z"/>', paste: '<rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4V3h6v1M9 11h6M9 15h6"/>', mask: '<path d="M12 21s-8-4.9-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 6.1-8 11-8 11z"/>'
   };
@@ -221,6 +221,7 @@
     for (let px = 0; px < W; px += 2) { const ts = M.srcAt(c, (px / W) * c.dur), v = pk[Math.floor(ts * 20)] || 0, hh = Math.max(1.5, v * H * 0.92); x.fillRect(px, (H - hh) / 2, 1.4, hh); }
   }
   function snapPt(t, ignore) {
+    if (S.snapOff) return t;
     const th = 9 / S.pps, pts = [S.eng.t, 0].concat(S.p.markers || []); let best = t, bd = th;
     S.p.tracks.forEach((tr) => tr.clips.forEach((o) => { if (o.id !== ignore) pts.push(o.start, o.start + o.dur); }));
     pts.forEach((p) => { const d = Math.abs(t - p); if (d < bd) { bd = d; best = p; } }); return best;
@@ -390,6 +391,7 @@
   }
   function boot() {
     $('#btnPlay').onclick = togglePlay; $('#btnUndo').onclick = undo; $('#btnRedo').onclick = redo; $('#btnMark').onclick = addMarker;
+    $('#btnSnap').onclick = () => { S.snapOff = !S.snapOff; const b = $('#btnSnap'); b.classList.toggle('on', !S.snapOff); b.setAttribute('aria-pressed', String(!S.snapOff)); b.setAttribute('aria-label', S.snapOff ? 'Snapping off' : 'Snapping on'); toast(S.snapOff ? 'Snapping off' : 'Snapping on'); };
     $('#btnFit').onclick = zoomFit; $('#btnZoomIn').onclick = () => setZoom(S.pps * 1.35); $('#btnZoomOut').onclick = () => setZoom(S.pps / 1.35);
     $('#btnClose').onclick = closeProject; $('#btnAdd').onclick = () => openTool('media');
     $('#btnExport').onclick = () => { S.eng.pause(); updPlay(); EdUI.openExport(); }; $('#sheetClose').onclick = closeTool;
