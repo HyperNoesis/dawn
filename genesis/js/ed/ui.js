@@ -125,6 +125,7 @@
     if (c.type === 'video' || c.type === 'image') {
       out.push(split); if (c.type === 'video') out.push(['speed', 'Speed', 'gauge'], ['reverse', c.rev ? 'Reversed' : 'Reverse', 'rewind', () => edit(() => { M.toggleReverse(c); })], ['volume', 'Volume', 'volume']);
       out.push(['crop', 'Crop & mask', 'crop']);
+      if (c.type === 'video' || c.type === 'image') out.push(['chroma', M.keyOf(c).on ? 'Key on' : 'Chroma key', 'wand']);
       out.push(['transform', 'Animate', 'diamond'], ['filters', 'Filters', 'wand'], ['adjust', 'Adjust', 'sliders']);
       if (f.tr.kind === 'main' && f.tr.clips[0] !== c) out.push(['transition', 'Transition', 'trans']);
       out.push(['effects', 'Effects', 'sparkles'], dup);

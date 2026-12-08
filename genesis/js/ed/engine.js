@@ -193,7 +193,9 @@
         x.save(); x.filter = M.cssFilter(a); x.drawImage(K.cv, 0, 0); x.restore();
       }
     }
-    x.filter = 'none'; this._grade(x, a, w, h);
+    x.filter = 'none';
+    { const ky = M.keyOf(c); if (ky.on) { try { const id = x.getImageData(0, 0, w, h); M.chromaKey(id.data, ky); x.putImageData(id, 0, 0); } catch (e) { /* tainted canvas: skip */ } } }
+    this._grade(x, a, w, h);
     this.boxes[c.id] = { cx: w / 2 + px * w, cy: h / 2 + py * h, w: dw, h: dh, r: pr };
     return true;
   };

@@ -203,6 +203,25 @@
     return b.id;
   }
   const cropOf = (c) => Object.assign({ l: 0, t: 0, r: 0, b: 0 }, c.crop || {});
+  /* chroma key: pure pixel maths on RGBA bytes (non-premultiplied ImageData). key = { on, color:'#rrggbb', tol 0..1, soft 0..1, spill 0..1 } */
+  const keyOf = (c) => Object.assign({ on: false, color: '#00ff00', tol: 0.3, soft: 0.12, spill: 0.6 }, c.key || {});
+  function chromaKey(d, key) {
+    const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(key.color || '#00ff00'); if (!m) return d;
+    const kr = parseInt(m[1], 16), kg = parseInt(m[2], 16), kb = parseInt(m[3], 16);
+    const cbOf = (r, g, b) => -0.168736 * r - 0.331264 * g + 0.5 * b, crOf = (r, g, b) => 0.5 * r - 0.418688 * g - 0.081312 * b;
+    const kcb = cbOf(kr, kg, kb), kcr = crOf(kr, kg, kb), t0 = key.tol, t1 = key.tol + Math.max(0.001, key.soft), ks = [kr, kg, kb];
+    const dom = ks[0] >= ks[1] && ks[0] >= ks[2] ? 0 : ks[1] >= ks[2] ? 1 : 2, sp = Math.max(0, Math.min(1, key.spill));
+    for (let i = 0; i < d.length; i += 4) {
+      const r = d[i], g = d[i + 1], b = d[i + 2], dist = Math.hypot(cbOf(r, g, b) - kcb, crOf(r, g, b) - kcr) / 160;
+      let a = dist <= t0 ? 0 : dist >= t1 ? 1 : (dist - t0) / (t1 - t0); a = a * a * (3 - 2 * a);
+      if (sp > 0 && a > 0) {
+        const px = [r, g, b], o = (px[(dom + 1) % 3] + px[(dom + 2) % 3]) / 2;
+        if (px[dom] > o) { const n = o + (px[dom] - o) * (1 - sp); d[i + dom] = n; }
+      }
+      d[i + 3] = Math.round(d[i + 3] * a);
+    }
+    return d;
+  }
   const maskOf = (c) => Object.assign({ shape: 'none', feather: 0, size: 1, inv: false }, c.mask || {});
   /* centered source crop with the given w:h ratio, for a source of sw x sh */
   function cropToRatio(sw, sh, rw, rh) {
@@ -316,7 +335,7 @@
   const fmt = (s) => { s = Math.max(0, s || 0); const m = Math.floor(s / 60), r = s - m * 60; return m + ':' + (r < 10 ? '0' : '') + r.toFixed(1); };
 
   root.EdModel = { uid, clamp, clone, RATIOS, ratioOf, FILTERS, ADJ, ADJ_KEYS, FX, TRANSITIONS, TEXT_PRESETS, FONTS, ANIM_IN, ANIM_OUT, ANIM_LOOP, STICKERS, BLENDS, MASKS, CROP_RATIOS, SPEED_CURVES, KF_PROPS, KF_PRESETS,
-    hasCurve, mAt, srcAt, rateAt, ltAt, cut, trimL, trimR, toggleReverse, setCurve, pasteClip, cropOf, maskOf, cropToRatio,
+    hasCurve, mAt, srcAt, rateAt, ltAt, cut, trimL, trimR, toggleReverse, setCurve, pasteClip, cropOf, maskOf, keyOf, chromaKey, cropToRatio,
     newProject, baseClip, textClip, stickerClip, fxClip, kindOfClip, findClip, duration, mainTrack, repack, overlaps, laneFor, tidy, displayLanes, addClip, removeClip, dupClip, splitAt, moveClip,
     srcLimit, setSpeed, maxDur, ease, propAt, upsertKf, hasKf, hasKfAt, setProp, toggleKf, applyKfPreset, effAdj, cssFilter, plan, activeOf, detectBeats, snap, History, restore, fmt };
   if (typeof module !== 'undefined') module.exports = root.EdModel;

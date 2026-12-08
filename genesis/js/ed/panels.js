@@ -218,6 +218,24 @@
     requestAnimationFrame(draw); return wrap;
   }
 
+  /* ---------- chroma key ---------- */
+  PANELS.chroma = {
+    title: 'Chroma key', keep: true, needsSel: true,
+    build(body) {
+      const f = sc(); if (!f || (f.c.type !== 'video' && f.c.type !== 'image')) { body.append(h('p', { class: 'empty' }, 'Select a video or photo clip.')); return; } const c = f.c, ky = M.keyOf(c);
+      const set = (o) => { c.key = Object.assign(M.keyOf(c), o); };
+      const swatches = [['#00ff00', 'Green'], ['#0047ff', 'Blue'], ['#ff00ff', 'Magenta']];
+      body.append(h('div', { class: 'chips' }, h('button', { class: 'chip' + (ky.on ? ' on' : ''), onclick: () => edit(() => set({ on: !ky.on })) }, ky.on ? 'Key is on' : 'Turn key on')));
+      if (!ky.on) { body.append(h('p', { class: 'mut' }, 'Removes a solid background colour (green screen). Pick the colour, then raise Tolerance until the background disappears.')); return; }
+      body.append(h('div', { class: 'chips' }, swatches.map((s2) => h('button', { class: 'chip' + (ky.color.toLowerCase() === s2[0] ? ' on' : ''), onclick: () => edit(() => set({ color: s2[0] })) }, s2[1])),
+        h('label', { class: 'chip' }, 'Custom', h('input', { type: 'color', value: ky.color, 'aria-label': 'Key colour', onchange: (e) => edit(() => set({ color: e.target.value })) }))),
+        slider('Tolerance', 0, 1, 0.01, () => M.keyOf(c).tol, (v) => set({ tol: v }), (v) => Math.round(v * 100) + '%'),
+        slider('Softness', 0, 0.5, 0.01, () => M.keyOf(c).soft, (v) => set({ soft: v }), (v) => Math.round(v * 100) + '%'),
+        slider('Spill removal', 0, 1, 0.01, () => M.keyOf(c).spill, (v) => set({ spill: v }), (v) => Math.round(v * 100) + '%'),
+        h('p', { class: 'mut' }, 'Tip: put a picture or video on a lower layer and it shows through the keyed area.'));
+    }
+  };
+
   /* ---------- crop + mask ---------- */
   PANELS.crop = {
     title: 'Crop & mask', keep: true, needsSel: true,
@@ -281,6 +299,10 @@
     const o = { res: 720, fps: 30, q: 0.16 }, box = h('div'); let m;
     const draw = () => {
       box.innerHTML = ''; const r = M.ratioOf(S.p.ratio), dur = M.duration(S.p);
+      const PRESETS = [['tiktok', 'TikTok', '9:16', 1080, 30, 0.16], ['reels', 'Reels', '9:16', 1080, 30, 0.16], ['shorts', 'Shorts', '9:16', 1080, 30, 0.16], ['youtube', 'YouTube', '16:9', 1080, 30, 0.16], ['square', 'Square post', '1:1', 1080, 30, 0.16], ['quick', 'Quick share', null, 540, 30, 0.1]];
+      const pre = PRESETS.find((x) => x[0] === o.preset), off = pre && pre[2] && pre[2] !== S.p.ratio;
+      box.append(sect('Platform'), h('div', { class: 'chips' }, PRESETS.map((x) => h('button', { class: 'chip' + (o.preset === x[0] ? ' on' : ''), onclick: () => { o.preset = x[0]; o.res = x[3]; o.fps = x[4]; o.q = x[5]; draw(); } }, x[1]))));
+      if (off) box.append(h('p', { class: 'mut' }, pre[1] + ' works best at ' + pre[2] + '. This project is ' + S.p.ratio + '.'), h('button', { class: 'btn', onclick: () => { edit(() => { S.p.ratio = pre[2]; }); draw(); } }, 'Switch project to ' + pre[2]));
       box.append(sect('Resolution'), chips([[540, '540p'], [720, '720p'], [1080, '1080p']], o.res, (v) => { o.res = v; draw(); }), sect('Frame rate'), chips([[24, '24'], [30, '30'], [60, '60']], o.fps, (v) => { o.fps = v; draw(); }),
         sect('Quality'), chips([[0.1, 'Good'], [0.16, 'High'], [0.26, 'Max']], o.q, (v) => { o.q = v; draw(); }));
       const mb = (Math.round(o.res * o.res * (Math.max(r.w, r.h) / Math.min(r.w, r.h)) * o.fps * o.q * dur / 8 / 1e6 * 10) / 10);

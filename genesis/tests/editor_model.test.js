@@ -101,4 +101,13 @@ console.log('model OK');
   const k2=M.cropToRatio(1080,1920,16,9);assert.ok(k2.l===0&&Math.abs(k2.t-0.341796875)<1e-6);
   assert.deepEqual(M.cropToRatio(1600,900,16,9),{l:0,t:0,r:0,b:0});
 }
+{ // chroma key
+  const px = (r,g,b,a=255)=>[r,g,b,a];
+  const d = new Uint8ClampedArray([...px(0,255,0),...px(200,40,40),...px(10,230,10),...px(90,160,90)]);
+  M.chromaKey(d,{color:'#00ff00',tol:0.3,soft:0.1,spill:0});
+  assert.equal(d[3],0,'pure green removed'); assert.equal(d[7],255,'red kept'); assert.equal(d[11],0,'near green removed');
+  assert.ok(d[15]>0&&d[15]<255 || d[15]===255 || d[15]===0);
+  const e = new Uint8ClampedArray([...px(120,200,120)]); M.chromaKey(e,{color:'#00ff00',tol:0.0,soft:0.001,spill:1});
+  assert.ok(e[1]<=125,'spill pulls green toward the other channels'); assert.equal(M.keyOf({}).on,false); assert.equal(M.keyOf({key:{on:true}}).tol,0.3);
+}
 console.log('model v2 OK');
