@@ -81,7 +81,9 @@
   PANELS.audio = {
     title: 'Audio',
     build(body) {
-      body.append(h('button', { class: 'btn key big', onclick: () => pick('audio/*', true, (f) => U.importBlobs(f.map((x) => ({ blob: x, name: x.name })), { audio: true })) }, I('music', 20), 'Add music or sound'),
+      const lv = h('i'), lt = h('b', null, '-- dB'), meter = h('div', { class: 'prog', 'aria-label': 'Output level' }, lv); let raf = 0;
+      const loop = () => { if (!meter.isConnected) return; const d = S.eng ? S.eng.level() : -Infinity, pc = isFinite(d) ? Math.max(0, Math.min(100, (d + 60) / 60 * 100)) : 0; lv.style.width = pc + '%'; lv.style.background = d > -3 ? '#ff6b5e' : ''; lt.textContent = isFinite(d) ? d.toFixed(0) + ' dB' : '-- dB'; raf = requestAnimationFrame(loop); }; requestAnimationFrame(loop);
+      body.append(sect('Output level'), meter, lt, h('p', { class: 'mut' }, 'Plays while the timeline plays. Aim for about -18 to -8 dB; red means too loud (clipping risk).'), h('button', { class: 'btn key big', onclick: () => pick('audio/*', true, (f) => U.importBlobs(f.map((x) => ({ blob: x, name: x.name })), { audio: true })) }, I('music', 20), 'Add music or sound'),
         h('button', { class: 'btn big' + (S.rec ? ' rec' : ''), onclick: toggleRec }, I('mic', 20), S.rec ? 'Stop recording' : 'Record voiceover'),
         h('p', { class: 'mut' }, 'Voiceover records while the timeline plays, from the playhead. Use headphones. Select an audio clip and tap Beats to drop markers your cuts snap to.'));
     }
@@ -272,6 +274,10 @@
         slider('Fade in', 0, Math.max(0.5, Math.min(6, c.dur / 2)), 0.1, () => c.fadeIn, (v) => { c.fadeIn = v; }, (v) => v.toFixed(1) + 's'),
         slider('Fade out', 0, Math.max(0.5, Math.min(6, c.dur / 2)), 0.1, () => c.fadeOut, (v) => { c.fadeOut = v; }, (v) => v.toFixed(1) + 's'),
         slider('Auto-lower for other sound', 0, 0.9, 0.05, () => c.duck || 0, (v) => { c.duck = v; }, (v) => v ? Math.round(v * 100) + '% quieter' : 'Off'),
+        sect('Tone'), h('div', { class: 'chips' }, h('button', { class: 'chip' + (M.eqOf(c).lc ? ' on' : ''), onclick: () => edit(() => { c.eq = Object.assign(M.eqOf(c), { lc: !M.eqOf(c).lc }); }) }, 'Voice clean (cuts rumble)')),
+        slider('Bass', -12, 12, 0.5, () => M.eqOf(c).lo, (v) => { c.eq = Object.assign(M.eqOf(c), { lo: v }); }, (v) => (v > 0 ? '+' : '') + v.toFixed(1) + ' dB'),
+        slider('Mid', -12, 12, 0.5, () => M.eqOf(c).mid, (v) => { c.eq = Object.assign(M.eqOf(c), { mid: v }); }, (v) => (v > 0 ? '+' : '') + v.toFixed(1) + ' dB'),
+        slider('Treble', -12, 12, 0.5, () => M.eqOf(c).hi, (v) => { c.eq = Object.assign(M.eqOf(c), { hi: v }); }, (v) => (v > 0 ? '+' : '') + v.toFixed(1) + ' dB'),
         h('p', { class: 'mut' }, 'Ducking: this clip gets quieter while any other clip with sound plays (music under a voice). Works in preview and in the exported file.'),
         h('div', { class: 'chips' }, h('button', { class: 'chip' + (c.muted ? ' on' : ''), onclick: () => edit(() => { c.muted = !c.muted; }) }, c.muted ? 'Muted' : 'Mute')));
     }

@@ -134,3 +134,5 @@ console.log('model easing OK');
   v.muted=true; m.duck=0.7; assert.equal(M.duckGain(p,m,1),1,'muted clips do not trigger');
 }
 console.log('ducking OK');
+{ assert.deepEqual(M.eqOf({}),{lc:false,lo:0,mid:0,hi:0}); assert.equal(M.eqOf({eq:{lo:6}}).lo,6); assert.equal(M.EQ_BANDS.length,3); }
+console.log('eq OK');

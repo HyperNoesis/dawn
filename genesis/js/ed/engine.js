@@ -59,11 +59,25 @@
     const AC = root.AudioContext || root.webkitAudioContext; if (!AC) return;
     this.ac = new AC(); this.bus = this.ac.createGain(); this.mon = this.ac.createGain(); this.dest = this.ac.createMediaStreamDestination();
     this.bus.connect(this.mon); this.mon.connect(this.ac.destination); this.bus.connect(this.dest);
+    this.an = this.ac.createAnalyser(); this.an.fftSize = 1024; this.anBuf = new Float32Array(1024); this.bus.connect(this.an);
     this.pool.forEach((e) => this._wire(e));
   };
   P._wire = function (e) {
     if (!this.ac || e.node) return;
-    try { e.node = this.ac.createMediaElementSource(e.el); e.gain = this.ac.createGain(); e.node.connect(e.gain); e.gain.connect(this.bus); } catch (_) { e.node = null; }
+    try { e.node = this.ac.createMediaElementSource(e.el); e.gain = this.ac.createGain(); e.eq = this._eqChain(this.ac, e.node, e.gain); e.gain.connect(this.bus); } catch (_) { e.node = null; }
+  };
+  /* source -> low-cut -> low shelf -> mid peak -> high shelf -> dst. Flat by default (0 dB, low-cut at 1 Hz). */
+  P._eqChain = function (ac, src, dst) {
+    const lc = ac.createBiquadFilter(); lc.type = 'highpass'; lc.frequency.value = 1; lc.Q.value = 0.707;
+    const bands = M.EQ_BANDS.map((b) => { const f = ac.createBiquadFilter(); f.type = b[0]; f.frequency.value = b[1]; f.Q.value = b[2]; f.gain.value = 0; return f; });
+    let n = src; n.connect(lc); n = lc; bands.forEach((f) => { n.connect(f); n = f; }); n.connect(dst); return { lc, bands };
+  };
+  P._eqApply = function (eq, c) {
+    const q = M.eqOf(c); eq.lc.frequency.value = q.lc ? 90 : 1; M.EQ_BANDS.forEach((b, i) => { eq.bands[i].gain.value = q[b[3]] || 0; });
+  };
+  P.level = function () {
+    if (!this.ac || !this.bus) return -Infinity; if (!this.an) return -Infinity;
+    this.an.getFloatTimeDomainData(this.anBuf); let s = 0; for (let i = 0; i < this.anBuf.length; i++) s += this.anBuf[i] * this.anBuf[i]; const r = Math.sqrt(s / this.anBuf.length); return r > 1e-5 ? 20 * Math.log10(r) : -Infinity;
   };
   P._el = function (c) {
     let e = this.pool.get(c.id); if (e) { e.used = performance.now(); return e; }
@@ -91,7 +105,7 @@
       const back = c.rev && c.type === 'video'; /* reversed video is driven by seeking each frame; its sound is muted */
       try { el.playbackRate = back ? 1 : clamp(M.rateAt(c, Math.max(0, lt)), 0.0625, 16); } catch (_) { /* ignore */ }
       const g = back ? 0 : this._gain(c, t) * (mult[c.id] == null ? 1 : mult[c.id]);
-      if (e.gain) e.gain.gain.value = g; else el.volume = clamp(g, 0, 1);
+      if (e.gain) { e.gain.gain.value = g; if (e.eq) this._eqApply(e.eq, c); } else el.volume = clamp(g, 0, 1);
       if (playing && lt >= 0) {
         if (back) { if (!el.paused) el.pause(); if (!el.seeking && Math.abs(el.currentTime - st) > 0.012) el.currentTime = st; }
         else {

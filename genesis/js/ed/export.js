@@ -47,7 +47,7 @@
       const a = eng.assets[c.assetId]; if (!a || !a.url) continue;
       if (!bufs.has(c.assetId)) { try { const ab = await (await fetch(a.url)).arrayBuffer(); bufs.set(c.assetId, await oc.decodeAudioData(ab)); } catch (_) { bufs.set(c.assetId, null); } }
       const buf = bufs.get(c.assetId); done++; if (onProgress) onProgress(done / clips.length); if (!buf) continue;
-      const src = oc.createBufferSource(); src.buffer = buf; const g = oc.createGain(); src.connect(g); g.connect(oc.destination);
+      const src = oc.createBufferSource(); src.buffer = buf; const g = oc.createGain(); { const ec = eng._eqChain(oc, src, g); eng._eqApply(ec, c); } g.connect(oc.destination);
       const steps = Math.max(2, Math.ceil(c.dur / STEP) + 1), rate = new Float32Array(steps), gain = new Float32Array(steps);
       for (let k = 0; k < steps; k++) { const lt = Math.min(c.dur, k * STEP), t = c.start + lt, gi = Math.min(n - 1, Math.round(t / STEP)); rate[k] = clamp(M.rateAt(c, lt), 0.0625, 16); gain[k] = eng._gain(c, t) * (mult[c.id] ? mult[c.id][gi] : 1); }
       src.playbackRate.setValueAtTime(rate[0], 0); if (M.hasCurve(c)) src.playbackRate.setValueCurveAtTime(rate, c.start, c.dur); else src.playbackRate.value = c.speed;
