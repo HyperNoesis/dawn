@@ -249,8 +249,17 @@
   const ease = (t) => t * t * (3 - 2 * t);
   /* easing for the segment that starts at a keyframe (kf.e); default 'smooth' keeps old projects unchanged */
   const EASINGS = [['smooth', 'Smooth'], ['linear', 'Linear'], ['in', 'Ease in'], ['out', 'Ease out'], ['inout', 'Strong'], ['back', 'Overshoot'], ['bounce', 'Bounce'], ['hold', 'Hold']];
+  /* custom curve: 'bz:x1,y1,x2,y2' (CSS cubic-bezier, x in 0..1, y may overshoot -0.5..1.5) */
+  function parseBz(name) { if (typeof name !== 'string' || name.slice(0, 3) !== 'bz:') return null; const v = name.slice(3).split(',').map(Number); return v.length === 4 && v.every(isFinite) ? [clamp(v[0], 0, 1), clamp(v[1], -0.5, 1.5), clamp(v[2], 0, 1), clamp(v[3], -0.5, 1.5)] : null; }
+  function bezier(x1, y1, x2, y2, t) {
+    const cx = 3 * x1, bx = 3 * (x2 - x1) - cx, ax = 1 - cx - bx, cy = 3 * y1, by = 3 * (y2 - y1) - cy, ay = 1 - cy - by;
+    let u = t; for (let i = 0; i < 6; i++) { const x = ((ax * u + bx) * u + cx) * u - t, d = (3 * ax * u + 2 * bx) * u + cx; if (Math.abs(x) < 1e-6) break; if (Math.abs(d) < 1e-6) break; u -= x / d; }
+    if (u < 0 || u > 1) { let lo = 0, hi = 1; u = t; for (let i = 0; i < 30; i++) { const x = ((ax * u + bx) * u + cx) * u; if (x < t) lo = u; else hi = u; u = (lo + hi) / 2; } }
+    return ((ay * u + by) * u + cy) * u;
+  }
   function easeFn(name, t) {
     t = clamp(t, 0, 1);
+    const bz = parseBz(name); if (bz) return bezier(bz[0], bz[1], bz[2], bz[3], t);
     switch (name) {
       case 'linear': return t;
       case 'in': return t * t * t;
@@ -365,6 +374,6 @@
   root.EdModel = { uid, clamp, clone, RATIOS, ratioOf, FILTERS, ADJ, ADJ_KEYS, FX, TRANSITIONS, TEXT_PRESETS, FONTS, ANIM_IN, ANIM_OUT, ANIM_LOOP, STICKERS, BLENDS, MASKS, CK_COLORS, ckOf, cutoutOn, CROP_RATIOS, SPEED_CURVES, KF_PROPS, KF_PRESETS,
     hasCurve, mAt, srcAt, rateAt, ltAt, cut, trimL, trimR, toggleReverse, setCurve, pasteClip, duckGain, eqOf, EQ_BANDS, cropOf, maskOf, parseSRT, toSRT, cropToRatio,
     newProject, baseClip, textClip, stickerClip, fxClip, kindOfClip, findClip, duration, mainTrack, repack, overlaps, laneFor, tidy, displayLanes, addClip, removeClip, dupClip, splitAt, moveClip,
-    srcLimit, setSpeed, maxDur, ease, propAt, EASINGS, easeFn, setEase, easeAt, kfTimes, upsertKf, hasKf, hasKfAt, setProp, toggleKf, applyKfPreset, effAdj, cssFilter, plan, activeOf, detectBeats, snap, History, restore, fmt };
+    srcLimit, setSpeed, maxDur, ease, propAt, EASINGS, parseBz, bezier, easeFn, setEase, easeAt, kfTimes, upsertKf, hasKf, hasKfAt, setProp, toggleKf, applyKfPreset, effAdj, cssFilter, plan, activeOf, detectBeats, snap, History, restore, fmt };
   if (typeof module !== 'undefined') module.exports = root.EdModel;
 })(typeof window !== 'undefined' ? window : globalThis);

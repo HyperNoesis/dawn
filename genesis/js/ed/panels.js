@@ -283,6 +283,27 @@
     }
   };
 
+  /* Curve editor: drag the two handles; stores the segment's easing as 'bz:x1,y1,x2,y2'. */
+  function curveEditor(cur) {
+    const f = sc(); if (!f) return h('div'); const c = f.c, lt = () => S.eng.t - c.start;
+    const presetOf = { linear: [0, 0, 1, 1], smooth: [0.42, 0, 0.58, 1], in: [0.55, 0, 1, 0.45], out: [0, 0.55, 0.45, 1], inout: [0.65, 0, 0.35, 1], back: [0.34, 1.56, 0.64, 1] };
+    let pts = M.parseBz(cur) || presetOf[cur] || [0.42, 0, 0.58, 1]; const W = 200, Hh = 200, pad = 20, sx = (x) => pad + x * (W - 2 * pad), sy = (y) => Hh - pad - y * (Hh - 2 * pad);
+    const NS = 'http://www.w3.org/2000/svg', mk = (n, a) => { const e = document.createElementNS(NS, n); Object.keys(a).forEach((k) => e.setAttribute(k, a[k])); return e; };
+    const svg = mk('svg', { viewBox: '0 0 ' + W + ' ' + Hh, width: '100%', style: 'max-width:240px;touch-action:none;background:var(--raised,#1C1F27);border-radius:12px', role: 'img', 'aria-label': 'Easing curve editor' });
+    const path = mk('path', { fill: 'none', stroke: '#D6AD70', 'stroke-width': 3 }), l1 = mk('line', { stroke: '#9AA0AD', 'stroke-width': 1 }), l2 = mk('line', { stroke: '#9AA0AD', 'stroke-width': 1 });
+    const h1 = mk('circle', { r: 11, fill: '#F4F0E8', stroke: '#D6AD70', 'stroke-width': 3 }), h2 = mk('circle', { r: 11, fill: '#F4F0E8', stroke: '#D6AD70', 'stroke-width': 3 });
+    svg.append(mk('rect', { x: pad, y: pad, width: W - 2 * pad, height: Hh - 2 * pad, fill: 'none', stroke: '#2A2E38' }), path, l1, l2, h1, h2);
+    const draw = () => { let d = ''; for (let i = 0; i <= 40; i++) { const t = i / 40; d += (i ? 'L' : 'M') + sx(t).toFixed(1) + ' ' + sy(M.bezier(pts[0], pts[1], pts[2], pts[3], t)).toFixed(1); } path.setAttribute('d', d);
+      l1.setAttribute('x1', sx(0)); l1.setAttribute('y1', sy(0)); l1.setAttribute('x2', sx(pts[0])); l1.setAttribute('y2', sy(pts[1])); l2.setAttribute('x1', sx(1)); l2.setAttribute('y1', sy(1)); l2.setAttribute('x2', sx(pts[2])); l2.setAttribute('y2', sy(pts[3]));
+      h1.setAttribute('cx', sx(pts[0])); h1.setAttribute('cy', sy(pts[1])); h2.setAttribute('cx', sx(pts[2])); h2.setAttribute('cy', sy(pts[3])); };
+    const drag = (hd, ix) => { hd.addEventListener('pointerdown', (e) => { e.preventDefault(); hd.setPointerCapture(e.pointerId);
+      const mv = (ev) => { const r = svg.getBoundingClientRect(), k = W / r.width, x = ((ev.clientX - r.left) * k - pad) / (W - 2 * pad), y = (Hh - pad - (ev.clientY - r.top) * k) / (Hh - 2 * pad); pts[ix * 2] = Math.max(0, Math.min(1, x)); pts[ix * 2 + 1] = Math.max(-0.5, Math.min(1.5, y)); draw(); };
+      const up = () => { hd.removeEventListener('pointermove', mv); hd.removeEventListener('pointerup', up); const name = 'bz:' + pts.map((v) => v.toFixed(2)).join(','); edit(() => M.setEase(c, lt(), name, false)); };
+      hd.addEventListener('pointermove', mv); hd.addEventListener('pointerup', up); }); };
+    drag(h1, 0); drag(h2, 1); draw();
+    return h('div', null, sect('Curve (drag the handles)'), svg);
+  }
+
   /* ---------- transform + keyframes ---------- */
   PANELS.transform = {
     title: 'Animate', keep: true, needsSel: true,
@@ -290,7 +311,7 @@
       const f = sc(); if (!f) { body.append(h('p', { class: 'empty' }, 'Select a clip to animate.')); return; } const c = f.c, media = c.type === 'video' || c.type === 'image', lt = () => clamp(S.eng.t - c.start, 0, c.dur), rows = [];
       const kf = h('button', { class: 'btn kfbtn', onclick: () => edit(() => { M.toggleKf(c, lt()); }) }, I('diamond', 16), 'Keyframe at playhead');
       const sl = (label, prop, min, max, step, fmt) => { const r = slider(label, min, max, step, () => M.propAt(c, prop, lt()), (v) => { M.setProp(c, prop, v, lt()); }, fmt); rows.push(r); return r; };
-      const ez = h('div'); const drawEase = () => { ez.innerHTML = ''; const cur = M.easeAt(c, lt()); if (!cur) return; ez.append(sect('Easing into next keyframe'), h('div', { class: 'chips' }, M.EASINGS.map((e) => h('button', { class: 'chip' + (cur === e[0] ? ' on' : ''), onclick: () => edit(() => M.setEase(c, lt(), e[0], false)) }, e[1])).concat(h('button', { class: 'chip', onclick: () => edit(() => M.setEase(c, 0, cur, true)) }, 'Use for all')))); };
+      const ez = h('div'); const drawEase = () => { ez.innerHTML = ''; const cur = M.easeAt(c, lt()); if (!cur) return; ez.append(sect('Easing into next keyframe'), h('div', { class: 'chips' }, M.EASINGS.map((e) => h('button', { class: 'chip' + (cur === e[0] ? ' on' : ''), onclick: () => edit(() => M.setEase(c, lt(), e[0], false)) }, e[1])).concat(h('button', { class: 'chip', onclick: () => edit(() => M.setEase(c, 0, cur, true)) }, 'Use for all'))), curveEditor(cur)); };
       body.append(kf, ez, sect('Motion presets'), h('div', { class: 'chips' }, [['zoomIn', 'Zoom in'], ['zoomOut', 'Zoom out'], ['panL', 'Pan left'], ['panR', 'Pan right'], ['drift', 'Drift'], ['spin', 'Spin'], ['pop', 'Pop'], ['fadeIn', 'Fade in']].map((p) => h('button', { class: 'chip', onclick: () => { edit(() => M.applyKfPreset(c, p[0])); previewAt(c.start, Math.min(3000, c.dur * 1000)); } }, p[1])).concat(M.hasKf(c) ? [h('button', { class: 'chip warn', onclick: () => edit(() => { c.kf = {}; }) }, 'Clear')] : [])),
         sect('Transform'), sl('Scale', 's', 0.1, 4, 0.01, (v) => Math.round(v * 100) + '%'), sl('Rotation', 'r', -360, 360, 1, (v) => Math.round(v) + '°'),
         sl('Position X', 'x', -1, 1, 0.005, (v) => Math.round(v * 100) + '%'), sl('Position Y', 'y', -1, 1, 0.005, (v) => Math.round(v * 100) + '%'), sl('Opacity', 'o', 0, 1, 0.01, (v) => Math.round(v * 100) + '%'));

@@ -136,3 +136,7 @@ console.log('model easing OK');
 console.log('ducking OK');
 { assert.deepEqual(M.eqOf({}),{lc:false,lo:0,mid:0,hi:0}); assert.equal(M.eqOf({eq:{lo:6}}).lo,6); assert.equal(M.EQ_BANDS.length,3); }
 console.log('eq OK');
+{ assert.ok(Math.abs(M.easeFn('bz:0,0,1,1',0.3)-0.3)<1e-4,'bezier 0,0,1,1 is linear'); assert.equal(M.easeFn('bz:0.42,0,0.58,1',0),0); assert.ok(Math.abs(M.easeFn('bz:0.42,0,0.58,1',1)-1)<1e-6);
+  assert.ok(M.easeFn('bz:0.34,1.56,0.64,1',0.5)>1,'overshoot curve exceeds 1'); assert.equal(M.parseBz('smooth'),null); assert.equal(M.parseBz('bz:1,2'),null);
+  assert.ok(Math.abs(M.easeFn('bz:0.42,0,0.58,1',0.5)-0.5)<1e-3,'symmetric ease-in-out hits 0.5 at 0.5'); }
+console.log('bezier OK');
