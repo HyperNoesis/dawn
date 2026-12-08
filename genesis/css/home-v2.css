@@ -8,36 +8,6 @@ body.hx2{
   background:var(--hx-bg);
 }
 
-/* ---------- Shell: header, avatar, tab bar, sidebar (one language) ---------- */
-body.hx2 #nav-root .mobile-topbar{background:rgba(15,17,20,.94);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border-bottom:1px solid var(--hx-line)}
-body.hx2 #nav-root .mobile-topbar .brand-mini span{font-weight:650;letter-spacing:-.02em}
-body.hx2 #nav-root .g-iconbtn-sm{width:40px!important;height:40px!important;border:0!important;border-radius:50%!important;background:rgba(255,255,255,.07)!important;color:var(--hx-text)!important;box-shadow:none!important}
-body.hx2 #nav-root .g-iconbtn-sm:active{background:rgba(255,255,255,.14)!important}
-body.hx2 .g-avatar-btn{width:40px!important;height:40px!important;border-radius:50%!important;background:#2A2419!important;border:1px solid var(--hx-line-key)!important;color:var(--hx-key)!important;font-weight:650;box-shadow:none!important}
-body.hx2 .g-avatar-btn:hover{background:#322B1E!important}
-body.hx2 .g-topbar{background:rgba(15,17,20,.94);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border-bottom:1px solid var(--hx-line)}
-body.hx2 #nav-root .g-topbtn,body.hx2 .g-topbtn{border-color:var(--hx-line)!important;background:rgba(255,255,255,.05)!important;border-radius:999px!important}
-
-body.hx2 #nav-root .bottom-tabbar{background:rgba(20,23,27,.9);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border-top:1px solid var(--hx-line)}
-body.hx2 #nav-root .bottom-tabbar a,body.hx2 #nav-root .bottom-tabbar .tab-more{color:#9C968C;font-weight:600;letter-spacing:.01em}
-body.hx2 #nav-root .bottom-tabbar a.active,body.hx2 #nav-root .bottom-tabbar .tab-more.active{color:var(--hx-key)}
-body.hx2 #nav-root .bottom-tabbar a.active svg{color:var(--hx-key)}
-body.hx2 #nav-root .bottom-tabbar a.active::after{top:auto;bottom:2px;width:4px;height:4px;border-radius:50%;background:var(--hx-key);box-shadow:none}
-body.hx2 #nav-root .bottom-tabbar a.tab-create .tc-orb{background:var(--hx-key);color:var(--hx-on-key);box-shadow:0 0 0 5px var(--hx-bg),0 10px 26px rgba(214,173,112,.30)}
-body.hx2 #nav-root .bottom-tabbar a.tab-create .tc-orb svg{color:var(--hx-on-key)}
-body.hx2 #nav-root .bottom-tabbar a.tab-create .tc-label{color:var(--hx-text)}
-body.hx2 #nav-root .bottom-tabbar a.tab-create.active .tc-label{color:var(--hx-key)}
-
-body.hx2 #nav-root .sidebar-create{background:var(--hx-key);color:var(--hx-on-key);border:0;box-shadow:0 10px 28px -12px rgba(214,173,112,.55)}
-body.hx2 #nav-root .sidebar-create:hover{background:#E0BB85}
-body.hx2 #nav-root .sidebar-create::after{display:none}
-body.hx2 #nav-root .sidebar-create .create-mark{background:rgba(23,19,13,.14);color:var(--hx-on-key)}
-body.hx2 #nav-root .sidebar-create b,body.hx2 #nav-root .sidebar-create small{color:var(--hx-on-key)}
-body.hx2 #nav-root .sidebar-create small{opacity:.72}
-body.hx2 .nav-link.active{background:rgba(214,173,112,.10);border-color:transparent;color:var(--hx-text)}
-body.hx2 .nav-link.active svg{color:var(--hx-key)}
-body.hx2 .nav-link.active::before{background:var(--hx-key);box-shadow:none}
-
 /* ---------- Page ---------- */
 @font-face{font-family:'Instrument Serif';src:url('../assets/fonts/InstrumentSerif-Regular.woff2') format('woff2');font-display:swap}
 @font-face{font-family:'Instrument Serif';font-style:italic;src:url('../assets/fonts/InstrumentSerif-Italic.woff2') format('woff2');font-display:swap}

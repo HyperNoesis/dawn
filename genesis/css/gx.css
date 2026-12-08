@@ -49,19 +49,6 @@
 
 /* Notes: a soft wash, not a bordered box */
 :root[data-style="atelier"] body:not(.hx2) :is(.honesty-note,.pg-note){background:var(--gx-key-wash);border:0;border-radius:16px;padding:12px 14px;color:var(--g-muted);font-size:.88rem;line-height:1.45}
-
-/* Shell: header, tab bar, Studio orb in one language (same as Home) */
-:root[data-style="atelier"] body:not(.hx2) #nav-root .mobile-topbar{background:color-mix(in srgb,var(--g-canvas) 94%,transparent);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border-bottom:1px solid var(--gx-line)}
-:root[data-style="atelier"] body:not(.hx2) #nav-root :is(.g-iconbtn-sm,.g-avatar-btn){width:40px!important;height:40px!important;border:0!important;border-radius:50%!important;background:var(--gx-surface-2)!important;box-shadow:none!important}
-:root[data-style="atelier"] body:not(.hx2) #nav-root .g-avatar-btn{color:var(--g-key)!important;font-weight:650}
-:root[data-style="atelier"] body:not(.hx2) #nav-root .bottom-tabbar{background:color-mix(in srgb,var(--g-shell) 90%,transparent);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border-top:1px solid var(--gx-line)}
-:root[data-style="atelier"] body:not(.hx2) #nav-root .bottom-tabbar :is(a,.tab-more){color:var(--g-quiet);font-weight:600}
-:root[data-style="atelier"] body:not(.hx2) #nav-root .bottom-tabbar :is(a.active,.tab-more.active){color:var(--g-key)}
-:root[data-style="atelier"] body:not(.hx2) #nav-root .bottom-tabbar a.active::after{top:auto;bottom:2px;width:4px;height:4px;border-radius:50%;background:var(--g-key);box-shadow:none}
-:root[data-style="atelier"] body:not(.hx2) #nav-root .bottom-tabbar a.tab-create .tc-orb{background:var(--g-key);color:var(--g-on-key);box-shadow:0 0 0 5px var(--g-canvas),0 10px 26px color-mix(in srgb,var(--g-key) 30%,transparent)}
-:root[data-style="atelier"] body:not(.hx2) #nav-root .bottom-tabbar a.tab-create .tc-orb svg{color:var(--g-on-key)}
-:root[data-style="atelier"] body:not(.hx2) .nav-link.active{background:var(--gx-key-wash);border-color:transparent}
-:root[data-style="atelier"] body:not(.hx2) .nav-link.active svg{color:var(--g-key)}
 @media (prefers-reduced-motion:reduce){:root[data-style="atelier"] body:not(.hx2) :is(.btn,.g-btn){transition:none}}
 
 /* ---- Round 2: beat id-scoped legacy rules, remove header rule and dashed boxes ---- */

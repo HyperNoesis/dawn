@@ -43,7 +43,7 @@ body {
   text-rendering: optimizeLegibility;
 }
 
-h1, h2, h3, .brand-name, .auth-visual h2, .hero h1 {
+h1, h2, h3, .auth-visual h2, .hero h1 {
   font-family: var(--font);
   font-weight: 550;
   letter-spacing: -0.02em;
@@ -97,7 +97,7 @@ button { font-family: var(--font); cursor: pointer; }
 .btn.sm { padding: 7px 12px; font-size: 12.5px; }
 .btn.icon-only { padding: 9px; width: 36px; height: 36px; }
 
-button:not(.btn):not(.seg-btn):not(.tool-tab):not(.record-control):not(.env-card):not(.link-btn):not(.tab):not(.icon-btn) {
+button:not(.btn):not(.u-tab):not(.u-rail__item):not(.u-iconbtn):not(.u-btn):not(.u-row):not(.u-chip):not(.u-cmdk__item):not(.seg-btn):not(.tool-tab):not(.record-control):not(.env-card):not(.link-btn):not(.tab):not(.icon-btn) {
   padding: 9px 16px; border-radius: var(--r-md); border: 1px solid var(--border-strong);
   background: var(--surface-3); color: var(--text); font-size: 13px; font-weight: 500;
 }
@@ -171,46 +171,8 @@ input[type="file"] { display: none; }
 .pill.rec { color: var(--coral); }
 .pill.rec .dot { animation: pulse-dot 1.4s ease-in-out infinite; }
 
-
-
 @keyframes pulse-dot { 0%,100% { opacity: 1; } 50% { opacity: 0.25; } }
-
-/* ============================================================
-   App shell
-   ============================================================ */
-
-.app-shell { display: grid; grid-template-columns: var(--sidebar-w) 1fr; min-height: 100vh; }
-
-.sidebar {
-  display: flex; flex-direction: column;
-  position: sticky; top: 0; height: 100vh;
-}
-
-.sidebar-logo { display: flex; align-items: center; }
-.brand-mark { border-radius: 50%; object-fit: cover; flex-shrink: 0; }
-.brand-name { line-height: 1.1; }
-.brand-sub { font-family: var(--font); }
-
-.sidebar nav { flex: 1; display: flex; flex-direction: column; }
-
-.nav-link {
-  display: flex; align-items: center;
-  color: var(--text-dim);
-  text-decoration: none;
-  position: relative;
-  transition: color var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease);
-}
-.nav-link svg { flex-shrink: 0; }
-.nav-link:hover { color: var(--text); }
-.nav-link.active::before { content: ""; position: absolute; }
-
-.sidebar-cmdk {
-  display: flex; align-items: center; justify-content: space-between; border: 1px solid var(--border);
-  color: var(--text-faint); font-size: 11.5px; cursor: pointer;
-}
-.sidebar-cmdk:hover { border-color: var(--border-strong); color: var(--text-dim); }
 .kbd { font-family: var(--font); font-size: 10.5px; padding: 2px 6px; border-radius: 5px; background: var(--surface-4); border: 1px solid var(--border-strong); color: var(--text-dim); }
-
 
 .avatar {
   width: 30px; height: 30px; border-radius: 50%;
@@ -218,14 +180,10 @@ input[type="file"] { display: none; }
   font-weight: 700; font-size: 13px; flex-shrink: 0; font-family: var(--font);
 }
 
-
-
 .main-content { overflow-y: auto; }
 .main-content h1 { margin: 0 0 6px; }
 .main-content .subtitle { margin: 0 0 32px; }
 .page-head .subtitle { margin-bottom: 0; }
-
-.mobile-topbar { display: none; }
 
 /* ============================================================
    Sections / cards / grids
@@ -270,25 +228,9 @@ input[type="file"] { display: none; }
   display: flex; flex-direction: column;
 }
 
-
-
-
-
-
-
 @keyframes rig-drift { from { margin-top: -6px; } to { margin-top: 6px; } }
 
-
-
-
-
-
-
-
-
 @keyframes onair-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
-
-
 
 .hero .tally { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-dim); margin-bottom: 14px; }
 .hero .tally .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--coral); flex: none; animation: onair-pulse 2.4s ease-in-out infinite; }
@@ -317,18 +259,6 @@ input[type="file"] { display: none; }
 
 /* ---------- First-creation prompt (Home only) — a quieter, horizontal
    invitation rather than a big dashed placeholder box ---------- */
-
-
-
-
-
-
-
-
-
-
-
-
 
 .skeleton { position: relative; overflow: hidden; }
 .skeleton::after {
@@ -385,30 +315,17 @@ input[type="file"] { display: none; }
    Auth
    ============================================================ */
 
-
-
-
-
-
-
 .auth-card { width: 100%; }
 .auth-card .brand-header { display: flex; align-items: center; gap: 12px; }
 .auth-card .brand-header img { border-radius: 50%; object-fit: cover; }
 .auth-card .brand-header h1 { margin: 0; }
 
-
-
 .error-msg { color: var(--danger); font-size: 12px; margin-top: 8px; min-height: 16px; }
 
 .auth-card .full-btn { width: 100%; }
 
-
-
-
 .field-toggle-btn { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); background: none; border: none; color: var(--text-dim); padding: 6px; border-radius: 6px; cursor: pointer; display: flex; }
 .field-toggle-btn:hover { color: var(--text); background: var(--surface-3); }
-
-
 
 .auth-visual { display: none; }
 @media (min-width: 900px) {
@@ -466,9 +383,6 @@ input[type="file"] { display: none; }
 .studio-topbar {
   display: flex; align-items: center; gap: 16px; min-width: 0;
 }
-.studio-topbar .brand-mini { display: flex; align-items: center; gap: 9px; flex-shrink: 0; }
-.studio-topbar .brand-mini img { width: 24px; height: 24px; border-radius: 50%; }
-.studio-topbar .brand-mini span { font-family: var(--font); }
 .studio-topbar .session-name { color: var(--text-faint); font-size: 12.5px; padding-left: 14px; border-left: 1px solid var(--border); }
 .studio-session { display: flex; align-items: center; gap: 10px; }
 .studio-session #saveState { font-size: 10.5px; padding: 3px 9px; }
@@ -611,8 +525,6 @@ video { display: none; }
   }
 }
 
-
-
 .flip-cam-btn {
   position: absolute; top: 16px; right: 16px; z-index: 8;
   width: 40px; height: 40px; border-radius: 50%;
@@ -753,49 +665,14 @@ input[type="range"] { width: 100%; background: transparent; height: 20px; }
 .studio-shell.focus-active .preview-frame { border-radius: 0; border: none; }
 
 /* ============================================================
-   Command palette
-   ============================================================ */
-
-.cmdk-overlay {
-  position: fixed; inset: 0; z-index: 100; display: none;
-  align-items: flex-start; justify-content: center; padding-top: 14vh;
-}
-.cmdk-overlay.open { display: flex; animation: fade-in var(--dur-fast) var(--ease); }
-.cmdk-box { width: 100%; max-width: 520px; border: 1px solid var(--border-strong); overflow: hidden; }
-.cmdk-input-row { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--border); }
-.cmdk-input-row svg { width: 17px; height: 17px; color: var(--text-faint); flex-shrink: 0; }
-.cmdk-input-row input { border: none; background: transparent; padding: 0; font-size: 14.5px; }
-.cmdk-input-row input:focus { border: none; }
-.cmdk-list { max-height: 320px; overflow-y: auto; padding: 8px; }
-.cmdk-item { display: flex; align-items: center; gap: 12px; padding: 10px 12px; color: var(--text-dim); font-size: 13px; cursor: pointer; }
-.cmdk-item svg { width: 16px; height: 16px; }
-.cmdk-empty { padding: 24px; text-align: center; color: var(--text-faint); font-size: 12.5px; }
-
-/* ============================================================
    Responsive
    ============================================================ */
 
 @media (max-width: 980px) {
-  .app-shell { grid-template-columns: 1fr; }
-  .sidebar { display: none; }
-  .mobile-topbar {
-    display: flex; align-items: center; justify-content: space-between;
-    padding: 0 16px; height: 56px; position: sticky; top: 0; z-index: 30;
-  }
-  .mobile-topbar .brand-mini { display: flex; align-items: center; gap: 8px; }
-  .mobile-topbar .brand-mini img { width: 24px; height: 24px; border-radius: 50%; }
-  .mobile-topbar .brand-mini span { font-family: var(--font); }
-  .mobile-topbar .avatar { cursor: pointer; }
   .hero { flex-direction: column; text-align: center; padding: 34px 22px; }
   
   .hero .hero-actions { justify-content: center; }
-  .bottom-tabbar {
-    display: flex; position: fixed; bottom: 0; left: 0; right: 0; z-index: 30; backdrop-filter: blur(14px);
-  }
-  .bottom-tabbar a { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 0; color: var(--text-faint); text-decoration: none; font-size: 10px; font-weight: 500; }
-  .bottom-tabbar a svg { width: 20px; height: 20px; }
 }
-@media (min-width: 981px) { .bottom-tabbar { display: none; } }
 
 @media (max-width: 980px) {
   .studio-shell { height: auto; min-height: 100vh; grid-template-rows: auto 1fr; }
@@ -820,7 +697,6 @@ input[type="range"] { width: 100%; background: transparent; height: 20px; }
   .generate-form { flex-direction: column; }
 }
 
-
 /* ============================================================
    GENESIS v0.3 — polish layer
    Warm cinematic surfaces, stronger hierarchy, clearer creator tasks.
@@ -829,15 +705,7 @@ input[type="range"] { width: 100%; background: transparent; height: 20px; }
 button, input, select, textarea { font: inherit; }
 button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
 
-/* App shell */
-.sidebar-create { grid-template-columns: 28px 1fr auto;
-}
-.sidebar-create:hover { border-color: rgba(130,152,255,.4); }
-.sidebar-create small { margin-top:2px; }
-.create-mark { width:28px; height:28px; display:grid; place-items:center; border-radius:9px; background:rgba(130,152,255,.16); color:var(--blue); font-size:20px; font-weight:500; }
-
 .main-content .subtitle { max-width: 680px; }
-
 
 /* Home */
 .hero {
@@ -846,23 +714,9 @@ button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
   box-shadow: 0 26px 80px rgba(0,0,0,.18);
 }
 
-
-
 .hero h1 { font-size: clamp(34px, 5vw, 52px); letter-spacing:-.055em; line-height:1.04; }
 .hero p { color:#b0aca3; font-size:15px; max-width: 620px; }
 .hero .hero-actions { gap: 9px; }
-
-
-
-
-
-
-
-
-
-
-
-
 
 /* Generic component refinement */
 .card, .project-card, .panel-card, .generate-panel, .waveform-card, .sync-note { box-shadow: 0 1px 0 rgba(255,255,255,.015); }
@@ -876,8 +730,6 @@ button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
 .env-tabs, .lib-tabs { background:transparent; border:0; padding:0; gap:6px; }
 .env-tabs .tab, .lib-tab { border:1px solid transparent; border-radius:9px; padding:8px 11px; }
 .env-tabs .tab.active, .lib-tab.active { background:rgba(130,152,255,.08); color:var(--text); border-color:rgba(130,152,255,.12); }
-
-
 
 /* Motion / accessibility */
 @media (prefers-reduced-motion: reduce) {
@@ -974,7 +826,6 @@ body.sw-open #canvas { touch-action: none; cursor: ns-resize; }
 .golive-checklist .gl-fail{background:rgba(255,107,107,.12)}
 #liveHealth[data-level="good"]{color:#3ecf8e}#liveHealth[data-level="fair"]{color:#f5b942}#liveHealth[data-level="poor"]{color:#ff6b6b}
 
-
 /* Compatibility layer from css/premium.css; superseded by genesis-system.css */
 /* ============================================================
    GENESIS — "Golden Hour" premium layer (v0.55)
@@ -1020,7 +871,7 @@ body {
   background-attachment: fixed;
   font-feature-settings: "ss01", "cv11";
 }
-h1, h2, h3, .brand-name { font-family: var(--font-display); }
+h1, h2, h3{ font-family: var(--font-display); }
 em.serif, .serif {
   font-family: var(--font-serif); font-style: italic; font-weight: 400; letter-spacing: -.01em;
   background: linear-gradient(100deg, var(--peach), var(--ember) 60%, var(--ember-2));
@@ -1059,42 +910,6 @@ input[type="checkbox"] { accent-color: var(--ember); }
 input[type="range"] { accent-color: var(--ember); }
 .toggle-row input[type="checkbox"] { width: 18px; height: 18px; }
 
-/* ---------------- App shell ---------------- */
-.sidebar { padding: 20px 0 16px; box-shadow: none;
-}
-.sidebar-logo { padding: 2px 20px 20px; gap: 11px; }
-.brand-mark { width: 36px; height: 36px; box-shadow: 0 0 0 1px rgba(255,255,255,.16), 0 8px 26px rgba(238,106,122,.25); }
-.brand-name { font-size: 18px; font-weight: 650; letter-spacing: -.03em; }
-.brand-sub { color: var(--text-faint); letter-spacing: .08em; text-transform: uppercase; font-size: 9px; margin-top: 3px; }
-
-.sidebar-create {
-  margin: 0 14px 12px; padding: 12px 14px; border-radius: 16px;
-  display: flex; align-items: center; gap: 12px; text-decoration: none; color: #1a0b0c;
-  background: var(--grad-ember); border: 0; position: relative; overflow: hidden;
-  box-shadow: 0 1px 0 rgba(255,255,255,.4) inset, 0 14px 30px rgba(238,106,122,.28);
-  transition: transform var(--dur-base) var(--ease), box-shadow var(--dur-base) var(--ease), filter var(--dur-base);
-}
-.sidebar-create::after { content: ""; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 30%, rgba(255,255,255,.28) 50%, transparent 70%); transform: translateX(-120%); transition: transform .8s var(--ease); }
-.sidebar-create:hover { transform: translateY(-1px); filter: saturate(1.08); }
-.sidebar-create:hover::after { transform: translateX(120%); }
-.sidebar-create .create-mark { width: 32px; height: 32px; border-radius: 50%; background: rgba(20,6,8,.88); color: var(--peach); display: grid; place-items: center; flex: none; }
-.sidebar-create .create-mark svg { width: 15px; height: 15px; }
-.sidebar-create b { font-size: 14px; display: block; letter-spacing: -.01em; }
-.sidebar-create small { color: rgba(26,11,12,.7); font-size: 11px; margin: 1px 0 0; display: block; }
-.sidebar-create .create-kbd { display: none; }
-
-.sidebar nav { padding: 0 12px; gap: 1px; }
-.nav-group-label { font-size: 9.5px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--text-faint); padding: 16px 12px 6px; }
-.nav-group-label:first-child { padding-top: 4px; }
-.nav-link { min-height: 42px; border-radius: 12px; font-size: 13.5px; font-weight: 550; gap: 12px; padding: 9px 12px; border: 1px solid transparent; }
-.nav-link svg { width: 18px; height: 18px; opacity: .8; transition: transform var(--dur-base) var(--ease), color var(--dur-fast); }
-.nav-link:hover { background: rgba(255,255,255,.045); }
-.nav-link:hover svg { transform: translateX(1px) scale(1.06); }
-.nav-link.active { background: linear-gradient(90deg, rgba(143,148,245,.18), rgba(143,148,245,.04)); border-color: rgba(143,148,245,.2); color: var(--text); }
-.nav-link.active svg { color: var(--indigo); opacity: 1; }
-.nav-link.active::before { left: -12px; width: 3px; top: 10px; bottom: 10px; border-radius: 0 3px 3px 0; background: var(--indigo); box-shadow: 0 0 14px var(--indigo); }
-.sidebar-cmdk { margin: 8px 14px 12px; border-radius: 12px; padding: 10px 12px; background: var(--inset); }
-
 .avatar { background: var(--grad-ember); color: #1a0b0c; box-shadow: 0 0 0 2px var(--surface-1), 0 0 0 3px rgba(255,255,255,.14); }
 
 .main-content { width: 100%; }
@@ -1102,7 +917,6 @@ input[type="range"] { accent-color: var(--ember); }
 .page-head::after { content: ""; position: absolute; left: 0; right: 0; bottom: -16px; height: 1px; background: linear-gradient(90deg, var(--border-strong), transparent 70%); }
 .main-content h1 { font-size: var(--fs-h1); font-weight: 600; letter-spacing: -.045em; line-height: 1.05; }
 .main-content .subtitle { color: var(--text-dim); font-size: 14.5px; line-height: 1.55; }
-
 
 .section h2 { font-size: 15px; font-weight: 650; letter-spacing: -.02em; }
 .section .section-note { color: var(--text-dim); text-decoration: none; font-weight: 550; transition: color var(--dur-fast); }
@@ -1135,23 +949,10 @@ input[type="range"] { accent-color: var(--ember); }
 /* ---------------- HOME: the stage ---------------- */
 .stage { position: relative; isolation: isolate; border-radius: var(--r-xl); overflow: hidden; min-height: clamp(460px, 68vh, 640px); display: flex; align-items: flex-end; border: 1px solid var(--border-strong); box-shadow: var(--shadow-lg); margin-bottom: 18px; background: #050408; }
 
-
-
 .stage::before { content: ""; position: absolute; inset: 0; z-index: -2; background:
   linear-gradient(0deg, rgba(9,8,12,.96) 0%, rgba(9,8,12,.72) 34%, rgba(9,8,12,.12) 70%, rgba(9,8,12,.4) 100%),
   linear-gradient(90deg, rgba(9,8,12,.78) 0%, rgba(9,8,12,0) 65%); }
 .stage::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: radial-gradient(40% 50% at 82% 8%, rgba(247,133,95,.22), transparent 70%); mix-blend-mode: screen; }
-
-
-
-
-
-
-
-
-
-
-
 
 .stage h1 { margin: 0; font-size: var(--fs-display); line-height: .98; letter-spacing: -.055em; font-weight: 600; max-width: 13ch; text-wrap: balance; }
 .stage p.lede { margin: 0; color: rgba(246,242,238,.78); font-size: clamp(15px, 1.6vw, 17.5px); line-height: 1.55; max-width: 46ch; }
@@ -1161,14 +962,6 @@ input[type="range"] { accent-color: var(--ember); }
 .btn.cta .cta-dot svg { width: 15px; height: 15px; fill: currentColor; stroke: none; }
 .btn.glass { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.2); backdrop-filter: blur(8px); color: #fff; min-height: 54px; padding: 0 22px; border-radius: 999px; text-decoration: none; }
 .btn.glass:hover { background: rgba(255,255,255,.14) !important; }
-
-
-
-
-
-
-
-
 
 /* the 3-step path */
 .path { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 12px; margin: 0 0 clamp(34px, 5vw, 56px); counter-reset: step; }
@@ -1193,11 +986,6 @@ input[type="range"] { accent-color: var(--ember); }
 .scene-tile:hover .st-go, .scene-tile:focus-visible .st-go { opacity: 1; transform: none; }
 @media (hover: none) { .scene-tile .st-go { opacity: 1; transform: none; } }
 
-
-
-
-
-
 @media (max-width: 980px) {
   .stage { min-height: 560px; }
   
@@ -1217,41 +1005,7 @@ input[type="range"] { accent-color: var(--ember); }
   
   
 }
-
-/* ---------------- Mobile nav: 4 tabs + raised Create + More sheet ---------------- */
-@media (max-width: 980px) {
-  .mobile-topbar { background: rgba(9,8,12,.95); border-bottom: 1px solid var(--border); }
-  .mobile-topbar .brand-mini span { font-size: 16px; letter-spacing: -.03em; font-weight: 650; }
-  .bottom-tabbar { background: rgba(12,11,16,.96); border-top: 1px solid var(--border-strong); padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); align-items: flex-end; }
-  .bottom-tabbar a, .bottom-tabbar button.tab-more { flex: 1; min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: var(--text-faint); text-decoration: none; font-size: 10.5px; font-weight: 600; background: none; border: 0; padding: 4px 0 !important; border-radius: 14px; position: relative; font-family: var(--font-display); }
-  .bottom-tabbar a svg, .bottom-tabbar button.tab-more svg { width: 22px; height: 22px; }
-  .bottom-tabbar a.active { color: var(--text); }
-  .bottom-tabbar a.active::after { content: ""; position: absolute; top: 0; width: 22px; height: 3px; border-radius: 0 0 4px 4px; background: var(--indigo); box-shadow: 0 0 12px var(--indigo); }
-  .bottom-tabbar a.active svg { color: var(--indigo); }
-  .bottom-tabbar a.tab-create { color: #1a0b0c; flex: 0 0 64px; margin-top: -24px; }
-  .bottom-tabbar a.tab-create .tc-orb { width: 58px; height: 58px; border-radius: 50%; display: grid; place-items: center; background: var(--grad-ember); box-shadow: 0 0 0 5px var(--bg), 0 12px 28px rgba(238,106,122,.4); }
-  .bottom-tabbar a.tab-create .tc-orb svg { width: 24px; height: 24px; }
-  .bottom-tabbar a.tab-create span.tc-label { color: var(--text); }
-  .bottom-tabbar a.tab-create.active::after { display: none; }
-}
-.more-sheet { position: fixed; inset: 0; z-index: 90; display: none; align-items: flex-end; background: rgba(4,3,6,.6); backdrop-filter: blur(4px); }
-.more-sheet.open { display: flex; animation: fade-in var(--dur-fast) var(--ease); }
-.more-sheet .ms-box { width: 100%; background: var(--surface-2); border-top: 1px solid var(--border-strong); border-radius: 24px 24px 0 0; padding: 10px 16px calc(22px + env(safe-area-inset-bottom)); box-shadow: var(--shadow-lg); animation: ms-up var(--dur-base) var(--ease); }
 @keyframes ms-up { from { transform: translateY(40px); opacity: .4; } to { transform: none; opacity: 1; } }
-.more-sheet .ms-grip { width: 38px; height: 4px; border-radius: 4px; background: var(--border-strong); margin: 4px auto 14px; }
-.more-sheet .ms-title { font-size: 12px; color: var(--text-faint); letter-spacing: .14em; text-transform: uppercase; font-weight: 700; margin: 0 4px 10px; }
-.more-sheet .ms-list { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.more-sheet .ms-list a { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 0 14px; border-radius: 16px; background: var(--surface-3); border: 1px solid var(--border); color: var(--text); text-decoration: none; font-weight: 600; font-size: 14px; }
-.more-sheet .ms-list a svg { color: var(--indigo); }
-.more-sheet .ms-list a.active { border-color: rgba(143,148,245,.5); background: rgba(143,148,245,.12); }
-.more-sheet .ms-signout { margin-top: 10px; width: 100%; min-height: 48px; }
-
-/* command palette */
-.cmdk-overlay { backdrop-filter: blur(8px); background: rgba(4,3,6,.66); }
-.cmdk-box { border-radius: 20px; background: var(--surface-2); box-shadow: var(--shadow-lg), 0 0 0 1px rgba(255,255,255,.04); }
-.cmdk-item { border-radius: 12px; min-height: 44px; }
-.cmdk-item.active { background: rgba(143,148,245,.16); color: var(--text); }
-.cmdk-item.active svg { color: var(--indigo); }
 
 /* ---------------- ENVIRONMENTS: a set catalogue ---------------- */
 #envGrid.grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); }
@@ -1276,9 +1030,6 @@ input[type="range"] { accent-color: var(--ember); }
 .upload-card:hover { border-color: var(--indigo); transform: translateY(-2px); }
 .upload-card svg { width: 26px; height: 26px; color: var(--indigo); }
 .generate-panel .gen-icon { border-color: rgba(179,140,255,.3); }
-
-/* ---------------- STUDIO: preview is the hero ---------------- */
-.studio-topbar .brand-mini span { letter-spacing: -.03em; font-weight: 650; font-size: 16px; }
 .studio-top-action { min-height: 36px; font-weight: 650; }
 .studio-top-action:hover { border-color: var(--border-strong); background: var(--surface-3); }
 .studio-top-action .dot { background: var(--ember); box-shadow: 0 0 0 3px rgba(247,133,95,.18); }
@@ -1368,16 +1119,11 @@ input[type="range"] { accent-color: var(--ember); }
 
 /* ---------------- AUTH ---------------- */
 
-
-
-
 .auth-card { background: transparent; padding: clamp(26px, 5vw, 44px); }
 .auth-card .brand-header { margin-bottom: 18px; }
 .auth-card .brand-header img { width: 46px; height: 46px; box-shadow: 0 0 0 1px rgba(255,255,255,.18), 0 10px 30px rgba(238,106,122,.3); }
 .auth-card .brand-header h1 { font-size: 24px; font-weight: 650; letter-spacing: -.04em; }
 .auth-card .subtitle { font-size: 15px; color: var(--text); margin: 0 0 24px; letter-spacing: -.01em; }
-
-
 
 .auth-card .full-btn { min-height: 50px; border-radius: 14px; font-size: 15px; margin-top: 14px; }
 .auth-card .field label { text-transform: none; letter-spacing: 0; font-size: 12.5px; color: var(--text-dim); font-weight: 600; }
@@ -1399,28 +1145,11 @@ dialog, .sw-sheet { border-radius: 20px; }
 
 /* ---------------- Motion safety ---------------- */
 @media (prefers-reduced-motion: reduce) {
-  
-  .sidebar-create::after { display: none; }
-  .tool-tab:hover svg, .nav-link:hover svg { transform: none; }
+  .tool-tab:hover svg{ transform: none; }
 }
 
-/* auth: scene photo behind the card on every width */
-
-
-
-
-/* specificity guards against the legacy generic <button> rule */
-.bottom-tabbar button.tab-more { background: none !important; border: 0 !important; box-shadow: none !important; color: var(--text-faint); }
-.bottom-tabbar button.tab-more.active { color: var(--text); }
-
-
-
-
 .env-tabs .tab, .lib-tabs .lib-tab { background: transparent; }
-.more-sheet .ms-signout { padding: 0 16px !important; }
 a.btn, a.btn:hover { text-decoration: none; }
-
-
 
 /* ---------------- Pass 2 ---------------- */
 .empty-art { width: min(220px, 70%); height: auto; color: var(--text-faint); margin-bottom: 4px; }
@@ -1486,7 +1215,7 @@ body.landing header { left: 50%; transform: translateX(-50%); width: 100%; }
   .main-content { padding-bottom: 110px; }
 }
 
-.tool-tab, .seg-btn, .nav-link, .toggle-row { min-height: 44px; }
+.tool-tab, .seg-btn, .toggle-row { min-height: 44px; }
 .gx-toast { position: fixed; left: 50%; bottom: 92px; transform: translate(-50%, 20px); opacity: 0; pointer-events: none; z-index: 120; max-width: min(92vw, 460px); padding: 12px 18px; font-size: 13.5px; line-height: 1.45; transition: opacity var(--dur-base) var(--ease), transform var(--dur-base) var(--ease); }
 .gx-toast.show { opacity: 1; transform: translate(-50%, 0); }
 @media (min-width: 981px) { .gx-toast { bottom: 28px; } }
@@ -1502,7 +1231,7 @@ body.landing header { left: 50%; transform: translateX(-50%); width: 100%; }
 }
 
 /* ---------------- Final polish ---------------- */
-.card .card-meta, .env-card .env-cat, .field-hint, .honesty-note, .sidebar-cmdk, .brand-sub { color: var(--text-faint); }
+.card .card-meta, .env-card .env-cat, .field-hint, .honesty-note{ color: var(--text-faint); }
 #envMiniGrid:empty::before { content: ""; grid-column: 1 / -1; min-height: 160px; border-radius: 14px; background: linear-gradient(100deg, var(--surface-2) 30%, var(--surface-4) 50%, var(--surface-2) 70%); background-size: 200% 100%; animation: gx-shimmer 1.2s linear infinite; }
 #genBtn:disabled::before { content: ""; width: 14px; height: 14px; border-radius: 50%; border: 2px solid rgba(255,255,255,.25); border-top-color: var(--peach); animation: gx-spin .7s linear infinite; margin-right: 8px; }
 /* landing: icons, steps, honest-limits callout */
@@ -1641,7 +1370,6 @@ html { scroll-padding-top: calc(var(--topbar-h) + 8px); }
   .btn:active, .env-card:active, .tool-tab:active { transform: none; }
 }
 
-
 /* Compatibility layer from css/tokens.css; superseded by genesis-system.css */
 /* Genesis design tokens (Phase 1). Single source of truth for the new design system.
    Dark is the production identity; light is a full theme, not an inversion.
@@ -1705,7 +1433,6 @@ html { scroll-padding-top: calc(var(--topbar-h) + 8px); }
   :root { --g-dur-micro:1ms; --g-dur-panel:1ms; --g-dur-scene:1ms; }
 }
 
-
 /* Compatibility layer from css/foundations.css; superseded by genesis-system.css */
 /* Genesis foundations (Phase 1). Scoped to .g-app so legacy pages are unaffected until migrated. */
 @font-face{font-family:"Space Grotesk";src:url("../assets/fonts/SpaceGrotesk-Variable.woff2") format("woff2");font-weight:300 700;font-display:swap}
@@ -1729,7 +1456,6 @@ html { scroll-padding-top: calc(var(--topbar-h) + 8px); }
 .g-page{max-width:1200px;margin:0 auto;padding:var(--g-space-10) var(--g-space-6) var(--g-space-16)}
 .g-section{margin-top:var(--g-space-12)} .g-section>h2{margin-bottom:var(--g-space-2)} .g-section>.g-text-2{margin-bottom:var(--g-space-5);max-width:62ch}
 @media (max-width:600px){.g-page{padding:var(--g-space-6) var(--g-space-4) var(--g-space-12)}}
-
 
 /* Compatibility layer from css/components.css; superseded by genesis-system.css */
 /* Genesis components (Phase 1). All classes are g- prefixed; every colour comes from tokens.css. */
@@ -1819,7 +1545,6 @@ dialog.g-dialog h2{margin-bottom:var(--g-space-2)} .g-dialog__actions{display:fl
 /* ---- reduced motion: remove non-essential movement ---- */
 @media (prefers-reduced-motion:reduce){.g-skel,.g-btn.is-loading::after{animation:none}.g-pop,.g-toast{animation:none}.g-btn:active{transform:none}}
 
-
 /* Compatibility layer from css/entry.css; superseded by genesis-system.css */
 /* Genesis entry pages (Phase 3): landing, sign-in/up, password reset. Uses tokens.css + components.css; follows device theme. */
 .e-wrap{max-width:1200px;margin:0 auto;padding:0 var(--g-space-6)}
@@ -1838,7 +1563,6 @@ dialog.g-dialog h2{margin-bottom:var(--g-space-2)} .g-dialog__actions{display:fl
 .e-stage::before,.e-stage::after{content:"";position:absolute;width:22px;height:22px;border:2px solid rgba(255,255,255,.75);pointer-events:none}
 .e-stage::before{top:14px;left:14px;border-right:0;border-bottom:0;border-radius:6px 0 0 0}
 .e-stage::after{bottom:14px;right:14px;border-left:0;border-top:0;border-radius:0 0 6px 0}
-
 
 .e-section{padding:var(--g-space-12) 0;border-top:1px solid var(--g-border)}
 .g-app .e-section>h2{font-size:clamp(24px,3.4vw,32px);margin-bottom:var(--g-space-3)}
@@ -1888,80 +1612,7 @@ dialog.g-dialog h2{margin-bottom:var(--g-space-2)} .g-dialog__actions{display:fl
 /* v0.71: standalone text links meet the 24px target minimum (WCAG 2.5.8); inline links in sentences are exempt */
 .e-auth-card a.e-small,.e-auth-card form a{display:inline-flex;align-items:center;min-height:32px}
 .e-auth-card p a{display:inline-flex;align-items:center;min-height:32px}
-
-
-/* Compatibility layer from css/shell.css; superseded by genesis-system.css */
-/* Genesis global shell (Phase 2): top bar, collapsible rail, profile menu, mobile bars.
-   Loads after style.css/premium.css and overrides only shell selectors, using tokens.css. */
-.app-shell.has-g-shell{grid-template-columns:var(--sidebar-w) minmax(0,1fr);grid-template-rows:var(--g-topbar-h) 1fr;transition:grid-template-columns var(--g-dur-panel) var(--g-ease-out)}
-.app-shell.has-g-shell #nav-root{grid-column:1;grid-row:1/3;display:block}
-.app-shell.has-g-shell>.g-topbar{grid-column:2;grid-row:1}
-.app-shell.has-g-shell>.main-content{grid-column:2;grid-row:2;min-width:0}
-.app-shell.has-g-shell.rail{--sidebar-w:var(--g-rail-w)}
-/* ---- sidebar ---- */
-#nav-root .sidebar{background:var(--g-shell);border-right:1px solid var(--g-border);box-shadow:none;padding:14px 0 12px;overflow:hidden}
-#nav-root .sidebar-logo{padding:2px 16px 16px;min-height:var(--g-topbar-h);align-items:center}
-#nav-root .brand-name{font-family:var(--g-font-display);color:var(--g-text)}
-#nav-root .brand-sub{color:var(--g-text-quiet)}
-#nav-root .sidebar-create{display:flex;align-items:center;gap:10px;margin:0 12px 14px;min-height:var(--g-control-h);padding:6px 12px;border-radius:var(--g-radius-md);background:var(--g-action);border:1px solid transparent;color:var(--g-on-action);text-decoration:none;transform:none}
-#nav-root .sidebar-create:hover{background:var(--g-action-hover);transform:none;border-color:transparent}
-#nav-root .sidebar-create small{color:var(--g-on-action);opacity:.85}
-#nav-root .create-mark{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:rgba(255,255,255,.18);color:var(--g-on-action);flex:none}
-#nav-root .nav-group-label{color:var(--g-text-quiet);font:600 12px var(--g-font-ui);letter-spacing:0;text-transform:none;padding:14px 22px 4px}
-#nav-root .sidebar nav{padding:0 10px}
-#nav-root .nav-link{min-height:var(--g-control-h);border-radius:var(--g-radius-sm);color:var(--g-text-2);font:500 14px var(--g-font-ui);padding:0 12px;gap:12px;border:1px solid transparent;position:relative}
-#nav-root .nav-link:hover{background:var(--g-raised);color:var(--g-text)}
-#nav-root .nav-link.active{background:var(--g-raised);color:var(--g-text);border-color:var(--g-border)}
-#nav-root .nav-link.active svg{color:var(--g-brand)}
-#nav-root .nav-link.active::before{left:-10px;top:10px;bottom:10px;width:3px;background:var(--g-brand)}
-#nav-root .sidebar-cmdk,#nav-root .rail-toggle{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 12px 8px;min-height:40px;padding:0 12px;border-radius:var(--g-radius-sm);border:1px solid var(--g-border);background:transparent;color:var(--g-text-2);font:500 13px var(--g-font-ui);cursor:pointer;text-align:left}
-#nav-root .rail-toggle{justify-content:flex-start;gap:10px;border-color:transparent}
-#nav-root .sidebar-cmdk:hover,#nav-root .rail-toggle:hover{background:var(--g-raised);color:var(--g-text)}
-#nav-root .kbd{color:var(--g-text-quiet);font:500 11px var(--g-font-ui)}
-/* collapsed rail: icons only; names via tooltip + aria-label */
-.app-shell.rail #nav-root .brand-text,.app-shell.rail #nav-root .nav-text,.app-shell.rail #nav-root .create-text,.app-shell.rail #nav-root .nav-group-label{display:none}
-.app-shell.rail #nav-root .sidebar-logo{padding:2px 0 16px;justify-content:center}
-.app-shell.rail #nav-root .sidebar-create{margin:0 10px 14px;padding:0;justify-content:center}
-.app-shell.rail #nav-root .nav-link{justify-content:center;padding:0}
-.app-shell.rail #nav-root .sidebar-cmdk,.app-shell.rail #nav-root .rail-toggle{justify-content:center;margin:0 10px 8px;padding:0}
-.app-shell.rail #nav-root .nav-link::after{content:attr(data-label);position:fixed;left:calc(var(--g-rail-w) + 6px);background:var(--g-raised);color:var(--g-text);border:1px solid var(--g-border-strong);border-radius:var(--g-radius-sm);padding:6px 10px;font:500 12px var(--g-font-ui);white-space:nowrap;opacity:0;pointer-events:none;z-index:50}
-.app-shell.rail #nav-root .nav-link:hover::after,.app-shell.rail #nav-root .nav-link:focus-visible::after{opacity:1}
-#nav-root .nav-link:focus-visible,#nav-root .sidebar-create:focus-visible,#nav-root button:focus-visible,#nav-root a:focus-visible{outline:2px solid var(--g-focus);outline-offset:2px}
-/* ---- desktop top bar ---- */
-.g-topbar{display:flex;align-items:center;justify-content:space-between;height:var(--g-topbar-h);padding:0 var(--g-space-6);background:var(--g-shell);border-bottom:1px solid var(--g-border);position:sticky;top:0;z-index:20}
-.g-topbar-title span{font:600 16px var(--g-font-display);color:var(--g-text)}
-.g-topbar-actions{display:flex;align-items:center;gap:var(--g-space-3)}
-.g-topbtn{display:inline-flex;align-items:center;gap:10px;min-height:40px;padding:0 12px;border-radius:var(--g-radius-md);border:1px solid var(--g-border);background:var(--g-panel);color:var(--g-text-2);font:500 13px var(--g-font-ui);cursor:pointer}
-.g-topbtn:hover{background:var(--g-raised);color:var(--g-text)}
-.g-topbtn .kbd{color:var(--g-text-quiet)}
-.g-iconbtn-sm{display:grid;place-items:center;width:40px;height:40px;border-radius:var(--g-radius-md);border:1px solid var(--g-border);background:transparent;color:var(--g-text-2);cursor:pointer}
-/* ---- profile menu ---- */
-.g-profile{position:relative}
-.g-avatar-btn{width:40px;height:40px;border-radius:50%;border:1px solid var(--g-border-strong);background:var(--g-action);color:var(--g-on-action);font:600 15px var(--g-font-ui);cursor:pointer}
-.g-avatar-btn:hover{background:var(--g-action-hover)}
-.g-pmenu{position:absolute;right:0;top:calc(100% + 8px);min-width:236px;background:var(--g-raised);border:1px solid var(--g-border-strong);border-radius:var(--g-radius-md);box-shadow:var(--g-shadow-2);padding:6px;z-index:80;animation:g-reveal var(--g-dur-panel) var(--g-ease-out)}
-.g-pmenu[hidden]{display:none}
-.g-pmenu-head{padding:8px 10px 10px;border-bottom:1px solid var(--g-border);margin-bottom:4px;display:flex;flex-direction:column;gap:2px}
-.g-pmenu-head b{font:600 14px var(--g-font-ui);color:var(--g-text)} .g-pmenu-head small{color:var(--g-text-2);font-size:12px}
-.g-pmenu [role=menuitem]{display:flex;align-items:center;gap:10px;width:100%;min-height:40px;padding:0 10px;border:0;border-radius:var(--g-radius-sm);background:transparent;color:var(--g-text);font:500 14px var(--g-font-ui);text-decoration:none;cursor:pointer;text-align:left}
-.g-pmenu [role=menuitem]:hover,.g-pmenu [role=menuitem]:focus-visible{background:var(--g-hover)}
 @keyframes g-reveal{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-/* ---- phones and tablets: single pane, compact top bar + bottom navigation ---- */
-@media (max-width:980px){
-  .app-shell.has-g-shell{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr}
-  .app-shell.has-g-shell #nav-root{grid-column:1;grid-row:1;display:contents}
-  .app-shell.has-g-shell>.g-topbar{display:none}
-  .app-shell.has-g-shell>.main-content{grid-column:1;grid-row:2}
-  #nav-root .mobile-topbar{height:var(--g-topbar-h);background:var(--g-shell);border-bottom:1px solid var(--g-border);padding:0 14px;padding-top:env(safe-area-inset-top,0px)}
-  #nav-root .mobile-topbar .brand-mini span{font-family:var(--g-font-display);color:var(--g-text)}
-  #nav-root .bottom-tabbar{background:var(--g-shell);backdrop-filter:none;border-top:1px solid var(--g-border);padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px))}
-  #nav-root .bottom-tabbar a,#nav-root .bottom-tabbar .tab-more{min-height:48px;color:var(--g-text-2);font:500 11px var(--g-font-ui)}
-  #nav-root .bottom-tabbar a.active,#nav-root .bottom-tabbar .tab-more.active{color:var(--g-text)}
-  #nav-root .bottom-tabbar a.active svg{color:var(--g-brand)}
-  #nav-root .tab-create .tc-orb{background:var(--g-action);color:var(--g-on-action)}
-}
-@media (prefers-reduced-motion:reduce){.app-shell.has-g-shell{transition:none}.g-pmenu{animation:none}}
-
 
 /* Compatibility layer from css/app-pages.css; superseded by genesis-system.css */
 /* Genesis app pages (v0.70, phases 7-9). Loaded last on Environments, Editor, Audio, Settings and Live Call.
@@ -2017,7 +1668,6 @@ label{color:var(--g-text-2)}
 .generate-form{display:flex;gap:var(--g-space-3);flex-wrap:wrap;margin-top:var(--g-space-3)}
 .generate-form input{flex:1 1 260px}
 .sp-back{background:var(--g-overlay)}
-
 
 /* ---- editor / audio ---- */
 .empty-state{background:var(--g-panel);border:1px dashed var(--g-border-strong);border-radius:var(--g-radius-lg);padding:var(--g-space-10) var(--g-space-6);max-width:640px}
@@ -2102,7 +1752,6 @@ dialog.set-dialog h2{margin:0 0 var(--g-space-2);font:600 18px var(--g-font-disp
 .env-body{align-items:flex-end;gap:var(--g-space-3)}.env-txt{min-width:0;flex:1}.env-txt .env-name{margin:0}
 [hidden]{display:none!important}
 
-
 /* Compatibility layer from css/studio-shell.css; superseded by genesis-system.css */
 /* Genesis Studio shell (Phase 5). Loaded last on studio.html. Presentation only: no camera/segmentation/recording logic.
    1) legacy colour variables are remapped to the Genesis tokens, so every existing control follows the new system;
@@ -2123,7 +1772,6 @@ html body .btn.primary:active:not(:disabled){background:var(--g-action-active)}
 #studioShell{background:var(--g-canvas)}
 /* ---- region A: header ---- */
 #studioShell .studio-topbar{min-height:var(--g-topbar-h);background:var(--g-shell);border-bottom:1px solid var(--g-border)}
-#studioShell .studio-topbar .brand-mini span{font-family:var(--g-font-display);color:var(--g-text)}
 #studioShell .studio-quick-actions{display:none}               /* duplicates of the dock's Record / Go Live */
 #studioShell .studio-session .pill{background:var(--g-raised);border:1px solid var(--g-border-strong);color:var(--g-text)}
 #studioShell .status-cluster .pill{background:var(--g-raised);border:1px solid var(--g-border-strong);color:var(--g-text-2);min-height:28px}
@@ -2216,7 +1864,6 @@ html body .btn.primary:active:not(:disabled){background:var(--g-action-active)}
 #studioShell .transport .focus-btn,#studioShell #dockStart{min-width:44px}
 #studioShell .studio-topbar .back-home{min-height:44px;min-width:44px;justify-content:center}
 
-
 /* Compatibility layer from css/seg.css; superseded by genesis-system.css */
 /* Background removal presets (v0.70) */
 .seg-card{margin-bottom:var(--g-space-4)}
@@ -2234,7 +1881,6 @@ html body .btn.primary:active:not(:disabled){background:var(--g-action-active)}
 .seg-adv{margin-top:var(--g-space-2);border-top:1px solid var(--g-border);padding-top:var(--g-space-3)}
 .seg-adv>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font:600 14px var(--g-font-ui);color:var(--g-text)}
 .seg-adv>summary:focus-visible{outline:2px solid var(--g-focus);outline-offset:2px}
-
 
 /* Compatibility layer from css/companion.css; superseded by genesis-system.css */
 /* Genesis phone companions (Remote / Camera), v0.70. Large targets, high contrast, one column, no decoration. */
@@ -2263,7 +1909,6 @@ body.cmp{margin:0;background:var(--g-canvas);color:var(--g-text);font:400 16px/1
 #info:empty{display:none}
 .cmp video{width:100%;aspect-ratio:16/9;object-fit:cover;background:#000;border-radius:var(--g-radius-lg);border:1px solid var(--g-border);display:block}
 .cmp .stack button{width:100%;margin-top:12px}
-
 
 /* Compatibility layer from css/landing.css; superseded by genesis-system.css */
 /* Genesis landing (v0.71). Cinematic atelier: dark production room, scene as hero, one violet action.
@@ -2387,7 +2032,6 @@ body.cmp{margin:0;background:var(--g-canvas);color:var(--g-text);font:400 16px/1
 @media(max-width:560px){.lp-wrap{padding:0 var(--g-space-4)}.lp-cta .g-btn{flex:1 1 100%}.lp-panel{padding:var(--g-space-6)}.lp-foot nav{margin-left:0}}
 @media(prefers-reduced-motion:reduce){.lp-room a:hover .im img{transform:none}.lp-stage-img{transition:none}}
 
-
 /* Compatibility layer from css/pages.css; superseded by genesis-system.css */
 /* Genesis Home + Projects (Phase 4). Tokens from tokens.css, components from components.css. */
 .pg-head{display:flex;align-items:flex-end;justify-content:space-between;gap:var(--g-space-4);flex-wrap:wrap;margin-bottom:var(--g-space-6)}
@@ -2428,11 +2072,6 @@ dialog.p-dialog{width:min(860px,calc(100vw - 24px));padding:var(--g-space-4)}
 .p-dialog .g-dialog__actions{justify-content:space-between;margin-top:var(--g-space-4)}
 .p-dialog h2{font-size:18px;margin:var(--g-space-3) 0 2px;overflow-wrap:anywhere}
 .p-undo{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);display:flex;gap:var(--g-space-4);align-items:center;background:var(--g-raised);border:1px solid var(--g-border-strong);border-radius:var(--g-radius-md);padding:var(--g-space-2) var(--g-space-3) var(--g-space-2) var(--g-space-4);box-shadow:var(--g-shadow-2);z-index:70;color:var(--g-text)}
-/* Home */
-.app-shell .stage{min-height:clamp(300px,42vh,400px)}
-.app-shell .stage::after{display:none}
-.app-shell .stage .stage-actions .g-btn{min-height:48px}
-.app-shell .stage .g-btn--secondary:hover{background:rgba(7,9,13,.8)}
 .h-quick{display:flex;flex-wrap:wrap;gap:var(--g-space-2) var(--g-space-5);margin:var(--g-space-4) 0 var(--g-space-8)}
 .h-quick a{display:inline-flex;align-items:center;gap:8px;min-height:40px;color:var(--g-text-2);text-decoration:none;font:500 14px var(--g-font-ui)}
 .h-quick a:hover{color:var(--g-text)}
@@ -2452,15 +2091,12 @@ dialog.p-dialog{width:min(860px,calc(100vw - 24px));padding:var(--g-space-4)}
 #mainContent select.g-select,#mainContent input.g-input{min-height:var(--g-control-h);border:1px solid var(--g-border-strong);background-color:var(--g-panel);color:var(--g-text);border-radius:var(--g-radius-sm);box-shadow:none;font:400 15px var(--g-font-ui)}
 #mainContent .g-iconbtn{background:var(--g-panel);border:1px solid var(--g-border);box-shadow:none;color:var(--g-text);border-radius:var(--g-radius-md)}
 #mainContent .g-btn,#undoToast .g-btn,#playDlg .g-btn,#envDlg .g-btn{box-shadow:none;backdrop-filter:none;font:600 14px var(--g-font-ui);min-height:var(--g-control-h);border-radius:var(--g-radius-md)}
-#mainContent .g-btn--primary,#playDlg .g-btn,#envDlg .g-btn--primary,.app-shell .stage .g-btn--primary{background:var(--g-action);color:var(--g-on-action);border:1px solid transparent}
-#mainContent .g-btn--primary:hover,.app-shell .stage .g-btn--primary:hover{background:var(--g-action-hover)}
+#mainContent .g-btn--primary,#playDlg .g-btn,#envDlg .g-btn--primary{background:var(--g-action);color:var(--g-on-action);border:1px solid transparent}
+#mainContent .g-btn--primary:hover{background:var(--g-action-hover)}
 #mainContent .g-btn--secondary,#playDlg .g-btn,#envDlg .g-btn--secondary,#undoToast .g-btn--secondary{background:transparent;color:var(--g-text);border:1px solid var(--g-border-strong)}
 #mainContent .g-btn--danger,#playDlg .g-btn,#envDlg .g-btn--danger{background:var(--g-danger-fill);color:var(--g-on-danger);border:1px solid transparent}
-.app-shell .stage .g-btn--secondary{background:rgba(7,9,13,.62);border-color:rgba(255,255,255,.4);color:#fff}
-.app-shell .stage .g-btn{display:inline-flex;align-items:center;justify-content:center;padding:0 var(--g-space-5);text-decoration:none}
 dialog.g-dialog{font-family:var(--g-font-ui)}
 .p-thumb video{display:block}
-
 
 /* Compatibility layer from css/legal.css; superseded by genesis-system.css */
 /* Genesis legal pages (v0.71): readable single column, contents list, tokens only. */
@@ -2498,86 +2134,25 @@ dialog.g-dialog{font-family:var(--g-font-ui)}
 
 .lg :focus-visible{outline:2px solid var(--g-focus);outline-offset:3px;border-radius:var(--g-radius-xs)}
 
-
 /* Compatibility layer from css/home.css; superseded by genesis-system.css */
 /* Genesis Home (v0.70). Layout only; colour, type, radius and motion come from tokens.css.
    Principles: the scene is the hero, one primary action, calm edge, no ambient motion. */
 .hm{max-width:1280px;margin:0 auto;padding:var(--g-space-8) var(--g-space-6) var(--g-space-16)}
 .hm *{box-sizing:border-box}
 
-
-
-
-
 /* main grid: stage + side column */
-
 
 /* stage */
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 /* side column */
-
-
-
-
-
-
-
-
-
-
-
 
 /* first run readiness (honest: nothing is checked until the user starts the camera) */
 
-
-
-
-
-
-
-
-
-
-
-
 /* sections */
-
-
-
-
-
-
-
-
-
-
-
-
 
 .hm a:focus-visible,.hm button:focus-visible{outline:2px solid var(--g-focus);outline-offset:2px}
 
 /* first-run banner restyled quiet */
-
-
-
-
 
 @media (max-width:700px){
   .hm{padding:var(--g-space-5) var(--g-space-4) var(--g-space-16)}
@@ -2590,17 +2165,11 @@ dialog.g-dialog{font-family:var(--g-font-ui)}
   
 }
 
-
 /* v0.71 polish */
 .hm{position:relative;isolation:isolate}
 .hm::before{content:"";position:absolute;inset:-40px -10% auto -10%;height:420px;z-index:-1;pointer-events:none;background:radial-gradient(55% 60% at 70% 0%,rgba(110,82,224,.2),transparent 70%)}
 
-
-
-
 @media(max-width:1000px){.hm{padding:var(--g-space-6) var(--g-space-4) var(--g-space-12)}}
-
-
 
 /* ============================================================
    GENESIS DESIGN SYSTEM — active token and composition layer
@@ -2641,7 +2210,7 @@ dialog.g-dialog{font-family:var(--g-font-ui)}
 *{scrollbar-color:var(--g-raised) transparent}
 html{background:var(--g-canvas);scroll-behavior:smooth}
 body{background:var(--g-canvas)!important;color:var(--g-text)!important;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;line-height:1.5}
-h1,h2,h3,.lp-h1,.brand-mini{font-family:"Space Grotesk",Inter,system-ui,sans-serif!important;letter-spacing:-.035em}
+h1,h2,h3,.lp-h1{font-family:"Space Grotesk",Inter,system-ui,sans-serif!important;letter-spacing:-.035em}
 h1{font-size:clamp(28px,3vw,38px)!important;font-weight:650!important;line-height:1.12!important}
 h2{font-weight:620!important;letter-spacing:-.025em}
 p{color:var(--g-muted)}
@@ -2657,17 +2226,11 @@ input::placeholder,textarea::placeholder{color:var(--g-quiet)!important;opacity:
 .card,.panel-card,.settings-section,.waveform-card,.pg-card,.set-main>section,.generate-panel,.lp-feature,.empty-state,.env-card,.p-card{
  background:var(--g-panel)!important;border:1px solid var(--g-border)!important;border-radius:var(--g-radius-lg)!important;box-shadow:none!important
 }
-.app-shell{background:var(--g-canvas)!important}
 .main-content{max-width:1500px!important;padding:32px clamp(18px,3vw,44px) 64px!important}
 .page-head{align-items:flex-end!important;margin:0 0 28px!important;padding-bottom:22px!important;border-bottom:1px solid var(--g-border)!important}
 .page-head .subtitle{max-width:680px;color:var(--g-muted)!important;font-size:14px!important}
 .section{margin-bottom:28px}
 .section-head{margin-bottom:16px}
-.sidebar,.mobile-topbar,.bottom-tabbar{backdrop-filter:none!important}
-.sidebar{background:var(--g-shell)!important;border-right:1px solid var(--g-border)!important}
-.sidebar a,.nav-link{border-radius:10px!important}
-.sidebar a.active,.nav-link.active{background:color-mix(in srgb,var(--g-brand) 16%,transparent)!important;color:var(--g-brand)!important}
-#nav-root{color:var(--g-text)}
 /* Landing: editorial first-frame promise */
 .landing{background:var(--g-canvas)!important}
 .lp-top{background:color-mix(in srgb,var(--g-canvas) 92%,transparent)!important;border-bottom:1px solid var(--g-border)!important;backdrop-filter:blur(14px)!important}
@@ -2680,7 +2243,6 @@ input::placeholder,textarea::placeholder{color:var(--g-quiet)!important;opacity:
 /* Studio — stage gravity */
 .studio-shell{background:var(--g-canvas)!important;color:var(--g-text)!important;min-height:100dvh;gap:0!important}
 .studio-topbar{height:60px!important;background:var(--g-shell)!important;border-bottom:1px solid var(--g-border)!important;box-shadow:none!important;padding:0 20px!important}
-.brand-mini{font-size:17px!important;font-weight:650}
 .session-name{color:var(--g-muted)!important}
 .studio-body{display:grid!important;grid-template-columns:76px minmax(0,1fr) minmax(290px,340px)!important;gap:0!important;min-height:calc(100dvh - 60px)!important}
 .tool-rail{width:auto!important;background:var(--g-shell)!important;border-right:1px solid var(--g-border)!important;padding:14px 9px!important;gap:5px!important;overflow-y:auto}
@@ -2749,7 +2311,6 @@ input::placeholder,textarea::placeholder{color:var(--g-quiet)!important;opacity:
 .transport .record-control{min-width:168px!important;min-height:50px!important;border-radius:14px!important}
 .transport-status{color:var(--g-muted)!important}
 
-
 @media(max-width:700px){.transport{position:fixed!important;left:0;right:0;bottom:72px!important;grid-template-columns:auto 1fr auto!important;min-height:66px!important;padding:8px 10px!important}.transport-status{display:none!important}.transport .record-control{min-width:118px!important;min-height:44px!important}.transport .btn-label{display:none!important}.transport-right{gap:5px!important}}
 
 /* ============================================================
@@ -2813,8 +2374,6 @@ input::placeholder,textarea::placeholder{color:var(--g-quiet)!important;opacity:
 }
 @media(max-width:700px){
   #studioShell .studio-topbar{display:flex!important;flex-wrap:nowrap!important;gap:7px!important;padding:0 10px!important;min-width:0!important}
-  #studioShell .studio-topbar .brand-mini{margin-right:auto!important;min-width:0!important}
-  #studioShell .studio-topbar .brand-mini span{font-size:15px!important}
   #studioShell .studio-session{display:none!important}
   #studioShell .status-cluster{gap:4px!important;flex:0 0 auto!important}
   #studioShell .status-cluster .pill{width:28px!important;min-width:28px!important;height:28px!important;min-height:28px!important;padding:0!important;overflow:hidden!important;font-size:0!important;justify-content:center!important}
@@ -2833,7 +2392,6 @@ input::placeholder,textarea::placeholder{color:var(--g-quiet)!important;opacity:
 }
 @media(max-width:380px){
   #studioShell .studio-topbar .back-home{min-width:34px!important;width:34px!important}
-  #studioShell .studio-topbar .brand-mini img{width:28px!important;height:28px!important}
   #studioShell .studio-tools-toggle{min-width:36px!important;width:36px!important}
   #studioShell .tool-tab{min-width:58px!important}
 }
@@ -2931,7 +2489,7 @@ input::placeholder,textarea::placeholder{color:var(--g-quiet)!important;opacity:
 @media(max-width:700px){#studioShell.sheet-open .g-theme-launch--studio{visibility:hidden!important;pointer-events:none!important}}
 /* The supplied Genesis mark is white/blue on transparency. Give it a stable
    dark tile so it remains legible on both Light and Dark application shells. */
-.e-brand img,.lg-brand img,#studioShell .brand-mini img{background:#0B0E14!important;border:1px solid rgba(255,255,255,.14)!important;border-radius:9px!important;padding:3px!important;box-sizing:border-box!important;object-fit:contain!important}
+.e-brand img,.lg-brand img{background:#0B0E14!important;border:1px solid rgba(255,255,255,.14)!important;border-radius:9px!important;padding:3px!important;box-sizing:border-box!important;object-fit:contain!important}
 
 /* ===== v0.74 Home: calm primary panel, framed preview, no text over photos ===== */
 /* ---- Home v2: calm start point, no text over photos ---- */
@@ -2960,7 +2518,6 @@ input::placeholder,textarea::placeholder{color:var(--g-quiet)!important;opacity:
 .hv-scene-body{display:flex;flex-direction:column;gap:2px;padding:var(--g-space-3) var(--g-space-4) var(--g-space-4)}
 .hv-scene-body b{font:600 15px var(--g-font-ui);color:var(--g-text)} .hv-scene-body small{color:var(--g-text-2);font-size:12px}
 
-
 #howPath[hidden]{display:none}
 #howPath{margin-top:var(--g-space-6)}
 
@@ -2969,8 +2526,6 @@ input::placeholder,textarea::placeholder{color:var(--g-quiet)!important;opacity:
 #studioShell .g-theme-launch--studio{position:static!important;width:40px!important;height:40px!important;border-radius:var(--g-radius-md)!important;background:transparent!important;color:var(--g-text-2)!important;border:1px solid var(--g-border)!important;box-shadow:none!important}
 #studioShell .g-theme-launch--studio:hover{background:var(--g-raised)!important;color:var(--g-text)!important}
 @media(max-width:700px){.g-theme-panel{top:60px!important;right:8px!important;left:8px;width:auto}}
-/* v0.74 brand mark: always on a dark disc so the white logo is visible in light theme */
-.brand-mark,.brand-mini img,.sidebar-logo img,#nav-root .sidebar-logo img{background:#0B0E14;border-radius:50%;padding:4px;box-sizing:border-box}
 #howPath a::before,#howPath a.make::before{background:var(--g-action)!important;color:var(--g-on-action)!important;border:0!important}
 
 /* ===== v0.74 studio polish: diagnostics, status pill, mode bar targets, no duplicate mode chip ===== */
@@ -2985,7 +2540,6 @@ input::placeholder,textarea::placeholder{color:var(--g-quiet)!important;opacity:
 #studioShell .studio-mode{display:none}
 #studioShell [data-studio-mode]{min-height:40px;min-width:44px}
 #studioShell .back-home,#studioShell #backHomeLink{min-height:44px;min-width:44px}
-
 
 /* =====================================================================
    v0.75 UX pass — fixes layered last so it wins over older rules

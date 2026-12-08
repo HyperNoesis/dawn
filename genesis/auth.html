@@ -314,7 +314,7 @@ var m='in';try{m=new URLSearchParams(location.search).get('mode')==='signup'?'up
   function nextUrl() {
     try {
       var n = new URLSearchParams(location.search).get('next') || '';
-      if (/^(studio|home|projects|environments|editor|audio|settings)\.html(\?[A-Za-z0-9_=&.%-]{0,120})?$/.test(n)) return n;
+      if (/^(studio|home|projects|environments|editor|editor-pro|audio|call|profile|subscription|settings)\.html(\?[A-Za-z0-9_=&.%-]{0,120})?$/.test(n)) return n;
     } catch (e) {}
     return 'home.html';
   }
