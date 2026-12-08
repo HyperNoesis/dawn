@@ -110,4 +110,7 @@ console.log('model OK');
   const e = new Uint8ClampedArray([...px(120,200,120)]); M.chromaKey(e,{color:'#00ff00',tol:0.0,soft:0.001,spill:1});
   assert.ok(e[1]<=125,'spill pulls green toward the other channels'); assert.equal(M.keyOf({}).on,false); assert.equal(M.keyOf({key:{on:true}}).tol,0.3);
 }
+{ const it=M.parseSRT('1\n00:00:01,000 --> 00:00:02,500\nHello <i>there</i>\n\n2\n00:01:00,250 --> 00:01:01,000\nBye\n');
+  assert.equal(it.length,2); assert.equal(it[0].text,'Hello there'); assert.equal(it[1].start,60.25);
+  const p=M.newProject('x','9:16'); const c=M.textClip(1,'Hi'); c.dur=2; M.addClip(p,c,{at:1}); assert.ok(M.toSRT(p).includes('00:00:01,000 --> 00:00:03,000')); assert.equal(M.parseSRT(M.toSRT(p)).length,1); }
 console.log('model v2 OK');

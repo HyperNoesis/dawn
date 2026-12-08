@@ -93,7 +93,11 @@
     build(body) {
       const f = sc();
       if (!(f && f.c.type === 'text')) {
-        body.append(h('button', { class: 'btn key big', onclick: () => addText(null) }, I('plus', 20), 'Add text'), sect('Styles'),
+        body.append(h('button', { class: 'btn key big', onclick: () => addText(null) }, I('plus', 20), 'Add text'),
+        h('div', { class: 'chips' }, h('button', { class: 'chip', onclick: () => pick('.srt,text/plain', false, async (fl) => { const items = M.parseSRT(await fl[0].text()); if (!items.length) { toast('No captions found in that file'); return; }
+          edit(() => { items.forEach((it) => { const c = M.textClip(it.start, it.text, { size: 22, bg: '#000000', bgOp: 0.6 }); c.dur = Math.max(0.2, it.end - it.start); c.aIn = 'none'; M.addClip(S.p, c, { at: it.start }); }); }); toast(items.length + ' captions added'); }) }, 'Import captions (.srt)'),
+          h('button', { class: 'chip', onclick: () => { const t = M.toSRT(S.p); if (!t) { toast('Add some text clips first'); return; } const a = h('a', { href: URL.createObjectURL(new Blob([t], { type: 'text/plain' })), download: (S.p.name || 'captions') + '.srt' }); document.body.append(a); a.click(); a.remove(); } }, 'Export captions (.srt)')),
+          sect('Styles'),
           h('div', { class: 'grid tx' }, M.TEXT_PRESETS.map((p) => h('button', { class: 'tile tp', onclick: () => addText(p.t) }, h('b', { style: 'color:' + (p.t.color || '#fff') + ';' + (p.t.bg ? 'background:' + p.t.bg + ';padding:2px 8px;border-radius:6px;' : '') + (p.t.stroke ? '-webkit-text-stroke:1px ' + p.t.stroke : '') + (p.t.font ? ';font-family:' + p.t.font : '') }, 'Aa'), h('span', null, p.n))))); return;
       }
       const c = f.c, T = c.text, sub = S.sub || 'text';

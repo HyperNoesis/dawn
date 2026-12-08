@@ -203,6 +203,20 @@
     return b.id;
   }
   const cropOf = (c) => Object.assign({ l: 0, t: 0, r: 0, b: 0 }, c.crop || {});
+  /* SRT captions: parse to [{start,end,text}] and write back from the project's text clips */
+  function parseSRT(txt) {
+    const out = [], blocks = String(txt || '').replace(/\r/g, '').replace(/^﻿/, '').split(/\n{2,}/);
+    const tm = (a) => { const m = /(\d+):(\d+):(\d+)[,.](\d+)/.exec(a); return m ? (+m[1]) * 3600 + (+m[2]) * 60 + (+m[3]) + (+('0.' + m[4])) : NaN; };
+    blocks.forEach((b) => { const ln = b.split('\n').filter((x) => x.trim() !== ''), i = ln.findIndex((x) => x.includes('-->')); if (i < 0) return;
+      const [a, z] = ln[i].split('-->'), s0 = tm(a), e0 = tm(z), text = ln.slice(i + 1).join('\n').replace(/<[^>]+>/g, '').trim();
+      if (isFinite(s0) && isFinite(e0) && e0 > s0 && text) out.push({ start: s0, end: e0, text }); });
+    return out;
+  }
+  function toSRT(p) {
+    const f = (t) => { const ms = Math.round(t * 1000), h = Math.floor(ms / 3600000), m = Math.floor(ms % 3600000 / 60000), s = Math.floor(ms % 60000 / 1000), z = ms % 1000, d = (n, w) => String(n).padStart(w, '0'); return d(h, 2) + ':' + d(m, 2) + ':' + d(s, 2) + ',' + d(z, 3); };
+    const cl = []; p.tracks.forEach((tr) => tr.clips.forEach((c) => { if (c.type === 'text' && c.text && String(c.text.str).trim()) cl.push(c); })); cl.sort((a, b) => a.start - b.start);
+    return cl.map((c, i) => (i + 1) + '\n' + f(c.start) + ' --> ' + f(c.start + c.dur) + '\n' + String(c.text.str).trim() + '\n').join('\n');
+  }
   /* chroma key: pure pixel maths on RGBA bytes (non-premultiplied ImageData). key = { on, color:'#rrggbb', tol 0..1, soft 0..1, spill 0..1 } */
   const keyOf = (c) => Object.assign({ on: false, color: '#00ff00', tol: 0.3, soft: 0.12, spill: 0.6 }, c.key || {});
   function chromaKey(d, key) {
@@ -335,7 +349,7 @@
   const fmt = (s) => { s = Math.max(0, s || 0); const m = Math.floor(s / 60), r = s - m * 60; return m + ':' + (r < 10 ? '0' : '') + r.toFixed(1); };
 
   root.EdModel = { uid, clamp, clone, RATIOS, ratioOf, FILTERS, ADJ, ADJ_KEYS, FX, TRANSITIONS, TEXT_PRESETS, FONTS, ANIM_IN, ANIM_OUT, ANIM_LOOP, STICKERS, BLENDS, MASKS, CROP_RATIOS, SPEED_CURVES, KF_PROPS, KF_PRESETS,
-    hasCurve, mAt, srcAt, rateAt, ltAt, cut, trimL, trimR, toggleReverse, setCurve, pasteClip, cropOf, maskOf, keyOf, chromaKey, cropToRatio,
+    hasCurve, mAt, srcAt, rateAt, ltAt, cut, trimL, trimR, toggleReverse, setCurve, pasteClip, cropOf, maskOf, parseSRT, toSRT, keyOf, chromaKey, cropToRatio,
     newProject, baseClip, textClip, stickerClip, fxClip, kindOfClip, findClip, duration, mainTrack, repack, overlaps, laneFor, tidy, displayLanes, addClip, removeClip, dupClip, splitAt, moveClip,
     srcLimit, setSpeed, maxDur, ease, propAt, upsertKf, hasKf, hasKfAt, setProp, toggleKf, applyKfPreset, effAdj, cssFilter, plan, activeOf, detectBeats, snap, History, restore, fmt };
   if (typeof module !== 'undefined') module.exports = root.EdModel;
