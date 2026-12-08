@@ -163,3 +163,5 @@ input[type=range]{width:100%;accent-color:var(--key);height:28px;touch-action:pa
 .crv .hint{position:absolute;left:8px;top:5px;font-size:10px;color:var(--mut,#98a0ad)}
 .ibtn.on{color:var(--key)}
 @media (max-width:520px){.trans{padding:0 2px;gap:0}.trans .ibtn{width:34px}.trans .ibtn.play{width:48px}.tmid{gap:2px}.tr .ibtn#btnZoomIn{display:none}}
+
+.lsearch{display:flex;gap:8px;align-items:center;margin:4px 0 10px}.lsearch .txt{flex:1}.lsearch .chip{white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
