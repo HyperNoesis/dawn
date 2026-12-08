@@ -207,7 +207,8 @@
         x.save(); x.filter = M.cssFilter(a); x.drawImage(K.cv, 0, 0); x.restore();
       }
     }
-    x.filter = 'none'; this._grade(x, a, w, h);
+    x.filter = 'none';
+    this._grade(x, a, w, h);
     this.boxes[c.id] = { cx: w / 2 + px * w, cy: h / 2 + py * h, w: dw, h: dh, r: pr };
     return true;
   };

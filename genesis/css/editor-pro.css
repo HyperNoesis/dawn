@@ -163,6 +163,8 @@ input[type=range]{width:100%;accent-color:var(--key);height:28px;touch-action:pa
 .crv .hint{position:absolute;left:8px;top:5px;font-size:10px;color:var(--mut,#98a0ad)}
 .ibtn.on{color:var(--key)}
 @media (max-width:520px){.trans{padding:0 2px;gap:0}.trans .ibtn{width:34px}.trans .ibtn.play{width:48px}.tmid{gap:2px}.tr .ibtn#btnZoomIn{display:none}}
+
+.lsearch{display:flex;gap:8px;align-items:center;margin:4px 0 10px}.lsearch .txt{flex:1}.lsearch .chip{white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
 .clip.msel{outline:2px solid var(--key);outline-offset:-2px;box-shadow:0 0 0 2px rgba(214,178,116,.35)}
 /* keyframe markers on the selected clip */
 .clip .kfm{position:absolute;bottom:3px;width:9px;height:9px;margin-left:-4.5px;background:var(--key);transform:rotate(45deg);border:1px solid #0d0f14;z-index:4;cursor:pointer}

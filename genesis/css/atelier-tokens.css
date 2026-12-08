@@ -33,8 +33,7 @@
 :root[data-style="atelier"] .g-btn--primary:visited,
 :root[data-style="atelier"] .btn.primary,
 :root[data-style="atelier"] button.primary,
-:root[data-style="atelier"] #mainContent .g-btn--primary,
-:root[data-style="atelier"] .app-shell .stage .g-btn--primary{
+:root[data-style="atelier"] #mainContent .g-btn--primary{
   background:var(--g-key)!important; border-color:var(--g-key)!important; color:var(--g-on-key)!important;
   box-shadow:none!important;
 }

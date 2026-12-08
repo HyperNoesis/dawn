@@ -6,7 +6,7 @@
 
 // Bump on every deploy that touches js/*, css/*, or SHELL_ASSETS — this is
 // what forces an already-installed client to drop stale cached files.
-const SHELL_CACHE = 'genesis-shell-v220';
+const SHELL_CACHE = 'genesis-shell-v221';
 const RUNTIME_CACHE = 'genesis-runtime-v11';
 
 const SHELL_ASSETS = [
@@ -40,7 +40,7 @@ const SHELL_ASSETS = [
   'assets/scenes/scene-premium-talkshow/scene.json', 'assets/scenes/scene-premium-tech/scene.json', 'assets/scenes/scene-premium-terrace/scene.json', 'assets/scenes/scene-sports-desk/scene.json',
   'assets/scenes/scene-stage-hall/scene.json', 'assets/scenes/scene-talk-show/scene.json', 'assets/scenes/scene-tech-review/scene.json', 'assets/scenes/scene-terrace/scene.json',
   'audio.html', 'auth.html', 'benchmark.html', 'blindtest.html',
-  'call.html', 'cam.html', 'components.html', 'css/genesis-system.css', 'css/atelier-tokens.css', 'css/landing-atelier.css', 'css/prelaunch.css', 'js/prelaunch.js', 'css/splash.css', 'css/door.css', 'assets/landing/midnight.webp', 'assets/landing/cutout-laugh.webp', 'js/splash.js', 'js/splash-core.js', 'js/splash-route.js', 'assets/genesis-logo-atelier.png', 'assets/genesis-q-ivory.svg', 'assets/genesis-q-gold.svg', 'assets/genesis-q.svg',
+  'call.html', 'cam.html', 'components.html', 'css/genesis-system.css', 'css/atelier-tokens.css', 'css/ui.css', 'css/landing-atelier.css', 'css/prelaunch.css', 'js/prelaunch.js', 'css/splash.css', 'css/door.css', 'assets/landing/midnight.webp', 'assets/landing/cutout-laugh.webp', 'js/splash.js', 'js/splash-core.js', 'js/splash-route.js', 'assets/genesis-logo-atelier.png', 'assets/genesis-q-ivory.svg', 'assets/genesis-q-gold.svg', 'assets/genesis-q.svg',
   'design.html', 'desklabel.html', 'docs/PRIVACY.md', 'docs/TERMS.md',
   'editor-pro.html', 'editor-classic.html', 'css/editor-pro.css', 'js/ed/model.js', 'js/ed/store.js', 'js/ed/cutout.js', 'js/ed/export.js', 'vendor/mp4-muxer/mp4-muxer.js', 'js/ed/engine.js', 'js/ed/ui.js', 'js/ed/panels.js', 'environments.html', 'home.html', 'index.html',
   'js/app.js', 'js/ultramatte-install.js', 'js/audio-chain.js', 'js/audio-mix.js', 'js/audio-studio.js',

@@ -101,6 +101,9 @@ console.log('model OK');
   const k2=M.cropToRatio(1080,1920,16,9);assert.ok(k2.l===0&&Math.abs(k2.t-0.341796875)<1e-6);
   assert.deepEqual(M.cropToRatio(1600,900,16,9),{l:0,t:0,r:0,b:0});
 }
+{ const it=M.parseSRT('1\n00:00:01,000 --> 00:00:02,500\nHello <i>there</i>\n\n2\n00:01:00,250 --> 00:01:01,000\nBye\n');
+  assert.equal(it.length,2); assert.equal(it[0].text,'Hello there'); assert.equal(it[1].start,60.25);
+  const p=M.newProject('x','9:16'); const c=M.textClip(1,'Hi'); c.dur=2; M.addClip(p,c,{at:1}); assert.ok(M.toSRT(p).includes('00:00:01,000 --> 00:00:03,000')); assert.equal(M.parseSRT(M.toSRT(p)).length,1); }
 console.log('model v2 OK');
 
 { // keyframe easing

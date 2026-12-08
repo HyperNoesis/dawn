@@ -25,7 +25,9 @@
     if (!isGuestFlag() && /[?&]guest=1\b/.test(location.search) && !(await provider.getCurrentUser())) continueAsGuest();
     const user = await getCurrentUser();
     if (!user) {
-      window.location.href = redirectTo;
+      // Remember where the person was going so sign-in can bring them back (auth.html checks an allow-list).
+      const here = (location.pathname.split('/').pop() || '') + (location.search || '');
+      window.location.href = redirectTo + (/^[A-Za-z0-9_-]+\.html(\?[A-Za-z0-9_=&.%-]{0,120})?$/.test(here) ? '?next=' + encodeURIComponent(here) : '');
       return null;
     }
     return user;

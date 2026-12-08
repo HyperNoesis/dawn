@@ -25,25 +25,45 @@
   PANELS.media = {
     title: () => (S.mediaOverlay ? 'Add overlay (picture-in-picture)' : 'Add media'),
     build(body) {
-      body.append(tabs([['lib', 'Genesis library'], ['dev', 'This device']], S.mediaTab, (k) => { S.mediaTab = k; U.renderSheet(); }));
+      body.append(tabs([['lib', 'Library'], ['env', 'Backgrounds'], ['dev', 'This device']], S.mediaTab, (k) => { S.mediaTab = k; S.mediaSel.clear(); U.renderSheet(); }));
       if (S.mediaTab === 'dev') {
         body.append(h('button', { class: 'btn key big', onclick: () => pick('video/*,image/*,audio/*', true, (f) => U.importBlobs(f.map((x) => ({ blob: x, name: x.name })), { overlay: S.mediaOverlay })) }, I('plus', 20), 'Choose photos, videos or audio'),
           h('p', { class: 'mut' }, 'Files are copied into this project so it keeps working offline.')); return;
       }
-      const wrap = h('div', { class: 'grid media' }), bar = h('div', { class: 'addbar' }); body.append(wrap, bar); let recs = [];
+      const wrap = h('div', { class: 'grid media' }), bar = h('div', { class: 'addbar' }), q = h('input', { class: 'txt', type: 'search', placeholder: S.mediaTab === 'env' ? 'Search backgrounds' : 'Search by name or tag', 'aria-label': 'Search' });
+      let favOnly = false; const favBtn = h('button', { class: 'chip', 'aria-pressed': 'false', onclick: () => { favOnly = !favOnly; favBtn.classList.toggle('on', favOnly); favBtn.setAttribute('aria-pressed', String(favOnly)); draw(); } }, I('star', 14), 'Favourites');
+      body.append(h('div', { class: 'row lsearch' }, q, S.mediaTab === 'lib' ? favBtn : ''), wrap, bar);
+      let items = [];
       const upd = () => { bar.innerHTML = ''; if (S.mediaSel.size) bar.append(h('button', { class: 'btn key wide', onclick: addSel }, 'Add ' + S.mediaSel.size + ' to timeline')); };
+      const nameOf = (r) => (r.meta && (r.meta.title || r.meta.name)) || r.name || 'Recording';
       const addSel = async () => {
-        const items = []; for (const r of recs.filter((x) => S.mediaSel.has(x.id))) { let b = r.blob; if (!b && r.url) { try { b = await (await fetch(r.url)).blob(); } catch (e) { b = null; } } if (b) items.push({ blob: b, name: (r.meta && (r.meta.title || r.meta.name)) || 'Recording' }); }
-        U.importBlobs(items, { overlay: S.mediaOverlay });
+        const out = [];
+        for (const r of items.filter((x) => S.mediaSel.has(x.id))) {
+          let b = r.blob; if (!b && r.url) { try { b = await (await fetch(r.url)).blob(); } catch (e) { b = null; } }
+          if (!b && r.dataUrl) { try { b = await (await fetch(r.dataUrl)).blob(); } catch (e) { b = null; } }
+          if (b) out.push({ blob: b, name: nameOf(r) });
+        }
+        U.importBlobs(out, { overlay: S.mediaOverlay });
       };
-      (async () => {
-        try { recs = root.VS && root.VS.storage ? await root.VS.storage.listRecordings() : []; } catch (e) { recs = []; }
-        if (!recs.length) { wrap.replaceWith(h('p', { class: 'empty' }, 'No Genesis recordings yet. Record in Studio and they appear here, or use “This device”.')); return; }
-        recs.forEach((r) => {
-          const img = h('div', { class: 'mthumb' }), name = (r.meta && (r.meta.title || r.meta.name)) || 'Recording';
-          const tile = h('button', { class: 'tile m' + (S.mediaSel.has(r.id) ? ' on' : ''), onclick: () => { S.mediaSel.has(r.id) ? S.mediaSel.delete(r.id) : S.mediaSel.add(r.id); tile.classList.toggle('on'); upd(); } }, img, h('span', null, name), h('i', { class: 'tick' }, I('check', 14)));
-          wrap.append(tile); if (r.blob) Store.posterOf(r.blob).then((u) => { if (u) img.style.backgroundImage = 'url(' + u + ')'; }).catch(() => {});
+      const draw = () => {
+        wrap.innerHTML = ''; const t = q.value.trim().toLowerCase();
+        let list = items.filter((r) => !t || nameOf(r).toLowerCase().includes(t) || ((r.meta && r.meta.tags) || []).some((x) => String(x).toLowerCase().includes(t)));
+        if (favOnly) list = list.filter((r) => r.meta && r.meta.fav);
+        list.sort((a, b) => ((b.meta && b.meta.fav) ? 1 : 0) - ((a.meta && a.meta.fav) ? 1 : 0) || (b.createdAt || 0) - (a.createdAt || 0));
+        if (!list.length) { wrap.append(h('p', { class: 'empty' }, items.length ? 'Nothing matches. Try another search.' : (S.mediaTab === 'env' ? 'No backgrounds yet. Upload one in Studio and it appears here.' : 'No Genesis recordings yet. Record in Studio and they appear here, or use “This device”.'))); return; }
+        list.forEach((r) => {
+          const img = h('div', { class: 'mthumb' }), name = nameOf(r);
+          const tile = h('button', { class: 'tile m' + (S.mediaSel.has(r.id) ? ' on' : ''), onclick: () => { S.mediaSel.has(r.id) ? S.mediaSel.delete(r.id) : S.mediaSel.add(r.id); tile.classList.toggle('on'); upd(); } }, img, h('span', null, (r.meta && r.meta.fav ? '★ ' : '') + name), h('i', { class: 'tick' }, I('check', 14)));
+          wrap.append(tile);
+          if (r.dataUrl) img.style.backgroundImage = 'url(' + r.dataUrl + ')'; else if (r.blob) Store.posterOf(r.blob).then((u) => { if (u) img.style.backgroundImage = 'url(' + u + ')'; }).catch(() => {});
         });
+      };
+      q.addEventListener('input', draw);
+      (async () => {
+        if (S.mediaTab === 'env') {
+          try { items = (JSON.parse(localStorage.getItem('vs_custom_environments') || '[]') || []).map((e) => ({ id: e.id, name: e.name, dataUrl: e.dataUrl, createdAt: 0, meta: {} })); } catch (e) { items = []; }
+        } else { try { items = root.VS && root.VS.storage ? await root.VS.storage.listRecordings() : []; } catch (e) { items = []; } }
+        draw();
       })(); upd();
     }
   };
@@ -73,7 +93,11 @@
     build(body) {
       const f = sc();
       if (!(f && f.c.type === 'text')) {
-        body.append(h('button', { class: 'btn key big', onclick: () => addText(null) }, I('plus', 20), 'Add text'), sect('Styles'),
+        body.append(h('button', { class: 'btn key big', onclick: () => addText(null) }, I('plus', 20), 'Add text'),
+        h('div', { class: 'chips' }, h('button', { class: 'chip', onclick: () => pick('.srt,text/plain', false, async (fl) => { const items = M.parseSRT(await fl[0].text()); if (!items.length) { toast('No captions found in that file'); return; }
+          edit(() => { items.forEach((it) => { const c = M.textClip(it.start, it.text, { size: 22, bg: '#000000', bgOp: 0.6 }); c.dur = Math.max(0.2, it.end - it.start); c.aIn = 'none'; M.addClip(S.p, c, { at: it.start }); }); }); toast(items.length + ' captions added'); }) }, 'Import captions (.srt)'),
+          h('button', { class: 'chip', onclick: () => { const t = M.toSRT(S.p); if (!t) { toast('Add some text clips first'); return; } const a = h('a', { href: URL.createObjectURL(new Blob([t], { type: 'text/plain' })), download: (S.p.name || 'captions') + '.srt' }); document.body.append(a); a.click(); a.remove(); } }, 'Export captions (.srt)')),
+          sect('Styles'),
           h('div', { class: 'grid tx' }, M.TEXT_PRESETS.map((p) => h('button', { class: 'tile tp', onclick: () => addText(p.t) }, h('b', { style: 'color:' + (p.t.color || '#fff') + ';' + (p.t.bg ? 'background:' + p.t.bg + ';padding:2px 8px;border-radius:6px;' : '') + (p.t.stroke ? '-webkit-text-stroke:1px ' + p.t.stroke : '') + (p.t.font ? ';font-family:' + p.t.font : '') }, 'Aa'), h('span', null, p.n))))); return;
       }
       const c = f.c, T = c.text, sub = S.sub || 'text';
@@ -311,10 +335,27 @@
     catch (e) { m.close(); toast((o.fmt === 'mp4' ? 'MP4 export failed: ' : 'Export failed: ') + (e && e.message ? e.message : e) + (o.fmt === 'mp4' ? '. You can try WebM instead.' : '')); }
     finally { if (wl && wl.release) wl.release(); U.updPlay(); }
   }
+
+  /* Send to Studio: Studio takes images as backgrounds, so the current frame becomes a custom environment (same store Studio's own upload uses). */
+  async function sendFrameToStudio() {
+    try {
+      S.eng.pause(); U.updPlay(); const src = S.eng.cv, k = Math.min(1, 1280 / Math.max(src.width, src.height)), c = document.createElement('canvas');
+      c.width = Math.round(src.width * k); c.height = Math.round(src.height * k); c.getContext('2d').drawImage(src, 0, 0, c.width, c.height);
+      const dataUrl = c.toDataURL('image/jpeg', 0.85), id = 'custom-' + Date.now(); let list = []; try { list = JSON.parse(localStorage.getItem('vs_custom_environments') || '[]') || []; } catch (e) { list = []; }
+      list.push({ id, name: S.p.name + ' frame', dataUrl }); localStorage.setItem('vs_custom_environments', JSON.stringify(list));
+      toast('Frame saved as a Studio background'); setTimeout(() => { location.href = 'studio.html?env=' + encodeURIComponent(id); }, 700);
+    } catch (e) { toast('Could not save the frame. Free up browser storage and try again.'); }
+  }
   function result(blob) {
     const url = URL.createObjectURL(blob), name = (S.p.name.replace(/[^\w-]+/g, '_') || 'video') + (blob.type.indexOf('mp4') >= 0 ? '.mp4' : '.webm'); let m;
     const btns = [h('a', { class: 'btn key', href: url, download: name }, I('download', 18), 'Save to device')];
-    if (root.VS && root.VS.storage) btns.push(h('button', { class: 'btn', onclick: async (e) => { try { await root.VS.storage.saveRecording(blob, { title: S.p.name + ' (edit)', createdAt: new Date().toLocaleString(), source: 'editor' }); toast('Saved to your Genesis library'); e.target.disabled = true; } catch (er) { toast('Could not save to library'); } } }, 'Save to Genesis library'));
+    if (root.VS && root.VS.storage) {
+      let savedId = null; const libBtn = h('button', { class: 'btn', onclick: async () => {
+        if (savedId) { location.href = 'projects.html#rec-' + savedId; return; }
+        try { savedId = await root.VS.storage.saveRecording(blob, { title: S.p.name + ' (edit)', createdAt: new Date().toLocaleString(), source: 'editor', aspect: S.p.ratio }); toast('Saved to your Genesis library'); libBtn.textContent = 'Open in library'; } catch (er) { toast('Could not save to library'); }
+      } }, 'Save to Genesis library'); btns.push(libBtn);
+    }
+    btns.push(h('button', { class: 'btn', onclick: () => sendFrameToStudio() }, 'Use a frame in Studio'));
     if (navigator.canShare && navigator.canShare({ files: [new File([blob], name, { type: blob.type })] })) btns.push(h('button', { class: 'btn', onclick: () => navigator.share({ files: [new File([blob], name, { type: blob.type })], title: S.p.name }).catch(() => {}) }, I('share', 18), 'Share'));
     m = U.modal([h('h3', null, 'Your video is ready'), h('video', { src: url, controls: true, playsinline: true, class: 'rvid' }), h('div', { class: 'rbtns' }, btns), h('button', { class: 'btn', onclick: () => m.close() }, 'Done')]);
   }

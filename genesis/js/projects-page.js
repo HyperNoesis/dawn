@@ -79,6 +79,20 @@
     input.addEventListener('blur', () => finish(true));
   }
 
+
+  function editTags(card, rec) {
+    const sub = card.querySelector('.p-sub'); const input = el('input', 'g-input p-rename'); input.value = (rec.meta.tags || []).join(', '); input.placeholder = 'e.g. intro, product, draft'; input.setAttribute('aria-label', 'Tags, separated by commas');
+    sub.replaceWith(input); input.focus(); let done = false;
+    const finish = async (save) => {
+      if (done) return; done = true;
+      const tags = Array.from(new Set(input.value.split(',').map(t => t.trim().toLowerCase()).filter(Boolean))).slice(0, 8);
+      if (save) { try { await VS.storage.updateRecordingMeta(rec.id, { tags }); rec.meta.tags = tags; toast('Tags saved'); } catch (e) { toast('Could not save tags. Try again.'); } }
+      renderRecordings();
+    };
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') finish(true); else if (e.key === 'Escape') finish(false); });
+    input.addEventListener('blur', () => finish(true));
+  }
+
   async function transcribe(rec, item) {
     if (!VS.GroqTranscriptionProvider.hasApiKey) { toast('Transcription is not available right now.'); return; }
     toast('Transcribing. This can take a minute.');
@@ -94,6 +108,9 @@
     const hasCaps = rec.meta.captions && rec.meta.captions.length, canTx = VS.GroqTranscriptionProvider && VS.GroqTranscriptionProvider.hasApiKey;
     const pop = el('div', 'g-menu'); pop.setAttribute('role', 'menu'); pop.hidden = true;
     const add = (label, fn, opts = {}) => { const b = el('button'); b.type = 'button'; b.setAttribute('role', 'menuitem'); b.textContent = label; if (opts.danger) b.setAttribute('data-danger', ''); if (opts.disabled) { b.setAttribute('aria-disabled', 'true'); b.title = opts.disabled; } else b.addEventListener('click', () => { pop.hidden = true; btn.setAttribute('aria-expanded', 'false'); fn(); }); pop.appendChild(b); };
+    add('Edit this', () => { location.href = 'editor-pro.html?rec=' + encodeURIComponent(rec.id); });
+    add(rec.meta.fav ? 'Remove favourite' : 'Favourite', async () => { try { await VS.storage.updateRecordingMeta(rec.id, { fav: !rec.meta.fav }); rec.meta.fav = !rec.meta.fav; renderRecordings(); } catch (e) { toast('Could not update. Try again.'); } });
+    add('Tags\u2026', () => editTags(card, rec));
     add('Rename', () => startRename(card, rec));
     add('Download', () => download(rec.blob, 'genesis-' + rec.id + '.webm'));
     add('Duplicate', async () => { await VS.storage.duplicateRecording(rec.id); await loadRecordings(); renderRecordings(); toast('Duplicated'); });
@@ -108,7 +125,7 @@
   function openPlayer(rec, opener) {
     lastOpener = opener || null; const u = mkUrl(rec.blob);
     pv.src = u; $('playTitle').textContent = titleOf(rec); $('playSub').textContent = subOf(rec);
-    const d = $('playDownload'); d.href = u; d.download = 'genesis-' + rec.id + '.webm';
+    $('playEdit').href = 'editor-pro.html?rec=' + encodeURIComponent(rec.id); const d = $('playDownload'); d.href = u; d.download = 'genesis-' + rec.id + '.webm';
     dlg.showModal(); history.replaceState(null, '', '#rec-' + rec.id);
   }
   dlg.addEventListener('close', () => { pv.pause(); pv.removeAttribute('src'); pv.load(); history.replaceState(null, '', location.pathname); if (lastOpener) lastOpener.focus(); });
@@ -123,7 +140,7 @@
       $('retryBtn').addEventListener('click', async () => { loading = true; renderRecordings(); await loadRecordings(); renderRecordings(); });
       return;
     }
-    const items = applySearchSort(recordings, titleOf, r => r.createdAt);
+    const items = applySearchSort(recordings, r => titleOf(r) + ' ' + (r.meta.tags || []).join(' '), r => r.createdAt).sort((a, b) => (b.meta.fav ? 1 : 0) - (a.meta.fav ? 1 : 0));
     count.textContent = items.length + (items.length === 1 ? ' recording' : ' recordings');
     if (!recordings.length) { count.textContent = ''; recList.innerHTML = '<div class="g-empty p-state" style="grid-column:1/-1"><h3>No recordings yet</h3><p class="g-text-2">Everything you record in Studio lands here, ready to play, rename and download.</p><a class="g-btn g-btn--primary" href="studio.html?action=start">Start your first recording</a></div>'; return; }
     if (!items.length) { const q = search.value.trim(); recList.innerHTML = '<div class="g-empty p-state" style="grid-column:1/-1"><h3></h3><p class="g-text-2">Try a different search or clear it.</p><button type="button" class="g-btn g-btn--secondary" id="clearSearch">Clear search</button></div>'; recList.querySelector('h3').textContent = 'No recordings match \u201c' + q + '\u201d'; $('clearSearch').addEventListener('click', () => { search.value = ''; renderRecordings(); search.focus(); }); return; }
@@ -137,8 +154,8 @@
       v.addEventListener('loadedmetadata', () => { const t = fmtDur(v.duration); if (t) { dur.textContent = t; dur.hidden = false; } });
       v.addEventListener('error', () => { v.remove(); thumb.insertBefore(el('span', 'p-ph', ic('video', 28)), thumb.firstChild); });
       thumb.append(v, el('span', 'p-play', ic('play', 18)), dur); thumb.addEventListener('click', () => openPlayer(rec, thumb));
-      const body = el('div', 'p-body'), row = el('div', 'p-row'), h = el('h3', 'p-title'); h.textContent = titleOf(rec); h.title = titleOf(rec);
-      row.append(h, menuFor(rec, card)); const sub = el('p', 'p-sub'); sub.textContent = subOf(rec);
+      const body = el('div', 'p-body'), row = el('div', 'p-row'), h = el('h3', 'p-title'); h.textContent = (rec.meta.fav ? '\u2605 ' : '') + titleOf(rec); h.title = titleOf(rec);
+      row.append(h, menuFor(rec, card)); const sub = el('p', 'p-sub'); sub.textContent = subOf(rec) + ((rec.meta.tags || []).length ? ' \u00b7 #' + rec.meta.tags.join(' #') : '');
       body.append(row, sub); card.append(thumb, body); recList.appendChild(card);
     });
     if (location.hash.startsWith('#rec-')) { const id = location.hash.slice(5), r = recordings.find(x => x.id === id); const c = document.getElementById('rec-' + id); if (r && c && !dlg.open) { c.scrollIntoView({ block: 'center' }); openPlayer(r, c.querySelector('.p-thumb')); } }
