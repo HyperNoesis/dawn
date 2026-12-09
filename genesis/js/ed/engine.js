@@ -322,13 +322,14 @@
 
   /* ---------- text + stickers ---------- */
   P._anim = function (c, lt) {
-    const d = c.aDur || 0.45, r = { a: 1, s: 1, dx: 0, dy: 0, rot: 0, chars: 1, glitch: false }, pin = clamp(lt / d, 0, 1), pout = clamp((c.dur - lt) / d, 0, 1), e = M.ease;
+    const d = c.aDur || 0.45, r = { a: 1, s: 1, dx: 0, dy: 0, rot: 0, chars: 1, glitch: false, stag: '', pin: 1 }, pin = clamp(lt / d, 0, 1), pout = clamp((c.dur - lt) / d, 0, 1), e = M.ease;
     switch (c.aIn) {
       case 'fade': r.a *= e(pin); break;
       case 'pop': r.s *= 0.4 + 0.6 * back(pin); r.a *= clamp(pin * 2.5, 0, 1); break;
       case 'slide': r.dy += (1 - e(pin)) * 0.08; r.a *= e(pin); break;
       case 'type': r.chars = pin; break;
       case 'bounce': r.dy -= (1 - pin) * 0.14 * Math.abs(Math.cos(pin * Math.PI * 3)); r.a *= clamp(pin * 3, 0, 1); break;
+      case 'rise': case 'cascade': case 'words': r.stag = c.aIn; r.pin = pin; break;
       case 'glitch': if (pin < 1) { r.glitch = true; r.dx += (Math.random() - 0.5) * 0.05 * (1 - pin); } break;
       default: break;
     }
@@ -364,16 +365,19 @@
     const lines = wrap(x, T.str, w * 0.86), lh = fs * 1.25, th = lines.length * lh, widths = lines.map((l) => x.measureText(l).width), mw = Math.max(1, ...widths), pad = fs * 0.4;
     if (T.bg) { x.save(); x.globalAlpha = clamp(po, 0, 1) * (T.bgOp == null ? 1 : T.bgOp); x.fillStyle = T.bg; const rx = -mw / 2 - pad, ry = -th / 2 - pad * 0.6, rw = mw + pad * 2, rh = th + pad * 1.2, rr = fs * 0.3; x.beginPath(); x.moveTo(rx + rr, ry); x.arcTo(rx + rw, ry, rx + rw, ry + rh, rr); x.arcTo(rx + rw, ry + rh, rx, ry + rh, rr); x.arcTo(rx, ry + rh, rx, ry, rr); x.arcTo(rx, ry, rx + rw, ry, rr); x.fill(); x.restore(); }
     if (T.glow) { x.shadowColor = T.glow; x.shadowBlur = fs * 0.6; }
-    const total = lines.reduce((s, l) => s + l.length, 0), vis = Math.ceil(an.chars * total), per = an.chars < 1 || c.aLoop === 'wave' || c.aLoop === 'zigzag' || an.glitch; let gi = 0;
+    const total = lines.reduce((s, l) => s + l.length, 0), vis = Math.ceil(an.chars * total), per = an.chars < 1 || c.aLoop === 'wave' || c.aLoop === 'zigzag' || c.aLoop === 'rainbow' || an.glitch || (an.stag && an.pin < 1); let gi = 0, wi = 0; const nWords = Math.max(1, String(T.str || '').split(/\s+/).filter(Boolean).length);
     const put = (s, xx, yy) => { if (T.stroke) { x.lineWidth = (T.strokeW || 3) * w / 360; x.lineJoin = 'round'; x.strokeStyle = T.stroke; x.strokeText(s, xx, yy); } x.fillStyle = T.color; x.fillText(s, xx, yy); };
     lines.forEach((ln, li) => {
       const y = -th / 2 + li * lh + fs * 0.95, sx = T.align === 'left' ? -mw / 2 : T.align === 'right' ? mw / 2 - widths[li] : -widths[li] / 2;
       if (!per) { put(ln, sx, y); gi += ln.length; return; }
       for (let k = 0; k < ln.length; k++, gi++) {
-        if (gi >= vis) break; let dy = 0, dx = 0;
+        if (gi >= vis) break; let dy = 0, dx = 0, qa = 1, col = null;
+        if (an.stag && an.pin < 1) { const SP = 1.2, idx = an.stag === 'words' ? wi / Math.max(1, nWords - 0.5) : gi / Math.max(1, total - 1), q = clamp(an.pin * (1 + SP) - idx * SP, 0, 1); qa = clamp(q * 1.6, 0, 1); dy += an.stag === 'rise' ? (1 - M.ease(q)) * fs * 0.7 : an.stag === 'cascade' ? -(1 - back(q)) * fs * 0.35 : (1 - M.ease(q)) * fs * 0.3; }
+        if (c.aLoop === 'rainbow') col = 'hsl(' + Math.round((lt * 120 + gi * 28) % 360) + ',90%,62%)';
         if (c.aLoop === 'wave') dy = Math.sin(lt * 6 + gi * 0.6) * fs * 0.18; else if (c.aLoop === 'zigzag') dy = tri(lt * 1.6 + gi * 0.25) * fs * 0.2;
         if (an.glitch) dx = (Math.random() - 0.5) * fs * 0.3;
-        put(ln[k], sx + x.measureText(ln.slice(0, k)).width + dx, y + dy);
+        if (ln[k] === ' ') wi++;
+        const ga = x.globalAlpha, fc = T.color; x.globalAlpha = ga * qa; if (col) T.color = col; put(ln[k], sx + x.measureText(ln.slice(0, k)).width + dx, y + dy); T.color = fc; x.globalAlpha = ga;
       }
     });
     x.restore(); this.boxes[c.id] = { cx, cy, w: (mw + pad * 2) * ps, h: (th + pad * 1.2) * ps, r: pr + an.rot };

@@ -60,9 +60,9 @@
     ['Modern', 'system-ui, -apple-system, Segoe UI, Roboto, sans-serif'], ['Serif', 'Georgia, serif'], ['Bold Impact', 'Impact, Haettenschweiler, sans-serif'],
     ['Mono', 'ui-monospace, Menlo, monospace'], ['Rounded', 'ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif'], ['Script', '"Brush Script MT", cursive']
   ];
-  const ANIM_IN = [['none', 'None'], ['fade', 'Fade'], ['pop', 'Pop'], ['slide', 'Slide up'], ['type', 'Typewriter'], ['bounce', 'Bounce'], ['glitch', 'Glitch']];
+  const ANIM_IN = [['none', 'None'], ['fade', 'Fade'], ['pop', 'Pop'], ['slide', 'Slide up'], ['type', 'Typewriter'], ['bounce', 'Bounce'], ['glitch', 'Glitch'], ['rise', 'Letters rise'], ['cascade', 'Letters pop'], ['words', 'Word by word']];
   const ANIM_OUT = [['none', 'None'], ['fade', 'Fade'], ['pop', 'Shrink'], ['slide', 'Slide down']];
-  const ANIM_LOOP = [['none', 'None'], ['wave', 'Wave'], ['zigzag', 'Zigzag'], ['pulse', 'Pulse'], ['shake', 'Shake'], ['blink', 'Blink']];
+  const ANIM_LOOP = [['none', 'None'], ['wave', 'Wave'], ['zigzag', 'Zigzag'], ['pulse', 'Pulse'], ['shake', 'Shake'], ['blink', 'Blink'], ['rainbow', 'Rainbow']];
   const STICKERS = '😀 😂 🥹 😍 😎 🤯 🥳 😭 🔥 ✨ 💫 ⭐ 💥 ❤️ 💜 🧡 👍 👏 🙌 🙏 💯 ✅ ❌ ⚡ 🎬 🎵 🎧 🎤 📸 🎥 🚀 🌈 ☀️ 🌙 ⏰ 💡 🎯 🏆 👑 💎 🎁 🎉 🎈 🍿 ☕ 🍕 🌸 🌴 🦋 🐶 🐱 👀 👉 👇 🔔 💬 ➡️ ⬅️ ⬆️ ⬇️'.split(' ');
   const BLENDS = [['source-over', 'Normal'], ['screen', 'Screen'], ['multiply', 'Multiply'], ['overlay', 'Overlay'], ['lighten', 'Lighten'], ['darken', 'Darken'], ['soft-light', 'Soft light'], ['difference', 'Difference']];
   const MASKS = [['none', 'None'], ['rect', 'Rounded'], ['circle', 'Circle'], ['heart', 'Heart'], ['star', 'Star'], ['diamond', 'Diamond']];
@@ -92,6 +92,20 @@
   function textClip(start, str, preset) {
     const t = Object.assign({ str: str || 'Your text', font: FONTS[0][1], size: 28, color: '#ffffff', stroke: '', strokeW: 3, bg: '', bgOp: .8, align: 'center', bold: true, italic: false, glow: '', spacing: 0 }, preset || {});
     return baseClip({ type: 'text', start, dur: 3, text: t, aIn: 'pop', aOut: 'none', aLoop: 'none', aDur: .45 });
+  }
+  /* Text templates: a finished look (style + motion + position) in one tap. */
+  const TEXT_TEMPLATES = [
+    { n: 'Big title', str: 'BIG TITLE', t: { size: 44, color: '#ffffff', stroke: '#000000', strokeW: 4, bold: true, font: 'Impact, Haettenschweiler, sans-serif' }, aIn: 'cascade', aOut: 'fade', aLoop: 'none', aDur: 0.8, y: 0 },
+    { n: 'Lower third', str: 'Name Surname', t: { size: 22, color: '#111111', bg: '#D6AD70', bgOp: 1, bold: true, align: 'left' }, aIn: 'slide', aOut: 'fade', aLoop: 'none', aDur: 0.5, y: 0.34 },
+    { n: 'Subtitle', str: 'Your caption goes here', t: { size: 20, color: '#ffffff', bg: '#000000', bgOp: 0.6, bold: true }, aIn: 'words', aOut: 'none', aLoop: 'none', aDur: 0.9, y: 0.36 },
+    { n: 'Neon', str: 'NEON', t: { size: 40, color: '#ffffff', glow: '#00E5FF', bold: true }, aIn: 'fade', aOut: 'fade', aLoop: 'pulse', aDur: 0.5, y: -0.1 },
+    { n: 'Rainbow', str: 'Party time', t: { size: 36, color: '#ffffff', stroke: '#17130D', strokeW: 3, bold: true }, aIn: 'rise', aOut: 'pop', aLoop: 'rainbow', aDur: 0.9, y: 0 },
+    { n: 'Quote', str: '“A line worth remembering”', t: { size: 26, color: '#F4F0E8', font: 'Georgia, serif', italic: true, bold: false }, aIn: 'words', aOut: 'fade', aLoop: 'none', aDur: 1.2, y: 0 },
+    { n: 'Glitch', str: 'SIGNAL LOST', t: { size: 34, color: '#ffffff', stroke: '#FF2D55', strokeW: 3, bold: true, font: 'ui-monospace, Menlo, monospace' }, aIn: 'glitch', aOut: 'none', aLoop: 'shake', aDur: 0.7, y: 0 },
+    { n: 'Wave', str: 'Feel the wave', t: { size: 32, color: '#D6AD70', stroke: '#17130D', strokeW: 3, bold: true }, aIn: 'bounce', aOut: 'fade', aLoop: 'wave', aDur: 0.6, y: 0 }
+  ];
+  function templateClip(start, tp) {
+    const c = textClip(start, tp.str, tp.t); c.aIn = tp.aIn; c.aOut = tp.aOut; c.aLoop = tp.aLoop; c.aDur = tp.aDur; c.tf.y = tp.y || 0; return c;
   }
   const stickerClip = (start, ch) => baseClip({ type: 'sticker', start, dur: 3, sticker: ch, tf: { x: 0, y: -.1, s: 1, r: 0, o: 1, fx: false, fy: false }, aIn: 'pop', aOut: 'none', aLoop: 'none', aDur: .4 });
   const fxClip = (start, fx) => baseClip({ type: 'fx', start, dur: 3, fx, fxi: 65 });
@@ -371,7 +385,7 @@
 
   const fmt = (s) => { s = Math.max(0, s || 0); const m = Math.floor(s / 60), r = s - m * 60; return m + ':' + (r < 10 ? '0' : '') + r.toFixed(1); };
 
-  root.EdModel = { uid, clamp, clone, RATIOS, ratioOf, FILTERS, ADJ, ADJ_KEYS, FX, TRANSITIONS, TEXT_PRESETS, FONTS, ANIM_IN, ANIM_OUT, ANIM_LOOP, STICKERS, BLENDS, MASKS, CK_COLORS, ckOf, cutoutOn, CROP_RATIOS, SPEED_CURVES, KF_PROPS, KF_PRESETS,
+  root.EdModel = { uid, clamp, clone, RATIOS, ratioOf, FILTERS, ADJ, ADJ_KEYS, FX, TRANSITIONS, TEXT_PRESETS, TEXT_TEMPLATES, templateClip, FONTS, ANIM_IN, ANIM_OUT, ANIM_LOOP, STICKERS, BLENDS, MASKS, CK_COLORS, ckOf, cutoutOn, CROP_RATIOS, SPEED_CURVES, KF_PROPS, KF_PRESETS,
     hasCurve, mAt, srcAt, rateAt, ltAt, cut, trimL, trimR, toggleReverse, setCurve, pasteClip, duckGain, eqOf, EQ_BANDS, cropOf, maskOf, parseSRT, toSRT, cropToRatio,
     newProject, baseClip, textClip, stickerClip, fxClip, kindOfClip, findClip, duration, mainTrack, repack, overlaps, laneFor, tidy, displayLanes, addClip, removeClip, dupClip, splitAt, moveClip,
     srcLimit, setSpeed, maxDur, ease, propAt, EASINGS, parseBz, bezier, easeFn, setEase, easeAt, kfTimes, upsertKf, hasKf, hasKfAt, setProp, toggleKf, applyKfPreset, effAdj, cssFilter, plan, activeOf, detectBeats, snap, History, restore, fmt };
