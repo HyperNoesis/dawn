@@ -109,11 +109,12 @@
         try {
           const info = await Store.probe(it.blob, it.name), id = M.uid('a');
           await Store.putMedia(id, it.blob, { name: it.name }); S.blobs[id] = it.blob;
-          S.eng.addAsset(id, { url: info.url, kind: info.kind, img: info.img, dur: info.dur, w: info.w, h: info.h });
+          const anim = info.kind === 'image' && root.EdAnim ? await root.EdAnim.load(it.blob, it.name) : null;
+          S.eng.addAsset(id, { url: info.url, kind: info.kind, img: info.img, anim, dur: anim ? anim.total : info.dur, w: info.w, h: info.h });
           S.p.assets[id] = { id, kind: info.kind, name: it.name || 'Clip', dur: info.dur, w: info.w, h: info.h };
           const t = opt.at != null ? opt.at : S.eng.t; let c;
           if (opt.audio || info.kind === 'audio') c = M.baseClip({ type: 'audio', assetId: id, start: t, dur: info.dur || 3, in: 0 });
-          else if (info.kind === 'image') c = M.baseClip({ type: 'image', assetId: id, start: t, dur: 3 });
+          else if (info.kind === 'image') c = M.baseClip({ type: 'image', assetId: id, start: t, dur: anim ? Math.max(1, Math.min(10, anim.total)) : 3 });
           else c = M.baseClip({ type: 'video', assetId: id, start: t, dur: info.dur || 3 });
           if (opt.overlay && c.type !== 'audio') { c.tf.s = 0.5; c.tf.x = 0.2; c.tf.y = 0.22; M.addClip(S.p, c, { overlay: true }); } else M.addClip(S.p, c);
           if (!firstNew) firstNew = c.id; n++; makeProxy(id, it.blob, info);
@@ -421,7 +422,7 @@
       for (const id of Object.keys(p.assets)) {
         const rec = await Store.getMedia(id), a = p.assets[id]; if (!rec) { missing++; continue; }
         const url = URL.createObjectURL(rec.blob); S.blobs[id] = rec.blob; const info = { url, kind: a.kind, dur: a.dur, w: a.w, h: a.h };
-        if (a.kind === 'image') { info.img = new Image(); info.img.src = url; try { await info.img.decode(); } catch (_) { /* ignore */ } } S.eng.addAsset(id, info);
+        if (a.kind === 'image') { info.img = new Image(); info.img.src = url; try { await info.img.decode(); } catch (_) { /* ignore */ } info.anim = root.EdAnim ? await root.EdAnim.load(rec.blob, (rec.meta && rec.meta.name) || a.name) : null; } S.eng.addAsset(id, info);
         if (a.proxy) { const px = await Store.getMedia(id + ':px'); if (px && px.blob) info.purl = URL.createObjectURL(px.blob); } else if (a.kind === 'video') setTimeout(() => makeProxy(id, rec.blob, a), 1500);
       }
       S.eng.onTick = onTick; S.eng.onDrew = onDrew; S.eng.setProject(p); $('#pname').textContent = p.name;

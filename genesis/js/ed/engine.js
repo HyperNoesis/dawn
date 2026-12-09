@@ -181,9 +181,9 @@
     M.activeOf(this.p, ['text'], t).forEach((c) => { if (c.type === 'text') this._text(c, t); else this._sticker(c, t); });
     this.onDrew && this.onDrew();
   };
-  P._src = function (c) {
+  P._src = function (c, t) {
     const a = this.assets[c.assetId]; if (!a) return null;
-    if (c.type === 'image') return a.img && a.img.complete ? a.img : null;
+    if (c.type === 'image') { if (a.anim) return root.EdAnim.frameAt(a.anim, (t == null ? this.t : t) - c.start); return a.img && a.img.complete ? a.img : null; }
     const e = this._el(c); if (!e) return null; if (e.el.readyState >= 2) { e.shown = true; return e.el; } return e.shown && e.el.seeking && e.el.videoWidth ? e.el : null;
   };
   P._blurBg = function (c) {
@@ -206,7 +206,7 @@
   };
   P._layer = function (c, t, L) {
     const x = L.x, w = this.w, h = this.h; x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; x.filter = 'none'; x.clearRect(0, 0, w, h);
-    let s = this._src(c); if (!s) return false; let sw = s.videoWidth || s.naturalWidth || s.width, sh = s.videoHeight || s.naturalHeight || s.height; if (!sw || !sh) return false;
+    let s = this._src(c, t); if (!s) return false; let sw = s.videoWidth || s.naturalWidth || s.width, sh = s.videoHeight || s.naturalHeight || s.height; if (!sw || !sh) return false;
     const lt = t - c.start, pre = this._prep(c, lt, s, sw, sh); s = pre.s; sw = pre.sw; sh = pre.sh;
     const px = M.propAt(c, 'x', lt), py = M.propAt(c, 'y', lt), ps = M.propAt(c, 's', lt), pr = M.propAt(c, 'r', lt);
     const cr = M.cropOf(c), ms = M.maskOf(c), cw = sw * (1 - cr.l - cr.r), ch = sh * (1 - cr.t - cr.b); if (cw < 2 || ch < 2) return false;
