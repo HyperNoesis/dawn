@@ -51,13 +51,13 @@
   function askText(title, val, ok) {
     return new Promise((res) => {
       const inp = h('input', { class: 'txt', value: val || '', maxlength: 80 }); let m;
-      const done = (v) => { m.close(); res(v); };
+      const done = (v) => { res(v); m.close(); }; /* resolve first: close() fires onClose, which would otherwise win with null */
       m = modal([h('h3', null, title), inp, h('div', { class: 'mbtns' }, h('button', { class: 'btn', onclick: () => done(null) }, 'Cancel'), h('button', { class: 'btn key', onclick: () => done(inp.value.trim()) }, ok || 'Save'))], { onClose: () => res(null) });
       setTimeout(() => { inp.focus(); inp.select(); }, 50); inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') done(inp.value.trim()); });
     });
   }
   function confirmBox(title, body, ok) {
-    return new Promise((res) => { let m; const done = (v) => { m.close(); res(v); }; m = modal([h('h3', null, title), h('p', { class: 'mut' }, body), h('div', { class: 'mbtns' }, h('button', { class: 'btn', onclick: () => done(false) }, 'Cancel'), h('button', { class: 'btn danger', onclick: () => done(true) }, ok || 'Delete'))], { onClose: () => res(false) }); });
+    return new Promise((res) => { let m; const done = (v) => { res(v); m.close(); }; /* resolve first: close() fires onClose, which would otherwise win with null */ m = modal([h('h3', null, title), h('p', { class: 'mut' }, body), h('div', { class: 'mbtns' }, h('button', { class: 'btn', onclick: () => done(false) }, 'Cancel'), h('button', { class: 'btn danger', onclick: () => done(true) }, ok || 'Delete'))], { onClose: () => res(false) }); });
   }
   function busy(msg) { const m = modal([h('div', { class: 'spin' }), h('p', null, msg)], { lock: true }); return m.close; }
 

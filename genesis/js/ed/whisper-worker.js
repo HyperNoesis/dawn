@@ -1,7 +1,7 @@
 /* Genesis Editor Pro: Whisper in a module worker (transformers.js from jsDelivr, model from the Hugging Face hub; both cached by the browser).
    Message in:  { id, audio: Float32Array (16 kHz mono), model, lang }
    Messages out: { id, progress: { stage, pct, text } } ... then { id, chunks, device } or { id, segments, segmentsOnly: true, device } or { id, error } */
-const LIB = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3';
+const LIB = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1';
 let T = null, asr = null, asrKey = '', device = 'wasm';
 
 async function engine(model, post) {

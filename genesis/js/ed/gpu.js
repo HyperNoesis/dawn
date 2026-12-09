@@ -95,7 +95,7 @@
   }
   const available = () => { const g = init(); return !!(g && !g.lost && !g.gl.isContextLost()); };
   function upload(g, lut) {
-    if (g.cur === lut) return; const gl = g.gl; gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, g.lutTex); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    if (g.cur === lut) return; const gl = g.gl; gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, g.lutTex); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
     /* slices of blue laid side by side: width size*size, height size; texel (b*size + r, g) */
     const N = lut.size, d = new Uint8Array(N * N * N * 4);
     for (let b = 0; b < N; b++) for (let gg = 0; gg < N; gg++) for (let r = 0; r < N; r++) { const si = (b * N * N + gg * N + r) * 4, di = (gg * N * N + b * N + r) * 4; d[di] = lut.d[si]; d[di + 1] = lut.d[si + 1]; d[di + 2] = lut.d[si + 2]; d[di + 3] = 255; }
