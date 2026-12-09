@@ -70,10 +70,15 @@
   P._eqChain = function (ac, src, dst) {
     const lc = ac.createBiquadFilter(); lc.type = 'highpass'; lc.frequency.value = 1; lc.Q.value = 0.707;
     const bands = M.EQ_BANDS.map((b) => { const f = ac.createBiquadFilter(); f.type = b[0]; f.frequency.value = b[1]; f.Q.value = b[2]; f.gain.value = 0; return f; });
-    let n = src; n.connect(lc); n = lc; bands.forEach((f) => { n.connect(f); n = f; }); n.connect(dst); return { lc, bands };
+    const hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 1; hp.Q.value = 0.707; const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 20000; lp.Q.value = 0.707;
+    const ring = ac.createGain(); ring.gain.value = 1; const osc = ac.createOscillator(); osc.frequency.value = 48; const depth = ac.createGain(); depth.gain.value = 0; osc.connect(depth); depth.connect(ring.gain); osc.start();
+    const dl = ac.createDelay(1); dl.delayTime.value = 0.1; const fb = ac.createGain(); fb.gain.value = 0; const wet = ac.createGain(); wet.gain.value = 0; const mix = ac.createGain();
+    let n = src; n.connect(lc); n = lc; bands.forEach((f) => { n.connect(f); n = f; }); n.connect(hp); hp.connect(lp); lp.connect(ring); ring.connect(mix); ring.connect(dl); dl.connect(fb); fb.connect(dl); dl.connect(wet); wet.connect(mix); mix.connect(dst);
+    return { lc, bands, hp, lp, ring, depth, osc, dl, fb, wet };
   };
   P._eqApply = function (eq, c) {
     const q = M.eqOf(c); eq.lc.frequency.value = q.lc ? 90 : 1; M.EQ_BANDS.forEach((b, i) => { eq.bands[i].gain.value = q[b[3]] || 0; });
+    const v = M.voiceOf(c); eq.hp.frequency.value = v.hp || 1; eq.lp.frequency.value = v.lp || 20000; eq.ring.gain.value = v.ring ? 0 : 1; eq.depth.gain.value = v.ring ? 1 : 0; if (v.ring) eq.osc.frequency.value = v.ring; eq.dl.delayTime.value = v.delay || 0.1; eq.fb.gain.value = v.fb || 0; eq.wet.gain.value = v.wet || 0;
   };
   P.level = function () {
     if (!this.ac || !this.bus) return -Infinity; if (!this.an) return -Infinity;

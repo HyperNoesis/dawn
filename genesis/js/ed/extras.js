@@ -166,7 +166,9 @@
      ========================================================= */
   const origAudio = PANELS.audio.build;
   PANELS.audio.build = function (body) {
-    origAudio.call(this, body); const X = root.EdSfx; if (!X) return;
+    origAudio.call(this, body); const vf = U.selClip();
+    if (vf && (vf.c.type === 'video' || vf.c.type === 'audio')) { const vc = vf.c; body.append(UI.sect('Voice changer'), UI.chips(M.VOICES.map((v) => [v[0], v[1]]), vc.voice || 'none', (v) => edit(() => { if (v === 'none') delete vc.voice; else vc.voice = v; }))); }
+    const X = root.EdSfx; if (!X) return;
     body.append(UI.sect('Sound effects'), h('p', { class: 'mut small' }, 'Tap a name to add it at the playhead. ▶ plays it first.'));
     const list = h('div', { class: 'chips' });
     X.EFFECTS.forEach((e, i) => list.append(h('span', { class: 'chip sfx', 'data-sfx': e.name },
