@@ -16,8 +16,8 @@ screens -> workspaces -> services -> model. No screen reads IndexedDB directly.
 | ID | State | Notes |
 | --- | --- | --- |
 | W0 Baseline | Partial | Phone checklist written (`docs/PHONE_TEST_CHECKLIST.md`). Test media and the voice-changer echo test are not done. |
-| W1 One store, Project v3 | Started | Model and migration function exist with tests. The store is not rewired; nothing is migrated at runtime. |
-| W7 Tokens and charcoal workspaces | Started | Editor (`editor-pro.html`) now loads the token file, defaults to charcoal and has a skip link. Studio and Mix are not yet on it. `home.html` is unchanged. |
+| W1 One store, Project v3 | Service built, not wired | `js/services/store.js`: one database (`genesis-store`), assets stored once, copy-verify-keep migration from `virtual-studio` and `genesis-editor-pro`, idempotent and interruption-safe. Tested in Node with `fake-indexeddb` (needs `npm i`). **No screen calls it and migration never runs automatically.** The Editor and Studio still use their own databases. |
+| W7 Tokens and charcoal workspaces | Started | Editor now loads the token file, defaults to charcoal and has a skip link. Studio now defaults to charcoal when the user has not chosen a mode (it already used the same Atelier values and has a skip link). Library stays light. Mix does not exist yet. `home.html` is unchanged. |
 | W2-W6, W8-W10 | Not started | |
 
 ## What changed in the Editor
@@ -34,6 +34,8 @@ No browser was available when this was written, so **nothing visual was viewed**
 - Contrast of every pair in the Editor, including text on clip bodies.
 - That `editor-light.css` still loads after `editor-pro.css` in light mode.
 - Hit-area growth does not overlap neighbouring controls on the toolbar.
+- Studio in charcoal by default: every Studio surface in dark mode.
+- The store against real browser IndexedDB, real Blobs at phone sizes, and a quota-full device.
 - Existing browser tests (`tests/*_e2e.py`) were not run.
 
 ## Next
