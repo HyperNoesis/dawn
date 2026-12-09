@@ -80,7 +80,7 @@
 
   /* ---------- transcription ---------- */
   const MODELS = [['tiny', 'Fast (about 40 MB)', 'onnx-community/whisper-tiny'], ['base', 'Better (about 75 MB)', 'onnx-community/whisper-base']];
-  const LANGS = [['auto', 'Auto'], ['english', 'English'], ['french', 'French'], ['spanish', 'Spanish'], ['portuguese', 'Portuguese'], ['arabic', 'Arabic'], ['hausa', 'Hausa'], ['yoruba', 'Yoruba'], ['swahili', 'Swahili']];
+  const LANGS = [['auto', 'Auto'], ['english', 'English'], ['french', 'French'], ['spanish', 'Spanish'], ['portuguese', 'Portuguese'], ['arabic', 'Arabic'], ['hausa', 'Hausa'], ['yoruba', 'Yoruba'], ['swahili', 'Swahili'], ['igbo', 'Igbo'], ['german', 'German'], ['italian', 'Italian'], ['dutch', 'Dutch'], ['russian', 'Russian'], ['turkish', 'Turkish'], ['hindi', 'Hindi'], ['urdu', 'Urdu'], ['indonesian', 'Indonesian'], ['chinese', 'Chinese'], ['japanese', 'Japanese'], ['korean', 'Korean']];
   let worker = null, seq = 0, injected = null; const pending = new Map();
   function getWorker() {
     if (worker) return worker;
