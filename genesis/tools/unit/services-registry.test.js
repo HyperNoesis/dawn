@@ -1,0 +1,12 @@
+const assert = require('assert'), path = require('path');
+const S = require(path.join(__dirname, '..', '..', 'js', 'services', 'registry.js'));
+assert.deepStrictEqual(S.names(), ['store', 'matte', 'audio', 'scene', 'export', 'device']);
+assert.throws(() => S.get('device'), /not registered/);
+assert.throws(() => S.register('nope', {}), /unknown service/);
+assert.throws(() => S.register('device', {}), /missing profile/);
+const dev = { profile: () => ({ tier: 'low', limits: {} }) };
+assert.strictEqual(S.register('device', dev), dev);
+assert.strictEqual(S.get('device').profile().tier, 'low');
+assert.ok(S.has('device') && !S.has('store'));
+S.reset(); assert.ok(!S.has('device'));
+console.log('services-registry: ok');
