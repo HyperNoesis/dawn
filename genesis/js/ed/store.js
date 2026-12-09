@@ -1,13 +1,13 @@
 /* Genesis Editor Pro: persistence (own IndexedDB) + media analysis (thumbnails, waveforms). */
 (function (root) {
   'use strict';
-  const DB = 'genesis-editor-pro', V = 2;
+  const DB = 'genesis-editor-pro', V = 3;
   let dbp = null;
   function open() {
     if (dbp) return dbp;
     dbp = new Promise((res, rej) => {
       const r = indexedDB.open(DB, V);
-      r.onupgradeneeded = () => { const d = r.result; if (!d.objectStoreNames.contains('projects')) d.createObjectStore('projects', { keyPath: 'id' }); if (!d.objectStoreNames.contains('media')) d.createObjectStore('media'); if (!d.objectStoreNames.contains('cache')) d.createObjectStore('cache'); };
+      r.onupgradeneeded = () => { const d = r.result; if (!d.objectStoreNames.contains('projects')) d.createObjectStore('projects', { keyPath: 'id' }); if (!d.objectStoreNames.contains('media')) d.createObjectStore('media'); if (!d.objectStoreNames.contains('cache')) d.createObjectStore('cache'); ['versions', 'templates', 'jobs'].forEach((n) => { if (!d.objectStoreNames.contains(n)) d.createObjectStore(n, { keyPath: 'id' }); }); if (!d.objectStoreNames.contains('jobchunks')) d.createObjectStore('jobchunks'); };
       r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
     });
     return dbp;
@@ -30,6 +30,21 @@
   function cacheDrop(id) {
     open().then((d) => { const t = d.transaction('cache', 'readwrite'), s = t.objectStore('cache'); ['th:', 'pk:', 'mt:'].forEach((p) => s.delete(IDBKeyRange.bound(p + id + ':', p + id + ':\uffff'))); }).catch(() => undefined);
   }
+
+  /* ---- version history, templates, resumable export jobs ---- */
+  const putVersion = (v) => tx('versions', 'readwrite', (s) => s.put(v));
+  const listVersions = async (pid) => ((await tx('versions', 'readonly', (s) => s.getAll())) || []).filter((v) => v.pid === pid).sort((a, b) => b.t - a.t);
+  const delVersion = (id) => tx('versions', 'readwrite', (s) => s.delete(id));
+  const delVersionsOf = async (pid) => { for (const v of await listVersions(pid)) await delVersion(v.id); };
+  const putTemplate = (t) => tx('templates', 'readwrite', (s) => s.put(t));
+  const listTemplates = async () => ((await tx('templates', 'readonly', (s) => s.getAll())) || []).sort((a, b) => b.created - a.created);
+  const delTemplate = (id) => tx('templates', 'readwrite', (s) => s.delete(id));
+  const putJob = (j) => tx('jobs', 'readwrite', (s) => s.put(j));
+  const getJob = (id) => tx('jobs', 'readonly', (s) => s.get(id));
+  const listJobs = async () => (await tx('jobs', 'readonly', (s) => s.getAll())) || [];
+  const putJobChunk = (key, val) => tx('jobchunks', 'readwrite', (s) => s.put(val, key));
+  const getJobChunk = (key) => tx('jobchunks', 'readonly', (s) => s.get(key));
+  const delJob = async (id) => { await tx('jobs', 'readwrite', (s) => s.delete(id)); const d = await open(); await new Promise((res) => { const t = d.transaction('jobchunks', 'readwrite'); t.objectStore('jobchunks').delete(IDBKeyRange.bound(id + ':', id + ':\uffff')); t.oncomplete = res; t.onerror = res; t.onabort = res; }); };
 
   /* ---- probing ---- */
   function kindOf(blob, name) {
@@ -125,5 +140,5 @@
     c.getContext('2d').drawImage(canvas, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', 0.7);
   }
 
-  root.EdStore = { open, putProject, getProject, listProjects, delProject, putMedia, getMedia, delMedia, kindOf, probe, thumbs, posterOf, peaks, snapshotImage, saliency, cacheGet, cachePut: cachePut2, cacheDel };
+  root.EdStore = { open, putProject, getProject, listProjects, delProject, putMedia, getMedia, delMedia, kindOf, probe, thumbs, posterOf, peaks, snapshotImage, saliency, putVersion, listVersions, delVersion, delVersionsOf, putTemplate, listTemplates, delTemplate, putJob, getJob, listJobs, putJobChunk, getJobChunk, delJob, cacheGet, cachePut: cachePut2, cacheDel };
 })(typeof window !== 'undefined' ? window : globalThis);

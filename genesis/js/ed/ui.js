@@ -23,6 +23,7 @@
     audio: '<path d="M3 12h2M7 7v10M11 4v16M15 8v8M19 10v4"/>', fit: '<path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/>',
     cutout: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/>', magnet: '<path d="M6 3v8a6 6 0 0 0 12 0V3h-4v8a2 2 0 0 1-4 0V3zM6 7h4M14 7h4"/>', eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', eyeoff: '<path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4M6.5 6.6A16 16 0 0 0 2 12s3.6 7 10 7a9.7 9.7 0 0 0 4.4-1"/>',
     lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>', unlock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.5-2"/>',
+    history: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2"/>', tpl: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/>', caption: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 11h4M13 11h4M7 15h2M11 15h6"/>', lut: '<circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18"/>',
     star:'<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
     rewind: '<path d="M11 6 3 12l8 6zM21 6l-8 6 8 6z"/>', paste: '<rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4V3h6v1M9 11h6M9 15h6"/>', mask: '<path d="M12 21s-8-4.9-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 6.1-8 11-8 11z"/>'
   };
@@ -150,13 +151,13 @@
     const del = ['del', 'Delete', 'trash', () => edit(() => { M.removeClip(S.p, c.id); S.sel = null; })];
     if (c.type === 'video' || c.type === 'image') {
       out.push(split); if (c.type === 'video') out.push(['speed', 'Speed', 'gauge'], ['reverse', c.rev ? 'Reversed' : 'Reverse', 'rewind', () => edit(() => { M.toggleReverse(c); })], ['volume', 'Volume', 'volume']);
-      out.push(['crop', 'Crop & mask', 'crop'], ['key', 'Cutout & key', 'cutout']);
+      out.push(['crop', 'Crop & mask', 'crop'], ['key', 'Cutout & key', 'cutout']); if (c.type === 'video') out.push(['captions', 'Captions', 'caption']);
       out.push(['transform', 'Animate', 'diamond'], ['filters', 'Filters', 'wand'], ['adjust', 'Adjust', 'sliders']);
       if (f.tr.kind === 'main' && f.tr.clips[0] !== c) out.push(['transition', 'Transition', 'trans']);
       out.push(['effects', 'Effects', 'sparkles'], dup);
       if (c.type === 'video') out.push(['silence', 'Cut silences', 'scissors', () => removeSilences(c)], ['hlt', 'Highlights', 'sparkles', () => makeHighlights(c)], ['reframe', 'Auto-reframe', 'crop', () => autoReframe(c)], ['freeze', 'Freeze', 'image', () => freezeFrame(c)], ['extract', 'Extract audio', 'audio', () => edit(() => { c.muted = true; const a = M.baseClip({ type: 'audio', assetId: c.assetId, start: c.start, dur: c.dur, in: c.in, speed: c.speed }); M.addClip(S.p, a); S.sel = a.id; })]);
       out.push(copy, del);
-    } else if (c.type === 'audio') out.push(split, ['volume', 'Volume', 'volume'], ['speed', 'Speed', 'gauge'], ['beats', 'Beats', 'beat', () => detectBeats(c)], dup, copy, del);
+    } else if (c.type === 'audio') out.push(split, ['volume', 'Volume', 'volume'], ['captions', 'Captions', 'caption'], ['speed', 'Speed', 'gauge'], ['beats', 'Beats', 'beat', () => detectBeats(c)], dup, copy, del);
     else if (c.type === 'text') out.push(['text', 'Edit', 'text'], ['transform', 'Animate', 'diamond'], split, dup, copy, del);
     else if (c.type === 'sticker') out.push(['transform', 'Animate', 'diamond'], dup, copy, del);
     else if (c.type === 'fx') out.push(['effects', 'Effect', 'sparkles'], split, dup, copy, del);
@@ -406,7 +407,7 @@
       item('Delete', 'trash', async () => { if (!(await confirmBox('Delete “' + p.name + '”?', 'This removes the project from this device. Exported videos you already saved are not affected.'))) return; await removeProject(p); renderHome(); }, 'bad')]);
   }
   async function removeProject(p) {
-    await Store.delProject(p.id); const others = await Store.listProjects(), used = new Set(); others.forEach((o) => Object.keys(o.assets || {}).forEach((a) => used.add(a)));
+    await Store.delProject(p.id); try { await Store.delVersionsOf(p.id); await Store.delJob('job_' + p.id); } catch (_) { /* best effort */ } const others = await Store.listProjects(), used = new Set(); others.forEach((o) => Object.keys(o.assets || {}).forEach((a) => used.add(a)));
     for (const id of Object.keys(p.assets || {})) if (!used.has(id)) { await Store.delMedia(id); await Store.delMedia(id + ':px'); }
   }
 
@@ -479,5 +480,5 @@
     try { const q = new URLSearchParams(location.search), rid = q.get('rec'); if (rid) { history.replaceState(null, '', location.pathname); openFromRecording(rid); } } catch (_) { /* ignore */ }
   }
 
-  root.EdUI = { S, M, Store, $, h, I, ic, PANELS, toast, modal, askText, confirmBox, busy, edit, live, liveStruct, beginLive, endLive, changed, renderSheet, renderTimeline, renderTools, openTool, closeTool, selClip, selectClip, importBlobs, openFromRecording, updUndo, fitStage, panelTick, queueSave, updPlay, boot, openExport: null };
+  root.EdUI = { S, M, Store, $, h, I, ic, PANELS, toast, modal, askText, confirmBox, busy, edit, live, liveStruct, beginLive, endLive, changed, renderSheet, renderTimeline, renderTools, openTool, closeTool, selClip, selectClip, importBlobs, openFromRecording, openProject, renderHome, updUndo, fitStage, panelTick, queueSave, updPlay, boot, openExport: null };
 })(window);

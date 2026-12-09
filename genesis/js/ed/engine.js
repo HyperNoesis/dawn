@@ -226,9 +226,20 @@
       }
     }
     x.filter = 'none';
+    if (c.lut && c.lut.id && root.EdGpu) this._lut(x, c);
     this._grade(x, a, w, h);
     this.boxes[c.id] = { cx: w / 2 + px * w, cy: h / 2 + py * h, w: dw, h: dh, r: pr };
     return true;
+  };
+  /* 3D LUT colour look (GPU shader, CPU fallback). Built-in 'b:<id>' or an imported .cube stored in the project as 'u:<id>'. */
+  P._lutOf = function (id) {
+    const G = root.EdGpu; if (!G) return null; if (id.indexOf('b:') === 0) return G.builtin(id);
+    this._lutCache = this._lutCache || new Map(); const raw = this.p.luts && this.p.luts[id]; if (!raw) return null;
+    let e = this._lutCache.get(id); if (!e || e.raw !== raw) { e = { raw, lut: G.unpack(raw) }; this._lutCache.set(id, e); } return e.lut;
+  };
+  P._lut = function (x, c) {
+    const lut = this._lutOf(c.lut.id), k = (c.lut.k == null ? 100 : c.lut.k) / 100; if (!lut || k <= 0) return;
+    try { this.lutPath = root.EdGpu.applyToContext(x, lut, k); } catch (e) { this.lutPath = 'error'; }
   };
   P._grade = function (x, a, w, h) {
     if (!(a.te || a.fa > 0 || a.vi > 0 || a.gr > 0)) return;

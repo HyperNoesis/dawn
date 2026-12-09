@@ -171,3 +171,12 @@ input[type=range]{width:100%;accent-color:var(--key);height:28px;touch-action:pa
 .clip .kfm::after{content:"";position:absolute;inset:-9px}
 .prog{height:6px;border-radius:3px;background:rgba(255,255,255,.1);overflow:hidden;margin:8px 0}.prog i{display:block;height:100%;width:0;background:var(--key);transition:width .2s}
 .ckpick{width:40px;height:34px;padding:0;border:1px solid var(--line);border-radius:10px;background:none}
+/* Phase B extras: versions, templates, resumable export banner, captions */
+.vlist{display:flex;flex-direction:column;gap:6px;margin:12px 0;max-height:46vh;overflow:auto}
+.vrow{display:flex;align-items:center;gap:8px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--raised)}
+.vrow .vmeta{flex:1;min-width:0;display:flex;flex-direction:column}.vrow .vmeta small{color:var(--mut)}
+.tgrid{display:grid;grid-template-columns:1fr;gap:8px;margin:12px 0;max-height:50vh;overflow:auto}
+.tplcard{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:14px;background:var(--raised);padding:4px 10px 4px 4px}
+.tplmain{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;text-align:left;background:none;border:0;padding:12px;color:var(--text);font-size:15px}.tplmain small{color:var(--mut)}
+.resume{border:1.5px solid var(--key);border-radius:14px;padding:10px 12px;margin:0 0 10px;background:var(--raised)}.resume p{margin:4px 0}
+.mut.small,.small.mut{font-size:12px}

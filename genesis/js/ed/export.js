@@ -7,17 +7,23 @@
   const PRESETS = [
     { id: 'tiktok', label: 'TikTok', ratio: '9:16', res: 1080, fps: 30 }, { id: 'reels', label: 'Reels', ratio: '9:16', res: 1080, fps: 30 },
     { id: 'shorts', label: 'YouTube Shorts', ratio: '9:16', res: 1080, fps: 30 }, { id: 'youtube', label: 'YouTube', ratio: '16:9', res: 1080, fps: 30 },
-    { id: 'youtube4k', label: 'YouTube 4K', ratio: '16:9', res: 2160, fps: 30 }
+    { id: 'youtube4k', label: 'YouTube 4K', ratio: '16:9', res: 2160, fps: 30 }, { id: 'youtube4k60', label: 'YouTube 4K 60', ratio: '16:9', res: 2160, fps: 60 }
   ];
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   /* short side (px) -> long side for a ratio */
   const longSide = (short, r) => Math.round(short * Math.max(r.w, r.h) / Math.min(r.w, r.h));
   /* target bitrate (bits/s) for a frame size and rate; `q` 0.1 good .. 0.26 max (bits per pixel per frame at 30 fps scale) */
   const bitrateFor = (w, h, fps, q) => Math.round(clamp(w * h * fps * (q || 0.16) * 0.55, 1.5e6, 80e6));
-  function avcCodec(w, h) { const px = w * h; return px <= 921600 ? 'avc1.64001f' : px <= 2088960 ? 'avc1.640028' : px <= 4194304 ? 'avc1.640032' : 'avc1.640033'; }
+  /* H.264 High profile level from frame size and macroblock rate (spec table A-1): 4K30 needs 5.1, 4K60 needs 5.2, 1080p60 needs 4.2 */
+  const AVC_LEVELS = [[0x1f, 3600, 108000], [0x20, 5120, 216000], [0x28, 8192, 245760], [0x2a, 8704, 522240], [0x32, 22080, 589824], [0x33, 36864, 983040], [0x34, 36864, 2073600]];
+  function avcCodec(w, h, fps) {
+    const mbs = Math.ceil(w / 16) * Math.ceil(h / 16), rate = mbs * (fps || 30);
+    for (const [c, fs, mr] of AVC_LEVELS) if (mbs <= fs && rate <= mr) return 'avc1.6400' + c.toString(16);
+    return 'avc1.640034';
+  }
   async function pickVideoCodec(w, h, fps, bitrate) {
     if (!root.VideoEncoder) return null;
-    const list = [['avc', avcCodec(w, h)], ['avc', 'avc1.4d0028'], ['vp9', w * h > 2088960 ? 'vp09.00.50.08' : 'vp09.00.40.08']];
+    const list = [['avc', avcCodec(w, h, fps)], ['avc', 'avc1.4d0028'], ['vp9', w * h * (fps || 30) > 2088960 * 30 ? 'vp09.00.51.08' : w * h > 2088960 ? 'vp09.00.50.08' : 'vp09.00.40.08']];
     for (const [name, codec] of list) { try { const r = await VideoEncoder.isConfigSupported({ codec, width: w, height: h, bitrate, framerate: fps }); if (r && r.supported) return { name, codec }; } catch (_) { /* try next */ } }
     return null;
   }
@@ -26,11 +32,16 @@
     for (const [name, codec] of [['aac', 'mp4a.40.2'], ['opus', 'opus']]) { try { const r = await AudioEncoder.isConfigSupported({ codec, sampleRate: 48000, numberOfChannels: 2, bitrate: 160000 }); if (r && r.supported) return { name, codec }; } catch (_) { /* next */ } }
     return null;
   }
-  /* Which formats and sizes does this device really support? */
+  /* Which formats, sizes and frame rates does this device really support? fps60[res] is true when that size also encodes at 60 fps. */
   async function capabilities(ratio) {
-    const out = { mp4: false, codec: null, maxRes: 0, audio: null }; const r = M.ratioOf(ratio || '16:9');
+    const out = { mp4: false, codec: null, maxRes: 0, audio: null, fps60: {} }; const r = M.ratioOf(ratio || '16:9');
     if (!root.VideoEncoder || !root.Mp4Muxer) return out;
-    for (const res of [2160, 1440, 1080, 720]) { const L = longSide(res, r), w = r.w >= r.h ? L : res, h = r.w >= r.h ? res : L; const c = await pickVideoCodec(w & ~1, h & ~1, 30, 8e6); if (c) { out.mp4 = true; out.maxRes = Math.max(out.maxRes, res); out.codec = out.codec || c.name; break; } }
+    for (const res of [2160, 1440, 1080, 720]) {
+      const L = longSide(res, r), w = (r.w >= r.h ? L : res) & ~1, h = (r.w >= r.h ? res : L) & ~1;
+      const c = await pickVideoCodec(w, h, 30, 8e6); if (!c) continue;
+      out.mp4 = true; out.maxRes = Math.max(out.maxRes, res); out.codec = out.codec || c.name;
+      out.fps60[res] = !!(await pickVideoCodec(w, h, 60, bitrateFor(w, h, 60, 0.16)));
+    }
     out.audio = await pickAudioCodec(); return out;
   }
 
@@ -57,45 +68,88 @@
     return any ? oc.startRendering() : null;
   }
 
-  /* o: { long, fps, bitrate, onProgress(0..1), cancel() is assigned } -> Blob (video/mp4) or null when cancelled */
+  /* ---------- resumable export ----------
+     The video is encoded in 2-second segments that each start on a key frame. After every segment its encoded chunks are saved in IndexedDB,
+     so a cancel, a crash or a closed tab loses at most 2 seconds. Resuming replays the saved chunks into a fresh muxer and carries on
+     from the next frame; audio is mixed again at the end (it is quick and deterministic). */
+  const fnv = (str) => { let h = 0x811c9dc5; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(16); };
+  /* identity of "what would be rendered": the edit, the imported LUTs and the canvas */
+  const projSig = (p) => fnv(M.snap(p) + '|' + JSON.stringify(p.luts || {}) + '|' + (p.fps || 30));
+  const jobIdOf = (p) => 'job_' + p.id;
+  const segFramesOf = (fps) => Math.max(1, Math.round(fps * 2));
+  /* the unfinished export of this project, if it still matches the edit */
+  async function pendingJob(p) {
+    const St = root.EdStore; if (!St || !St.getJob) return null; let j = null; try { j = await St.getJob(jobIdOf(p)); } catch (_) { j = null; }
+    if (!j) return null; return { job: j, valid: j.sig === projSig(p), pct: Math.min(1, j.nextFrame / Math.max(1, j.total)) };
+  }
+  const discardJob = (p) => (root.EdStore && root.EdStore.delJob ? root.EdStore.delJob(jobIdOf(p)).catch(() => undefined) : Promise.resolve());
+  const abCopy = (b) => { if (!b) return null; const u = b instanceof ArrayBuffer ? new Uint8Array(b) : new Uint8Array(b.buffer, b.byteOffset, b.byteLength); return u.slice().buffer; };
+  const cfgCopy = (c) => (c ? { codec: c.codec, codedWidth: c.codedWidth, codedHeight: c.codedHeight, description: abCopy(c.description), colorSpace: c.colorSpace ? { primaries: c.colorSpace.primaries, transfer: c.colorSpace.transfer, matrix: c.colorSpace.matrix, fullRange: c.colorSpace.fullRange } : undefined } : undefined);
+
+  /* o: { long, fps, bitrate, onProgress(0..1), resume: job, persist: false to skip saving, cancel(keep) is assigned } -> Blob (video/mp4) or null when cancelled.
+     cancel(true) keeps the saved segments so the export can be resumed; cancel(false) (default) discards them. */
   async function exportMp4(eng, o) {
     if (!root.Mp4Muxer || !root.VideoEncoder) throw new Error('This browser cannot encode MP4.');
-    eng.pause(); const prevLong = eng.long, dur = M.duration(eng.p), fps = o.fps || 30, total = Math.max(1, Math.round(dur * fps));
-    eng.setSize(o.long); const w = eng.w, h = eng.h, bitrate = o.bitrate || bitrateFor(w, h, fps, 0.16);
-    const vc = await pickVideoCodec(w, h, fps, bitrate); if (!vc) throw new Error('This device cannot encode ' + w + '×' + h + ' video. Try a lower resolution.');
+    const St = root.EdStore, p = eng.p, jid = jobIdOf(p); let persist = o.persist !== false && !!(St && St.putJob);
+    eng.pause(); const prevLong = eng.long, dur = M.duration(p), job0 = o.resume || null;
+    const fps = job0 ? job0.fps : (o.fps || 30), total = Math.max(1, Math.round(dur * fps)), SEG = segFramesOf(fps);
+    eng.setSize(job0 ? job0.long : o.long); const w = eng.w, h = eng.h, bitrate = job0 ? job0.bitrate : (o.bitrate || bitrateFor(w, h, fps, 0.16));
+    let vc = await pickVideoCodec(w, h, fps, bitrate); if (!vc) throw new Error('This device cannot encode ' + w + '×' + h + (fps > 30 ? ' at ' + fps + ' fps' : '') + ' video. Try a lower resolution or frame rate.');
+    if (job0 && (job0.codec.codec !== vc.codec || job0.w !== w || job0.h !== h || job0.total !== total)) { await discardJob(p); throw new Error('This export cannot be resumed (the device settings changed). Start it again.'); }
     const ac = await pickAudioCodec();
-    let cancelled = false; o.cancel = () => { cancelled = true; };
+    let cancelled = false, keep = false; o.cancel = (k) => { cancelled = true; keep = !!k; };
     const prog = (v) => o.onProgress && o.onProgress(clamp(v, 0, 1));
     const target = new Mp4Muxer.ArrayBufferTarget();
     const muxer = new Mp4Muxer.Muxer({ target, fastStart: 'in-memory', video: { codec: vc.name, width: w, height: h, frameRate: fps }, audio: ac ? { codec: ac.name, numberOfChannels: 2, sampleRate: 48000 } : undefined });
-    let encErr = null;
-    const venc = new VideoEncoder({ output: (chunk, meta) => muxer.addVideoChunk(chunk, meta), error: (e) => { encErr = e; } });
+    let job = job0 ? Object.assign({}, job0) : { id: jid, pid: p.id, name: p.name, sig: projSig(p), long: eng.long, fps, bitrate, w, h, total, codec: vc, nextFrame: 0, segs: 0, meta: null, created: Date.now() };
+    /* resume: replay what is already encoded */
+    let start = 0;
+    if (job0) {
+      for (let sidx = 0; sidx < job0.segs; sidx++) {
+        const rows = await St.getJobChunk(jid + ':' + sidx); if (!rows) { await discardJob(p); throw new Error('The saved part of this export is damaged. Start it again.'); }
+        rows.forEach((r, k) => { const ch = new EncodedVideoChunk({ type: r.type, timestamp: r.ts, duration: r.dur, data: r.data }); muxer.addVideoChunk(ch, sidx === 0 && k === 0 && job0.meta ? { decoderConfig: job0.meta } : undefined); });
+      }
+      start = Math.min(total, job0.segs * SEG); prog(0.05 + 0.9 * start / total);
+    }
+    let encErr = null, seg = [];
+    const venc = new VideoEncoder({ output: (chunk, meta) => {
+      const buf = new Uint8Array(chunk.byteLength); chunk.copyTo(buf);
+      if (persist && !job.meta && meta && meta.decoderConfig) job.meta = cfgCopy(meta.decoderConfig);
+      seg.push({ type: chunk.type, ts: chunk.timestamp, dur: chunk.duration, data: buf.buffer });
+      muxer.addVideoChunk(chunk, meta);
+    }, error: (e) => { encErr = e; } });
     venc.configure({ codec: vc.codec, width: w, height: h, bitrate, framerate: fps, latencyMode: 'quality' });
+    const save = async (nextFrame) => {
+      if (!persist || !seg.length) { seg = []; return; }
+      try { await St.putJobChunk(jid + ':' + job.segs, seg); job.segs++; job.nextFrame = nextFrame; job.updated = Date.now(); await St.putJob(job); } catch (_) { /* storage full: the export still finishes, it just cannot be resumed */ persist = false; }
+      seg = [];
+    };
     try {
-      /* audio first (offline, quick), encoded after the frames so a cancel wastes little */
+      /* audio is mixed up front (offline, quick) and encoded after the frames, so a cancel wastes little */
       let mix = null; try { mix = ac ? await mixAudio(eng, dur, (v) => prog(v * 0.05)) : null; } catch (_) { mix = null; }
-      for (let i = 0; i < total && !cancelled; i++) {
+      for (let i = start; i < total && !cancelled; i++) {
         if (encErr) throw new Error('Video encoder failed: ' + (encErr.message || encErr));
         const t = Math.min(dur - 1e-3, i / fps); await eng.renderAt(t);
         const frame = new VideoFrame(eng.cv, { timestamp: Math.round(i * 1e6 / fps), duration: Math.round(1e6 / fps) });
-        venc.encode(frame, { keyFrame: i % (fps * 2) === 0 }); frame.close();
+        venc.encode(frame, { keyFrame: i % SEG === 0 }); frame.close();
         while (venc.encodeQueueSize > 6) await sleep(4);
+        if ((i + 1) % SEG === 0 && i + 1 < total) { await venc.flush(); if (encErr) throw new Error('Video encoder failed: ' + (encErr.message || encErr)); if (!cancelled) await save(i + 1); }
         if (i % 4 === 0) { prog(0.05 + 0.9 * i / total); await sleep(0); }
       }
-      if (cancelled) { try { venc.close(); } catch (_) { /* closed */ } return null; }
+      if (cancelled) { try { venc.close(); } catch (_) { /* closed */ } if (!keep) await discardJob(p); return null; }
       await venc.flush(); if (encErr) throw new Error('Video encoder failed: ' + (encErr.message || encErr));
       if (mix && ac) {
         let aerr = null; const aenc = new AudioEncoder({ output: (chunk, meta) => muxer.addAudioChunk(chunk, meta), error: (e) => { aerr = e; } });
         aenc.configure({ codec: ac.codec, sampleRate: 48000, numberOfChannels: 2, bitrate: 160000 });
         const L = mix.getChannelData(0), R = mix.numberOfChannels > 1 ? mix.getChannelData(1) : L, CH = 48000;
-        for (let s = 0; s < L.length; s += CH) { const nn = Math.min(CH, L.length - s), d = new Float32Array(nn * 2); d.set(L.subarray(s, s + nn), 0); d.set(R.subarray(s, s + nn), nn); const ad = new AudioData({ format: 'f32-planar', sampleRate: 48000, numberOfFrames: nn, numberOfChannels: 2, timestamp: Math.round(s * 1e6 / 48000), data: d }); aenc.encode(ad); ad.close(); }
+        for (let s2 = 0; s2 < L.length; s2 += CH) { const nn = Math.min(CH, L.length - s2), d = new Float32Array(nn * 2); d.set(L.subarray(s2, s2 + nn), 0); d.set(R.subarray(s2, s2 + nn), nn); const ad = new AudioData({ format: 'f32-planar', sampleRate: 48000, numberOfFrames: nn, numberOfChannels: 2, timestamp: Math.round(s2 * 1e6 / 48000), data: d }); aenc.encode(ad); ad.close(); }
         await aenc.flush(); aenc.close(); if (aerr) throw new Error('Audio encoder failed: ' + (aerr.message || aerr));
       }
-      venc.close(); muxer.finalize(); prog(1);
+      venc.close(); muxer.finalize(); prog(1); await discardJob(p);
       return new Blob([target.buffer], { type: 'video/mp4' });
     } finally { try { if (venc.state !== 'closed') venc.close(); } catch (_) { /* ignore */ } eng.setSize(prevLong); await eng.renderAt(0); }
   }
 
-  root.EdExport = { PRESETS, longSide, bitrateFor, avcCodec, capabilities, exportMp4, mixAudio, pickVideoCodec };
+  root.EdExport = { PRESETS, longSide, bitrateFor, avcCodec, capabilities, exportMp4, mixAudio, pickVideoCodec, projSig, pendingJob, discardJob, segFramesOf, fnv };
   if (typeof module !== 'undefined') module.exports = root.EdExport;
 })(typeof window !== 'undefined' ? window : globalThis);
