@@ -11,3 +11,5 @@
 Smart-edit fixture (silence gaps + action on the right side), for editor_smart_e2e.py:
    ffmpeg -f lavfi -i "color=c=0x101010:s=640x360:r=30:d=6,drawbox=x='440+60*sin(t*6)':y='80+40*cos(t*5)':w=120:h=140:color=white:t=fill" -f lavfi -i "sine=frequency=440:duration=6,volume='if(between(mod(t,3),0,1),1,0)':eval=frame" -c:v libvpx -b:v 1M -c:a libvorbis -shortest /tmp/media/sil.webm
 Bundle tests: node tests/editor_bundle.test.js ; python3 tests/editor_bundle_e2e.py
+
+Reversed-audio test media: ffmpeg -y -f lavfi -i testsrc2=size=640x360:rate=30:duration=2 -f lavfi -i sine=frequency=880:duration=1 -f lavfi -i anullsrc=r=44100:cl=mono:d=1 -filter_complex "[1][2]concat=n=2:v=0:a=1[a]" -map 0:v -map "[a]" -c:v libvpx -c:a libvorbis /tmp/media/loud_then_quiet.webm

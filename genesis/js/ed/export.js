@@ -48,7 +48,7 @@
   /* ---------- offline audio mix ---------- */
   async function mixAudio(eng, dur, onProgress) {
     const p = eng.p, SR = 48000, frames = Math.max(1, Math.ceil(dur * SR)), oc = new OfflineAudioContext(2, frames, SR), STEP = 0.02, n = Math.ceil(dur / STEP) + 1;
-    const clips = []; p.tracks.forEach((tr) => { if (tr.hidden) return; tr.clips.forEach((c) => { if ((c.type === 'video' || c.type === 'audio') && !(c.rev && c.type === 'video')) clips.push(c); }); });
+    const clips = []; p.tracks.forEach((tr) => { if (tr.hidden) return; tr.clips.forEach((c) => { if (c.type === 'video' || c.type === 'audio') clips.push(c); }); });
     if (!clips.length) return null;
     /* per-clip transition crossfade multipliers on the same 20 ms grid */
     const mult = {}; clips.forEach((c) => { mult[c.id] = null; });
@@ -57,13 +57,19 @@
     for (const c of clips) {
       const a = eng.assets[c.assetId]; if (!a || !a.url) continue;
       if (!bufs.has(c.assetId)) { try { const ab = await (await fetch(a.url)).arrayBuffer(); bufs.set(c.assetId, await oc.decodeAudioData(ab)); } catch (_) { bufs.set(c.assetId, null); } }
-      const buf = bufs.get(c.assetId); done++; if (onProgress) onProgress(done / clips.length); if (!buf) continue;
+      let buf = bufs.get(c.assetId); done++; if (onProgress) onProgress(done / clips.length); if (!buf) continue;
+      /* reversed video: play a reversed copy of the sound, starting where the reversed source range begins */
+      let off = Math.max(0, c.in);
+      if (c.rev && c.type === 'video') {
+        const rk = c.assetId + ':r'; if (!bufs.has(rk)) { const rb = oc.createBuffer(buf.numberOfChannels, buf.length, buf.sampleRate); for (let ch = 0; ch < buf.numberOfChannels; ch++) rb.getChannelData(ch).set(buf.getChannelData(ch).slice().reverse()); bufs.set(rk, rb); }
+        off = Math.max(0, buf.duration - (c.in + c.dur * c.speed)); buf = bufs.get(rk);
+      }
       const src = oc.createBufferSource(); src.buffer = buf; const g = oc.createGain(); { const ec = eng._eqChain(oc, src, g); eng._eqApply(ec, c); } g.connect(oc.destination);
       const steps = Math.max(2, Math.ceil(c.dur / STEP) + 1), rate = new Float32Array(steps), gain = new Float32Array(steps);
       for (let k = 0; k < steps; k++) { const lt = Math.min(c.dur, k * STEP), t = c.start + lt, gi = Math.min(n - 1, Math.round(t / STEP)); rate[k] = clamp(M.rateAt(c, lt), 0.0625, 16); gain[k] = eng._gain(c, t) * (mult[c.id] ? mult[c.id][gi] : 1); }
       src.playbackRate.setValueAtTime(rate[0], 0); if (M.hasCurve(c)) src.playbackRate.setValueCurveAtTime(rate, c.start, c.dur); else src.playbackRate.value = c.speed;
       g.gain.setValueCurveAtTime(gain, c.start, Math.max(STEP * 2, c.dur));
-      src.start(c.start, Math.max(0, c.in)); src.stop(c.start + c.dur); any = true;
+      src.start(c.start, off); src.stop(c.start + c.dur); any = true;
     }
     return any ? oc.startRendering() : null;
   }
