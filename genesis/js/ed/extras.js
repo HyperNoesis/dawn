@@ -160,5 +160,19 @@
     const f = U.selClip(); origText.call(this, body);
     if (!(f && f.c.type === 'text')) { const b = h('button', { class: 'btn key big', 'data-act': 'auto-captions', onclick: () => U.openTool('captions') }, I('caption', 20), 'Auto captions'); body.insertBefore(b, body.firstChild); }
   };
+
+  /* =========================================================
+     Sound effects (synthesised in the browser)
+     ========================================================= */
+  const origAudio = PANELS.audio.build;
+  PANELS.audio.build = function (body) {
+    origAudio.call(this, body); const X = root.EdSfx; if (!X) return;
+    body.append(UI.sect('Sound effects'), h('p', { class: 'mut small' }, 'Tap a name to add it at the playhead. ▶ plays it first.'));
+    const list = h('div', { class: 'chips' });
+    X.EFFECTS.forEach((e, i) => list.append(h('span', { class: 'chip sfx', 'data-sfx': e.name },
+      h('button', { class: 'chip', 'aria-label': 'Play ' + e.name, onclick: () => { try { const m = X.make(i), a = new Audio(URL.createObjectURL(m.blob)); a.onended = () => URL.revokeObjectURL(a.src); a.play(); } catch (_) { /* preview is optional */ } } }, '▶'),
+      h('button', { class: 'chip', 'data-act': 'add-sfx', onclick: async () => { const m = X.make(i); await U.importBlobs([{ blob: m.blob, name: m.name }]); toast(e.name + ' added'); } }, e.name + ' · ' + e.dur.toFixed(1) + 's'))));
+    body.append(list);
+  };
   root.EdExtras = { saveVersion, openHistory, openTemplates, captionTargets };
 })(window);
