@@ -12,7 +12,7 @@
 }
 /* Page header: serif title, quiet subtitle, no rule */
 :root[data-style="atelier"] body:not(.hx2) :is(.page-head,.pg-head){border:0;padding-bottom:4px;margin-bottom:18px}
-:root[data-style="atelier"] body:not(.hx2) :is(.page-head,.pg-head) h1{font-family:'Instrument Serif',Georgia,serif!important;font-weight:400!important;font-size:clamp(2.2rem,9vw,3rem)!important;line-height:1.05;letter-spacing:-.01em;color:var(--g-text);text-wrap:balance}
+:root[data-style="atelier"] body:not(.hx2) :is(.page-head,.pg-head) h1{font-family:var(--font)!important;font-weight:700!important;font-size:clamp(1.65rem,6.5vw,2.1rem)!important;line-height:1.1;letter-spacing:-.02em;color:var(--g-text);text-wrap:balance}
 :root[data-style="atelier"] body:not(.hx2) :is(.subtitle,.pg-count){color:var(--g-muted);font-size:.95rem;line-height:1.45;margin-top:8px}
 
 /* Surfaces: tonal, soft, one level */
@@ -25,7 +25,7 @@
 
 /* Empty states: centred, calm, one action */
 :root[data-style="atelier"] body:not(.hx2) .empty-state{display:grid;justify-items:center;text-align:center;gap:10px;padding:34px 22px;border-style:solid;background:radial-gradient(70% 90% at 50% 0,var(--gx-key-wash),transparent 70%),var(--gx-surface)}
-:root[data-style="atelier"] body:not(.hx2) .empty-state :is(h2,h3){font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:1.65rem;line-height:1.1;margin:0;color:var(--g-text)}
+:root[data-style="atelier"] body:not(.hx2) .empty-state :is(h2,h3){font-family:var(--font);font-weight:650;font-size:1.65rem;line-height:1.1;margin:0;color:var(--g-text)}
 :root[data-style="atelier"] body:not(.hx2) .empty-state p{margin:0;max-width:30ch;color:var(--g-muted)}
 
 /* Buttons: pills, 46px touch target, secondary is a quiet tonal fill */
@@ -69,4 +69,4 @@
 :root[data-style="atelier"] body:not(.hx2) :is(#perWeek,#perMonth){min-height:40px;padding:0 20px;border:0;border-radius:999px;background:transparent;color:var(--g-muted);font-weight:600}
 :root[data-style="atelier"] body:not(.hx2) :is(#perWeek,#perMonth)[aria-pressed="true"]{background:var(--g-key);color:var(--g-on-key)}
 :root[data-style="atelier"] body:not(.hx2) .sub-card.is-featured{border-color:var(--g-key);background:linear-gradient(180deg,var(--gx-key-wash),transparent 60%),var(--gx-surface)}
-:root[data-style="atelier"] body:not(.hx2) :is(.g-empty,.g-errorstate) h3{font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:1.65rem;line-height:1.1;margin:0}
+:root[data-style="atelier"] body:not(.hx2) :is(.g-empty,.g-errorstate) h3{font-family:var(--font);font-weight:650;font-size:1.65rem;line-height:1.1;margin:0}

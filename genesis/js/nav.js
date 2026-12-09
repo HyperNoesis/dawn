@@ -27,8 +27,6 @@
     });
   }
 
-  // Pages are still dark-only until they are migrated; keep the shell on the dark tokens so nothing is half-themed.
-  document.documentElement.setAttribute('data-theme', 'dark');
 
   /* Five destinations. Library = recordings + environments; Me = account, tools, appearance. */
   const SCISSORS = '<circle cx="6" cy="6.5" r="2.6"/><circle cx="6" cy="17.5" r="2.6"/><path d="M8.2 8 20 18.5M8.2 16 20 5.5"/>';

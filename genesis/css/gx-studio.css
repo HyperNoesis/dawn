@@ -53,3 +53,28 @@
   :root[data-style="atelier"] #studioShell #toolRail .tool-tab.active{background:var(--sx-wash)!important;color:var(--g-key)!important;border:0!important}
   :root[data-style="atelier"] #studioShell #toolRail .tool-tab.active svg{color:var(--g-key)}
 }
+
+/* Studio header logo: small ink tile (the artwork is light), never larger than the header controls. */
+.studio-topbar img[src$="logo-mark.png"]{width:30px;height:30px;padding:3px;border-radius:9px;background:#17150F;object-fit:contain}
+.studio-topbar .brand-mini{display:inline-flex;align-items:center;gap:8px;font-weight:650;font-size:.95rem;color:var(--g-text)}
+.studio-topbar .brand-mini span{line-height:1}
+
+/* Preview stage: the frame takes the exact shape of the output (16:9, 9:16, 1:1...) and is centred on a soft canvas,
+   so there are no black bars around the picture. --ar is set from the canvas size (see studio.html). */
+#studioShell .preview-area{container-type:size;display:flex!important;align-items:center!important;justify-content:center!important;background:var(--g-canvas)!important}
+#studioShell #previewFrame{width:min(100cqw,calc(100cqh * var(--ar,1.7778)))!important;height:auto!important;max-height:none!important;aspect-ratio:var(--ar,1.7778)!important;margin:0!important;border:1px solid var(--g-border)!important;box-shadow:0 14px 40px rgba(40,32,12,.16)!important}
+
+/* Phones: a tool sheet takes the lower half and the picture stays visible above it while you adjust. */
+@media(max-width:700px){
+  #studioShell .preview-area{padding:12px!important}
+  #studioShell .control-panel{top:auto!important;bottom:calc(132px + env(safe-area-inset-bottom,0px))!important;height:min(46dvh,400px)!important;border-radius:20px 20px 14px 14px!important}
+  #studioShell.sheet-open .preview-area{height:calc(100dvh - 56px - 132px - env(safe-area-inset-bottom,0px) - min(46dvh,400px))!important;min-height:0!important;align-self:start}
+  .studio-scrim{background:transparent!important}
+}
+
+/* Controls: gold selection, light slider tracks */
+#studioShell input[type=range]{accent-color:var(--g-key);background:transparent!important}
+#studioShell input[type=checkbox],#studioShell input[type=radio]{accent-color:var(--g-key)}
+#studioShell .seg-btn.active,#studioShell .seg-btn[aria-checked="true"]{border-color:var(--g-key)!important;background:var(--g-key-wash)!important;color:var(--g-text)!important}
+#studioShell .seg-btn.active svg,#studioShell .seg-btn[aria-checked="true"] svg{color:var(--g-gold-text)}
+.iris-core{stroke:var(--g-key,#C99A36)}

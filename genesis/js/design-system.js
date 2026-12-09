@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const KEY = 'g_theme';
-  function applyTheme(t) { const r = document.documentElement; if (t === 'light' || t === 'dark') r.setAttribute('data-theme', t); else r.setAttribute('data-theme', 'dark'); /* v0.70: dark is the only complete theme; never fall through to a half-themed light screen */ }
+  function applyTheme(t) { const r = document.documentElement; if (t === 'light' || t === 'dark') r.setAttribute('data-theme', t); /* otherwise leave what the Appearance settings already applied */ }
   function getTheme() { try { return localStorage.getItem(KEY) || 'system'; } catch (e) { return 'system'; } }
   function setTheme(t) { try { if (t === 'system') localStorage.removeItem(KEY); else localStorage.setItem(KEY, t); } catch (e) {} applyTheme(t); }
   applyTheme(getTheme());

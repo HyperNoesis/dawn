@@ -109,19 +109,22 @@
 
   const cfg = window.VS && window.VS.config;
   const useSupabase = cfg && cfg.supabaseUrl && cfg.supabaseAnonKey;
-  const provider = useSupabase
-    ? new window.VS.SupabaseStorageProvider(cfg.supabaseUrl, cfg.supabaseAnonKey)
-    : new window.VS.LocalStorageProvider(openDB);
+  const local = new window.VS.LocalStorageProvider(openDB);
+  const cloud = useSupabase ? new window.VS.SupabaseStorageProvider(cfg.supabaseUrl, cfg.supabaseAnonKey) : null;
+  // Guests have no account, so their recordings live on this device (the cloud provider needs a session).
+  // The guest flag is cleared on sign-in / sign-up / sign-out (js/auth.js), so signed-in users always use the cloud.
+  const isGuest = () => { try { return localStorage.getItem('vs_guest') === '1'; } catch (e) { return false; } };
+  const pick = () => (cloud && !isGuest() ? cloud : local);
 
   window.VS = window.VS || {};
   window.VS.storage = {
-    saveRecording: (...a) => provider.saveRecording(...a),
-    listRecordings: (...a) => provider.listRecordings(...a),
-    deleteRecording: (...a) => provider.deleteRecording(...a),
-    getRecording: (...a) => provider.getRecording(...a),
-    updateRecordingMeta: (...a) => provider.updateRecordingMeta(...a),
-    duplicateRecording: (...a) => provider.duplicateRecording(...a),
+    saveRecording: (...a) => pick().saveRecording(...a),
+    listRecordings: (...a) => pick().listRecordings(...a),
+    deleteRecording: (...a) => pick().deleteRecording(...a),
+    getRecording: (...a) => pick().getRecording(...a),
+    updateRecordingMeta: (...a) => pick().updateRecordingMeta(...a),
+    duplicateRecording: (...a) => pick().duplicateRecording(...a),
     saveDraft, startDraft, appendDraftChunk, getDraft, clearDraft,
-    mode: useSupabase ? 'supabase' : 'local',
+    get mode() { return cloud && !isGuest() ? 'supabase' : 'local'; },
   };
 })();

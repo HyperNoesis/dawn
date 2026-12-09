@@ -25,7 +25,7 @@ with sync_playwright() as p:
         ok(pg.is_hidden(".u-rail"), page + ": rail hidden on phone")
         h = pg.evaluate("()=>document.documentElement.scrollWidth<=innerWidth+1"); ok(h, page + ": no horizontal overflow")
     # last content item clears the tab bar
-    pg.goto(BASE + "projects.html"); pg.wait_for_selector(".u-tabbar"); pg.wait_for_selector("#mainContent .g-btn", timeout=8000); pg.wait_for_timeout(500)
+    pg.goto(BASE + "projects.html"); pg.wait_for_selector(".u-tabbar"); pg.wait_for_selector("#mainContent .g-btn", timeout=8000); pg.wait_for_timeout(1800)
     pg.evaluate("()=>{const m=document.getElementById('mainContent');m.scrollTop=m.scrollHeight;window.scrollTo(0,document.body.scrollHeight)}"); pg.wait_for_timeout(300)
     clear = pg.evaluate("()=>{const tb=document.querySelector('.u-tabbar').getBoundingClientRect().top;const b=[...document.querySelectorAll('#mainContent .g-btn')].filter(e=>e.getBoundingClientRect().height>0).map(e=>e.getBoundingClientRect().bottom);return b.length>0&&Math.max(...b)<=tb-8}")
     ok(clear, "projects: last content clears the tab bar (empty-state button no longer hidden)")

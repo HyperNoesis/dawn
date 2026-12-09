@@ -6,13 +6,13 @@
 <title>Genesis — Home</title>
 <link rel="icon" href="assets/logo.png">
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#08090a">
+<meta name="theme-color" content="#F6F5F2">
 <link rel="stylesheet" href="css/genesis-system.css">
 <link rel="stylesheet" href="css/atelier-tokens.css">
 <link rel="stylesheet" href="css/ui.css">
 <link rel="stylesheet" href="css/splash.css">
 <link rel="stylesheet" href="css/home-v2.css">
-<script>(function(){try{var d=document.documentElement,s={};try{s=JSON.parse(localStorage.getItem('genesis.appearance.v1')||'{}')}catch(e){}var m=s.mode||'dark',k=m==='system'?(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches):m==='dark',a=s.accent;if(!a||(a==='violet'&&!localStorage.getItem('genesis.atelier.v2')))a='amber';d.dataset.theme=k?'dark':'light';d.dataset.style=s.style||'atelier';d.dataset.accent=a;d.dataset.density=s.density||'creator';d.style.colorScheme=k?'dark':'light'}catch(e){}})()</script>
+<script>(function(){try{var d=document.documentElement,s={};try{s=JSON.parse(localStorage.getItem('genesis.appearance.v1')||'{}')}catch(e){}var m=s.mode||'light',k=m==='system'?(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches):m==='dark',a=s.accent;if(!a||(a==='violet'&&!localStorage.getItem('genesis.atelier.v2')))a='amber';d.dataset.theme=k?'dark':'light';d.dataset.style=s.style||'atelier';d.dataset.accent=a;d.dataset.density=s.density||'creator';d.style.colorScheme=k?'dark':'light'}catch(e){}})()</script>
 </head>
 <body class="hx2">
 <script src="js/splash-core.js"></script><script src="js/splash.js"></script>
@@ -21,30 +21,38 @@
     <div id="nav-root"></div>
     <div class="main-content" id="mainContent" role="main">
       <div class="hx">
-        <div><p id="greeting">Welcome</p><h1>Where are you <em>recording</em> today?</h1></div>
+        <header class="hx-top">
+          <p id="greeting">Welcome</p>
+          <h1>What are you making?</h1>
+        </header>
 
-        <section class="hx-hero" aria-label="Start a recording">
-          <div class="hx-stage">
-            <div id="hxScenes" aria-hidden="true"></div>
-            <span class="hx-tag">Preview</span>
-            <div class="hx-cta">
-              <p id="hxRoom" aria-live="polite">Podcast room</p>
-              <a class="hx-rec" id="ctaStudio" href="studio.html?env=scene-premium-podcast&amp;action=start"><i></i>Record here</a>
-            </div>
-          </div>
-          <div class="hx-picks" id="hxPicks" role="group" aria-label="Choose a room"></div>
-        </section>
+        <nav class="hx-new" aria-label="Start">
+          <a class="hx-big hx-big--key" href="studio.html?action=start"><i data-ic="video"></i><span><b>New recording</b><small>Camera, room and teleprompter</small></span></a>
+          <a class="hx-big" href="editor-pro.html"><i data-ic="editor"></i><span><b>Edit a video</b><small>Trim, caption and export</small></span></a>
+        </nav>
 
         <nav class="hx-tools" aria-label="Tools">
-          <a class="hx-tool" href="studio.html?panel=prompter"><span><img src="assets/home/prompter.webp" alt=""></span>Teleprompter</a>
-          <a class="hx-tool" href="audio.html"><span><img src="assets/home/mic.webp" alt=""></span>Audio</a>
-          <a class="hx-tool" href="editor-pro.html"><span><img src="assets/home/clapper.webp" alt=""></span>Editor</a>
-          <a class="hx-tool" href="call.html"><span><img src="assets/home/camera.webp" alt=""></span>Live call</a>
+          <a class="hx-tool" href="studio.html?panel=prompter"><span data-ic="script"></span>Teleprompter</a>
+          <a class="hx-tool" href="audio.html"><span data-ic="audio"></span>Audio</a>
+          <a class="hx-tool" href="call.html"><span data-ic="users"></span>Live call</a>
+          <a class="hx-tool" href="environments.html"><span data-ic="layers"></span>Rooms</a>
         </nav>
 
         <section aria-labelledby="hx-takes">
           <div class="hx-head"><h2 id="hx-takes">Your takes</h2><a href="projects.html">See all</a></div>
           <div id="recentRecordings" class="h-recent" aria-live="polite"></div>
+        </section>
+
+        <section class="hx-hero" aria-labelledby="hx-room-h">
+          <div class="hx-head"><h2 id="hx-room-h">Record in a room</h2><a href="environments.html">All rooms</a></div>
+          <div class="hx-card">
+            <div class="hx-stage"><div id="hxScenes" aria-hidden="true"></div></div>
+            <div class="hx-bar">
+              <div><small>Selected room</small><b id="hxRoom" aria-live="polite">Podcast room</b></div>
+              <a class="hx-rec" id="ctaStudio" href="studio.html?env=scene-premium-podcast&amp;action=start"><i></i>Record here</a>
+            </div>
+            <div class="hx-picks" id="hxPicks" role="group" aria-label="Choose a room"></div>
+          </div>
         </section>
 
         <section aria-labelledby="hx-rooms">
@@ -79,6 +87,7 @@
     (async () => {
       const user = await window.VS.renderNav('home');
       if (!user) return;
+      document.querySelectorAll('.hx [data-ic]').forEach(el => { const n = el.dataset.ic === 'editor' ? 'layers' : el.dataset.ic; el.innerHTML = el.dataset.ic === 'editor' ? '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6.5" r="2.6"/><circle cx="6" cy="17.5" r="2.6"/><path d="M8.2 8 20 18.5M8.2 16 20 5.5"/></svg>' : window.VS.icon(n, 22); });
       const first = user.name.split(' ')[0];
       const h = new Date().getHours();
       document.getElementById('greeting').textContent = `${h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'}${first && first !== 'Guest' ? ', ' + first : ''}`;
