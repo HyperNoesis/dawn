@@ -87,7 +87,7 @@
       gl.useProgram(pr); const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
       const loc = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
       const tex = () => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t; };
-      G = { cv, gl, pr, imgTex: tex(), lutTex: tex(), cur: null, u: { img: gl.getUniformLocation(pr, 'img'), lut: gl.getUniformLocation(pr, 'lut'), N: gl.getUniformLocation(pr, 'N'), k: gl.getUniformLocation(pr, 'k') }, lost: false };
+      G = { cv, gl, pr, buf, active: pr, imgTex: tex(), lutTex: tex(), cur: null, u: { img: gl.getUniformLocation(pr, 'img'), lut: gl.getUniformLocation(pr, 'lut'), N: gl.getUniformLocation(pr, 'N'), k: gl.getUniformLocation(pr, 'k') }, lost: false };
       cv.addEventListener && cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); G.lost = true; });
       cv.addEventListener && cv.addEventListener('webglcontextrestored', () => { G = null; tried = false; });
       return G;
@@ -103,7 +103,7 @@
   }
   /* Grade `src` (canvas) with `lut` at strength k (0..1) on the GPU; returns the GL canvas holding the result, or null when WebGL is not usable. */
   function gradeGL(src, lut, k) {
-    const g = init(); if (!g || g.lost || g.gl.isContextLost()) return null; const gl = g.gl, w = src.width, h = src.height;
+    const g = init(); if (!g || g.lost || g.gl.isContextLost()) return null; const gl = g.gl, w = src.width, h = src.height; usePr(g, g.pr);
     if (g.cv.width !== w || g.cv.height !== h) { g.cv.width = w; g.cv.height = h; } gl.viewport(0, 0, w, h);
     upload(g, lut); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, g.imgTex); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
     try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src); } catch (e) { return null; }
@@ -118,6 +118,35 @@
     const im = x.getImageData(0, 0, w, h); applyCPU(im.data, lut, k); x.putImageData(im, 0, 0); return 'cpu';
   }
 
-  root.EdGpu = { parseCube, pack, unpack, LOOKS, builtin, identity, applyCPU, applyToContext, gradeGL, available };
+
+  /* ---------- GPU chroma key (same maths as EdCutout.keyPixels: YCbCr distance, smoothstep edge, despill) ---------- */
+  const FSK = 'precision highp float;varying vec2 v;uniform sampler2D img;uniform vec2 kk;uniform float t0;uniform float t1;uniform float sp;uniform float dom;' +
+    'vec2 cbcr(vec3 c){return vec2(-0.1687*c.r-0.3313*c.g+0.5*c.b,0.5*c.r-0.4187*c.g-0.0813*c.b);}' +
+    'void main(){vec4 s=texture2D(img,v);vec3 c=s.rgb;float d=length(cbcr(c)-kk);float t=clamp((d-t0)/max(1e-6,t1-t0),0.0,1.0);float a=t*t*(3.0-2.0*t);' +
+    'if(a>0.0&&sp>0.0){float vd=dom<0.5?c.r:(dom<1.5?c.g:c.b);float o1=dom<0.5?c.g:(dom<1.5?c.b:c.r);float o2=dom<0.5?c.b:(dom<1.5?c.r:c.g);float lim=(o1+o2)*0.5;' +
+    'if(vd>lim){vd+= (lim-vd)*sp;if(dom<0.5)c.r=vd;else if(dom<1.5)c.g=vd;else c.b=vd;}}' +
+    'float oa=s.a*a;gl_FragColor=vec4(c*oa,oa);}';
+  function usePr(g, pr) { const gl = g.gl; if (g.active === pr) return; gl.useProgram(pr); const loc = gl.getAttribLocation(pr, 'p'); gl.bindBuffer(gl.ARRAY_BUFFER, g.buf); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0); g.active = pr; }
+  function keyProg(g) {
+    if (g.kp) return g.kp; const gl = g.gl, sh = (t, src) => { const o = gl.createShader(t); gl.shaderSource(o, src); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
+    const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FSK)); gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error('key link');
+    g.kp = { pr, u: { img: gl.getUniformLocation(pr, 'img'), kk: gl.getUniformLocation(pr, 'kk'), t0: gl.getUniformLocation(pr, 't0'), t1: gl.getUniformLocation(pr, 't1'), sp: gl.getUniformLocation(pr, 'sp'), dom: gl.getUniformLocation(pr, 'dom') } }; return g.kp;
+  }
+  const hex2rgb = (h) => { const m = /^#?([0-9a-f]{6})$/i.exec(h || ''); const n = m ? parseInt(m[1], 16) : 0x1fd04a; return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
+  /* Key the pixels of a 2D context in place on the GPU; returns true on success, false when the caller should use the CPU path. */
+  function keyToContext(x, w, h, ck) {
+    try {
+      const g = init(); if (!g || g.lost || g.gl.isContextLost()) return false; const gl = g.gl, kp = keyProg(g), kc = hex2rgb(ck.color), c = (r, gg, b) => [(-0.1687 * r - 0.3313 * gg + 0.5 * b) / 255, (0.5 * r - 0.4187 * gg - 0.0813 * b) / 255], kk = c(kc[0], kc[1], kc[2]);
+      const t0 = clamp(ck.tol, 0, 1) * 0.5, t1 = t0 + Math.max(0.005, clamp(ck.soft, 0, 1) * 0.5), sp = clamp(ck.spill == null ? 0.5 : ck.spill, 0, 1), dom = kc[0] >= kc[1] && kc[0] >= kc[2] ? 0 : kc[1] >= kc[2] ? 1 : 2;
+      if (g.cv.width !== w || g.cv.height !== h) { g.cv.width = w; g.cv.height = h; } gl.viewport(0, 0, w, h); usePr(g, kp.pr);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, g.imgTex); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, x.canvas);
+      gl.uniform1i(kp.u.img, 0); gl.uniform2f(kp.u.kk, kk[0], kk[1]); gl.uniform1f(kp.u.t0, t0); gl.uniform1f(kp.u.t1, t1); gl.uniform1f(kp.u.sp, sp); gl.uniform1f(kp.u.dom, dom);
+      gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.filter = 'none'; x.globalCompositeOperation = 'copy'; x.drawImage(g.cv, 0, 0); x.restore(); return true;
+    } catch (e) { return false; }
+  }
+
+  root.EdGpu = { parseCube, pack, unpack, LOOKS, builtin, identity, applyCPU, applyToContext, gradeGL, available, keyToContext };
   if (typeof module !== 'undefined') module.exports = root.EdGpu;
 })(typeof window !== 'undefined' ? window : globalThis);
