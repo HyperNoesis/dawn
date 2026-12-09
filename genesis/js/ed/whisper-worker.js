@@ -1,13 +1,13 @@
 /* Genesis Editor Pro: Whisper in a module worker (transformers.js from jsDelivr, model from the Hugging Face hub; both cached by the browser).
    Message in:  { id, audio: Float32Array (16 kHz mono), model, lang }
    Messages out: { id, progress: { stage, pct, text } } ... then { id, chunks, device } or { id, segments, segmentsOnly: true, device } or { id, error } */
-const LIB = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1';
+const LIBS = ['https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1', 'https://unpkg.com/@huggingface/transformers@3.8.1/dist/transformers.min.js', 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/dist/transformers.min.js'];
 let T = null, asr = null, asrKey = '', device = 'wasm';
 
 async function engine(model, post) {
   const key = model; if (asr && asrKey === key) return asr;
   post({ stage: 'engine', pct: 0, text: 'Loading the caption engine' });
-  if (!T) T = await import(LIB);
+  if (!T) { let err = null; for (const u of LIBS) { try { T = await import(u); break; } catch (e) { err = e; } } if (!T) throw new Error('The caption engine could not be downloaded. Check your connection and try again.' + (err && err.message ? ' (' + err.message + ')' : '')); }
   const gpu = typeof navigator !== 'undefined' && navigator.gpu; let lastErr = null;
   for (const dev of gpu ? ['webgpu', 'wasm'] : ['wasm']) {
     try {
