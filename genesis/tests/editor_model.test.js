@@ -140,3 +140,14 @@ console.log('eq OK');
   assert.ok(M.easeFn('bz:0.34,1.56,0.64,1',0.5)>1,'overshoot curve exceeds 1'); assert.equal(M.parseBz('smooth'),null); assert.equal(M.parseBz('bz:1,2'),null);
   assert.ok(Math.abs(M.easeFn('bz:0.42,0,0.58,1',0.5)-0.5)<1e-3,'symmetric ease-in-out hits 0.5 at 0.5'); }
 console.log('bezier OK');
+(function () {
+  const M = require('../js/ed/model.js'); const A = require('assert');
+  /* 20 peaks/s: loud 0-2s, quiet 2-4s, loud 4-6s */
+  const pk = new Float32Array(120).map((_, i) => (i < 40 || i >= 80 ? 0.8 : 0.01));
+  const sil = M.findSilences(pk); A.strictEqual(sil.length, 1); A.ok(sil[0].a > 2 && sil[0].b < 4 && sil[0].b - sil[0].a > 1.5, 'silence range');
+  const hp = new Float32Array(200).map((_, i) => (i >= 100 && i < 140 ? 1 : 0.1)); const hl = M.findHighlights(hp, 2, 2); A.strictEqual(hl.length, 2); A.ok(hl.some((h) => h.a >= 4.9 && h.a <= 5.1), 'loudest window found');
+  const p = M.newProject('t', '9:16'); const c = M.baseClip({ type: 'video', assetId: 'x', start: 0, dur: 6, in: 0 }); M.addClip(p, c);
+  const n = M.cutRanges(p, c.id, sil); A.strictEqual(n, 1); const d = M.duration(p); A.ok(d > 3.8 && d < 4.4, 'main track closes the gap, got ' + d);
+  const o = M.reframeOffset(0.8, 0.5, 16 / 9, 9 / 16); A.ok(o.x < 0 && Math.abs(o.y) < 1e-9, 'reframe shifts left to show right-side subject'); A.strictEqual(M.reframeOffset(0.5, 0.5, 16 / 9, 9 / 16).x, 0);
+  console.log('smart edits OK');
+})();

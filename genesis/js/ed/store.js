@@ -67,6 +67,25 @@
     }
     v.removeAttribute('src'); v.load(); return { urls: out, w, t: dur / n };
   }
+  /* Where the action is: edge + motion weighted centre of a clip's frames, as 0..1 of the source. */
+  async function saliency(url, dur, n) {
+    const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = url;
+    await new Promise((r) => { v.onloadeddata = r; v.onerror = r; setTimeout(r, 6000); });
+    const W = 48, H = Math.max(8, Math.round(W * (v.videoHeight || 9) / (v.videoWidth || 16))), c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d', { willReadFrequently: true });
+    let sx = 0, sy = 0, sw = 0, prev = null;
+    for (let i = 0; i < n; i++) {
+      const t = Math.min(Math.max(0, dur - 0.05), (i + 0.5) * dur / n);
+      await new Promise((r) => { let d = false; const f = () => { if (!d) { d = true; r(); } }; v.onseeked = f; v.currentTime = t; setTimeout(f, 1200); });
+      let d; try { x.drawImage(v, 0, 0, W, H); d = x.getImageData(0, 0, W, H).data; } catch (e) { continue; }
+      const L = new Float32Array(W * H); for (let k = 0; k < W * H; k++) L[k] = d[k * 4] * 0.3 + d[k * 4 + 1] * 0.59 + d[k * 4 + 2] * 0.11;
+      for (let yy = 1; yy < H - 1; yy++) for (let xx = 1; xx < W - 1; xx++) {
+        const k = yy * W + xx, g = Math.abs(L[k + 1] - L[k - 1]) + Math.abs(L[k + W] - L[k - W]), m = prev ? Math.abs(L[k] - prev[k]) : 0, wt = g + 2 * m;
+        sx += wt * (xx + 0.5) / W; sy += wt * (yy + 0.5) / H; sw += wt;
+      }
+      prev = L;
+    }
+    v.removeAttribute('src'); v.load(); return sw > 0 ? { x: sx / sw, y: sy / sw } : { x: 0.5, y: 0.5 };
+  }
   const frameCache = new Map();
   function thumbs(id, url, dur, n, h) {
     if (!frameCache.has(id)) {
@@ -106,5 +125,5 @@
     c.getContext('2d').drawImage(canvas, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', 0.7);
   }
 
-  root.EdStore = { open, putProject, getProject, listProjects, delProject, putMedia, getMedia, delMedia, kindOf, probe, thumbs, posterOf, peaks, snapshotImage, cacheGet, cachePut: cachePut2, cacheDel };
+  root.EdStore = { open, putProject, getProject, listProjects, delProject, putMedia, getMedia, delMedia, kindOf, probe, thumbs, posterOf, peaks, snapshotImage, saliency, cacheGet, cachePut: cachePut2, cacheDel };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -1,3 +1,5 @@
+- Phase B: smart edits. Cut silences, Highlights (loudest 6s windows kept), Auto-reframe (edge+motion centre, fills the canvas). Pure logic in model.js (findSilences/findHighlights/cutRanges/reframeOffset). Test: tests/editor_smart_e2e.py + unit block.
+
 - Phase B: text templates (8 one-tap looks) and per-letter motion (Letters rise, Letters pop, Word by word, Rainbow loop). Test: tests/editor_text_e2e.py.
 
 - Phase B: proxy media (js/ed/proxy.js). Clips over 1080p get a 720p-class MP4 copy built in the background (WebCodecs, stored as <id>:px); preview plays it, export uses the original. Also fixed easeEditor name clash with the speed-curve editor. Test: tests/editor_proxy_e2e.py.

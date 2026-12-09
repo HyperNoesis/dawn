@@ -154,7 +154,7 @@
       out.push(['transform', 'Animate', 'diamond'], ['filters', 'Filters', 'wand'], ['adjust', 'Adjust', 'sliders']);
       if (f.tr.kind === 'main' && f.tr.clips[0] !== c) out.push(['transition', 'Transition', 'trans']);
       out.push(['effects', 'Effects', 'sparkles'], dup);
-      if (c.type === 'video') out.push(['freeze', 'Freeze', 'image', () => freezeFrame(c)], ['extract', 'Extract audio', 'audio', () => edit(() => { c.muted = true; const a = M.baseClip({ type: 'audio', assetId: c.assetId, start: c.start, dur: c.dur, in: c.in, speed: c.speed }); M.addClip(S.p, a); S.sel = a.id; })]);
+      if (c.type === 'video') out.push(['silence', 'Cut silences', 'scissors', () => removeSilences(c)], ['hlt', 'Highlights', 'sparkles', () => makeHighlights(c)], ['reframe', 'Auto-reframe', 'crop', () => autoReframe(c)], ['freeze', 'Freeze', 'image', () => freezeFrame(c)], ['extract', 'Extract audio', 'audio', () => edit(() => { c.muted = true; const a = M.baseClip({ type: 'audio', assetId: c.assetId, start: c.start, dur: c.dur, in: c.in, speed: c.speed }); M.addClip(S.p, a); S.sel = a.id; })]);
       out.push(copy, del);
     } else if (c.type === 'audio') out.push(split, ['volume', 'Volume', 'volume'], ['speed', 'Speed', 'gauge'], ['beats', 'Beats', 'beat', () => detectBeats(c)], dup, copy, del);
     else if (c.type === 'text') out.push(['text', 'Edit', 'text'], ['transform', 'Animate', 'diamond'], split, dup, copy, del);
@@ -183,6 +183,32 @@
     toast('Frame frozen for 2 seconds. Drag its edge to make it longer');
   }
   function zoomFit() { const dur = Math.max(M.duration(S.p), 1); setZoom(clamp((S.vw * 0.78) / dur, 8, 600)); }
+  /* ---------- smart edits ---------- */
+  async function peaksOf(c, msg) { const blob = S.blobs[c.assetId]; const done = busy(msg); try { return blob ? await Store.peaks(c.assetId, blob) : null; } finally { done(); } }
+  async function removeSilences(c) {
+    if (M.hasCurve(c) || c.rev) { toast('Remove silences works on clips without a speed curve or reverse'); return; }
+    const pk = await peaksOf(c, 'Finding silences…'); if (!pk) { toast('Could not analyse this audio'); return; }
+    const sil = M.findSilences(pk).map((r) => ({ a: Math.max(r.a, c.in), b: Math.min(r.b, c.in + c.dur * c.speed) })).filter((r) => r.b - r.a > 0.3);
+    if (!sil.length) { toast('No silences found'); return; }
+    const gone = sil.reduce((s, r) => s + (r.b - r.a) / c.speed, 0); let n = 0; edit(() => { n = M.cutRanges(S.p, c.id, sil); S.sel = null; });
+    toast(n + ' silent parts removed (' + gone.toFixed(1) + 's shorter)');
+  }
+  async function makeHighlights(c) {
+    if (M.hasCurve(c) || c.rev) { toast('Highlights works on clips without a speed curve or reverse'); return; }
+    if (c.dur < 15) { toast('Clip is too short to pick highlights from (needs 15s or more)'); return; }
+    const pk = await peaksOf(c, 'Finding the best moments…'); if (!pk) { toast('Could not analyse this audio'); return; }
+    const lo = c.in, hi = c.in + c.dur * c.speed, len = 6, nHl = Math.max(1, Math.min(4, Math.floor(c.dur / 20)));
+    const hl = M.findHighlights(pk, nHl, len).map((r) => ({ a: Math.max(r.a, lo), b: Math.min(r.b, hi) })).filter((r) => r.b - r.a > 1); if (!hl.length) { toast('No clear highlights found'); return; }
+    const rm = []; let cur = lo; hl.forEach((r) => { if (r.a - cur > 0.3) rm.push({ a: cur, b: r.a }); cur = Math.max(cur, r.b); }); if (hi - cur > 0.3) rm.push({ a: cur, b: hi });
+    edit(() => { M.cutRanges(S.p, c.id, rm); S.sel = null; }); toast(hl.length + ' highlight' + (hl.length > 1 ? 's' : '') + ' kept. Undo brings the rest back');
+  }
+  async function autoReframe(c) {
+    const a = S.p.assets[c.assetId], eng = S.eng.assets[c.assetId]; if (!a || !eng || !a.w || !a.h) { toast('Could not read this clip'); return; }
+    const done = busy('Finding the action…'); let pt;
+    try { pt = await Store.saliency(eng.url, a.dur || c.dur, 8); } finally { done(); }
+    const r = M.ratioOf(S.p.ratio), off = M.reframeOffset(pt.x, pt.y, a.w / a.h, r.w / r.h);
+    edit(() => { c.fit = 'fill'; c.tf.s = 1; c.tf.x = off.x; c.tf.y = off.y; }); toast('Reframed to follow the action. Fine-tune in Animate');
+  }
   async function detectBeats(c) {
     const blob = S.blobs[c.assetId]; const done = busy('Listening for beats…'); let pk = null;
     try { pk = blob ? await Store.peaks(c.assetId, blob) : null; } finally { done(); }

@@ -365,6 +365,44 @@
   const activeOf = (p, kinds, t) => { const out = []; p.tracks.forEach((tr) => { if (!tr.hidden && kinds.includes(tr.kind)) tr.clips.forEach((c) => { if (t >= c.start - 1e-6 && t < c.start + c.dur - 1e-6) out.push(c); }); }); return out; };
 
   /* ---------- beats from peaks (20/s) ---------- */
+  /* ---- smart edits (pure) ---- */
+  /* Quiet stretches of a clip's source audio. peaks: 0..1 per 1/rate s. Returns [{a,b}] in source seconds, each at least minLen long, trimmed by pad so speech isn't clipped. */
+  function findSilences(peaks, o) {
+    o = o || {}; const rate = o.rate || 20, minLen = o.minLen || 0.6, pad = o.pad == null ? 0.12 : o.pad, out = [];
+    let sorted = Array.from(peaks).sort((x, y) => x - y), floor = sorted[Math.floor(sorted.length * 0.1)] || 0, loud = sorted[Math.floor(sorted.length * 0.9)] || 0;
+    const th = o.thresh != null ? o.thresh : Math.max(0.03, floor + (loud - floor) * 0.15); let s = -1;
+    for (let i = 0; i <= peaks.length; i++) {
+      const q = i < peaks.length && peaks[i] < th;
+      if (q && s < 0) s = i; else if (!q && s >= 0) { const a = s / rate + pad, b = i / rate - pad; if (b - a >= minLen - 2 * pad) out.push({ a, b }); s = -1; }
+    }
+    return out;
+  }
+  /* The n loudest non-overlapping windows of `len` seconds. Returns [{a,b,score}] sorted by time. */
+  function findHighlights(peaks, n, len, o) {
+    const rate = (o && o.rate) || 20, w = Math.max(1, Math.round(len * rate)); if (peaks.length < w) return [];
+    const pre = new Float64Array(peaks.length + 1); for (let i = 0; i < peaks.length; i++) pre[i + 1] = pre[i] + peaks[i];
+    const sc = []; for (let i = 0; i + w <= peaks.length; i++) sc.push([pre[i + w] - pre[i], i]); sc.sort((x, y) => y[0] - x[0]);
+    const pick = []; for (const [s, i] of sc) { if (pick.length >= n) break; if (pick.every((p) => Math.abs(p.i - i) >= w)) pick.push({ i, s }); }
+    return pick.map((p) => ({ a: p.i / rate, b: (p.i + w) / rate, score: p.s / w })).sort((x, y) => x.a - y.a);
+  }
+  /* Cut source-time ranges out of a clip (video or audio, constant speed). Main track closes the gaps. Returns the number of cuts. */
+  function cutRanges(p, id, ranges) {
+    const f = findClip(p, id); if (!f || hasCurve(f.c) || f.c.rev) return 0; const c0 = f.c, span = c0.start + c0.dur;
+    const tl = ranges.map((r) => ({ a: c0.start + Math.max(0, ltAt(c0, r.a)), b: c0.start + Math.min(c0.dur, ltAt(c0, r.b)) })).filter((r) => r.b - r.a > 0.05).sort((x, y) => y.a - x.a); let n = 0;
+    tl.forEach((r) => {
+      const cur = findClip(p, id); if (!cur) return; const c = cur.c, end = c.start + c.dur;
+      let mid = c.id;
+      if (r.b < end - 0.1) splitAt(p, c.id, r.b);
+      if (r.a > c.start + 0.1) { const m = splitAt(p, c.id, r.a); if (m) mid = m; else return; } else if (r.a > c.start + 1e-6 && r.b < end - 0.1) { return; }
+      removeClip(p, mid); n++;
+    });
+    return n;
+  }
+  /* Offset (tf.x, tf.y) that centres a point of interest (cx, cy in 0..1 of the source) when a clip fills the canvas. */
+  function reframeOffset(cx, cy, srcRatio, canvasRatio) {
+    const R = srcRatio / canvasRatio, ow = Math.max(1, R), oh = Math.max(1, 1 / R);
+    return { x: clamp((0.5 - cx) * ow, -(ow - 1) / 2, (ow - 1) / 2), y: clamp((0.5 - cy) * oh, -(oh - 1) / 2, (oh - 1) / 2) };
+  }
   function detectBeats(peaks, rate) {
     rate = rate || 20; const out = []; let last = -1;
     for (let i = 2; i < peaks.length - 2; i++) {
@@ -385,7 +423,7 @@
 
   const fmt = (s) => { s = Math.max(0, s || 0); const m = Math.floor(s / 60), r = s - m * 60; return m + ':' + (r < 10 ? '0' : '') + r.toFixed(1); };
 
-  root.EdModel = { uid, clamp, clone, RATIOS, ratioOf, FILTERS, ADJ, ADJ_KEYS, FX, TRANSITIONS, TEXT_PRESETS, TEXT_TEMPLATES, templateClip, FONTS, ANIM_IN, ANIM_OUT, ANIM_LOOP, STICKERS, BLENDS, MASKS, CK_COLORS, ckOf, cutoutOn, CROP_RATIOS, SPEED_CURVES, KF_PROPS, KF_PRESETS,
+  root.EdModel = { uid, clamp, clone, RATIOS, ratioOf, FILTERS, ADJ, ADJ_KEYS, FX, TRANSITIONS, findSilences, findHighlights, cutRanges, reframeOffset, TEXT_PRESETS, TEXT_TEMPLATES, templateClip, FONTS, ANIM_IN, ANIM_OUT, ANIM_LOOP, STICKERS, BLENDS, MASKS, CK_COLORS, ckOf, cutoutOn, CROP_RATIOS, SPEED_CURVES, KF_PROPS, KF_PRESETS,
     hasCurve, mAt, srcAt, rateAt, ltAt, cut, trimL, trimR, toggleReverse, setCurve, pasteClip, duckGain, eqOf, EQ_BANDS, cropOf, maskOf, parseSRT, toSRT, cropToRatio,
     newProject, baseClip, textClip, stickerClip, fxClip, kindOfClip, findClip, duration, mainTrack, repack, overlaps, laneFor, tidy, displayLanes, addClip, removeClip, dupClip, splitAt, moveClip,
     srcLimit, setSpeed, maxDur, ease, propAt, EASINGS, parseBz, bezier, easeFn, setEase, easeAt, kfTimes, upsertKf, hasKf, hasKfAt, setProp, toggleKf, applyKfPreset, effAdj, cssFilter, plan, activeOf, detectBeats, snap, History, restore, fmt };
