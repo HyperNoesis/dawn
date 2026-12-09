@@ -158,7 +158,7 @@
       out.push(['effects', 'Effects', 'sparkles'], dup);
       if (c.type === 'video') out.push(['silence', 'Cut silences', 'scissors', () => removeSilences(c)], ['hlt', 'Highlights', 'sparkles', () => makeHighlights(c)], ['reframe', 'Auto-reframe', 'crop', () => autoReframe(c)], ['freeze', 'Freeze', 'image', () => freezeFrame(c)], ['extract', 'Extract audio', 'audio', () => edit(() => { c.muted = true; const a = M.baseClip({ type: 'audio', assetId: c.assetId, start: c.start, dur: c.dur, in: c.in, speed: c.speed }); M.addClip(S.p, a); S.sel = a.id; })]);
       out.push(copy, del);
-    } else if (c.type === 'audio') out.push(split, ['volume', 'Volume', 'volume'], ['captions', 'Captions', 'caption'], ['speed', 'Speed', 'gauge'], ['beats', 'Beats', 'beat', () => detectBeats(c)], dup, copy, del);
+    } else if (c.type === 'audio') out.push(split, ['volume', 'Volume', 'volume'], ['captions', 'Captions', 'caption'], ['speed', 'Speed', 'gauge'], ['beats', 'Beats', 'beat', () => detectBeats(c)], ['cutbeat', 'Cut to beat', 'scissors', () => cutToBeat(c)], dup, copy, del);
     else if (c.type === 'text') out.push(['text', 'Edit', 'text'], ['transform', 'Animate', 'diamond'], split, dup, copy, del);
     else if (c.type === 'sticker') out.push(['transform', 'Animate', 'diamond'], dup, copy, del);
     else if (c.type === 'fx') out.push(['effects', 'Effect', 'sparkles'], split, dup, copy, del);
@@ -210,6 +210,15 @@
     try { pt = await Store.saliency(eng.url, a.dur || c.dur, 8); } finally { done(); }
     const r = M.ratioOf(S.p.ratio), off = M.reframeOffset(pt.x, pt.y, a.w / a.h, r.w / r.h);
     edit(() => { c.fit = 'fill'; c.tf.s = 1; c.tf.x = off.x; c.tf.y = off.y; }); toast('Reframed to follow the action. Fine-tune in Animate');
+  }
+  /* Cut the picture on the beats of an audio clip: main-track clips are split at beats at least ~1s apart (every 2nd/4th beat when the tempo is fast). */
+  async function cutToBeat(c) {
+    if (M.hasCurve(c) || c.rev) { toast('Cut to beat works on audio without a speed curve'); return; }
+    const pk = await peaksOf(c, 'Listening for beats…'); if (!pk) { toast('Could not analyse this audio'); return; }
+    const beats = M.detectBeats(pk).map((b) => c.start + M.ltAt(c, b)), cuts = M.pickCuts(beats, c.start, c.start + c.dur, 1);
+    if (!cuts.length) { toast('No clear beats found to cut on'); return; }
+    let n = 0; edit(() => { n = M.cutAt(S.p, cuts); const set = new Set((S.p.markers || []).map((m) => Math.round(m * 100) / 100)); cuts.forEach((t) => set.add(Math.round(t * 100) / 100)); S.p.markers = Array.from(set).sort((a, b) => a - b); });
+    toast(n ? 'Cut on ' + n + ' beats. Drag clips or swap shots to taste' : 'The picture already has cuts there, markers added');
   }
   async function detectBeats(c) {
     const blob = S.blobs[c.assetId]; const done = busy('Listening for beats…'); let pk = null;

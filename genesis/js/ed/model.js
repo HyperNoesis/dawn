@@ -403,6 +403,14 @@
     const R = srcRatio / canvasRatio, ow = Math.max(1, R), oh = Math.max(1, 1 / R);
     return { x: clamp((0.5 - cx) * ow, -(ow - 1) / 2, (ow - 1) / 2), y: clamp((0.5 - cy) * oh, -(oh - 1) / 2, (oh - 1) / 2) };
   }
+  /* Thin a beat list to cuts at least minGap apart, inside [lo, hi]. */
+  function pickCuts(beats, lo, hi, minGap) {
+    const out = []; let last = lo; (beats || []).slice().sort((a, b) => a - b).forEach((t) => { if (t > lo + 0.1 && t < hi - 0.1 && t - last >= minGap) { out.push(t); last = t; } }); return out;
+  }
+  /* Split every main-track clip at the given timeline times. Returns the number of cuts made. */
+  function cutAt(p, times) {
+    let n = 0; times.slice().sort((a, b) => b - a).forEach((t) => { const tr = p.tracks.find((x) => x.kind === 'main'); if (!tr) return; const c = tr.clips.find((k) => t > k.start + 0.1 && t < k.start + k.dur - 0.1); if (c && splitAt(p, c.id, t)) n++; }); return n;
+  }
   function detectBeats(peaks, rate) {
     rate = rate || 20; const out = []; let last = -1;
     for (let i = 2; i < peaks.length - 2; i++) {
@@ -423,7 +431,7 @@
 
   const fmt = (s) => { s = Math.max(0, s || 0); const m = Math.floor(s / 60), r = s - m * 60; return m + ':' + (r < 10 ? '0' : '') + r.toFixed(1); };
 
-  root.EdModel = { uid, clamp, clone, RATIOS, ratioOf, FILTERS, ADJ, ADJ_KEYS, FX, TRANSITIONS, findSilences, findHighlights, cutRanges, reframeOffset, TEXT_PRESETS, TEXT_TEMPLATES, templateClip, FONTS, ANIM_IN, ANIM_OUT, ANIM_LOOP, STICKERS, BLENDS, MASKS, CK_COLORS, ckOf, cutoutOn, CROP_RATIOS, SPEED_CURVES, KF_PROPS, KF_PRESETS,
+  root.EdModel = { uid, clamp, clone, RATIOS, ratioOf, FILTERS, ADJ, ADJ_KEYS, FX, TRANSITIONS, pickCuts, cutAt, findSilences, findHighlights, cutRanges, reframeOffset, TEXT_PRESETS, TEXT_TEMPLATES, templateClip, FONTS, ANIM_IN, ANIM_OUT, ANIM_LOOP, STICKERS, BLENDS, MASKS, CK_COLORS, ckOf, cutoutOn, CROP_RATIOS, SPEED_CURVES, KF_PROPS, KF_PRESETS,
     hasCurve, mAt, srcAt, rateAt, ltAt, cut, trimL, trimR, toggleReverse, setCurve, pasteClip, duckGain, eqOf, EQ_BANDS, cropOf, maskOf, parseSRT, toSRT, cropToRatio,
     newProject, baseClip, textClip, stickerClip, fxClip, kindOfClip, findClip, duration, mainTrack, repack, overlaps, laneFor, tidy, displayLanes, addClip, removeClip, dupClip, splitAt, moveClip,
     srcLimit, setSpeed, maxDur, ease, propAt, EASINGS, parseBz, bezier, easeFn, setEase, easeAt, kfTimes, upsertKf, hasKf, hasKfAt, setProp, toggleKf, applyKfPreset, effAdj, cssFilter, plan, activeOf, detectBeats, snap, History, restore, fmt };

@@ -151,3 +151,10 @@ console.log('bezier OK');
   const o = M.reframeOffset(0.8, 0.5, 16 / 9, 9 / 16); A.ok(o.x < 0 && Math.abs(o.y) < 1e-9, 'reframe shifts left to show right-side subject'); A.strictEqual(M.reframeOffset(0.5, 0.5, 16 / 9, 9 / 16).x, 0);
   console.log('smart edits OK');
 })();
+(function () {
+  const M = require('../js/ed/model.js'); const A = require('assert');
+  A.deepStrictEqual(M.pickCuts([0.5, 1, 2.2, 2.5, 4, 9.95], 0, 10, 1), [1, 2.2, 4]);
+  const p = M.newProject('t', '9:16'); M.addClip(p, M.baseClip({ type: 'video', assetId: 'x', start: 0, dur: 8, in: 0 }));
+  A.strictEqual(M.cutAt(p, [2, 4, 6]), 3); A.strictEqual(M.mainTrack(p).clips.length, 4); A.ok(Math.abs(M.duration(p) - 8) < 1e-6, 'length unchanged');
+  console.log('cut to beat OK');
+})();
