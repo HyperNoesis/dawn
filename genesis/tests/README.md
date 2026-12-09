@@ -7,3 +7,7 @@
 3. node tests/editor_model.test.js ; node tests/editor_engine_smoke.test.js ; python3 tests/editor_e2e.py ; python3 tests/editor_freeze_e2e.py ; python3 tests/editor_clip_tools_e2e.py ; python3 tests/editor_cache_e2e.py ; python3 tests/editor_multi_e2e.py ; python3 tests/editor_keyframe_e2e.py ; python3 tests/editor_cutout_e2e.py ; node tests/editor_cutout.test.js
 (Also needs a green-screen clip: ffmpeg -f lavfi -i "color=c=0x1fd04a:s=640x360:r=30:d=3,drawbox=x=220:y=100:w=200:h=160:color=red:t=fill" -c:v libvpx g.webm)
 (Tests resolve paths relative to the repo, so they run from any checkout.)
+
+Smart-edit fixture (silence gaps + action on the right side), for editor_smart_e2e.py:
+   ffmpeg -f lavfi -i "color=c=0x101010:s=640x360:r=30:d=6,drawbox=x='440+60*sin(t*6)':y='80+40*cos(t*5)':w=120:h=140:color=white:t=fill" -f lavfi -i "sine=frequency=440:duration=6,volume='if(between(mod(t,3),0,1),1,0)':eval=frame" -c:v libvpx -b:v 1M -c:a libvorbis -shortest /tmp/media/sil.webm
+Bundle tests: node tests/editor_bundle.test.js ; python3 tests/editor_bundle_e2e.py

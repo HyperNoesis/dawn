@@ -39,6 +39,7 @@ with sync_playwright() as p:
     n = pg.evaluate("()=>EdUI.S.p.tracks.find(t=>t.kind==='main').clips[0].sc.length"); check("curve preset applied", n == 4, n)
     check("curve editor draws points", pg.eval_on_selector_all(".crv svg circle", "e=>e.length") == 4)
     check("clip length unchanged by curve", abs(pg.evaluate("()=>EdUI.S.p.tracks.find(t=>t.kind==='main').clips[0].dur") - dur) < 1e-6)
+    pg.locator(".crv svg circle >> nth=1").scroll_into_view_if_needed(); pg.wait_for_timeout(200)
     bb = pg.eval_on_selector(".crv svg circle >> nth=1", "e=>{const r=e.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]}")
     m0 = pg.evaluate("()=>EdUI.S.p.tracks.find(t=>t.kind==='main').clips[0].sc[1][1]")
     pg.mouse.move(bb[0], bb[1]); pg.mouse.down(); pg.mouse.move(bb[0], bb[1] - 30, steps=6); pg.mouse.up(); pg.wait_for_timeout(300)
