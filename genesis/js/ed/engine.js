@@ -60,7 +60,18 @@
     this.ac = new AC(); this.bus = this.ac.createGain(); this.mon = this.ac.createGain(); this.dest = this.ac.createMediaStreamDestination();
     this.bus.connect(this.mon); this.mon.connect(this.ac.destination); this.bus.connect(this.dest);
     this.an = this.ac.createAnalyser(); this.an.fftSize = 1024; this.anBuf = new Float32Array(1024); this.bus.connect(this.an);
-    this.pool.forEach((e) => this._wire(e));
+    this.pool.forEach((e) => this._wire(e)); this._gateInit(this.ac);
+  };
+  /* noise gate as an AudioWorklet; chains are built with a pass-through and upgraded once the module is loaded (also used by the offline mix) */
+  const GATE_SRC = "class G extends AudioWorkletProcessor{static get parameterDescriptors(){return[{name:'thr',defaultValue:0,automationRate:'k-rate'},{name:'floor',defaultValue:1,automationRate:'k-rate'}]}constructor(){super();this.env=0;this.g=1;this.open=true}process(I,O,P){const i=I[0],o=O[0];if(!i||!i.length||!o)return true;const thr=P.thr[0],fl=P.floor[0],n=i[0].length;for(let s=0;s<n;s++){let pk=0;for(let c=0;c<i.length;c++){const v=Math.abs(i[c][s]);if(v>pk)pk=v}this.env=Math.max(pk,this.env*0.9998);if(thr<=0||this.env>thr)this.open=true;else if(this.env<thr*0.6)this.open=false;const tg=this.open?1:fl;this.g+=(tg-this.g)*(tg>this.g?0.01:0.0006);for(let c=0;c<o.length;c++){const x=i[Math.min(c,i.length-1)];o[c][s]=x[s]*this.g}}return true}}registerProcessor('ed-gate',G)";
+  P._gateInit = function (ac) {
+    if (!ac.audioWorklet || typeof AudioWorkletNode === 'undefined') return Promise.resolve(false);
+    if (ac._gateP) return ac._gateP;
+    return (ac._gateP = ac.audioWorklet.addModule(URL.createObjectURL(new Blob([GATE_SRC], { type: 'text/javascript' }))).then(() => { ac._gateOK = true; (ac._chains || []).forEach((ch) => this._gateAttach(ac, ch)); return true; }).catch(() => false));
+  };
+  P._gateAttach = function (ac, ch) {
+    if (ch.gate || !ac._gateOK) return;
+    try { const nd = new root.AudioWorkletNode(ac, 'ed-gate', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2], channelCount: 2, channelCountMode: 'explicit' }); ch.gpre.disconnect(ch.gpost); ch.gpre.connect(nd); nd.connect(ch.gpost); ch.gate = nd; } catch (_) { /* stay pass-through */ }
   };
   P._wire = function (e) {
     if (!this.ac || e.node) return;
@@ -73,11 +84,13 @@
     const hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 1; hp.Q.value = 0.707; const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 20000; lp.Q.value = 0.707;
     const ring = ac.createGain(); ring.gain.value = 1; const osc = ac.createOscillator(); osc.frequency.value = 48; const depth = ac.createGain(); depth.gain.value = 0; osc.connect(depth); depth.connect(ring.gain); osc.start();
     const dl = ac.createDelay(1); dl.delayTime.value = 0.1; const fb = ac.createGain(); fb.gain.value = 0; const wet = ac.createGain(); wet.gain.value = 0; const mix = ac.createGain();
-    let n = src; n.connect(lc); n = lc; bands.forEach((f) => { n.connect(f); n = f; }); n.connect(hp); hp.connect(lp); lp.connect(ring); ring.connect(mix); ring.connect(dl); dl.connect(fb); fb.connect(dl); dl.connect(wet); wet.connect(mix); mix.connect(dst);
-    return { lc, bands, hp, lp, ring, depth, osc, dl, fb, wet };
+    const gpre = ac.createGain(), gpost = ac.createGain(); src.connect(gpre); gpre.connect(gpost);
+    let n = gpost; n.connect(lc); n = lc; bands.forEach((f) => { n.connect(f); n = f; }); n.connect(hp); hp.connect(lp); lp.connect(ring); ring.connect(mix); ring.connect(dl); dl.connect(fb); fb.connect(dl); dl.connect(wet); wet.connect(mix); mix.connect(dst);
+    const ch = { lc, bands, hp, lp, ring, depth, osc, dl, fb, wet, gpre, gpost, gate: null }; (ac._chains = ac._chains || []).push(ch); this._gateAttach(ac, ch); return ch;
   };
   P._eqApply = function (eq, c) {
     const q = M.eqOf(c); eq.lc.frequency.value = q.lc ? 90 : 1; M.EQ_BANDS.forEach((b, i) => { eq.bands[i].gain.value = q[b[3]] || 0; });
+    if (eq.gate) { const d = M.denoiseOf(c); eq.gate.parameters.get('thr').value = d.thr || 0; eq.gate.parameters.get('floor').value = d.floor || 1; }
     const v = M.voiceOf(c); eq.hp.frequency.value = v.hp || 1; eq.lp.frequency.value = v.lp || 20000; eq.ring.gain.value = v.ring ? 0 : 1; eq.depth.gain.value = v.ring ? 1 : 0; if (v.ring) eq.osc.frequency.value = v.ring; eq.dl.delayTime.value = v.delay || 0.1; eq.fb.gain.value = v.fb || 0; eq.wet.gain.value = v.wet || 0;
   };
   P.level = function () {
@@ -101,6 +114,25 @@
     return clamp(g, 0, 2.5);
   };
 
+  /* reversed video: play a reversed copy of the sound through the clip's own gain/EQ/voice chain, re-anchored if it drifts */
+  P._revStop = function (e) {
+    const r = e.rev; if (!r) return; e.rev = null;
+    try { r.src.stop(); } catch (_) { /* ended */ } try { r.chain.osc.stop(); } catch (_) { /* ignore */ } try { r.src.disconnect(); } catch (_) { /* ignore */ }
+    if (this.ac._chains) this.ac._chains = this.ac._chains.filter((x) => x !== r.chain);
+  };
+  P._revAudio = function (e, c, a, lt, st) {
+    const ac = this.ac; if (!ac || !e.gain || !a || !a.url || lt < 0 || lt > c.dur) { this._revStop(e); return; }
+    const now = ac.currentTime;
+    if (e.rev && e.rev.key === c.id) { if (Math.abs((now - e.rev.at) - lt) < 0.25) return; this._revStop(e); } else if (e.rev) this._revStop(e);
+    if (!a.revBuf) {
+      if (!a.revLoad) a.revLoad = fetch(a.url).then((r) => r.arrayBuffer()).then((ab) => ac.decodeAudioData(ab)).then((b) => { const rb = ac.createBuffer(b.numberOfChannels, b.length, b.sampleRate); for (let k = 0; k < b.numberOfChannels; k++) rb.getChannelData(k).set(b.getChannelData(k).slice().reverse()); a.revBuf = rb; }).catch(() => { a.revBuf = null; });
+      return;
+    }
+    const src = ac.createBufferSource(); src.buffer = a.revBuf; src.playbackRate.value = clamp(M.rateAt(c, lt), 0.0625, 16);
+    const chain = this._eqChain(ac, src, e.gain); this._eqApply(chain, c); src.start(0, clamp(a.revBuf.duration - st, 0, a.revBuf.duration));
+    e.rev = { key: c.id, src, chain, at: now - lt };
+  };
+
   /* ---------- sync media elements to the timeline ---------- */
   P._sync = function (t, playing, pl) {
     const need = new Map(), mult = {};
@@ -112,17 +144,17 @@
       const lt = t - c.start, lim = Math.max(0, ((a && a.dur) || 1e9) - 0.04), st = clamp(M.srcAt(c, clamp(lt, 0, c.dur)), 0, lim);
       const back = c.rev && c.type === 'video'; /* reversed video is driven by seeking each frame; its sound is muted */
       try { el.playbackRate = back ? 1 : clamp(M.rateAt(c, Math.max(0, lt)), 0.0625, 16); } catch (_) { /* ignore */ }
-      const g = back ? 0 : this._gain(c, t) * (mult[c.id] == null ? 1 : mult[c.id]);
+      const g = (back && !e.gain) ? 0 : this._gain(c, t) * (mult[c.id] == null ? 1 : mult[c.id]);
       if (e.gain) { e.gain.gain.value = g; if (e.eq) this._eqApply(e.eq, c); } else el.volume = clamp(g, 0, 1);
       if (playing && lt >= 0) {
-        if (back) { if (!el.paused) el.pause(); if (!el.seeking && Math.abs(el.currentTime - st) > 0.012) el.currentTime = st; }
+        if (back) { if (!el.paused) el.pause(); if (!el.seeking && Math.abs(el.currentTime - st) > 0.012) el.currentTime = st; this._revAudio(e, c, a, lt, st); }
         else {
           if (Math.abs(el.currentTime - st) > (M.hasCurve(c) ? 0.15 : 0.28)) el.currentTime = st;
           if (el.paused) { if (Math.abs(el.currentTime - st) > 0.05) el.currentTime = st; el.play().catch(() => {}); }
         }
-      } else { if (!el.paused) el.pause(); if (Math.abs(el.currentTime - st) > 0.03) el.currentTime = st; }
+      } else { if (!el.paused) el.pause(); if (e.rev) this._revStop(e); if (Math.abs(el.currentTime - st) > 0.03) el.currentTime = st; }
     });
-    this.pool.forEach((e, id) => { if (!need.has(id) && !e.el.paused) e.el.pause(); });
+    this.pool.forEach((e, id) => { if (!need.has(id)) { if (!e.el.paused) e.el.pause(); if (e.rev) this._revStop(e); } });
     this.p.tracks.forEach((tr) => {
       if (tr.kind === 'text' || tr.kind === 'fx') return;
       tr.clips.forEach((c) => {
@@ -163,7 +195,7 @@
   };
   P._frame = function (t, playing) { const pl = M.plan(this.p, t); this._sync(t, playing, pl); this._draw(pl, t); };
   P.pause = function () {
-    this.playing = false; cancelAnimationFrame(this.raf); this.pool.forEach((e) => { if (!e.el.paused) e.el.pause(); });
+    this.playing = false; cancelAnimationFrame(this.raf); this.pool.forEach((e) => { if (!e.el.paused) e.el.pause(); if (e.rev) this._revStop(e); });
   };
   P.seek = function (t) { this.t = clamp(t, 0, this.dur); return this.renderAt(this.t); };
 

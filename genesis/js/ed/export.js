@@ -45,6 +45,30 @@
     out.audio = await pickAudioCodec(); return out;
   }
 
+  /* ---------- pitch-preserving time stretch (WSOLA): returns a buffer `speed` times faster/slower with the same pitch ---------- */
+  function stretchBuf(oc, buf, speed) {
+    const n = buf.length, N = 1024, Hs = 256, Ha = Hs * speed, tol = 256, L = 256, m = Math.ceil(n / speed), nch = buf.numberOfChannels;
+    const win = new Float32Array(N); for (let i = 0; i < N; i++) win[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / N);
+    const x = []; for (let c = 0; c < nch; c++) x.push(buf.getChannelData(c)); const out = x.map(() => new Float32Array(m + N)), norm = new Float32Array(m + N);
+    let prev = 0;
+    for (let k = 0; k * Hs < m; k++) {
+      const op = k * Hs, tg = Math.round(k * Ha); let best = Math.min(Math.max(0, tg), Math.max(0, n - N));
+      if (k > 0) {
+        const ref = prev + Hs; let bs = -Infinity;
+        if (ref + L < n) for (let d = -tol; d <= tol; d += 2) {
+          const cand = tg + d; if (cand < 0 || cand + L >= n) continue; let sc = 0; const x0 = x[0];
+          for (let i = 0; i < L; i += 2) sc += x0[ref + i] * x0[cand + i];
+          if (sc > bs) { bs = sc; best = cand; }
+        }
+      }
+      for (let i = 0; i < N; i++) { const si = best + i; if (si >= n) break; const w = win[i]; for (let c = 0; c < nch; c++) out[c][op + i] += w * x[c][si]; norm[op + i] += w; }
+      prev = best;
+    }
+    const rb = oc.createBuffer(nch, m, buf.sampleRate);
+    for (let c = 0; c < nch; c++) { const o = rb.getChannelData(c); for (let i = 0; i < m; i++) o[i] = norm[i] > 1e-3 ? out[c][i] / norm[i] : 0; }
+    return rb;
+  }
+
   /* ---------- offline audio mix ---------- */
   async function mixAudio(eng, dur, onProgress) {
     const p = eng.p, SR = 48000, frames = Math.max(1, Math.ceil(dur * SR)), oc = new OfflineAudioContext(2, frames, SR), STEP = 0.02, n = Math.ceil(dur / STEP) + 1;
@@ -53,7 +77,7 @@
     /* per-clip transition crossfade multipliers on the same 20 ms grid */
     const mult = {}; clips.forEach((c) => { mult[c.id] = null; });
     for (let i = 0; i < n; i++) { const pl = M.plan(p, Math.min(dur - 1e-4, i * STEP)); pl.forEach((it) => { if (it.a) { [[it.a, 1 - it.p], [it.b, it.p]].forEach(([c, v]) => { if (mult[c.id] === undefined) return; (mult[c.id] = mult[c.id] || new Float32Array(n).fill(1))[i] = v; }); } }); }
-    const bufs = new Map(); let any = false, done = 0;
+    const bufs = new Map(); let any = false, done = 0; try { await eng._gateInit(oc); } catch (_) { /* no gate */ }
     for (const c of clips) {
       const a = eng.assets[c.assetId]; if (!a || !a.url) continue;
       if (!bufs.has(c.assetId)) { try { const ab = await (await fetch(a.url)).arrayBuffer(); bufs.set(c.assetId, await oc.decodeAudioData(ab)); } catch (_) { bufs.set(c.assetId, null); } }
@@ -64,10 +88,15 @@
         const rk = c.assetId + ':r'; if (!bufs.has(rk)) { const rb = oc.createBuffer(buf.numberOfChannels, buf.length, buf.sampleRate); for (let ch = 0; ch < buf.numberOfChannels; ch++) rb.getChannelData(ch).set(buf.getChannelData(ch).slice().reverse()); bufs.set(rk, rb); }
         off = Math.max(0, buf.duration - (c.in + c.dur * c.speed)); buf = bufs.get(rk);
       }
+      let fixed = false; /* constant speed: stretch without changing pitch, then play at 1x */
+      if (!M.hasCurve(c) && c.speed && Math.abs(c.speed - 1) > 0.01 && c.speed >= 0.25 && c.speed <= 4) {
+        const sk = (c.rev && c.type === 'video' ? c.assetId + ':r' : c.assetId) + ':s' + c.speed; if (!bufs.has(sk)) bufs.set(sk, stretchBuf(oc, buf, c.speed));
+        buf = bufs.get(sk); off /= c.speed; fixed = true;
+      }
       const src = oc.createBufferSource(); src.buffer = buf; const g = oc.createGain(); { const ec = eng._eqChain(oc, src, g); eng._eqApply(ec, c); } g.connect(oc.destination);
       const steps = Math.max(2, Math.ceil(c.dur / STEP) + 1), rate = new Float32Array(steps), gain = new Float32Array(steps);
       for (let k = 0; k < steps; k++) { const lt = Math.min(c.dur, k * STEP), t = c.start + lt, gi = Math.min(n - 1, Math.round(t / STEP)); rate[k] = clamp(M.rateAt(c, lt), 0.0625, 16); gain[k] = eng._gain(c, t) * (mult[c.id] ? mult[c.id][gi] : 1); }
-      src.playbackRate.setValueAtTime(rate[0], 0); if (M.hasCurve(c)) src.playbackRate.setValueCurveAtTime(rate, c.start, c.dur); else src.playbackRate.value = c.speed;
+      src.playbackRate.setValueAtTime(rate[0], 0); if (fixed) src.playbackRate.value = 1; else if (M.hasCurve(c)) src.playbackRate.setValueCurveAtTime(rate, c.start, c.dur); else src.playbackRate.value = c.speed;
       g.gain.setValueCurveAtTime(gain, c.start, Math.max(STEP * 2, c.dur));
       src.start(c.start, off); src.stop(c.start + c.dur); any = true;
     }
@@ -156,6 +185,6 @@
     } finally { try { if (venc.state !== 'closed') venc.close(); } catch (_) { /* ignore */ } eng.setSize(prevLong); await eng.renderAt(0); }
   }
 
-  root.EdExport = { PRESETS, longSide, bitrateFor, avcCodec, capabilities, exportMp4, mixAudio, pickVideoCodec, projSig, pendingJob, discardJob, segFramesOf, fnv };
+  root.EdExport = { PRESETS, longSide, bitrateFor, avcCodec, capabilities, exportMp4, mixAudio, stretchBuf, pickVideoCodec, projSig, pendingJob, discardJob, segFramesOf, fnv };
   if (typeof module !== 'undefined') module.exports = root.EdExport;
 })(typeof window !== 'undefined' ? window : globalThis);

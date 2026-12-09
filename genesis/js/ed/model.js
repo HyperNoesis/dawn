@@ -362,6 +362,9 @@
   /* per-clip EQ: lc = low-cut (voice clean, removes rumble/hum below 90 Hz), lo/mid/hi in dB (-12..12). */
   /* voice changer presets: hp/lp cut (Hz), ring = ring-mod rate (Hz, 0 = off), delay (s) / fb / wet for echo */
   const VOICES = [['none', 'None', {}], ['phone', 'Telephone', { hp: 400, lp: 3200 }], ['mega', 'Megaphone', { hp: 500, lp: 4000, delay: 0.05, fb: 0.25, wet: 0.25 }], ['robot', 'Robot', { ring: 48 }], ['echo', 'Echo', { delay: 0.22, fb: 0.42, wet: 0.5 }], ['cave', 'Cave', { delay: 0.09, fb: 0.62, wet: 0.55, lp: 5000 }]];
+  /* noise gate presets: thr = open threshold (linear peak), floor = gain while closed */
+  const DENOISE = [['off', 'Off', {}], ['light', 'Light', { thr: 0.01, floor: 0.35 }], ['strong', 'Strong', { thr: 0.03, floor: 0.05 }]];
+  const denoiseOf = (c) => (DENOISE.find((v) => v[0] === c.denoise) || DENOISE[0])[2];
   const voiceOf = (c) => (VOICES.find((v) => v[0] === c.voice) || VOICES[0])[2];
   const eqOf = (c) => Object.assign({ lc: false, lo: 0, mid: 0, hi: 0 }, c.eq || {});
   const EQ_BANDS = [['lowshelf', 120, 0.7, 'lo'], ['peaking', 1200, 0.9, 'mid'], ['highshelf', 6000, 0.7, 'hi']];
@@ -435,7 +438,7 @@
   const fmt = (s) => { s = Math.max(0, s || 0); const m = Math.floor(s / 60), r = s - m * 60; return m + ':' + (r < 10 ? '0' : '') + r.toFixed(1); };
 
   root.EdModel = { uid, clamp, clone, RATIOS, ratioOf, FILTERS, ADJ, ADJ_KEYS, FX, TRANSITIONS, pickCuts, cutAt, findSilences, findHighlights, cutRanges, reframeOffset, TEXT_PRESETS, TEXT_TEMPLATES, templateClip, FONTS, ANIM_IN, ANIM_OUT, ANIM_LOOP, STICKERS, BLENDS, MASKS, CK_COLORS, ckOf, cutoutOn, CROP_RATIOS, SPEED_CURVES, KF_PROPS, KF_PRESETS,
-    hasCurve, mAt, srcAt, rateAt, ltAt, cut, trimL, trimR, toggleReverse, setCurve, pasteClip, duckGain, eqOf, VOICES, voiceOf, EQ_BANDS, cropOf, maskOf, parseSRT, toSRT, cropToRatio,
+    hasCurve, mAt, srcAt, rateAt, ltAt, cut, trimL, trimR, toggleReverse, setCurve, pasteClip, duckGain, eqOf, VOICES, voiceOf, DENOISE, denoiseOf, EQ_BANDS, cropOf, maskOf, parseSRT, toSRT, cropToRatio,
     newProject, baseClip, textClip, stickerClip, fxClip, kindOfClip, findClip, duration, mainTrack, repack, overlaps, laneFor, tidy, displayLanes, addClip, removeClip, dupClip, splitAt, moveClip,
     srcLimit, setSpeed, maxDur, ease, propAt, EASINGS, parseBz, bezier, easeFn, setEase, easeAt, kfTimes, upsertKf, hasKf, hasKfAt, setProp, toggleKf, applyKfPreset, effAdj, cssFilter, plan, activeOf, detectBeats, snap, History, restore, fmt };
   if (typeof module !== 'undefined') module.exports = root.EdModel;
