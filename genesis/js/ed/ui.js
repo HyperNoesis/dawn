@@ -88,6 +88,18 @@
   }
   function closeTool() { if (S.rec) return; S.tool = null; renderTools(); renderSheet(); fitStage(); }
 
+  /* ---------- proxy media (clips over 1080p get a light preview copy in the background) ---------- */
+  const proxyBusy = new Set();
+  async function useProxyBlob(id, pb) { const url = URL.createObjectURL(pb); S.eng.setProxyUrl(id, url); S.eng.refresh && S.eng.refresh(); }
+  async function makeProxy(id, blob, info) {
+    const P = root.EdProxy; if (!P || !P.needs(info) || !P.supported() || proxyBusy.has(id)) return; proxyBusy.add(id);
+    toast('Making a light preview copy so editing stays smooth…');
+    try {
+      const pb = await P.make(blob, info, null, null); if (!pb || !S.p || !S.p.assets[id]) return;
+      await Store.putMedia(id + ':px', pb, { name: 'proxy' }); S.p.assets[id].proxy = true; await useProxyBlob(id, pb); queueSave(); toast('Preview optimized. Export still uses the original');
+    } catch (_) { /* original keeps playing */ } finally { proxyBusy.delete(id); }
+  }
+
   /* ---------- media import ---------- */
   async function importBlobs(items, opt) {
     opt = opt || {}; const done = busy('Importing…'); const snap = M.snap(S.p); let n = 0, firstNew = null;
@@ -103,7 +115,7 @@
           else if (info.kind === 'image') c = M.baseClip({ type: 'image', assetId: id, start: t, dur: 3 });
           else c = M.baseClip({ type: 'video', assetId: id, start: t, dur: info.dur || 3 });
           if (opt.overlay && c.type !== 'audio') { c.tf.s = 0.5; c.tf.x = 0.2; c.tf.y = 0.22; M.addClip(S.p, c, { overlay: true }); } else M.addClip(S.p, c);
-          if (!firstNew) firstNew = c.id; n++;
+          if (!firstNew) firstNew = c.id; n++; makeProxy(id, it.blob, info);
         } catch (e) { toast((it.name || 'File') + ': ' + (e.message || 'could not be imported')); }
       }
     } finally { done(); }
@@ -369,7 +381,7 @@
   }
   async function removeProject(p) {
     await Store.delProject(p.id); const others = await Store.listProjects(), used = new Set(); others.forEach((o) => Object.keys(o.assets || {}).forEach((a) => used.add(a)));
-    for (const id of Object.keys(p.assets || {})) if (!used.has(id)) await Store.delMedia(id);
+    for (const id of Object.keys(p.assets || {})) if (!used.has(id)) { await Store.delMedia(id); await Store.delMedia(id + ':px'); }
   }
 
   /* ---------- open / close project ---------- */
@@ -383,6 +395,7 @@
         const rec = await Store.getMedia(id), a = p.assets[id]; if (!rec) { missing++; continue; }
         const url = URL.createObjectURL(rec.blob); S.blobs[id] = rec.blob; const info = { url, kind: a.kind, dur: a.dur, w: a.w, h: a.h };
         if (a.kind === 'image') { info.img = new Image(); info.img.src = url; try { await info.img.decode(); } catch (_) { /* ignore */ } } S.eng.addAsset(id, info);
+        if (a.proxy) { const px = await Store.getMedia(id + ':px'); if (px && px.blob) info.purl = URL.createObjectURL(px.blob); } else if (a.kind === 'video') setTimeout(() => makeProxy(id, rec.blob, a), 1500);
       }
       S.eng.onTick = onTick; S.eng.onDrew = onDrew; S.eng.setProject(p); $('#pname').textContent = p.name;
       fitStage(); renderTimeline(); renderTools(); renderSheet(); updTime(); updPlay(); updUndo(); setScroll(0);

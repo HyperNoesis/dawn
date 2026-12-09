@@ -1,3 +1,5 @@
+- Phase B: proxy media (js/ed/proxy.js). Clips over 1080p get a 720p-class MP4 copy built in the background (WebCodecs, stored as <id>:px); preview plays it, export uses the original. Also fixed easeEditor name clash with the speed-curve editor. Test: tests/editor_proxy_e2e.py.
+
 - v1.11 White & Gold applied (zip v3): app-light.css removed, light default, sw v224.
 
 **2026-12-08 PHASE B (curve editor):** custom cubic-bezier easing ('bz:x1,y1,x2,y2' on a keyframe, model.bezier/parseBz, unit-tested) + draggable curve editor under the easing chips in the Animate panel. tests/editor_curve_e2e.py written; its last run was interrupted before the final regression pass, so re-run editor_e2e, editor_multi_e2e, editor_clip_tools_e2e and editor_curve_e2e. Keyframe lane on the timeline already existed (other AI).

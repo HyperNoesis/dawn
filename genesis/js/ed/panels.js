@@ -284,7 +284,7 @@
   };
 
   /* Curve editor: drag the two handles; stores the segment's easing as 'bz:x1,y1,x2,y2'. */
-  function curveEditor(cur) {
+  function easeEditor(cur) {
     const f = sc(); if (!f) return h('div'); const c = f.c, lt = () => S.eng.t - c.start;
     const presetOf = { linear: [0, 0, 1, 1], smooth: [0.42, 0, 0.58, 1], in: [0.55, 0, 1, 0.45], out: [0, 0.55, 0.45, 1], inout: [0.65, 0, 0.35, 1], back: [0.34, 1.56, 0.64, 1] };
     let pts = M.parseBz(cur) || presetOf[cur] || [0.42, 0, 0.58, 1]; const W = 200, Hh = 200, pad = 20, sx = (x) => pad + x * (W - 2 * pad), sy = (y) => Hh - pad - y * (Hh - 2 * pad);
@@ -311,7 +311,7 @@
       const f = sc(); if (!f) { body.append(h('p', { class: 'empty' }, 'Select a clip to animate.')); return; } const c = f.c, media = c.type === 'video' || c.type === 'image', lt = () => clamp(S.eng.t - c.start, 0, c.dur), rows = [];
       const kf = h('button', { class: 'btn kfbtn', onclick: () => edit(() => { M.toggleKf(c, lt()); }) }, I('diamond', 16), 'Keyframe at playhead');
       const sl = (label, prop, min, max, step, fmt) => { const r = slider(label, min, max, step, () => M.propAt(c, prop, lt()), (v) => { M.setProp(c, prop, v, lt()); }, fmt); rows.push(r); return r; };
-      const ez = h('div'); const drawEase = () => { ez.innerHTML = ''; const cur = M.easeAt(c, lt()); if (!cur) return; ez.append(sect('Easing into next keyframe'), h('div', { class: 'chips' }, M.EASINGS.map((e) => h('button', { class: 'chip' + (cur === e[0] ? ' on' : ''), onclick: () => edit(() => M.setEase(c, lt(), e[0], false)) }, e[1])).concat(h('button', { class: 'chip', onclick: () => edit(() => M.setEase(c, 0, cur, true)) }, 'Use for all'))), curveEditor(cur)); };
+      const ez = h('div'); const drawEase = () => { ez.innerHTML = ''; const cur = M.easeAt(c, lt()); if (!cur) return; ez.append(sect('Easing into next keyframe'), h('div', { class: 'chips' }, M.EASINGS.map((e) => h('button', { class: 'chip' + (cur === e[0] ? ' on' : ''), onclick: () => edit(() => M.setEase(c, lt(), e[0], false)) }, e[1])).concat(h('button', { class: 'chip', onclick: () => edit(() => M.setEase(c, 0, cur, true)) }, 'Use for all'))), easeEditor(cur)); };
       body.append(kf, ez, sect('Motion presets'), h('div', { class: 'chips' }, [['zoomIn', 'Zoom in'], ['zoomOut', 'Zoom out'], ['panL', 'Pan left'], ['panR', 'Pan right'], ['drift', 'Drift'], ['spin', 'Spin'], ['pop', 'Pop'], ['fadeIn', 'Fade in']].map((p) => h('button', { class: 'chip', onclick: () => { edit(() => M.applyKfPreset(c, p[0])); previewAt(c.start, Math.min(3000, c.dur * 1000)); } }, p[1])).concat(M.hasKf(c) ? [h('button', { class: 'chip warn', onclick: () => edit(() => { c.kf = {}; }) }, 'Clear')] : [])),
         sect('Transform'), sl('Scale', 's', 0.1, 4, 0.01, (v) => Math.round(v * 100) + '%'), sl('Rotation', 'r', -360, 360, 1, (v) => Math.round(v) + '°'),
         sl('Position X', 'x', -1, 1, 0.005, (v) => Math.round(v * 100) + '%'), sl('Position Y', 'y', -1, 1, 0.005, (v) => Math.round(v * 100) + '%'), sl('Opacity', 'o', 0, 1, 0.01, (v) => Math.round(v * 100) + '%'));
@@ -360,9 +360,10 @@
     const m = U.modal([h('h3', null, 'Exporting…'), bar, pct, h('p', { class: 'mut' }, 'Keep this screen open until it finishes.'), h('button', { class: 'btn', onclick: () => { if (opt.cancel) opt.cancel(); } }, 'Cancel')], { lock: true });
     let wl = null; try { wl = await navigator.wakeLock.request('screen'); } catch (e) { /* optional */ }
     opt.onProgress = (p) => { bar.firstChild.style.width = (p * 100) + '%'; pct.textContent = Math.round(p * 100) + '%'; };
+    S.eng.setProxy(false);
     try { const blob = o.fmt === 'mp4' ? await E.exportMp4(S.eng, opt) : await S.eng.exportVideo(opt); m.close(); if (!blob) { toast('Export cancelled'); return; } S.lastExport = { fmt: o.fmt, ms: Math.round(performance.now() - t0), bytes: blob.size }; result(blob); }
     catch (e) { m.close(); toast((o.fmt === 'mp4' ? 'MP4 export failed: ' : 'Export failed: ') + (e && e.message ? e.message : e) + (o.fmt === 'mp4' ? '. You can try WebM instead.' : '')); }
-    finally { if (wl && wl.release) wl.release(); U.updPlay(); }
+    finally { S.eng.setProxy(true); if (wl && wl.release) wl.release(); U.updPlay(); }
   }
 
   /* Send to Studio: Studio takes images as backgrounds, so the current frame becomes a custom environment (same store Studio's own upload uses). */

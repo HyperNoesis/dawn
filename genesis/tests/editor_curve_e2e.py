@@ -18,7 +18,7 @@ with sync_playwright() as p:
     pg.wait_for_selector("svg[aria-label='Easing curve editor']",timeout=5000); ok(True,"curve editor shown for a keyframe")
     box=pg.eval_on_selector("svg[aria-label='Easing curve editor']","e=>{const r=e.getBoundingClientRect();return [r.left,r.top,r.width]}")
     k=box[2]/200; h=pg.query_selector_all("svg[aria-label='Easing curve editor'] circle")[0]
-    cb=h.bounding_box(); sx=cb["x"]+cb["width"]/2; sy=cb["y"]+cb["height"]/2
+    h.scroll_into_view_if_needed(); box=pg.eval_on_selector("svg[aria-label='Easing curve editor']","e=>{const r=e.getBoundingClientRect();return [r.left,r.top,r.width]}"); cb=h.bounding_box(); sx=cb["x"]+cb["width"]/2; sy=cb["y"]+cb["height"]/2
     pg.mouse.move(sx,sy); pg.mouse.down(); pg.mouse.move(box[0]+(20+0.9*160)*k,box[1]+(200-20-0.1*160)*k,steps=6); pg.mouse.up(); pg.wait_for_timeout(300)
     e=pg.evaluate("()=>{const c=EdUI.S.p.tracks.flatMap(t=>t.clips)[0];return c.kf.x[0].e}")
     ok(isinstance(e,str) and e.startswith("bz:"),"dragging stores a custom curve: "+str(e))
