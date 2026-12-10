@@ -12,6 +12,8 @@
 <div class="dock"><button class="btn key" id="play" type="button">Play</button><span class="tm" id="time" style="align-self:center;min-width:84px;text-align:center">0:00 / 0:00</span>
 <label class="btn ghost" for="add">Add audio<input id="add" type="file" accept="audio/*,video/*" hidden></label><button class="btn ghost" id="match" type="button">Match target</button><button class="btn ghost" id="exp" type="button">Export WAV</button></div>
 </main>
+<script src="js/config.js"></script><script src="js/supabase-loader.js"></script><script src="js/providers/auth-provider.js"></script><script src="js/auth.js"></script>
+<script src="js/providers/storage-provider.js"></script><script src="js/storage.js"></script>
 <script src="js/model/project-v3.js"></script><script src="js/services/store.js"></script><script src="js/audio/loudness.js"></script>
 <script>(function(){
 var $=function(i){return document.getElementById(i)},TARGET=-16,lanes=[],chain={hp:true,comp:true,lim:true},masterGain=1,ctx=null,playing=null,t0=0,off=0,raf=0,measureTimer=0;

@@ -109,7 +109,18 @@
 
   const cfg = window.VS && window.VS.config;
   const useSupabase = cfg && cfg.supabaseUrl && cfg.supabaseAnonKey;
-  const local = new window.VS.LocalStorageProvider(openDB);
+  // Load the one-store scripts only when needed, so pages do not have to list them.
+  const addScript = (src) => new Promise((res, rej) => {
+    const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('Could not load ' + src)); document.head.appendChild(s);
+  });
+  let storeP = null;
+  const loadStore = () => storeP || (storeP = (async () => {
+    if (!window.GenesisProject) await addScript('js/model/project-v3.js');
+    if (!window.GenesisStore) await addScript('js/services/store.js');
+    const s = window.GenesisStore.shared(); await s.ready(); return s;
+  })().catch((e) => { storeP = null; throw e; }));
+  window.VS = window.VS || {}; window.VS.loadStore = loadStore;
+  const local = window.VS.StoreStorageProvider ? new window.VS.StoreStorageProvider(loadStore) : new window.VS.LocalStorageProvider(openDB);
   const cloud = useSupabase ? new window.VS.SupabaseStorageProvider(cfg.supabaseUrl, cfg.supabaseAnonKey) : null;
   // Guests have no account, so their recordings live on this device (the cloud provider needs a session).
   // The guest flag is cleared on sign-in / sign-up / sign-out (js/auth.js), so signed-in users always use the cloud.

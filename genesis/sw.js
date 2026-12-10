@@ -6,7 +6,7 @@
 
 // Bump on every deploy that touches js/*, css/*, or SHELL_ASSETS — this is
 // what forces an already-installed client to drop stale cached files.
-const SHELL_CACHE = 'genesis-shell-v236';
+const SHELL_CACHE = 'genesis-shell-v237';
 const RUNTIME_CACHE = 'genesis-runtime-v11';
 
 const SHELL_ASSETS = [
@@ -42,7 +42,7 @@ const SHELL_ASSETS = [
   'audio.html', 'auth.html', 'benchmark.html', 'blindtest.html',
   'call.html', 'cam.html', 'components.html', 'css/genesis-system.css', 'css/atelier-tokens.css', 'css/ui.css', 'css/landing-atelier.css', 'css/prelaunch.css', 'js/prelaunch.js', 'css/splash.css', 'css/door.css', 'assets/landing/midnight.webp', 'assets/landing/cutout-laugh.webp', 'js/splash.js', 'js/splash-core.js', 'js/splash-route.js', 'assets/genesis-logo-atelier.png', 'assets/genesis-q-ivory.svg', 'assets/genesis-q-gold.svg', 'assets/genesis-q.svg',
   'design.html', 'desklabel.html', 'docs/PRIVACY.md', 'docs/TERMS.md',
-  'editor-pro.html', 'editor-classic.html', 'css/editor-pro.css', 'css/editor-light.css', 'css/editor-layout.css', 'css/atelier-workspace.css', 'js/ed/model.js', 'js/ed/store.js', 'js/ed/cutout.js', 'js/ed/gpu.js', 'js/ed/versions.js', 'js/ed/captions.js', 'js/ed/whisper-worker.js', 'js/ed/sfx.js', 'js/ed/extras.js', 'js/ed/export.js', 'js/ed/proxy.js', 'js/ed/anim.js', 'vendor/mp4-muxer/mp4-muxer.js', 'js/ed/engine.js', 'js/ed/ui.js', 'js/ed/panels.js', 'js/ed/bundle.js', 'js/ed/polish.js', 'environments.html', 'home.html', 'index.html',
+  'editor-pro.html', 'editor-classic.html', 'css/editor-pro.css', 'css/editor-light.css', 'css/editor-layout.css', 'css/atelier-workspace.css', 'js/ed/model.js', 'js/ed/store.js', 'js/model/project-v3.js', 'js/services/store.js', 'library.html', 'take.html', 'mix.html', 'js/library-page.js', 'js/audio/loudness.js', 'css/atelier-screens.css', 'js/ed/cutout.js', 'js/ed/gpu.js', 'js/ed/versions.js', 'js/ed/captions.js', 'js/ed/whisper-worker.js', 'js/ed/sfx.js', 'js/ed/extras.js', 'js/ed/export.js', 'js/ed/proxy.js', 'js/ed/anim.js', 'vendor/mp4-muxer/mp4-muxer.js', 'js/ed/engine.js', 'js/ed/ui.js', 'js/ed/panels.js', 'js/ed/bundle.js', 'js/ed/polish.js', 'environments.html', 'home.html', 'index.html',
   'js/app.js', 'js/ultramatte-install.js', 'js/audio-chain.js', 'js/audio-mix.js', 'js/audio-studio.js',
   'js/audio-ui.js', 'js/auth.js', 'js/ba-capture.js', 'js/benchmark.js',
   'js/blindtest.js', 'js/brand-core.js', 'js/call.js', 'js/cam.js',

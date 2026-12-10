@@ -163,16 +163,17 @@
     const thumb = d.thumb ? '<img class="ux-done-thumb" alt="Thumbnail of your recording" src="' + d.thumb + '">' : '<div class="ux-done-thumb ux-done-thumb--empty" aria-hidden="true">' + icon('video', 26) + '</div>';
     card.innerHTML = thumb +
       '<div class="ux-done-body"><h3>Saved on this device</h3><p class="ux-done-meta">' + fmt(d.durationMs || 0) + ' \u00b7 ' + (d.mb ? d.mb + ' MB' : 'ready') + '</p>' +
-      '<div class="ux-done-actions"><button type="button" class="btn primary sm" data-a="dl">' + icon('download', 15) + '<span>Download</span></button>' +
+      '<div class="ux-done-actions">' + (d.id ? '<a class="btn primary sm" data-a="edit" href="editor-pro.html?rec=' + encodeURIComponent(d.id) + '">' + icon('crop', 15) + '<span>Edit</span></a>' : '') +
+      '<button type="button" class="btn sm" data-a="dl">' + icon('download', 15) + '<span>Download</span></button>' +
       (canShareFile(d) ? '<button type="button" class="btn sm" data-a="share">' + icon('upload', 15) + '<span>Share</span></button>' : '') +
       '<button type="button" class="btn sm" data-a="trim">' + icon('crop', 15) + '<span>Trim</span></button>' +
-      '<button type="button" class="btn sm" data-a="retake">' + icon('video', 15) + '<span>Retake</span></button>' +
-      '<a class="btn ghost sm" href="projects.html">' + icon('projects', 15) + '<span>Open in Projects</span></a>' +
+      '<button type="button" class="btn sm" data-a="retake">' + icon('video', 15) + '<span>Record again</span></button>' +
+      '<a class="btn ghost sm" href="library.html">' + icon('projects', 15) + '<span>Open Library</span></a>' +
       (d.id ? '<button type="button" class="btn ghost sm" data-a="del">Delete this take</button>' : '') + '</div>' +
       '<p class="ux-done-meta">Retake keeps this one. Delete it only if you do not need it.</p></div>' +
       '<button type="button" class="ux-done-x" aria-label="Close">' + icon('close', 16) + '</button>';
     frame.appendChild(card);
-    const dl = card.querySelector('[data-a="dl"]'); dl.focus({ preventScroll: true });
+    const dl = card.querySelector('[data-a="dl"]'); (card.querySelector('[data-a="edit"]') || dl).focus({ preventScroll: true });
     dl.addEventListener('click', () => { if (d.link) d.link.click(); });
     card.querySelector('[data-a="trim"]').addEventListener('click', () => {
       const tab = document.querySelector('.tool-tab[data-target="panel-recordings"]'); if (tab) tab.click();

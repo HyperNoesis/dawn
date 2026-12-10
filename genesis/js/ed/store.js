@@ -1,4 +1,4 @@
-/* Genesis Editor Pro: persistence (own IndexedDB) + media analysis (thumbnails, waveforms). */
+/* Genesis Editor Pro: persistence (own IndexedDB for derived data; projects and media via GenesisStore) + media analysis (thumbnails, waveforms). */
 (function (root) {
   'use strict';
   const DB = 'genesis-editor-pro', V = 3;
@@ -16,13 +16,22 @@
     const d = await open();
     return new Promise((res, rej) => { const t = d.transaction(store, mode); const out = fn(t.objectStore(store)); t.oncomplete = () => res(out && out.result !== undefined ? out.result : undefined); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error); });
   }
-  const putProject = (p) => tx('projects', 'readwrite', (s) => s.put(p));
-  const getProject = (id) => tx('projects', 'readonly', (s) => s.get(id));
-  const listProjects = async () => ((await tx('projects', 'readonly', (s) => s.getAll())) || []).sort((a, b) => b.updated - a.updated);
-  const delProject = (id) => tx('projects', 'readwrite', (s) => s.delete(id));
-  const putMedia = (id, blob, meta) => tx('media', 'readwrite', (s) => s.put({ blob, meta: meta || {} }, id));
-  const getMedia = (id) => tx('media', 'readonly', (s) => s.get(id));
-  const delMedia = (id) => { cacheDrop(id); return tx('media', 'readwrite', (s) => s.delete(id)); };
+  /* Projects and media live in the one Genesis store (js/services/store.js). This database keeps only derived data
+     (thumbnails, mattes), versions, templates and export jobs. Without the store (Node tests) it falls back to itself. */
+  const one = () => (root.GenesisStore ? root.GenesisStore.shared() : null);
+  const ready = async () => { const s = one(); if (s) await s.ready(); return s; };
+  const putProject = async (p) => { const s = await ready(); return s ? s.putProject(p) : tx('projects', 'readwrite', (st) => st.put(p)); };
+  const getProject = async (id) => { const s = await ready(); return s ? s.loadProject(id) : tx('projects', 'readonly', (st) => st.get(id)); };
+  const listProjects = async () => { const s = await ready(); return s ? s.listProjects() : ((await tx('projects', 'readonly', (st) => st.getAll())) || []).sort((a, b) => b.updated - a.updated); };
+  const delProject = async (id) => { const s = await ready(); return s ? s.delProject(id) : tx('projects', 'readwrite', (st) => st.delete(id)); };
+  const putMedia = async (id, blob, meta) => {
+    const s = await ready(); if (!s) return tx('media', 'readwrite', (st) => st.put({ blob, meta: meta || {} }, id));
+    const old = await s.getAsset(id);
+    await s._put({ id, blob, mime: blob.type || '', size: blob.size || 0, hash: null, source: old ? old.source : 'import', created: old ? old.created : Date.now(), meta: meta || {} });
+  };
+  const getMedia = async (id) => { const s = await ready(); if (!s) return tx('media', 'readonly', (st) => st.get(id)); const r = await s.getAsset(id); return r ? { blob: r.blob, meta: r.meta || {} } : undefined; };
+  /* Removing a project never removes a Studio take: takes belong to the Library. */
+  const delMedia = async (id) => { cacheDrop(id); const s = await ready(); if (!s) return tx('media', 'readwrite', (st) => st.delete(id)); const r = await s.getAsset(id); if (r && r.source !== 'studio') await s.deleteAsset(id); };
   /* derived data (thumbnails, waveform peaks) is cached in IndexedDB so reopening a project does not decode every clip again. Best effort: failures are ignored. */
   const cacheGet = (key) => tx('cache', 'readonly', (s) => s.get(key)).catch(() => undefined);
   const cachePut = (key, val) => tx('cache', 'readwrite', (s) => s.put(val, key)).catch(() => undefined);

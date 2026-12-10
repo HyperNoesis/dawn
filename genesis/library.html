@@ -4,32 +4,11 @@
 <link rel="stylesheet" href="css/atelier-workspace.css"><link rel="stylesheet" href="css/atelier-screens.css"></head>
 <body><a class="skip-link" href="#main">Skip to the Library</a>
 <header class="bar"><h1>Library</h1><a class="btn key" href="studio.html" style="min-height:44px;padding:0 var(--a-s4)">Record</a></header>
-<main id="main" class="lib" tabindex="-1"><div class="filters" role="group" aria-label="Filter"><button class="chip" data-f="all" aria-pressed="true">All</button><button class="chip" data-f="take" aria-pressed="false">Takes</button><button class="chip" data-f="project" aria-pressed="false">Projects</button></div>
+<main id="main" class="lib" tabindex="-1"><div class="filters" role="group" aria-label="Filter"><button class="chip" data-f="all" aria-pressed="true">All</button><button class="chip" data-f="take" aria-pressed="false">Takes</button><button class="chip" data-f="project" aria-pressed="false">Projects</button><button class="chip" data-f="export" aria-pressed="false">Exports</button><button class="chip" data-f="room" aria-pressed="false">Rooms</button><label class="chip" id="restore">Restore<input id="rfile" type="file" accept=".genp" hidden></label></div>
 <div class="grid" id="grid"></div><div class="empty" id="empty" hidden><h2>Nothing here yet</h2><p>Record a take in Studio, or start a project in the Editor. Everything shows up here.</p><a class="btn key" href="studio.html">Go to Studio</a></div>
 <div class="foot"><span id="used">Checking storage…</span><span class="meter" aria-hidden="true"><i id="bar" style="width:0"></i></span></div></main>
 <div class="toast" id="toast" role="status" hidden><span id="tmsg"></span><button class="btn ghost" id="undo" type="button" style="min-height:44px">Undo</button></div>
-<script src="js/model/project-v3.js"></script><script src="js/services/store.js"></script>
-<script>(async function(){
-var $=function(i){return document.getElementById(i)},store=GenesisStore.createStore(),filter='all',items=[],pending=null;
-try{await store.migrate()}catch(e){}
-var urls=[];function fmt(b){return b>1e9?(b/1e9).toFixed(1)+' GB':b>1e6?(b/1e6).toFixed(0)+' MB':Math.max(1,Math.round(b/1e3))+' KB'}
-function ago(t){var d=(Date.now()-t)/6e4;return d<1?'Just now':d<60?Math.round(d)+' min ago':d<1440?Math.round(d/60)+' h ago':Math.round(d/1440)+' d ago'}
-async function load(){var a=(await store.listAssets()).filter(function(x){return x.source==='studio'}),p=await store.listProjects(),n=a.length;
-items=a.sort(function(x,y){return y.created-x.created}).map(function(x,i){return{kind:'take',id:x.id,name:(x.meta&&x.meta.name)||('Take '+(n-i)),t:x.created,asset:x,size:x.size}})
-.concat(p.map(function(x){return{kind:'project',id:x.id,name:x.name,t:x.updated,project:x}})).sort(function(x,y){return y.t-x.t});render()}
-function render(){urls.forEach(URL.revokeObjectURL);urls=[];var g=$('grid');g.textContent='';var list=items.filter(function(i){return(filter==='all'||i.kind===filter)&&!i.hidden});$('empty').hidden=list.length>0;
-list.forEach(function(it){var c=document.createElement('article');c.className='card';
-var href=it.kind==='take'?'take.html?id='+encodeURIComponent(it.id):'editor-pro.html';
-c.innerHTML='<a class="thumb" aria-label="Open '+it.name.replace(/"/g,'')+'"><span class="kind '+it.kind+'">'+(it.kind==='take'?'Take':'Project')+'</span></a><div class="meta"><div class="nm"><input aria-label="Name" value=""><small></small></div><button class="ibtn" data-a="dup" aria-label="Duplicate" '+(it.kind==='take'?'hidden':'')+'>⧉</button><button class="ibtn" data-a="del" aria-label="Delete">✕</button></div>';
-c.querySelector('.thumb').href=href;var inp=c.querySelector('input');inp.value=it.name;c.querySelector('small').textContent=ago(it.t)+(it.size?' · '+fmt(it.size):'');
-if(it.kind==='take'){var v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='metadata';var u=URL.createObjectURL(it.asset.blob);urls.push(u);v.src=u+'#t=0.1';c.querySelector('.thumb').appendChild(v)}
-inp.onchange=async function(){var nm=inp.value.trim()||it.name;it.name=nm;if(it.kind==='project'){it.project.name=nm;await store.saveProject(it.project)}else{var a=await store.getAsset(it.id);a.meta=Object.assign({},a.meta,{name:nm});await store._put(a)}};
-c.querySelector('[data-a=del]').onclick=function(){del(it)};var d=c.querySelector('[data-a=dup]');d.onclick=async function(){var cp=JSON.parse(JSON.stringify(it.project));cp.id='p_'+Date.now().toString(36);cp.name=it.name+' copy';await store.saveProject(cp);load()};
-g.appendChild(c)})}
-function del(it){commit();it.hidden=true;render();pending={it:it,timer:setTimeout(commit,6000)};$('tmsg').textContent='“'+it.name+'” deleted';$('toast').hidden=false}
-async function commit(){if(!pending)return;clearTimeout(pending.timer);var it=pending.it;pending=null;$('toast').hidden=true;if(it.kind==='take')await store.deleteAsset(it.id);else await store._delProject(it.id);items=items.filter(function(x){return x!==it});render()}
-$('undo').onclick=function(){if(!pending)return;clearTimeout(pending.timer);pending.it.hidden=false;pending=null;$('toast').hidden=true;render()};
-document.querySelectorAll('.chip').forEach(function(b){b.onclick=function(){filter=b.dataset.f;document.querySelectorAll('.chip').forEach(function(x){x.setAttribute('aria-pressed',x===b)});render()}});
-try{var e=await navigator.storage.estimate();$('used').textContent='Using '+fmt(e.usage)+' of '+fmt(e.quota)+' on this device';$('bar').style.width=Math.min(100,e.usage/e.quota*100)+'%'}catch(x){$('used').textContent='Stored on this device'}
-await load();
-})()</script></body></html>
+<script src="js/config.js"></script><script src="js/supabase-loader.js"></script><script src="js/providers/auth-provider.js"></script><script src="js/auth.js"></script>
+<script src="js/providers/storage-provider.js"></script><script src="js/storage.js"></script>
+<script src="js/ed/model.js"></script><script src="js/ed/bundle.js"></script>
+<script src="js/library-page.js"></script></body></html>

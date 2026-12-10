@@ -8,15 +8,16 @@
 <div class="empty" id="empty" hidden><h2>No takes yet</h2><p>Record in Studio and your take appears here, ready to edit.</p><a class="btn key" href="studio.html">Go to Studio</a></div>
 <div class="actions" id="actions" hidden><a class="btn key block" id="edit" href="editor-pro.html">Edit</a>
 <div class="row"><button class="btn ghost" id="share" type="button">Share or download</button><a class="btn ghost" href="studio.html">Record again</a></div><a class="btn ghost block" id="mixl" href="mix.html">Mix audio</a></div></main>
+<script src="js/config.js"></script><script src="js/supabase-loader.js"></script><script src="js/providers/auth-provider.js"></script><script src="js/auth.js"></script>
+<script src="js/providers/storage-provider.js"></script><script src="js/storage.js"></script>
 <script src="js/model/project-v3.js"></script><script src="js/services/store.js"></script>
 <script>(async function(){
-var $=function(i){return document.getElementById(i)},q=new URLSearchParams(location.search),store=GenesisStore.createStore();
-try{await store.migrate()}catch(e){}
-var all=(await store.listAssets()).filter(function(a){return a.source==='studio'}).sort(function(a,b){return b.created-a.created});
-var take=(q.get('id')&&await store.getAsset(q.get('id')))||all[0];
-if(!take){$('empty').hidden=false;return}
-var n=all.findIndex(function(a){return a.id===take.id}),num=all.length-n;
-$('title').textContent=(take.meta&&take.meta.name)||('Take '+num);document.title=$('title').textContent+' · Genesis';
+var $=function(i){return document.getElementById(i)},q=new URLSearchParams(location.search),st=window.VS.storage,all=[],take=null;
+try{all=await st.listRecordings();var want=q.get('id')||(all[0]&&all[0].id);if(want)take=await st.getRecording(want)}catch(e){}
+if(!take||!take.blob){$('empty').hidden=false;return}
+var n=all.findIndex(function(x){return x.id===take.id}),num=n<0?1:all.length-n,meta=take.meta||{};
+$('title').textContent=meta.title||meta.name||('Take '+num);document.title=$('title').textContent+' · Genesis';
+take.mime=take.blob.type;
 var url=URL.createObjectURL(take.blob),v=$('v');v.src=url;$('player').hidden=false;$('actions').hidden=false;$('saved').hidden=false;
 v.play().catch(function(){});
 $('mixl').href='mix.html?id='+encodeURIComponent(take.id);$('edit').href='editor-pro.html?rec='+encodeURIComponent(take.id);

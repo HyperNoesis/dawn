@@ -107,8 +107,8 @@
     try {
       for (const it of items) {
         try {
-          const info = await Store.probe(it.blob, it.name), id = M.uid('a');
-          await Store.putMedia(id, it.blob, { name: it.name }); S.blobs[id] = it.blob;
+          const info = await Store.probe(it.blob, it.name), id = it.assetId || M.uid('a');
+          if (!it.assetId) await Store.putMedia(id, it.blob, { name: it.name }); S.blobs[id] = it.blob;
           const anim = info.kind === 'image' && root.EdAnim ? await root.EdAnim.load(it.blob, it.name) : null;
           S.eng.addAsset(id, { url: info.url, kind: info.kind, img: info.img, anim, dur: anim ? anim.total : info.dur, w: info.w, h: info.h });
           S.p.assets[id] = { id, kind: info.kind, name: it.name || 'Clip', dur: info.dur, w: info.w, h: info.h };
@@ -454,11 +454,14 @@
     if (!rec) { toast('That recording could not be found on this device'); return false; }
     let blob = rec.blob; if (!blob && rec.url) { try { blob = await (await fetch(rec.url)).blob(); } catch (_) { blob = null; } }
     if (!blob) { toast('That recording could not be loaded'); return false; }
-    const meta = rec.meta || {}, name = meta.title || meta.environment || 'Recording';
+    const meta = rec.meta || {}, name = meta.title || meta.name || meta.environment || 'Recording';
     const ratio = M.RATIOS.some((r) => r.id === meta.aspect) ? meta.aspect : '9:16';
     const p = M.newProject(name, ratio); await Store.putProject(p); await openProject(p);
-    S.tool = null; await importBlobs([{ blob, name }]); closeTool && closeTool(); return true;
+    /* the take is already in the store: point the project at it instead of copying it (cloud takes are cached once) */
+    if (!(await Store.getMedia(id))) await Store.putMedia(id, blob, { name });
+    S.tool = null; await importBlobs([{ blob, name, assetId: id }], { at: 0 }); closeTool && closeTool(); return true;
   }
+  async function openById(id) { const p = await Store.getProject(id); if (!p) { toast('That project is not on this device'); return false; } await openProject(p); return true; }
 
   /* ---------- keyboard + boot ---------- */
   function onKey(e) {
@@ -487,7 +490,7 @@
     if (root.ResizeObserver) new ResizeObserver(() => { if (S.p && !$('#studio').hidden) fitStage(); }).observe($('#stage'));
     root.addEventListener('pagehide', () => { if (S.p) Store.putProject(S.p); });
     renderHome();
-    try { const q = new URLSearchParams(location.search), rid = q.get('rec'); if (rid) { history.replaceState(null, '', location.pathname); openFromRecording(rid); } } catch (_) { /* ignore */ }
+    try { const q = new URLSearchParams(location.search), rid = q.get('rec'), pid = q.get('project'); if (rid || pid) history.replaceState(null, '', location.pathname); if (rid) openFromRecording(rid); else if (pid) openById(pid); } catch (_) { /* ignore */ }
   }
 
   root.EdUI = { S, M, Store, $, h, I, ic, PANELS, toast, modal, askText, confirmBox, busy, edit, live, liveStruct, beginLive, endLive, changed, renderSheet, renderTimeline, renderTools, openTool, closeTool, selClip, selectClip, importBlobs, openFromRecording, openProject, renderHome, updUndo, fitStage, panelTick, queueSave, updPlay, boot, openExport: null };

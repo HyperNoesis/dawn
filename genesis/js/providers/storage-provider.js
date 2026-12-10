@@ -99,6 +99,40 @@ class LocalStorageProvider {
 }
 
 /**
+ * On-device recordings kept as assets in the one Genesis store (source 'studio'), so the Editor, Library and Mix read the
+ * same file by id. Older takes are copied in once by the store's migration; the old database is left as it was.
+ */
+class StoreStorageProvider {
+  constructor(load) { this._load = load; }            // load() -> Promise<GenesisStore instance>
+  _out(a) { return a && a.source === 'studio' ? { id: a.id, blob: a.blob, meta: a.meta || {}, createdAt: a.created } : null; }
+  async _write(id, blob, meta, created) {
+    const s = await this._load();
+    await s._put({ id, blob, mime: blob.type || '', size: blob.size || 0, hash: null, source: 'studio', created, meta: meta || {} });
+    return id;
+  }
+  async saveRecording(blob, meta) { const t = Date.now(); return this._write(`rec_${t}_${Math.random().toString(36).slice(2, 6)}`, blob, meta, t); }
+  async getRecording(id) { const s = await this._load(); return this._out(await s.getAsset(id)); }
+  async listRecordings() {
+    const s = await this._load();
+    return (await s.listAssets()).filter((a) => a.source === 'studio' && !(a.meta && a.meta.removed)).map((a) => this._out(a)).sort((a, b) => b.createdAt - a.createdAt);
+  }
+  async updateRecordingMeta(id, patch) {
+    const r = await this.getRecording(id); if (!r) return null;
+    r.meta = { ...r.meta, ...patch }; await this._write(id, r.blob, r.meta, r.createdAt); return r;
+  }
+  async duplicateRecording(id) {
+    const r = await this.getRecording(id); if (!r) throw new Error('Recording not found');
+    return this.saveRecording(r.blob, { ...r.meta, title: (r.meta.title || r.meta.environment || 'Recording') + ' copy' });
+  }
+  async deleteRecording(id) {
+    const s = await this._load(), a = await s.getAsset(id); if (!a) return;
+    const used = await window.GenesisStore.usedAssetIds(s);
+    if (used.has(id)) await s._put({ ...a, meta: { ...(a.meta || {}), removed: true } });   // a project still uses it: hide, keep the file
+    else await s.deleteAsset(id);
+  }
+}
+
+/**
  * Real, cross-device recording sync via Supabase Storage (blob) + Postgres
  * (metadata). Requires the Supabase JS CDN script and a filled-in
  * js/config.js (see docs/DEPLOY.md) — same switch that enables
@@ -221,4 +255,5 @@ class SupabaseStorageProvider {
 
 window.VS = window.VS || {};
 window.VS.LocalStorageProvider = LocalStorageProvider;
+window.VS.StoreStorageProvider = StoreStorageProvider;
 window.VS.SupabaseStorageProvider = SupabaseStorageProvider;

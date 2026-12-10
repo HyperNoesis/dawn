@@ -19,8 +19,7 @@
   /* v2 (Editor Pro) to v3. Keeps every v2 field (bg, clips, keyframes...) so the Editor still understands it. */
   function migrate(p) {
     if (!p || typeof p !== 'object') throw new Error('project: nothing to migrate');
-    if (p.v === VERSION) return clone(p);
-    if (p.v !== 2 && p.v !== undefined) throw new Error('project: unknown version ' + p.v);
+    if (p.v !== VERSION && p.v !== 2 && p.v !== undefined) throw new Error('project: unknown version ' + p.v);
     const o = clone(p);
     o.v = VERSION;
     o.assets = o.assets || {};

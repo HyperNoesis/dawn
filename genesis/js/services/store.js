@@ -5,7 +5,7 @@
      'genesis-editor-pro'  store 'projects'    (Editor v2 projects)  -> projects, migrated to Project v3
    Migration is idempotent and interruption-safe: every item is committed on its own and recorded in a ledger,
    so a re-run skips what is already verified and continues with the rest.
-   Status: service + tests only. No screen uses it yet. Nothing runs automatically. */
+   Used by Studio recordings (js/storage.js), the Editor (js/ed/store.js), Library, After record and Mix. */
 (function (root) {
   'use strict';
   const NAME = 'genesis-store', VER = 1;
@@ -59,6 +59,10 @@
     const loadProject = (id) => tx('projects', 'readonly', (s) => s.get(id)).then((r) => (r ? P.migrate(r) : null));
     const listProjects = async () => ((await tx('projects', 'readonly', (s) => s.getAll())) || []).sort((a, b) => (b.updated || 0) - (a.updated || 0));
 
+    /* Autosave path: upgrades and writes the document as given. Never refuses, so work is never lost to validation. */
+    async function putProject(p) { const v3 = P.migrate(p); await tx('projects', 'readwrite', (s) => s.put(v3)); return v3; }
+    const delProject = (id) => tx('projects', 'readwrite', (s) => s.delete(id));
+
     /* ---- legacy readers: never create a database that does not exist ---- */
     function openLegacy(name) {
       return new Promise((res) => {
@@ -111,7 +115,10 @@
       }
       for (const p of await readAll(ed, 'projects', false)) {
         const lid = 'prj:' + p.id, led = await ledgerGet(lid);
-        if (led && led.status === 'verified') { report.skipped++; continue; }
+        if (led && led.status === 'verified') {
+          const cur = await loadProject(p.id);          // deleted here stays deleted; edited in an older build is copied again
+          if (!cur || !((p.updated || 0) > (cur.updated || 0))) { report.skipped++; continue; }
+        }
         try {
           const v3 = P.migrate(p); const errs = P.validate(v3).filter((e) => !/missing asset/.test(e));  // missing media is reported by the app, not a blocker
           if (errs.length) throw new Error(errs[0]);
@@ -126,9 +133,22 @@
 
     const _put = (rec) => tx('assets', 'readwrite', (st) => st.put(rec));
     const _delProject = (id) => tx('projects', 'readwrite', (st) => st.delete(id));
-    return { putAsset, getAsset, listAssets, deleteAsset, _put, _delProject, saveProject, loadProject, listProjects, migrate, _close: async () => { (await open()).close(); } };
+    let readyP = null;
+    const ready = () => readyP || (readyP = migrate().catch((e) => ({ copied: 0, skipped: 0, projects: 0, failed: [{ id: '*', error: String(e && e.message || e) }], missingLegacy: [] })));
+
+    return { putAsset, getAsset, listAssets, deleteAsset, _put, _delProject, putProject, delProject, ready, saveProject, loadProject, listProjects, migrate, _close: async () => { (await open()).close(); } };
   }
 
-  root.GenesisStore = { createStore, NAME };
+  let one = null;
+  const shared = () => one || (one = createStore());
+
+  /* Asset ids that any project still points at. Used so deleting a take never breaks an edit. */
+  async function usedAssetIds(store) {
+    const used = new Set();
+    for (const p of await store.listProjects()) Object.keys(p.assets || {}).forEach((id) => used.add(id));
+    return used;
+  }
+
+  root.GenesisStore = { createStore, shared, usedAssetIds, NAME };
   if (typeof module !== 'undefined') module.exports = root.GenesisStore;
 })(typeof window !== 'undefined' ? window : globalThis);
