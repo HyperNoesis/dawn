@@ -7,7 +7,7 @@
 <main id="main" class="mix" tabindex="-1">
 <div id="lanes"></div>
 <section class="chain" aria-label="Voice chain"><span class="tm">Voice</span>
-<button class="tog" data-c="hp" aria-pressed="true">Rumble cut</button><span class="sep">›</span><button class="tog" data-c="comp" aria-pressed="true">Compress</button><span class="sep">›</span><button class="tog" data-c="lim" aria-pressed="true">Limit</button><span class="sep">›</span><button class="tog" disabled title="Denoise is not built yet">Denoise · soon</button></section>
+<button class="tog" data-c="hp" aria-pressed="true">Rumble cut</button><span class="sep">›</span><button class="tog" data-c="comp" aria-pressed="true">Compress</button><span class="sep">›</span><button class="tog" data-c="lim" aria-pressed="true">Limit</button><span class="sep">›</span><button class="tog" data-c="dn" aria-pressed="false" title="RNNoise, runs on this device. Removes steady hiss and room noise; it can make a very noisy voice sound slightly processed.">Denoise</button><span class="tm" id="dnmsg" aria-live="polite"></span></section>
 <div class="empty" id="empty" hidden><h2>Nothing to mix yet</h2><p>Record a take, or add an audio or video file.</p></div>
 <div class="dock"><button class="btn key" id="play" type="button">Play</button><span class="tm" id="time" style="align-self:center;min-width:84px;text-align:center">0:00 / 0:00</span>
 <label class="btn ghost" for="add">Add audio<input id="add" type="file" accept="audio/*,video/*" hidden></label><button class="btn ghost" id="match" type="button">Match target</button><button class="btn ghost" id="exp" type="button">Export WAV</button></div>
@@ -16,16 +16,23 @@
 <script src="js/providers/storage-provider.js"></script><script src="js/storage.js"></script>
 <script src="js/model/project-v3.js"></script><script src="js/services/store.js"></script><script src="js/audio/loudness.js"></script>
 <script>(function(){
-var $=function(i){return document.getElementById(i)},TARGET=-16,lanes=[],chain={hp:true,comp:true,lim:true},masterGain=1,ctx=null,playing=null,t0=0,off=0,raf=0,measureTimer=0;
+var $=function(i){return document.getElementById(i)},TARGET=-16,lanes=[],chain={hp:true,comp:true,lim:true,dn:false},masterGain=1,ctx=null,playing=null,t0=0,off=0,raf=0,measureTimer=0;
 var COL=['--a-fn-video','--a-fn-audio','--a-fn-fx','--a-fn-text'];
 function AC(){return ctx||(ctx=new (window.AudioContext||window.webkitAudioContext)())}
+/* RNNoise needs a 48 kHz context and its worklet loaded into THAT context. Resolves true when ready, false (with a message) when not. */
+async function prep(c){if(c._rn)return true;var m=$('dnmsg');
+  try{if(!c.audioWorklet||typeof AudioWorkletNode==='undefined')throw new Error('This browser cannot run the denoiser.');
+    if(c.sampleRate!==48000)throw new Error('The denoiser needs a 48 kHz audio device (this one runs at '+c.sampleRate+').');
+    await c.audioWorklet.addModule('js/worklets/rnnoise-worklet.js');c._rn=true;m.textContent='';return true}
+  catch(e){m.textContent=(e&&e.message)||'Denoise could not start.';return false}}
 /* ONE graph, built the same way live (AudioContext) and offline (OfflineAudioContext). taps=true adds meters. */
 function build(c,taps,startAt){
   var anySolo=lanes.some(function(l){return l.solo}),master=c.createGain();master.gain.value=masterGain;var tail=master;
   if(chain.lim){var lim=c.createDynamicsCompressor();lim.threshold.value=-1;lim.knee.value=0;lim.ratio.value=20;lim.attack.value=0.003;lim.release.value=0.08;master.connect(lim);tail=lim}
   tail.connect(c.destination);var srcs=[];
   lanes.forEach(function(l){var s=c.createBufferSource();s.buffer=l.buffer;var n=s,g=c.createGain();
-    if(l.voice){if(chain.hp){var h=c.createBiquadFilter();h.type='highpass';h.frequency.value=80;n.connect(h);n=h}
+    if(l.voice){if(chain.dn&&c._rn){var r=new AudioWorkletNode(c,'rnnoise-processor',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[1]});n.connect(r);n=r}
+      if(chain.hp){var h=c.createBiquadFilter();h.type='highpass';h.frequency.value=80;n.connect(h);n=h}
       if(chain.comp){var k=c.createDynamicsCompressor();k.threshold.value=-24;k.knee.value=12;k.ratio.value=3;k.attack.value=0.01;k.release.value=0.2;n.connect(k);n=k}}
     n.connect(g);g.gain.value=(l.mute||(anySolo&&!l.solo))?0:l.vol;g.connect(master);
     if(taps){var a=c.createAnalyser();a.fftSize=1024;g.connect(a);l.an=a}
@@ -33,7 +40,7 @@ function build(c,taps,startAt){
   return srcs}
 function dur(){return lanes.reduce(function(m,l){return Math.max(m,l.buffer.duration)},0)}
 function fmt(t){t=Math.max(0,t|0);return(t/60|0)+':'+('0'+t%60).slice(-2)}
-async function measure(){if(!lanes.length)return null;var sr=lanes[0].buffer.sampleRate,len=Math.ceil(dur()*sr),o=new OfflineAudioContext(2,len,sr);build(o,false,0);var r=await o.startRendering();return{buf:r,lufs:GenesisLoudness.measure([r.getChannelData(0),r.getChannelData(1)],sr)}}
+async function measure(){if(!lanes.length)return null;var sr=chain.dn?48000:lanes[0].buffer.sampleRate,len=Math.ceil(dur()*sr),o=new OfflineAudioContext(2,len,sr);if(chain.dn&&!(await prep(o)))chain.dn=false,document.querySelector('.chain [data-c=dn]').setAttribute('aria-pressed','false');build(o,false,0);var r=await o.startRendering();return{buf:r,lufs:GenesisLoudness.measure([r.getChannelData(0),r.getChannelData(1)],sr)}}
 function schedule(){clearTimeout(measureTimer);measureTimer=setTimeout(async function(){var m=await measure();if(!m)return;var v=m.lufs,e=$('lm');e.textContent=isFinite(v)?v.toFixed(1):'–';e.className=isFinite(v)&&Math.abs(v-TARGET)<=1?'hit':'off';e.dataset.v=v},300)}
 function drawWave(l){var cv=l.cv,w=cv.width=cv.clientWidth*devicePixelRatio,h=cv.height=64*devicePixelRatio,x=cv.getContext('2d'),d=l.buffer.getChannelData(0),step=Math.max(1,Math.floor(d.length/w));
   x.fillStyle=getComputedStyle(document.documentElement).getPropertyValue(l.col).trim()||'#888';for(var i=0;i<w;i++){var mn=1,mx=-1;for(var j=0;j<step;j++){var v=d[i*step+j]||0;if(v<mn)mn=v;if(v>mx)mx=v}var y1=(1-mx)*h/2,y2=(1-mn)*h/2;x.fillRect(i,y1,1,Math.max(1,y2-y1))}}
@@ -50,7 +57,7 @@ function start(){var c=AC();if(c.state==='suspended')c.resume();playing=build(c,
     if(p>=dur()){off=0;stop();return}raf=requestAnimationFrame(tick)})()}
 function restart(){if(!playing)return;off=at();stop();start()}
 $('play').onclick=function(){if(playing){off=at();stop()}else if(lanes.length)start()};
-document.querySelectorAll('.chain .tog[data-c]').forEach(function(b){b.onclick=function(){chain[b.dataset.c]=!chain[b.dataset.c];b.setAttribute('aria-pressed',chain[b.dataset.c]);lanes.forEach(function(l){if(l.voice)l.chainTouched=1});restart();schedule()}});
+document.querySelectorAll('.chain .tog[data-c]').forEach(function(b){b.onclick=async function(){if(b.dataset.c==='dn'&&!chain.dn&&!(await prep(AC())))return;chain[b.dataset.c]=!chain[b.dataset.c];b.setAttribute('aria-pressed',chain[b.dataset.c]);lanes.forEach(function(l){if(l.voice)l.chainTouched=1});restart();schedule()}});
 $('match').onclick=async function(){var m=await measure();if(!m||!isFinite(m.lufs))return;masterGain=Math.min(4,masterGain*Math.pow(10,(TARGET-m.lufs)/20));restart();schedule()};
 $('exp').onclick=async function(){var m=await measure();if(!m)return;var b=m.buf,n=b.length,ch=2,out=new DataView(new ArrayBuffer(44+n*ch*2));
   function s(o,t){for(var i=0;i<t.length;i++)out.setUint8(o+i,t.charCodeAt(i))}s(0,'RIFF');out.setUint32(4,36+n*4,true);s(8,'WAVEfmt ');out.setUint32(16,16,true);out.setUint16(20,1,true);out.setUint16(22,2,true);out.setUint32(24,b.sampleRate,true);out.setUint32(28,b.sampleRate*4,true);out.setUint16(32,4,true);out.setUint16(34,16,true);s(36,'data');out.setUint32(40,n*4,true);
