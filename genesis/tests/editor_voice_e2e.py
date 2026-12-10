@@ -18,7 +18,7 @@ with sync_playwright() as p:
         d=pg.evaluate("""async()=>{const blob=await EdExport.exportMp4(EdUI.S.eng,{long:360,fps:30,persist:false});const u=new Uint8Array(await blob.arrayBuffer());let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s)}""")
         path="/tmp/voice_%s.mp4"%(v or "none"); open(path,"wb").write(base64.b64decode(d)); return path
     a=export(None); e=export("echo")
-    tail0=vol(a,2.15,0.5); tail1=vol(e,2.15,0.5); tone0=vol(a,0.2,1.0); tone1=vol(e,0.2,1.0)
+    tail0=vol(a,1.15,0.5); tail1=vol(e,1.15,0.5); tone0=vol(a,0.2,0.7); tone1=vol(e,0.2,0.7)   # sil.webm: tone 0-1 s, silent 1-3 s
     print("silence window: none %.1f dB, echo %.1f dB | tone window: none %.1f, echo %.1f"%(tail0,tail1,tone0,tone1))
     ok = tail0<-60 and tail1>-45 and tone1>-40 and not errs
     print("PASS" if ok else "FAIL","echo leaves a tail after the sound stops"); b.close(); sys.exit(0 if ok and has else 1)

@@ -1,5 +1,5 @@
 # Editor Pro tests
-1. Make media: see commands below (ffmpeg, VP8 WebM + OGG) into /tmp/media (a.webm 640x360 4s, b.webm 360x640 3s, m.ogg 5s).
+1. Make media: run tools/make-test-media.sh. Older notes on the commands (ffmpeg, VP8 WebM + OGG) into /tmp/media (a.webm 640x360 4s, b.webm 360x640 3s, m.ogg 5s).
    ffmpeg -f lavfi -i testsrc2=size=640x360:rate=30:duration=4 -f lavfi -i sine=frequency=440:duration=4 -c:v libvpx -b:v 1M -c:a libvorbis a.webm
    ffmpeg -f lavfi -i mandelbrot=size=360x640:rate=30 -t 3 -f lavfi -i sine=frequency=660:duration=3 -c:v libvpx -b:v 1M -c:a libvorbis -shortest b.webm
    ffmpeg -f lavfi -i sine=frequency=220:duration=5 -c:a libvorbis m.ogg

@@ -9,6 +9,3 @@ Use a real Android phone (ideally 4 GB RAM) on the branch preview. Report each l
 4. Press Tab on a keyboard (or screen reader swipe): does "Skip to the preview" appear first?
 5. Export a 1 minute 720p video. Time it. Note the result and any message.
 6. Close the tab mid-edit and reopen: is the project back?
-
-## Not built yet (do not test)
-Library merge, after-record screen, Mix, Meet, Broadcast, one shared store.
