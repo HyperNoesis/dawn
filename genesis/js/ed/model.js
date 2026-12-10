@@ -32,9 +32,9 @@
   ];
   const ADJ = [
     { k: 'br', n: 'Brightness' }, { k: 'co', n: 'Contrast' }, { k: 'sa', n: 'Saturation' }, { k: 'hu', n: 'Hue' },
-    { k: 'te', n: 'Temperature' }, { k: 'fa', n: 'Fade' }, { k: 'vi', n: 'Vignette' }, { k: 'gr', n: 'Grain' }, { k: 'bl', n: 'Blur' }
+    { k: 'ex', n: 'Exposure' }, { k: 'te', n: 'Temperature' }, { k: 'ti', n: 'Tint' }, { k: 'fa', n: 'Fade' }, { k: 'vi', n: 'Vignette' }, { k: 'gr', n: 'Grain' }, { k: 'bl', n: 'Blur' }
   ];
-  const ADJ_KEYS = ['br', 'co', 'sa', 'hu', 'te', 'bl', 'vi', 'gr', 'fa', 'sep', 'gray'];
+  const ADJ_KEYS = ['br', 'co', 'sa', 'hu', 'te', 'ex', 'ti', 'bl', 'vi', 'gr', 'fa', 'sep', 'gray'];
   const FX = [
     { id: 'zigzag', n: 'Zigzag' }, { id: 'wave', n: 'Wave' }, { id: 'glitch', n: 'Glitch' }, { id: 'rgb', n: 'RGB Split' },
     { id: 'shake', n: 'Shake' }, { id: 'pulse', n: 'Beat Pulse' }, { id: 'vhs', n: 'VHS' }, { id: 'glow', n: 'Glow' },
@@ -322,6 +322,7 @@
   }
   function cssFilter(a) {
     const f = [];
+    if (a.ex) f.push('brightness(' + Math.pow(2, a.ex / 50).toFixed(3) + ')'); /* exposure: +-100 = +-2 stops */
     if (a.br) f.push('brightness(' + Math.max(0, 1 + a.br / 100).toFixed(3) + ')');
     if (a.co) f.push('contrast(' + Math.max(0, 1 + a.co / 100).toFixed(3) + ')');
     if (a.sa) f.push('saturate(' + Math.max(0, 1 + a.sa / 100).toFixed(3) + ')');

@@ -14,7 +14,7 @@
     inp.addEventListener('change', U.endLive); sync(); row.sync = sync; return row;
   }
   const chips = (items, cur, on) => h('div', { class: 'chips' }, items.map((it) => h('button', { class: 'chip' + (cur === it[0] ? ' on' : ''), onclick: () => on(it[0]) }, it[1])));
-  const swatches = (cur, on, none) => h('div', { class: 'sw' }, (none ? [''] : []).concat(COLORS).map((c) => h('button', { class: 'swc' + (cur === c ? ' on' : '') + (c ? '' : ' none'), style: c ? 'background:' + c : '', onclick: () => on(c), 'aria-label': c || 'none' })));
+  const swatches = (cur, on, none) => h('div', { class: 'sw' }, (none ? [''] : []).concat(((window.GenesisBrandKit && window.GenesisBrandKit.colors()) || []).filter((c) => COLORS.indexOf(c) < 0), COLORS).map((c) => h('button', { class: 'swc' + (cur === c ? ' on' : '') + (c ? '' : ' none'), style: c ? 'background:' + c : '', onclick: () => on(c), 'aria-label': c || 'none' })));
   const tabs = (list, cur, on) => h('div', { class: 'seg' }, list.map((t) => h('button', { class: cur === t[0] ? 'on' : '', onclick: () => on(t[0]) }, t[1])));
   const sect = (t) => h('div', { class: 'sect' }, t);
   const pick = (accept, multiple, cb) => { const inp = h('input', { type: 'file', accept, multiple: !!multiple, hidden: true, onchange: () => { const f = Array.from(inp.files); inp.remove(); if (f.length) cb(f); } }); document.body.append(inp); inp.click(); };

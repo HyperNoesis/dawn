@@ -74,6 +74,7 @@
     const p = eng.p, SR = 48000, frames = Math.max(1, Math.ceil(dur * SR)), oc = new OfflineAudioContext(2, frames, SR), STEP = 0.02, n = Math.ceil(dur / STEP) + 1;
     const clips = []; p.tracks.forEach((tr) => { if (tr.hidden) return; tr.clips.forEach((c) => { if (c.type === 'video' || c.type === 'audio') clips.push(c); }); });
     if (!clips.length) return null;
+    const ML = root.GenesisAudio && root.GenesisAudio.master ? root.GenesisAudio.master(oc) : null; if (ML) ML.connect(oc.destination); /* master safety limiter */
     /* per-clip transition crossfade multipliers on the same 20 ms grid */
     const mult = {}; clips.forEach((c) => { mult[c.id] = null; });
     for (let i = 0; i < n; i++) { const pl = M.plan(p, Math.min(dur - 1e-4, i * STEP)); pl.forEach((it) => { if (it.a) { [[it.a, 1 - it.p], [it.b, it.p]].forEach(([c, v]) => { if (mult[c.id] === undefined) return; (mult[c.id] = mult[c.id] || new Float32Array(n).fill(1))[i] = v; }); } }); }
@@ -93,14 +94,30 @@
         const sk = (c.rev && c.type === 'video' ? c.assetId + ':r' : c.assetId) + ':s' + c.speed; if (!bufs.has(sk)) bufs.set(sk, stretchBuf(oc, buf, c.speed));
         buf = bufs.get(sk); off /= c.speed; fixed = true;
       }
-      const src = oc.createBufferSource(); src.buffer = buf; const g = oc.createGain(); { const ec = eng._eqChain(oc, src, g); eng._eqApply(ec, c); } g.connect(oc.destination);
+      const src = oc.createBufferSource(); src.buffer = buf; const g = oc.createGain(); { const ec = eng._eqChain(oc, src, g); eng._eqApply(ec, c); } g.connect(ML || oc.destination);
       const steps = Math.max(2, Math.ceil(c.dur / STEP) + 1), rate = new Float32Array(steps), gain = new Float32Array(steps);
       for (let k = 0; k < steps; k++) { const lt = Math.min(c.dur, k * STEP), t = c.start + lt, gi = Math.min(n - 1, Math.round(t / STEP)); rate[k] = clamp(M.rateAt(c, lt), 0.0625, 16); gain[k] = eng._gain(c, t) * (mult[c.id] ? mult[c.id][gi] : 1); }
       src.playbackRate.setValueAtTime(rate[0], 0); if (fixed) src.playbackRate.value = 1; else if (M.hasCurve(c)) src.playbackRate.setValueCurveAtTime(rate, c.start, c.dur); else src.playbackRate.value = c.speed;
       g.gain.setValueCurveAtTime(gain, c.start, Math.max(STEP * 2, c.dur));
       src.start(c.start, off); src.stop(c.start + c.dur); any = true;
     }
-    return any ? oc.startRendering() : null;
+    return any ? normalise(await oc.startRendering()) : null;
+  }
+
+  /* Loudness normalisation on export (spec P1): bring the mix to -16 LUFS, at most +9 dB up, never past -0.2 dBFS. Quiet-only mixes are raised, loud ones lowered. */
+  const TARGET_LUFS = -16;
+  function normalise(buf) {
+    try {
+      const L = root.GenesisLoudness; if (!L || !buf) return buf;
+      const ch = []; for (let i = 0; i < buf.numberOfChannels; i++) ch.push(buf.getChannelData(i));
+      const r = L.measure(ch, buf.sampleRate), lufs = typeof r === 'number' ? r : r && (r.lufs != null ? r.lufs : r.integrated);
+      if (!isFinite(lufs)) return buf;
+      let peak = 0; ch.forEach((d) => { for (let i = 0; i < d.length; i++) { const v = Math.abs(d[i]); if (v > peak) peak = v; } });
+      let g = Math.pow(10, Math.min(9, TARGET_LUFS - lufs) / 20); if (peak > 0) g = Math.min(g, 0.977 / peak);
+      if (Math.abs(g - 1) > 0.01) ch.forEach((d) => { for (let i = 0; i < d.length; i++) d[i] *= g; });
+      buf.normalisedFrom = lufs; buf.normalisedGainDb = 20 * Math.log10(g);
+    } catch (_) { /* keep the mix as is */ }
+    return buf;
   }
 
 

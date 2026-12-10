@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Genesis — Live Call</title>
+<title>Genesis — Meet</title>
 <link rel="icon" href="assets/genesis-logo-atelier.png">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0B0E14">
@@ -25,7 +25,7 @@
            there's something more specific and better to show — so even a
            total JS failure still shows something true, never blank. -->
       <div id="callNotConfigured" class="call-soon">
-        <div class="page-head"><div><h1>Live call</h1><p class="subtitle">Bring a guest into your studio.</p></div></div>
+        <div class="page-head"><div><h1>Meet</h1><p class="subtitle">Bring a guest into your studio.</p></div></div>
         <div class="call-soon-card">
           <span class="g-chip g-chip--warn">Not available yet</span>
           <h2>Live calling is not set up on this deployment</h2>
@@ -39,9 +39,13 @@
 
       <div id="callJoinScreen" class="section hidden">
         <div class="info-card" style="max-width:420px; margin: 40px auto;">
-          <span class="g-chip g-chip--warn" style="margin-bottom:12px">Experimental</span>
+          <span class="g-chip g-chip--warn" style="margin-bottom:12px">Preview</span>
           <h3>Start or join a call</h3>
-          <p class="honesty-note" style="margin-top:0;">Up to 6 people per room, camera only. Calls connect directly between browsers and have not been tested on every network, so they may fail behind strict firewalls.</p>
+          <p class="honesty-note" style="margin-top:0;">Up to 4 people per room. Calls connect directly between phones and have not yet been proven on mobile data, so treat Meet as a preview.</p>
+          <p class="honesty-note" id="callTurnNote" hidden style="margin-top:0;color:var(--warn,#F2B84B)">No relay is set up, so calls may fail on mobile data or strict networks.</p>
+          <video id="callPreview" class="hidden" autoplay playsinline muted style="width:100%;border-radius:12px;background:#0F1114;aspect-ratio:4/3;object-fit:cover;margin-bottom:8px"></video>
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px"><div style="flex:1;height:8px;border-radius:4px;background:var(--border,#363B41);overflow:hidden" aria-hidden="true"><div id="callMeterBar" style="height:100%;width:0;background:#6FCF97"></div></div><span id="callMeterNum" style="font:500 13px/16px system-ui;font-variant-numeric:tabular-nums;min-width:56px;text-align:right">-60 dB</span></div>
+          <button class="btn full" id="callCheckBtn" type="button" style="min-height:48px;margin-bottom:12px">Check camera and mic</button>
           <div class="field">
             <label for="callNameInput">Your name</label>
             <input type="text" id="callNameInput" placeholder="How others will see you">
@@ -61,7 +65,13 @@
           <div class="call-room-label">Room: <strong id="callRoomLabel"></strong>
             <button type="button" class="link-btn" id="callCopyLinkBtn" style="margin-left:8px;">Copy invite link</button>
           </div>
-          <div class="call-status" id="callStatus">Connecting…</div>
+          <div class="call-status" id="callStatus" role="status" aria-live="polite">Connecting…</div>
+          <button type="button" class="btn hidden" id="callRejoinBtn" style="min-height:44px">Rejoin</button>
+        </div>
+        <div id="callRecBanner" class="hidden" role="status" style="background:#FF6B5E;color:#17130D;font:500 13px/16px system-ui;padding:8px 12px;text-align:center"></div>
+        <div id="callConsent" class="hidden" role="alertdialog" aria-labelledby="callConsentText" style="position:fixed;inset:auto 12px 96px 12px;z-index:50;background:#23272B;color:#F4F0E8;border:1px solid #6B737C;border-radius:16px;padding:16px;max-width:420px;margin:0 auto">
+          <p id="callConsentText" style="margin:0 0 12px;font:15px/22px system-ui"></p>
+          <div style="display:flex;gap:8px"><button class="btn primary" id="callConsentYes" type="button" style="min-height:48px;flex:1">Allow</button><button class="btn" id="callConsentNo" type="button" style="min-height:48px;flex:1">No</button></div>
         </div>
 
         <div class="call-gallery" id="callGallery"><!-- tiles injected by js/call.js --></div>
@@ -69,6 +79,7 @@
         <div class="call-controlbar">
           <button class="call-ctrl-btn" id="callMicBtn" type="button" aria-label="Mute microphone" aria-pressed="false" title="Mute microphone"></button>
           <button class="call-ctrl-btn" id="callCamBtn" type="button" aria-label="Turn off camera" aria-pressed="false" title="Turn off camera"></button>
+          <button class="call-ctrl-btn" id="callRecBtn" type="button" aria-label="Record this call (asks everyone first)" aria-pressed="false" title="Record this call (asks everyone first)"></button>
           <button class="call-ctrl-btn call-end-btn" id="callEndBtn" type="button" aria-label="Leave call" title="Leave call"></button>
         </div>
       </div>
@@ -85,6 +96,7 @@
   <script src="js/nav.js"></script>
   <script src="js/net-status.js"></script>
   <script>window.VS.renderNav('call');</script>
+  <script src="js/meet-core.js"></script>
   <script src="js/call.js"></script>
 <script src="js/genesis-design.js"></script>
 </body>

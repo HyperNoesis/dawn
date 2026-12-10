@@ -1,0 +1,24 @@
+/* Broadcast layout (spec section 4, W10): a dock on Studio. Charcoal tokens, 44 px targets, nothing below 12 px. */
+#bcDock{position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--a-shell);color:var(--a-text);border-top:1px solid var(--a-border);padding:var(--a-s2) var(--a-s3) calc(var(--a-s2) + env(safe-area-inset-bottom,0px));display:none;font:500 13px/16px var(--a-font-ui);max-height:46vh;overflow:auto}
+body.bc-on #bcDock{display:block}
+body.bc-on #studioShell{padding-bottom:calc(220px + env(safe-area-inset-bottom,0px))}
+#bcDock .bc-row{display:flex;gap:var(--a-s2);align-items:center;flex-wrap:wrap;margin-bottom:var(--a-s2)}
+#bcDock .bc-label{color:var(--a-text-2);font:500 12px/16px var(--a-font-ui);min-width:56px}
+#bcDock button{min-height:44px;min-width:44px;padding:0 var(--a-s3);border-radius:var(--a-r-control);border:1px solid var(--a-border-input);background:var(--a-panel);color:var(--a-text);font:500 13px/16px var(--a-font-ui);cursor:pointer}
+#bcDock button:focus-visible{outline:2px solid var(--a-focus);outline-offset:2px}
+#bcDock button[aria-pressed="true"]{border:2px solid var(--a-accent);background:var(--a-accent-wash)}
+#bcDock button:disabled{color:var(--a-disabled);cursor:not-allowed}
+#bcDock .bc-go{background:var(--a-accent);color:var(--a-on-accent);border-color:var(--a-accent);flex:1;min-height:48px}
+#bcDock .bc-hold{position:relative;overflow:hidden;background:var(--a-destructive-fill);color:var(--a-destructive-on);border-color:var(--a-destructive-fill);flex:1;min-height:48px;user-select:none;touch-action:none}
+#bcDock .bc-hold i{position:absolute;left:0;top:0;bottom:0;width:0;background:rgba(255,255,255,.28)}
+#bcDock .bc-hold span{position:relative}
+#bcStatus{display:flex;gap:var(--a-s2);align-items:center;font-variant-numeric:tabular-nums}
+#bcStatus .bc-pill{padding:4px 10px;border-radius:var(--a-r-chip);border:1px solid var(--a-border-input);font-weight:600}
+#bcStatus[data-live="1"] .bc-pill{background:var(--a-record);color:#17130D;border-color:var(--a-record)}
+#bcStatus[data-level="warn"] #bcHealth{color:var(--a-warning)}#bcStatus[data-level="bad"] #bcHealth{color:var(--a-error)}#bcStatus[data-level="ok"] #bcHealth{color:var(--a-success)}
+#bcMeter{flex:1;min-width:80px;height:8px;border-radius:4px;background:var(--a-border);overflow:hidden}
+#bcMeter i{display:block;height:100%;width:0;background:var(--a-fn-audio)}
+#bcMicNum{min-width:56px;text-align:right;font-variant-numeric:tabular-nums}
+#bcEmpty{color:var(--a-text-2)}
+.studio-mode-switch button[data-bc]{min-height:44px}
+@media (prefers-reduced-motion:no-preference){#bcDock{animation:bcUp var(--a-d-sheet) var(--a-ease)}@keyframes bcUp{from{transform:translateY(12px);opacity:0}}}

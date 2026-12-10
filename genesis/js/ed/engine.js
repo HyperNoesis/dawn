@@ -283,8 +283,9 @@
     try { this.lutPath = root.EdGpu.applyToContext(x, lut, k); } catch (e) { this.lutPath = 'error'; }
   };
   P._grade = function (x, a, w, h) {
-    if (!(a.te || a.fa > 0 || a.vi > 0 || a.gr > 0)) return;
+    if (!(a.te || a.ti || a.fa > 0 || a.vi > 0 || a.gr > 0)) return;
     x.save(); x.globalCompositeOperation = 'source-atop';
+    if (a.ti) { x.fillStyle = a.ti > 0 ? 'rgba(255,40,200,' + Math.min(0.3, a.ti / 100 * 0.25) + ')' : 'rgba(40,220,90,' + Math.min(0.3, -a.ti / 100 * 0.25) + ')'; x.fillRect(0, 0, w, h); } /* tint: green (-) to magenta (+) */
     if (a.te) { x.fillStyle = a.te > 0 ? 'rgba(255,150,40,' + Math.min(0.35, a.te / 100 * 0.3) + ')' : 'rgba(60,140,255,' + Math.min(0.35, -a.te / 100 * 0.3) + ')'; x.fillRect(0, 0, w, h); }
     if (a.fa > 0) { x.fillStyle = 'rgba(200,200,206,' + (a.fa / 100 * 0.35) + ')'; x.fillRect(0, 0, w, h); }
     if (a.vi > 0) { const g = x.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.25, w / 2, h / 2, Math.max(w, h) * 0.7); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,' + (a.vi / 100 * 0.85) + ')'); x.fillStyle = g; x.fillRect(0, 0, w, h); }

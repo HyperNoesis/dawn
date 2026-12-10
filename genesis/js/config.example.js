@@ -14,5 +14,7 @@ window.VS.config = {
   business: { name: '', email: '', jurisdiction: 'Nigeria', effectiveDate: '', whatsapp: '' },   // fills Privacy/Terms pages + pilot contact
   payLinks: { pro: '' },                                                                          // optional hosted payment link
   supabaseUrl: '',      // e.g. 'https://xxxxx.supabase.co'
+  // Meet relay (TURN). Use short-lived credentials from your TURN provider, never a master secret. Empty = Meet warns that mobile data may fail.
+  turn: { urls: '', username: '', credential: '' },
   supabaseAnonKey: ''   // the "anon public" key from Project Settings > API
 };
