@@ -13,7 +13,7 @@
 var $=function(i){return document.getElementById(i)},q=new URLSearchParams(location.search),store=GenesisStore.createStore();
 try{await store.migrate()}catch(e){}
 var all=(await store.listAssets()).filter(function(a){return a.source==='studio'}).sort(function(a,b){return b.created-a.created});
-var take=q.get('id')?await store.getAsset(q.get('id')):all[0];
+var take=(q.get('id')&&await store.getAsset(q.get('id')))||all[0];
 if(!take){$('empty').hidden=false;return}
 var n=all.findIndex(function(a){return a.id===take.id}),num=all.length-n;
 $('title').textContent=(take.meta&&take.meta.name)||('Take '+num);document.title=$('title').textContent+' · Genesis';

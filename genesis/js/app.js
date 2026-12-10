@@ -3140,6 +3140,7 @@
       link.download = `genesis-${Date.now()}.${window.VS.extForMime(recType)}`;
       link.textContent = 'Download';
       item.appendChild(link);
+      if (saveOk && savedId) { const open = document.createElement('a'); open.href = 'take.html?id=' + encodeURIComponent(savedId); open.textContent = 'Edit or share'; open.style.marginLeft = '12px'; item.appendChild(open); }   // after-record screen (W2)
       if (window.VS.RecExtras) window.VS.RecExtras.decorate(item, ex);
       if (window.VS.Trim) window.VS.Trim.attach(item, blob, async (nb, nt, meta) => {   // trimmed copy: saved as its own recording, original untouched
         try { await window.VS.storage.saveRecording(nb, { createdAt: new Date().toLocaleString(), environment: els.envSelect.value, quality: els.qualitySelect.value, aspect: compositionEngine.aspectId, fps, bitrate: parseInt(els.bitrateSelect.value, 10), trimmedFrom: meta.trimmedFrom }); } catch (e) {}
