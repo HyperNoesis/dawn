@@ -126,6 +126,8 @@
         h('div', { class: 'chips' }, h('button', { class: 'chip' + (cap.replace ? ' on' : ''), onclick: () => { cap.replace = !cap.replace; U.renderSheet(); } }, 'Replace earlier captions')));
       const prog = h('div', { class: 'prog', hidden: true }, h('i')), msg = h('p', { class: 'mut', 'aria-live': 'polite' });
       const go = h('button', { class: 'btn key big', 'data-act': 'run-captions', disabled: cap.busy || !tg.length, onclick: () => run(tg, go, prog, msg) }, I('caption', 20), cap.busy ? 'Working…' : 'Create captions');
+      const heard = tg.filter((c) => root.EdTranscript.forClip(S.p, c).length);
+      if (heard.length) body.append(h('button', { class: 'btn big', 'data-act': 'transcript', onclick: () => transcript(heard[0]) }, 'Edit by words'));
       body.append(go, prog, msg, h('p', { class: 'mut small' }, 'Runs on this device. The first time, the speech model downloads (about 40 to 75 MB) and stays in your browser. Captions are normal text clips, so you can edit, move or restyle them.'));
       if (has) body.append(UI.sect('Restyle existing captions'), h('div', { class: 'chips' }, C.STYLES.map((st) => h('button', { class: 'chip', onclick: () => { edit(() => { S.p.tracks.forEach((t) => t.clips.forEach((c) => { if (c.cap) C.applyStyle(c, st); })); }); toast('Captions restyled'); } }, st.n))));
     }
@@ -139,20 +141,35 @@
         let r; try {
           r = await C.captionClip(c, blob, { model: cap.model, lang: cap.lang, style: cap.style, onProgress: (p) => { msg.textContent = label + p.text + (p.stage === 'download' ? ' ' + Math.round(p.pct * 100) + '%' : ''); bar.style.width = ((i + (p.stage === 'download' ? 0.05 + p.pct * 0.55 : p.stage === 'listen' ? 0.7 : 0.02)) / tg.length * 100) + '%'; } });
         } catch (e) { if (/decode|EncodingError|audio/i.test(String(e && e.message)) ) { msg.textContent = label + 'no sound found in this clip'; continue; } throw e; }
-        fresh.push({ clip: c, clips: r.clips }); added += r.clips.length; lines += r.lines; used = r.device; segOnly = segOnly || r.segmentsOnly;
+        fresh.push({ clip: c, clips: r.clips, words: r.list }); added += r.clips.length; lines += r.lines; used = r.device; segOnly = segOnly || r.segmentsOnly;
       }
       if (!added) { msg.textContent = 'No speech was found.'; }
       else {
         edit(() => {
           const ids = new Set(fresh.map((f) => f.clip.id));
           if (cap.replace) S.p.tracks.forEach((t) => { t.clips = t.clips.filter((x) => !(x.cap && ids.has(x.cap))); });
-          fresh.forEach((f) => f.clips.forEach((c) => M.addClip(S.p, c)));
+          fresh.forEach((f) => { root.EdTranscript.save(S.p, f.clip, f.words); f.clips.forEach((c) => M.addClip(S.p, c)); });
         });
         msg.textContent = added + ' caption' + (added === 1 ? '' : 's') + ' added' + (used ? ' (' + used + ')' : '') + (segOnly ? '. This model gave phrase timing, so words are spread evenly.' : '.'); bar.style.width = '100%';
         toast(added + ' captions added');
       }
     } catch (e) { msg.textContent = 'Captions failed: ' + (e && e.message ? e.message : e) + '. Check your connection for the first download and try again.'; }
     finally { cap.busy = false; btn.disabled = false; btn.lastChild.textContent = 'Create captions'; }
+  }
+  /* Transcript: tap words, then cut them out of the video or fix their spelling. */
+  function transcript(clip) {
+    const T = root.EdTranscript, words = T.forClip(S.p, clip), picked = new Set(), can = T.canCut(S.p, clip.id);
+    const style = () => cap.style;
+    const cutBtn = h('button', { class: 'btn key', 'data-act': 'cut-words', disabled: true }, 'Cut from video');
+    const fixBtn = h('button', { class: 'btn', 'data-act': 'fix-word', disabled: true }, 'Fix word');
+    const list = h('div', { class: 'words', role: 'group', 'aria-label': 'Transcript' }, words.map((w) => h('button', { class: 'word', 'aria-pressed': 'false', 'data-i': w.i, onclick: (e) => {
+      const b = e.currentTarget; if (picked.has(w.i)) picked.delete(w.i); else picked.add(w.i); b.setAttribute('aria-pressed', String(picked.has(w.i)));
+      cutBtn.disabled = !can || !picked.size; fixBtn.disabled = picked.size !== 1; } }, w.text)));
+    const m = U.modal([h('h3', null, 'Edit by words'), h('p', { class: 'mut' }, can ? 'Tap the words to remove. Undo brings them back.' : 'You can fix spelling here. Cutting needs a normal-speed clip on the main track.'), list,
+      h('div', { class: 'mbtns' }, h('button', { class: 'btn', onclick: () => m.close() }, 'Close'), fixBtn, cutBtn)]);
+    cutBtn.addEventListener('click', () => { let n = 0; edit(() => { n = T.cut(S.p, clip.id, picked, style()); }); m.close(); toast(n ? 'Cut. Use Undo to bring it back' : 'Those words are too short to cut'); });
+    fixBtn.addEventListener('click', async () => { const i = [...picked][0], w = S.p.assets[clip.assetId].words[i]; m.close();
+      const v = await U.askText('Fix word', w.text); if (!v) return; w.text = v; edit(() => { T.recaption(S.p, [clip.id], style()); }); transcript(clip); });
   }
   /* entry from the Text panel */
   const origText = PANELS.text.build;

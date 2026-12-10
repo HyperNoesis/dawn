@@ -1,0 +1,24 @@
+// W8: words stored with times; deleting words cuts the video; undo restores.
+const assert = require('assert');
+const M = require('../js/ed/model.js'), C = require('../js/ed/captions.js'), T = require('../js/ed/transcript.js');
+const p = M.newProject('t', '9:16');
+p.assets.a = { id: 'a', kind: 'video', dur: 6 };
+const clip = M.baseClip ? M.baseClip({ type: 'video', assetId: 'a', start: 0, dur: 6 }) : Object.assign(M.textClip(0, '', {}), { type: 'video', assetId: 'a', dur: 6, text: undefined });
+clip.in = 0; clip.speed = 1; M.addClip(p, clip);
+const words = [['one', 0.5, 0.9], ['um', 1.2, 1.6], ['two', 2.0, 2.4], ['three', 4.0, 4.5]].map(([text, start, end]) => ({ text, start, end }));
+T.save(p, clip, words);
+assert.strictEqual(p.assets.a.words.length, 4);
+C.place(clip, C.group(T.forClip(p, clip)), 'classic').forEach((c) => M.addClip(p, c));
+const before = M.snap(p), d0 = M.duration(p);
+const n = T.cut(p, clip.id, new Set([1]), 'classic');
+assert.strictEqual(n, 1, 'one cut');
+assert(Math.abs((d0 - M.duration(p)) - 0.7) < 0.02, 'removed the word and half of each pause: ' + (d0 - M.duration(p)));
+const caps = p.tracks.flatMap((t) => t.clips).filter((c) => c.cap).map((c) => c.str || (c.text && c.text.str)).join(' ');
+const main = p.tracks.find((t) => t.kind === 'main').clips;
+assert.strictEqual(main.length, 2);
+assert.deepStrictEqual(main.flatMap((c) => T.forClip(p, c).map((w) => w.text)), ['one', 'two', 'three']);
+assert(!/\bum\b/.test(JSON.stringify(p.tracks)), 'cut word is gone from captions ' + caps);
+assert(p.tracks.flatMap((t) => t.clips).some((c) => c.cap === main[1].id), 'second piece has captions');
+M.restore(p, before);
+assert.strictEqual(M.duration(p), d0, 'undo restores the video');
+console.log('PASS text-based cutting');

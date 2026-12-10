@@ -103,7 +103,7 @@
   async function captionClip(clip, blob, o) {
     o = o || {}; const span = clip.dur * clip.speed, audio = await decode16k(blob, clip.in, clip.rev ? span : span);
     const r = await transcribe(audio, o); const words = r.words.map((w) => ({ text: w.text, start: w.start + clip.in, end: w.end + clip.in }));
-    const lines = group(words, o.group); return { clips: place(clip, lines, o.style), words: words.length, lines: lines.length, device: r.device, segmentsOnly: r.segmentsOnly };
+    const lines = group(words, o.group); return { clips: place(clip, lines, o.style), list: words, words: words.length, lines: lines.length, device: r.device, segmentsOnly: r.segmentsOnly };
   }
 
   root.EdCaptions = { group, spreadSegments, fromChunks, STYLES, styleOf, applyStyle, place, decode16k, transcribe, setTranscriber, captionClip, MODELS, LANGS };

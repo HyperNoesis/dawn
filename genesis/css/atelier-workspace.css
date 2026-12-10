@@ -33,3 +33,7 @@
 /* Nothing below 12 px */
 .sect,.tk,.thumb .rt,.thumb .dr,.tool{font-size:max(12px,var(--a-t-small))}
 @media(prefers-reduced-motion:reduce){:root{--a-d-press:0ms;--a-d-sheet:0ms;--a-d-handoff:0ms}}
+/* W8 transcript */
+.words{display:flex;flex-wrap:wrap;gap:6px;max-height:42dvh;overflow:auto;margin:8px 0}
+.word{min-height:44px;min-width:44px;padding:0 10px;border-radius:var(--a-r-chip);border:1px solid var(--a-border);background:transparent;color:var(--a-text);font:400 var(--a-t-body)/1.2 var(--a-font-ui)}
+.word[aria-pressed=true]{background:var(--a-accent-wash);border-color:var(--a-error);color:var(--a-error);text-decoration:line-through}
