@@ -367,11 +367,12 @@
   async function run(o, resumeJob) {
     const r = M.ratioOf(S.p.ratio), E = root.EdExport, long = E ? E.longSide(o.res, r) : Math.round(o.res * Math.max(r.w, r.h) / Math.min(r.w, r.h)), opt = { long, fps: o.fps, bitrate: E ? E.bitrateFor(long, o.res, o.fps, o.q) : Math.round(long * o.res * o.fps * o.q) };
     if (resumeJob) opt.resume = resumeJob; let paused = false; if (U.beforeExport) { try { U.beforeExport(); } catch (_) { /* optional */ } }
-    const bar = h('div', { class: 'bar' }, h('i')), pct = h('b', null, '0%'); U.selectClip(null); const t0 = performance.now(), canResume = o.fmt === 'mp4' && !!(E && E.pendingJob);
-    const m = U.modal([h('h3', null, resumeJob ? 'Resuming export…' : 'Exporting…'), bar, pct, h('p', { class: 'mut' }, 'Keep this screen open until it finishes.'),
+    const bar = h('div', { class: 'bar' }, h('i')), pct = h('b', null, '0%'), note = h('p', { class: 'mut' }, 'Keep this screen open until it finishes.'); U.selectClip(null); const t0 = performance.now(), canResume = o.fmt === 'mp4' && !!(E && E.pendingJob);
+    const m = U.modal([h('h3', null, resumeJob ? 'Resuming export…' : 'Exporting…'), bar, pct, note,
       h('div', { class: 'mbtns' }, canResume ? h('button', { class: 'btn', 'data-act': 'pause', onclick: () => { paused = true; if (opt.cancel) opt.cancel(true); } }, 'Pause & save') : '', h('button', { class: 'btn', 'data-act': 'cancel', onclick: () => { if (opt.cancel) opt.cancel(false); } }, 'Cancel'))], { lock: true });
     let wl = null; try { wl = await navigator.wakeLock.request('screen'); } catch (e) { /* optional */ }
     opt.onProgress = (p) => { bar.firstChild.style.width = (p * 100) + '%'; pct.textContent = Math.round(p * 100) + '%'; };
+    opt.onStatus = (t) => { note.textContent = t; };
     S.eng.setProxy(false);
     try { const blob = o.fmt === 'mp4' ? await E.exportMp4(S.eng, opt) : await S.eng.exportVideo(opt); m.close(); if (!blob) { toast(paused ? 'Export paused. Open Export to resume it.' : 'Export cancelled'); return; } S.lastExport = { fmt: o.fmt, ms: Math.round(performance.now() - t0), bytes: blob.size }; result(blob); }
     catch (e) { m.close(); toast((o.fmt === 'mp4' ? 'MP4 export failed: ' : 'Export failed: ') + (e && e.message ? e.message : e) + (o.fmt === 'mp4' ? '. What was already encoded is kept; open Export to resume, or try WebM.' : '')); }

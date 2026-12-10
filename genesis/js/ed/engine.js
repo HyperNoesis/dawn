@@ -231,14 +231,18 @@
   /* chroma key / cutout: work on a (possibly downscaled) copy of the frame so the original element stays untouched */
   P._prep = function (c, lt, s, sw, sh) {
     const C = root.EdCutout, ck = c.ck && c.ck.on && C ? M.ckOf(c) : null; let mt = null;
-    if (c.cutout && c.cutout.on && C) { mt = C.matteAt(c.assetId, M.srcAt(c, Math.max(0, lt))); if (!mt) C.ensure(c.assetId).then((ok) => { if (ok && this.onMatte) this.onMatte(); }); }
-    if (!ck && !mt) return { s, sw, sh };
+    let hq = null; /* export only: a full-quality matte for exactly this frame (js/providers/matte-bake.js), never the small recorded one */
+    if (c.cutout && c.cutout.on && C) {
+      if (this.exportMatte) hq = this.exportMatte(c, s);
+      if (!hq) { mt = C.matteAt(c.assetId, M.srcAt(c, Math.max(0, lt))); if (!mt) C.ensure(c.assetId).then((ok) => { if (ok && this.onMatte) this.onMatte(); }); }
+    }
+    if (!ck && !mt && !hq) return { s, sw, sh };
     const k = Math.min(1, (ck ? 640 : 1280) / Math.max(sw, sh)), w = Math.max(2, Math.round(sw * k)), h = Math.max(2, Math.round(sh * k));
     if (!this._W) { const cv = document.createElement('canvas'); this._W = { cv, x: cv.getContext('2d', { willReadFrequently: true }) }; }
     const W = this._W; if (W.cv.width !== w || W.cv.height !== h) { W.cv.width = w; W.cv.height = h; }
     const x = W.x; x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; x.filter = 'none'; x.clearRect(0, 0, w, h); x.drawImage(s, 0, 0, w, h);
     if (ck && !(root.EdGpu && root.EdGpu.keyToContext(x, w, h, ck))) C.applyKey(x, w, h, ck);
-    if (mt) { x.globalCompositeOperation = 'destination-in'; x.imageSmoothingQuality = 'high'; x.drawImage(C.matteCanvas(mt), 0, 0, w, h); x.globalCompositeOperation = 'source-over'; }
+    if (mt || hq) { x.globalCompositeOperation = 'destination-in'; x.imageSmoothingQuality = 'high'; x.drawImage(hq || C.matteCanvas(mt), 0, 0, w, h); x.globalCompositeOperation = 'source-over'; }
     return { s: W.cv, sw: w, sh: h };
   };
   P._layer = function (c, t, L) {

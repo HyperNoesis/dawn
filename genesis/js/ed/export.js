@@ -103,6 +103,32 @@
     return any ? oc.startRendering() : null;
   }
 
+
+  /* ---------- export-quality cutout (W3): one full matte per exported frame ---------- */
+  /* Opens a MatteBake per cutout asset and installs eng.exportMatte(clip, source) -> alpha canvas. Returns { close(), count }.
+     Throws (never swaps in another model) when the engine cannot run; stills are matted once and reused. */
+  async function openCutouts(eng, onStatus) {
+    const B = root.VS && root.VS.MatteBake, clips = []; eng.p.tracks.forEach((tr) => { if (!tr.hidden) tr.clips.forEach((c) => { if (c.cutout && c.cutout.on && (c.type === 'video' || c.type === 'image')) clips.push(c); }); });
+    if (!clips.length) return { close() { /* nothing */ }, count: 0 };
+    if (!B) throw new Error('The high-quality cutout engine is not loaded in this build.');
+    const tier = B.qualityPlan('auto', B.deviceTier()).export, open = new Map(), stills = new Map();
+    const dims = (s) => ({ width: s.videoWidth || s.naturalWidth || s.width, height: s.videoHeight || s.naturalHeight || s.height });
+    eng.exportMatte = (c, s) => {
+      if (!s) return null; const o = open.get(c.assetId); if (!o) return null;
+      if (c.type === 'image') { if (!stills.has(c.assetId)) { const m = o.matte(s), cv = root.document.createElement('canvas'); cv.width = m.width; cv.height = m.height; cv.getContext('2d').drawImage(m, 0, 0); stills.set(c.assetId, cv); } return stills.get(c.assetId); }
+      return o.matte(s);
+    };
+    try {
+      for (const c of clips) {
+        if (open.has(c.assetId)) continue; const s = eng._src(c, c.start); const d = s ? dims(s) : null;
+        if (!d || !d.width) throw new Error('Cannot read the size of a clip with a cutout.');
+        if (onStatus) onStatus('Loading the cutout model…');
+        open.set(c.assetId, await B.open({ width: d.width, height: d.height, tier }));
+      }
+    } catch (e) { eng.exportMatte = null; open.forEach((o) => o.dispose()); throw e; }
+    return { count: clips.length, tier, close() { eng.exportMatte = null; open.forEach((o) => { try { o.dispose(); } catch (_) { /* ignore */ } }); open.clear(); stills.clear(); } };
+  }
+
   /* ---------- resumable export ----------
      The video is encoded in 2-second segments that each start on a key frame. After every segment its encoded chunks are saved in IndexedDB,
      so a cancel, a crash or a closed tab loses at most 2 seconds. Resuming replays the saved chunks into a fresh muxer and carries on
@@ -146,7 +172,7 @@
       }
       start = Math.min(total, job0.segs * SEG); prog(0.05 + 0.9 * start / total);
     }
-    let encErr = null, seg = [];
+    let encErr = null, seg = [], cut = null;
     const venc = new VideoEncoder({ output: (chunk, meta) => {
       const buf = new Uint8Array(chunk.byteLength); chunk.copyTo(buf);
       if (persist && !job.meta && meta && meta.decoderConfig) job.meta = cfgCopy(meta.decoderConfig);
@@ -161,6 +187,7 @@
     };
     try {
       /* audio is mixed up front (offline, quick) and encoded after the frames, so a cancel wastes little */
+      cut = await openCutouts(eng, o.onStatus);
       let mix = null; try { mix = ac ? await mixAudio(eng, dur, (v) => prog(v * 0.05)) : null; } catch (_) { mix = null; }
       for (let i = start; i < total && !cancelled; i++) {
         if (encErr) throw new Error('Video encoder failed: ' + (encErr.message || encErr));
@@ -182,9 +209,9 @@
       }
       venc.close(); muxer.finalize(); prog(1); await discardJob(p);
       return new Blob([target.buffer], { type: 'video/mp4' });
-    } finally { try { if (venc.state !== 'closed') venc.close(); } catch (_) { /* ignore */ } eng.setSize(prevLong); await eng.renderAt(0); }
+    } finally { try { if (cut) cut.close(); } catch (_) { /* ignore */ } try { if (venc.state !== 'closed') venc.close(); } catch (_) { /* ignore */ } eng.setSize(prevLong); await eng.renderAt(0); }
   }
 
-  root.EdExport = { PRESETS, longSide, bitrateFor, avcCodec, capabilities, exportMp4, mixAudio, stretchBuf, pickVideoCodec, projSig, pendingJob, discardJob, segFramesOf, fnv };
+  root.EdExport = { PRESETS, longSide, bitrateFor, avcCodec, capabilities, exportMp4, mixAudio, stretchBuf, pickVideoCodec, openCutouts, projSig, pendingJob, discardJob, segFramesOf, fnv };
   if (typeof module !== 'undefined') module.exports = root.EdExport;
 })(typeof window !== 'undefined' ? window : globalThis);
