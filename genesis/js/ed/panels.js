@@ -55,7 +55,7 @@
           const img = h('div', { class: 'mthumb' }), name = nameOf(r);
           const tile = h('button', { class: 'tile m' + (S.mediaSel.has(r.id) ? ' on' : ''), onclick: () => { S.mediaSel.has(r.id) ? S.mediaSel.delete(r.id) : S.mediaSel.add(r.id); tile.classList.toggle('on'); upd(); } }, img, h('span', null, (r.meta && r.meta.fav ? '★ ' : '') + name), h('i', { class: 'tick' }, I('check', 14)));
           wrap.append(tile);
-          if (r.dataUrl) img.style.backgroundImage = 'url(' + r.dataUrl + ')'; else if (r.blob) Store.posterOf(r.blob).then((u) => { if (u) img.style.backgroundImage = 'url(' + u + ')'; }).catch(() => {});
+          if (r.dataUrl) img.style.backgroundImage = 'url(' + r.dataUrl + ')'; else if (r.blob && /^audio\//.test(r.blob.type || '')) { img.textContent = '\u266A'; img.style.cssText = 'display:grid;place-items:center;font-size:34px;color:var(--a-fn-audio,#6bd0a8)'; } else if (r.blob) Store.posterOf(r.blob).then((u) => { if (u) img.style.backgroundImage = 'url(' + u + ')'; }).catch(() => {});
         });
       };
       q.addEventListener('input', draw);
