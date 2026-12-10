@@ -5,18 +5,9 @@
  * Safety: if the AudioContext is not running (browsers block it until a tap) or building the graph fails, the raw mic track is used.
  */
 (function () {
-  // Pure preset table (unit-tested in tools/e2e/unit_audio_chain.js). EQ bands: [type, Hz, gainDb, Q]
-  const PRESETS = {
-    off:     { label: 'Off (raw mic)', processed: false },
-    voice:   { label: 'Voice (clear speech)', processed: true, hpf: 90,
-               eq: [['peaking', 250, -2, 1.0], ['peaking', 3200, 3, 1.0], ['peaking', 7000, -1.5, 2.0]],
-               comp: { threshold: -24, knee: 24, ratio: 3, attack: 0.006, release: 0.2 }, makeup: 4 },
-    podcast: { label: 'Podcast (warm)', processed: true, hpf: 80,
-               eq: [['lowshelf', 140, 2.5, 0.7], ['peaking', 4000, 2, 1.0], ['peaking', 7500, -2.5, 2.0]],
-               comp: { threshold: -26, knee: 20, ratio: 3.5, attack: 0.008, release: 0.25 }, makeup: 5 },
-  };
-  const LIMITER = { threshold: -6, knee: 0, ratio: 20, attack: 0.002, release: 0.08 };
-  const TARGET_LUFS = { voice: -16, podcast: -16, off: null };
+  // W5: presets, the voice chain and ducking live in the shared engine (js/audio/chain.js, js/audio/duck.js); Studio, Mix and the Editor use the same code.
+  const A = window.GenesisAudio, D = window.GenesisDuck;
+  const PRESETS = A.PRESETS, TARGET_LUFS = A.TARGET_LUFS;
   // Describe the loudness reading in plain language relative to a target.
   function loudnessNote(lufs, target) {
     if (lufs == null || !isFinite(lufs)) return 'Speak to see your level.';
@@ -27,15 +18,7 @@
     return 'Good level.';
   }
   function dbFromLinear(x) { return x > 0 ? 20 * Math.log10(x) : -Infinity; }
-
-  /** Auto-duck (pure). Music drops by `amountDb` while your voice is above `thresholdDb` and for `holdMs` after it, then comes back.
-   *  state = { lastVoiceAt } (mutated). Returns { active, gain } where gain is the linear music multiplier to aim for (1 = no duck). */
-  function duckStep(state, peakDb, nowMs, cfg) {
-    cfg = Object.assign({ thresholdDb: -42, holdMs: 500, amountDb: 12 }, cfg || {});
-    if (isFinite(peakDb) && peakDb > cfg.thresholdDb) state.lastVoiceAt = nowMs;
-    const active = state.lastVoiceAt != null && nowMs - state.lastVoiceAt <= cfg.holdMs;
-    return { active, gain: active ? Math.pow(10, -Math.max(0, Math.min(40, cfg.amountDb)) / 20) : 1 };
-  }
+  const duckStep = D.step;
   window.VS = window.VS || {};
   window.VS.AudioPresets = { PRESETS, TARGET_LUFS, loudnessNote, dbFromLinear, duckStep };
 
@@ -51,15 +34,10 @@
         const src = this.ctx.createMediaStreamSource(new MediaStream([this.raw]));
         const n = this.nodes;
         n.src = src;
-        n.hpf = this.ctx.createBiquadFilter(); n.hpf.type = 'highpass';
-        n.eq = [0, 1, 2].map(() => this.ctx.createBiquadFilter());
-        n.comp = this.ctx.createDynamicsCompressor();
-        n.makeup = this.ctx.createGain();
-        n.limit = this.ctx.createDynamicsCompressor();
+        this.voice = A.build(this.ctx, { preset: this.preset }); n.hpf = this.voice.input; n.limit = this.voice.output;
         n.dest = this.ctx.createMediaStreamDestination();
         n.analyser = this.ctx.createAnalyser(); n.analyser.fftSize = 1024;
-        src.connect(n.hpf); n.hpf.connect(n.eq[0]); n.eq[0].connect(n.eq[1]); n.eq[1].connect(n.eq[2]); n.eq[2].connect(n.comp);
-        n.comp.connect(n.makeup); n.makeup.connect(n.limit); n.master = this.ctx.createGain(); n.musicGain = this.ctx.createGain(); n.musicDuck = this.ctx.createGain(); n.sbGain = this.ctx.createGain(); n.monitor = this.ctx.createGain(); n.monitor.gain.value = 0;
+        src.connect(n.hpf); n.master = this.ctx.createGain(); n.musicGain = this.ctx.createGain(); n.musicDuck = this.ctx.createGain(); n.sbGain = this.ctx.createGain(); n.monitor = this.ctx.createGain(); n.monitor.gain.value = 0;
         n.limit.connect(n.master); n.musicGain.connect(n.musicDuck); n.musicDuck.connect(n.master); n.sbGain.connect(n.master); n.master.connect(n.dest); n.master.connect(n.monitor); n.monitor.connect(this.ctx.destination);
         n.musicGain.gain.value = 0.35; this.music = { src: null, buf: null, playing: false, duck: true, duckDb: 12, name: '' }; this._duck = { lastVoiceAt: null }; this.duckActive = false;
         n.limit.connect(n.analyser);
@@ -72,17 +50,7 @@
         }
       } catch (e) { this.ok = false; this.error = String(e && e.message || e); }
     }
-    _configure(name) {
-      const p = PRESETS[name] || PRESETS.voice; const n = this.nodes; if (!n.hpf) return;
-      this.preset = PRESETS[name] ? name : 'voice';
-      n.hpf.frequency.value = p.processed ? p.hpf : 10;
-      n.eq.forEach((f, i) => { const b = p.processed && p.eq[i]; f.type = b ? b[0] : 'peaking'; f.frequency.value = b ? b[1] : 1000; f.gain.value = b ? b[2] : 0; f.Q.value = b ? b[3] : 1; });
-      const c = p.processed ? p.comp : { threshold: 0, knee: 0, ratio: 1, attack: 0.003, release: 0.25 };
-      n.comp.threshold.value = c.threshold; n.comp.knee.value = c.knee; n.comp.ratio.value = c.ratio; n.comp.attack.value = c.attack; n.comp.release.value = c.release;
-      n.makeup.gain.value = p.processed ? Math.pow(10, p.makeup / 20) : 1;
-      const l = p.processed ? LIMITER : { threshold: 0, knee: 0, ratio: 1, attack: 0.003, release: 0.25 };
-      n.limit.threshold.value = l.threshold; n.limit.knee.value = l.knee; n.limit.ratio.value = l.ratio; n.limit.attack.value = l.attack; n.limit.release.value = l.release;
-    }
+    _configure(name) { if (!this.voice) return; this.preset = this.voice.configure({ preset: name }); }
     setPreset(name) { this._configure(name); }
     _tick() {
       const a = this.nodes.analyser; if (!a) return;
@@ -92,7 +60,7 @@
       this.lufs = this.meter ? this.meter.shortTerm() : null;
       if (this.music && this.nodes.musicDuck) {                         // auto-duck: voice peak decides; smooth so it never pumps
         const d = duckStep(this._duck, this.peakDb, performance.now(), { amountDb: this.music.duckDb }); this.duckActive = this.music.duck && d.active;
-        const g = this.music.duck ? d.gain : 1; this.nodes.musicDuck.gain.setTargetAtTime(g, this.ctx.currentTime, d.active ? 0.08 : 0.35);
+        const g = this.music.duck ? d.gain : 1; this.nodes.musicDuck.gain.setTargetAtTime(g, this.ctx.currentTime, d.active ? D.TC.attack : D.TC.release);
       }
     }
     /** Music bed: the user's own audio file (decoded in memory, loops). Never bundled: licences are the user's to check. */

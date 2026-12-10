@@ -86,7 +86,7 @@
   let audioCtx = null, videoSource = null, hpFilter = null, gainNode = null, masterGain = null;
   let musicSource = null, musicGainNode = null;
   let analyserL = null, analyserR = null, splitter = null;
-  let voiceAnalyser = null, voiceActive = false, duckLoopStarted = false;
+  let voiceAnalyser = null, voiceActive = false, duckLoopStarted = false; const duckGate = { active: false };
   let lufsMeter = null;
 
   function ensureGraph() {
@@ -164,16 +164,14 @@
     for (let i = 0; i < data.length; i++) { const v = (data[i] - 128) / 128; sum += v * v; }
     const rms = Math.sqrt(sum / data.length);
 
-    const onThresh = 0.025, offThresh = 0.012; // hysteresis band avoids rapid on/off flicker
-    if (!voiceActive && rms > onThresh) voiceActive = true;
-    else if (voiceActive && rms < offThresh) voiceActive = false;
+    voiceActive = window.GenesisDuck.gate(duckGate, rms); // W5: the shared detector (hysteresis) and shared time constants
 
     if (!els.dynamicDuckToggle.checked) return; // fixed-level mode: sliders drive gain directly instead
 
     const duckedLinear = dbToLinear(parseFloat(els.musicGainRange.value));
     const unduckedLinear = dbToLinear(parseFloat(els.musicUnduckRange.value));
     const target = voiceActive ? duckedLinear : unduckedLinear;
-    const timeConstant = voiceActive ? 0.12 : 0.45; // duck fast, un-duck slowly — the natural-feeling asymmetry
+    const timeConstant = voiceActive ? window.GenesisDuck.TC.attack : window.GenesisDuck.TC.release; // duck fast, un-duck slowly
     musicGainNode.gain.setTargetAtTime(target, audioCtx.currentTime, timeConstant);
   }
 

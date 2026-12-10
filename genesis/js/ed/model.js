@@ -4,6 +4,7 @@
   const uid = (p) => (p || 'id') + '_' + Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-3);
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   const clone = (o) => JSON.parse(JSON.stringify(o));
+  const Duck = root.GenesisDuck || (typeof require !== 'undefined' ? require('../audio/duck.js') : null); /* W5: the one ducking implementation (js/audio/duck.js) */
 
   const RATIOS = [
     { id: '9:16', w: 9, h: 16, n: 'TikTok / Reels' }, { id: '16:9', w: 16, h: 9, n: 'YouTube' },
@@ -356,8 +357,7 @@
   const soundAt = (p, c, t) => { for (const tr of p.tracks) { if (tr.hidden) continue; for (const o of tr.clips) { if (o === c || o.id === c.id || o.duck > 0 || (o.type !== 'video' && o.type !== 'audio') || o.muted || !(o.vol > 0.05)) continue; if (t >= o.start && t < o.start + o.dur) return true; } } return false; };
   function duckGain(p, c, t) {
     const amt = Math.max(0, Math.min(0.9, c && c.duck || 0)); if (!amt || !p) return 1;
-    const R = 0.25; let s = 0; for (let k = -4; k <= 4; k++) { const d = k * R / 4; if (soundAt(p, c, t + d)) s = Math.max(s, 1 - Math.abs(d) / (R + 1e-9)); }
-    return 1 - amt * Math.min(1, s * 1.0 + (s > 0 ? 0 : 0));
+    return Duck.clipGain(amt, Duck.level((x) => soundAt(p, c, x), t, { attack: 0.25, hold: 0, release: 0.25 }));
   }
   /* per-clip EQ: lc = low-cut (voice clean, removes rumble/hum below 90 Hz), lo/mid/hi in dB (-12..12). */
   /* voice changer presets: hp/lp cut (Hz), ring = ring-mod rate (Hz, 0 = off), delay (s) / fb / wet for echo */

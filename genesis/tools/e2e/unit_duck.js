@@ -1,4 +1,4 @@
-const vm=require('vm'),fs=require('fs');const c={window:{},document:{},console};c.window=c;vm.createContext(c);vm.runInContext(fs.readFileSync(__dirname+'/../../js/audio-chain.js','utf8'),c);
+const vm=require('vm'),fs=require('fs');const c={window:{},document:{},console};c.window=c;vm.createContext(c);['audio/duck.js','audio/chain.js','audio-chain.js'].forEach(f=>vm.runInContext(fs.readFileSync(__dirname+'/../../js/'+f,'utf8'),c));
 const D=c.VS.AudioPresets.duckStep;let bad=0;const t=(n,x)=>{if(!x)bad++;console.log((x?'PASS ':'FAIL ')+n)};
 let s={lastVoiceAt:null};
 t('silence: no duck, gain 1',(r=>!r.active&&r.gain===1)(D(s,-70,0)));
