@@ -70,7 +70,7 @@
     const ic = window.VS.icon;
     return `
       <nav class="u-rail" aria-label="Primary">
-        <a class="u-rail__logo" href="home.html" aria-label="Genesis home"><img src="assets/logo-mark.png" alt=""></a>
+        <a class="u-rail__logo" href="home.html" aria-label="Genesis home"><img src="assets/genesis-logo-atelier.png" alt=""></a>
         ${TABS.map((t) => t.href
           ? `<a class="u-rail__item" href="${t.href}" ${t.id === activeTab ? 'aria-current="page"' : ''}>${glyph(t, 24)}<span>${t.label}</span></a>`
           : `<button type="button" class="u-rail__item ${t.id === activeTab ? 'is-on' : ''}" data-open-me aria-haspopup="dialog">${glyph(t, 24)}<span>${t.label}</span></button>`).join('')}
@@ -83,7 +83,7 @@
     const ic = window.VS.icon;
     return `
       <header class="u-top">
-        <a class="u-brand brand-mini" href="home.html" aria-label="Genesis home"><img src="assets/logo-mark.png" alt=""><span>Genesis</span></a>
+        <a class="u-brand brand-mini" href="home.html" aria-label="Genesis home"><img src="assets/genesis-logo-atelier.png" alt=""><span>Genesis</span></a>
         <button type="button" class="u-iconbtn" id="openCmdkMobile" aria-label="Open quick actions">${ic('search', 22)}</button>
       </header>`;
   }
