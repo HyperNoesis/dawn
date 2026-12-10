@@ -14,7 +14,7 @@
 </main>
 <script src="js/config.js"></script><script src="js/supabase-loader.js"></script><script src="js/providers/auth-provider.js"></script><script src="js/auth.js"></script>
 <script src="js/providers/storage-provider.js"></script><script src="js/storage.js"></script>
-<script src="js/model/project-v3.js"></script><script src="js/services/store.js"></script><script src="js/audio/loudness.js"></script><script src="js/audio/duck.js"></script><script src="js/audio/chain.js"></script>
+<script src="js/model/project-v3.js"></script><script src="js/services/store.js"></script><script src="js/audio/loudness.js"></script><script src="js/audio/duck.js"></script><script src="js/ed/model.js"></script><script src="js/audio/chain.js"></script>
 <script>(function(){
 var $=function(i){return document.getElementById(i)},TARGET=-16,lanes=[],chain={hp:true,comp:true,lim:true,dn:false},masterGain=1,ctx=null,playing=null,t0=0,off=0,raf=0,measureTimer=0;
 var COL=['--a-fn-video','--a-fn-audio','--a-fn-fx','--a-fn-text'];
@@ -46,27 +46,46 @@ function drawWave(l){var cv=l.cv,w=cv.width=cv.clientWidth*devicePixelRatio,h=cv
 function render(){var box=$('lanes');box.textContent='';$('empty').hidden=lanes.length>0;
   lanes.forEach(function(l){var d=document.createElement('section');d.className='lane';d.setAttribute('aria-label',l.name);
     d.innerHTML='<h2><i></i><span></span></h2><div class="ms"><button class="tog" data-k="mute" aria-pressed="false" aria-label="Mute">M</button><button class="tog" data-k="solo" aria-pressed="false" aria-label="Solo">S</button></div><canvas class="wave" aria-hidden="true"></canvas><div class="vol"><span>Volume</span><input type="range" min="0" max="150" value="100" aria-label="Volume"><span class="vm"><i></i></span></div>';
-    d.querySelector('h2 span').textContent=l.name;d.querySelector('h2 i').style.background='var('+l.col+')';l.cv=d.querySelector('canvas');l.vm=d.querySelector('.vm i');
-    d.querySelectorAll('.tog').forEach(function(b){b.onclick=function(){l[b.dataset.k]=!l[b.dataset.k];b.setAttribute('aria-pressed',l[b.dataset.k]);restart();schedule()}});
-    d.querySelector('input').oninput=function(e){l.vol=e.target.value/100;restart();schedule()};box.appendChild(d);requestAnimationFrame(function(){drawWave(l)})})}
-function stop(){if(playing){playing.forEach(function(s){try{s.stop()}catch(e){}});playing=null}cancelAnimationFrame(raf);$('play').textContent='Play'}
+    d.querySelector('h2 span').textContent=l.name;d.querySelector('input').value=Math.round(l.vol*100);if(l.mute)d.querySelector('[data-k=mute]').setAttribute('aria-pressed','true');d.querySelector('h2 i').style.background='var('+l.col+')';l.cv=d.querySelector('canvas');l.vm=d.querySelector('.vm i');
+    d.querySelectorAll('.tog').forEach(function(b){b.onclick=function(){l[b.dataset.k]=!l[b.dataset.k];b.setAttribute('aria-pressed',l[b.dataset.k]);if(b.dataset.k==='mute'&&l.clips){l.clips.forEach(function(c){c.muted=l.mute});saveProj()}restart();schedule()}});
+    d.querySelector('input').oninput=function(e){l.vol=e.target.value/100;if(l.clips){l.clips.forEach(function(c){c.vol=l.vol});saveProj()}restart();schedule()};box.appendChild(d);requestAnimationFrame(function(){drawWave(l)})})}
+function stop(){if(playing){playing.forEach(function(s){try{s.stop()}catch(e){}});playing=null}cancelAnimationFrame(raf);$('play').textContent='Play';link()}
 function at(){return off+(playing?AC().currentTime-t0:0)}
+function link(){if(PROJ)$('back').href='editor-pro.html?project='+encodeURIComponent(PROJ.id)+'&t='+at().toFixed(2)}
 function start(){var c=AC();if(c.state==='suspended')c.resume();playing=build(c,true,off);t0=c.currentTime;$('play').textContent='Pause';
-  (function tick(){var p=at();$('time').textContent=fmt(p)+' / '+fmt(dur());lanes.forEach(function(l){if(!l.an)return;var b=new Float32Array(l.an.fftSize);l.an.getFloatTimeDomainData(b);var pk=0;for(var i=0;i<b.length;i++)pk=Math.max(pk,Math.abs(b[i]));l.vm.style.width=Math.min(100,pk*100)+'%';l.vm.style.background=pk>.9?'var(--a-error)':'var(--a-success)'});
+  (function tick(){var p=at();link();$('time').textContent=fmt(p)+' / '+fmt(dur());lanes.forEach(function(l){if(!l.an)return;var b=new Float32Array(l.an.fftSize);l.an.getFloatTimeDomainData(b);var pk=0;for(var i=0;i<b.length;i++)pk=Math.max(pk,Math.abs(b[i]));l.vm.style.width=Math.min(100,pk*100)+'%';l.vm.style.background=pk>.9?'var(--a-error)':'var(--a-success)'});
     if(p>=dur()){off=0;stop();return}raf=requestAnimationFrame(tick)})()}
 function restart(){if(!playing)return;off=at();stop();start()}
 $('play').onclick=function(){if(playing){off=at();stop()}else if(lanes.length)start()};
 document.querySelectorAll('.chain .tog[data-c]').forEach(function(b){b.onclick=async function(){if(b.dataset.c==='dn'&&!chain.dn&&!(await prep(AC())))return;chain[b.dataset.c]=!chain[b.dataset.c];b.setAttribute('aria-pressed',chain[b.dataset.c]);lanes.forEach(function(l){if(l.voice)l.chainTouched=1});restart();schedule()}});
-$('match').onclick=async function(){var m=await measure();if(!m||!isFinite(m.lufs))return;masterGain=Math.min(4,masterGain*Math.pow(10,(TARGET-m.lufs)/20));restart();schedule()};
+$('match').onclick=async function(){await fit();restart();schedule()};
 function wavOf(b){var n=b.length,ch=2,out=new DataView(new ArrayBuffer(44+n*ch*2));
   function s(o,t){for(var i=0;i<t.length;i++)out.setUint8(o+i,t.charCodeAt(i))}s(0,'RIFF');out.setUint32(4,36+n*4,true);s(8,'WAVEfmt ');out.setUint32(16,16,true);out.setUint16(20,1,true);out.setUint16(22,2,true);out.setUint32(24,b.sampleRate,true);out.setUint32(28,b.sampleRate*4,true);out.setUint16(32,4,true);out.setUint16(34,16,true);s(36,'data');out.setUint32(40,n*4,true);
   var L=b.getChannelData(0),R=b.getChannelData(1);for(var i=0;i<n;i++){out.setInt16(44+i*4,Math.max(-1,Math.min(1,L[i]))*32767,true);out.setInt16(46+i*4,Math.max(-1,Math.min(1,R[i]))*32767,true)}
   return new Blob([out],{type:'audio/wav'})}
-$('exp').onclick=async function(){var m=await measure();if(!m)return;var a=document.createElement('a');a.href=URL.createObjectURL(wavOf(m.buf));a.download='genesis-mix.wav';document.body.appendChild(a);a.click();a.remove()};
-$('save').onclick=async function(){var bt=$('save'),m;bt.disabled=true;try{m=await measure();if(!m)return;var name='Mix · '+lanes[0].name;await window.VS.storage.saveRecording(wavOf(m.buf),{source:'mix',title:name,duration:m.buf.duration});bt.textContent='Saved to Library'}catch(e){bt.textContent='Could not save';var mm=$('dnmsg');mm.textContent=(e&&e.message)||'Save failed.'}finally{bt.disabled=false;setTimeout(function(){bt.textContent='Save to Library'},3000)}};
+$('exp').onclick=async function(){var m=await fit();if(!m)return;var a=document.createElement('a');a.href=URL.createObjectURL(wavOf(m.buf));a.download='genesis-mix.wav';document.body.appendChild(a);a.click();a.remove()};
+$('save').onclick=async function(){var bt=$('save'),m;bt.disabled=true;try{m=await fit();if(!m)return;var name='Mix · '+lanes[0].name;await window.VS.storage.saveRecording(wavOf(m.buf),{source:'mix',title:name,duration:m.buf.duration});bt.textContent='Saved to Library'}catch(e){bt.textContent='Could not save';var mm=$('dnmsg');mm.textContent=(e&&e.message)||'Save failed.'}finally{bt.disabled=false;setTimeout(function(){bt.textContent='Save to Library'},3000)}};
 async function addBuf(name,ab,voice){var b=await AC().decodeAudioData(ab);lanes.push({name:name,buffer:b,vol:1,mute:false,solo:false,voice:voice,col:COL[lanes.length%COL.length]});stop();off=0;render();schedule();$('time').textContent='0:00 / '+fmt(dur())}
 $('add').onchange=async function(e){var f=e.target.files[0];if(!f)return;try{await addBuf(f.name.replace(/\.[^.]+$/,''),await f.arrayBuffer(),!lanes.length)}catch(x){alert('That file has no audio this browser can read.')}e.target.value=''};
+var PROJ=null,saveTimer=0,STORE=null;
+/* W6: the Editor's project as audio lanes. One lane per track that carries sound; each lane is baked from the project's own assets (read by id, never copied
+   into a second store) with the clip trims, speed, fades and auto-duck. Volume and mute on a lane are written back to its clips, so the Editor and Mix agree. */
+async function bakeLane(p,tr,store){var total=Math.max(EdModel.duration(p),0.1),SR=48000,oc=new OfflineAudioContext(2,Math.ceil(total*SR),SR),any=false,cache={};
+  for(var i=0;i<tr.clips.length;i++){var c=tr.clips[i];if(c.type!=='video'&&c.type!=='audio')continue;
+    if(!(c.assetId in cache)){try{var a=await store.getAsset(c.assetId);cache[c.assetId]=a&&a.blob?await oc.decodeAudioData(await a.blob.arrayBuffer()):null}catch(e){cache[c.assetId]=null}}
+    var buf=cache[c.assetId];if(!buf)continue;any=true;var src=oc.createBufferSource();src.buffer=buf;src.playbackRate.value=Math.max(0.0625,c.speed||1);var g=oc.createGain(),n=Math.max(2,Math.ceil(c.dur/0.02)+1),cv=new Float32Array(n);
+    for(var k=0;k<n;k++){var lt=Math.min(c.dur,k*0.02),f=1;if(c.fadeIn>0)f*=Math.min(1,lt/c.fadeIn);if(c.fadeOut>0)f*=Math.min(1,(c.dur-lt)/c.fadeOut);cv[k]=f*(c.duck>0?EdModel.duckGain(p,c,c.start+lt):1)}
+    g.gain.setValueCurveAtTime(cv,c.start,Math.max(0.04,c.dur));src.connect(g);g.connect(oc.destination);src.start(c.start,c.in||0,c.dur*(c.speed||1))}
+  return any?await oc.startRendering():null}
+function saveProj(){clearTimeout(saveTimer);saveTimer=setTimeout(function(){if(PROJ&&STORE)STORE.saveProject(PROJ).catch(function(){})},400)}
+async function loadProject(store,pid,t){var p=await store.loadProject(pid);if(!p)return false;PROJ=p;STORE=store;var vi=0,ai=0;
+  for(var i=0;i<p.tracks.length;i++){var tr=p.tracks[i];if(tr.hidden)continue;var b=await bakeLane(p,tr,store);if(!b)continue;var voice=tr.kind==='main'||tr.kind==='overlay';
+    var cl=tr.clips.filter(function(c){return c.type==='video'||c.type==='audio'}),v0=cl[0]&&cl[0].vol!=null?cl[0].vol:1;
+    lanes.push({name:voice?(vi++?'Video sound '+vi:'Voice'):'Audio '+(++ai),buffer:b,vol:v0,mute:cl.every(function(c){return c.muted}),solo:false,voice:voice,col:COL[lanes.length%COL.length],clips:cl})}
+  off=Math.max(0,+t||0);$('back').href='editor-pro.html?project='+encodeURIComponent(pid)+'&t='+off.toFixed(2);render();schedule();$('time').textContent=fmt(off)+' / '+fmt(dur());return lanes.length>0}
+async function fit(){var m=null;for(var i=0;i<4;i++){m=await measure();if(!m||!isFinite(m.lufs))return m;if(Math.abs(m.lufs-TARGET)<=0.3)break;masterGain=Math.min(8,masterGain*GenesisAudio.gainToTarget(m.lufs,TARGET,24))}return m}
+window.GenesisMix={lanes:function(){return lanes},at:function(){return at()},measure:measure,fit:fit,project:function(){return PROJ},seek:function(t){off=t;if(playing){stop();start()}}};
 (async function(){try{var q=new URLSearchParams(location.search),store=GenesisStore.createStore();try{await store.migrate()}catch(e){}
-  var all=(await store.listAssets()).filter(function(a){return a.source==='studio'}).sort(function(a,b){return b.created-a.created}),t=(q.get('id')&&await store.getAsset(q.get('id')))||all[0];
+  if(q.get('project')&&await loadProject(store,q.get('project'),q.get('t')))return;var all=(await store.listAssets()).filter(function(a){return a.source==='studio'}).sort(function(a,b){return b.created-a.created}),t=(q.get('id')&&await store.getAsset(q.get('id')))||all[0];
   if(t){$('back').href='take.html?id='+encodeURIComponent(t.id);await addBuf((t.meta&&t.meta.name)||'Voice',await t.blob.arrayBuffer(),true)}else render()}catch(e){render()}})();
 })()</script></body></html>
