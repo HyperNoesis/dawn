@@ -55,7 +55,7 @@
 }
 
 /* Studio header logo: small ink tile (the artwork is light), never larger than the header controls. */
-.studio-topbar img[src$="logo-mark.png"]{width:30px;height:30px;padding:3px;border-radius:9px;background:#17150F;object-fit:contain}
+.studio-topbar .brand-mini img{width:30px;height:30px;padding:3px;border-radius:9px;background:#17150F;object-fit:contain}
 .studio-topbar .brand-mini{display:inline-flex;align-items:center;gap:8px;font-weight:650;font-size:.95rem;color:var(--g-text)}
 .studio-topbar .brand-mini span{line-height:1}
 
