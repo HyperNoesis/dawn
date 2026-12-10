@@ -28,6 +28,7 @@ h1,h2{font-family:var(--a-font-title);margin:0;letter-spacing:-.01em}
 .thumb{position:relative;aspect-ratio:9/12;background:var(--a-raised);display:grid;place-items:center;color:var(--a-text-2);overflow:hidden;color:inherit;text-decoration:none}
 .thumb video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .kind{position:absolute;left:8px;top:8px;font-size:var(--a-t-small);font-weight:600;padding:2px 8px;border-radius:99px;background:rgba(0,0,0,.6);color:#fff}
+.kind.mixdown{box-shadow:inset 0 0 0 1px var(--a-fn-audio)}.mixglyph{position:absolute;inset:0;display:grid;place-items:center;font-size:56px;color:var(--a-fn-audio);background:var(--a-raised)}
 .kind.take{box-shadow:inset 0 0 0 1px var(--a-fn-video)}.kind.project{box-shadow:inset 0 0 0 1px var(--a-fn-fx)}
 .meta{display:flex;align-items:center;gap:4px;padding:var(--a-s2) var(--a-s2) var(--a-s2) var(--a-s3)}
 .meta .nm{flex:1;min-width:0}.nm input{width:100%;background:transparent;border:0;color:var(--a-text);font:600 var(--a-t-label)/1.3 var(--a-font-ui);padding:4px 0;border-bottom:1px solid transparent;border-radius:0}

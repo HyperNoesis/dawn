@@ -10,7 +10,7 @@
 <button class="tog" data-c="hp" aria-pressed="true">Rumble cut</button><span class="sep">›</span><button class="tog" data-c="comp" aria-pressed="true">Compress</button><span class="sep">›</span><button class="tog" data-c="lim" aria-pressed="true">Limit</button><span class="sep">›</span><button class="tog" data-c="dn" aria-pressed="false" title="RNNoise, runs on this device. Removes steady hiss and room noise; it can make a very noisy voice sound slightly processed.">Denoise</button><span class="tm" id="dnmsg" aria-live="polite"></span></section>
 <div class="empty" id="empty" hidden><h2>Nothing to mix yet</h2><p>Record a take, or add an audio or video file.</p></div>
 <div class="dock"><button class="btn key" id="play" type="button">Play</button><span class="tm" id="time" style="align-self:center;min-width:84px;text-align:center">0:00 / 0:00</span>
-<label class="btn ghost" for="add">Add audio<input id="add" type="file" accept="audio/*,video/*" hidden></label><button class="btn ghost" id="match" type="button">Match target</button><button class="btn ghost" id="exp" type="button">Export WAV</button></div>
+<label class="btn ghost" for="add">Add audio<input id="add" type="file" accept="audio/*,video/*" hidden></label><button class="btn ghost" id="match" type="button">Match target</button><button class="btn ghost" id="exp" type="button">Export WAV</button><button class="btn ghost" id="save" type="button">Save to Library</button></div>
 </main>
 <script src="js/config.js"></script><script src="js/supabase-loader.js"></script><script src="js/providers/auth-provider.js"></script><script src="js/auth.js"></script>
 <script src="js/providers/storage-provider.js"></script><script src="js/storage.js"></script>
@@ -59,10 +59,12 @@ function restart(){if(!playing)return;off=at();stop();start()}
 $('play').onclick=function(){if(playing){off=at();stop()}else if(lanes.length)start()};
 document.querySelectorAll('.chain .tog[data-c]').forEach(function(b){b.onclick=async function(){if(b.dataset.c==='dn'&&!chain.dn&&!(await prep(AC())))return;chain[b.dataset.c]=!chain[b.dataset.c];b.setAttribute('aria-pressed',chain[b.dataset.c]);lanes.forEach(function(l){if(l.voice)l.chainTouched=1});restart();schedule()}});
 $('match').onclick=async function(){var m=await measure();if(!m||!isFinite(m.lufs))return;masterGain=Math.min(4,masterGain*Math.pow(10,(TARGET-m.lufs)/20));restart();schedule()};
-$('exp').onclick=async function(){var m=await measure();if(!m)return;var b=m.buf,n=b.length,ch=2,out=new DataView(new ArrayBuffer(44+n*ch*2));
+function wavOf(b){var n=b.length,ch=2,out=new DataView(new ArrayBuffer(44+n*ch*2));
   function s(o,t){for(var i=0;i<t.length;i++)out.setUint8(o+i,t.charCodeAt(i))}s(0,'RIFF');out.setUint32(4,36+n*4,true);s(8,'WAVEfmt ');out.setUint32(16,16,true);out.setUint16(20,1,true);out.setUint16(22,2,true);out.setUint32(24,b.sampleRate,true);out.setUint32(28,b.sampleRate*4,true);out.setUint16(32,4,true);out.setUint16(34,16,true);s(36,'data');out.setUint32(40,n*4,true);
   var L=b.getChannelData(0),R=b.getChannelData(1);for(var i=0;i<n;i++){out.setInt16(44+i*4,Math.max(-1,Math.min(1,L[i]))*32767,true);out.setInt16(46+i*4,Math.max(-1,Math.min(1,R[i]))*32767,true)}
-  var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([out],{type:'audio/wav'}));a.download='genesis-mix.wav';document.body.appendChild(a);a.click();a.remove()};
+  return new Blob([out],{type:'audio/wav'})}
+$('exp').onclick=async function(){var m=await measure();if(!m)return;var a=document.createElement('a');a.href=URL.createObjectURL(wavOf(m.buf));a.download='genesis-mix.wav';document.body.appendChild(a);a.click();a.remove()};
+$('save').onclick=async function(){var bt=$('save'),m;bt.disabled=true;try{m=await measure();if(!m)return;var name='Mix · '+lanes[0].name;await window.VS.storage.saveRecording(wavOf(m.buf),{source:'mix',title:name,duration:m.buf.duration});bt.textContent='Saved to Library'}catch(e){bt.textContent='Could not save';var mm=$('dnmsg');mm.textContent=(e&&e.message)||'Save failed.'}finally{bt.disabled=false;setTimeout(function(){bt.textContent='Save to Library'},3000)}};
 async function addBuf(name,ab,voice){var b=await AC().decodeAudioData(ab);lanes.push({name:name,buffer:b,vol:1,mute:false,solo:false,voice:voice,col:COL[lanes.length%COL.length]});stop();off=0;render();schedule();$('time').textContent='0:00 / '+fmt(dur())}
 $('add').onchange=async function(e){var f=e.target.files[0];if(!f)return;try{await addBuf(f.name.replace(/\.[^.]+$/,''),await f.arrayBuffer(),!lanes.length)}catch(x){alert('That file has no audio this browser can read.')}e.target.value=''};
 (async function(){try{var q=new URLSearchParams(location.search),store=GenesisStore.createStore();try{await store.migrate()}catch(e){}
