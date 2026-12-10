@@ -1,0 +1,62 @@
+<!doctype html><html lang="en" data-theme="dark"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Mix · Genesis</title>
+<script>(function(){try{var s={};try{s=JSON.parse(localStorage.getItem('genesis.appearance.v1')||'{}')}catch(e){}var m=s.mode||'dark',k=m==='system'?matchMedia('(prefers-color-scheme: dark)').matches:m!=='light';document.documentElement.dataset.theme=k?'dark':'light'}catch(e){}})()</script>
+<link rel="stylesheet" href="css/atelier-workspace.css"><link rel="stylesheet" href="css/atelier-screens.css"></head>
+<body><a class="skip-link" href="#main">Skip to the mix</a>
+<header class="bar"><a class="ibtn" id="back" href="library.html" aria-label="Back to picture">‹</a><h1>Mix</h1><span class="lufs" aria-live="polite"><b id="lm">–</b><span class="tm">LUFS · target <span id="tg">-16</span></span></span></header>
+<main id="main" class="mix" tabindex="-1">
+<div id="lanes"></div>
+<section class="chain" aria-label="Voice chain"><span class="tm">Voice</span>
+<button class="tog" data-c="hp" aria-pressed="true">Rumble cut</button><span class="sep">›</span><button class="tog" data-c="comp" aria-pressed="true">Compress</button><span class="sep">›</span><button class="tog" data-c="lim" aria-pressed="true">Limit</button><span class="sep">›</span><button class="tog" disabled title="Denoise is not built yet">Denoise · soon</button></section>
+<div class="empty" id="empty" hidden><h2>Nothing to mix yet</h2><p>Record a take, or add an audio or video file.</p></div>
+<div class="dock"><button class="btn key" id="play" type="button">Play</button><span class="tm" id="time" style="align-self:center;min-width:84px;text-align:center">0:00 / 0:00</span>
+<label class="btn ghost" for="add">Add audio<input id="add" type="file" accept="audio/*,video/*" hidden></label><button class="btn ghost" id="match" type="button">Match target</button><button class="btn ghost" id="exp" type="button">Export WAV</button></div>
+</main>
+<script src="js/model/project-v3.js"></script><script src="js/services/store.js"></script><script src="js/audio/loudness.js"></script>
+<script>(function(){
+var $=function(i){return document.getElementById(i)},TARGET=-16,lanes=[],chain={hp:true,comp:true,lim:true},masterGain=1,ctx=null,playing=null,t0=0,off=0,raf=0,measureTimer=0;
+var COL=['--a-fn-video','--a-fn-audio','--a-fn-fx','--a-fn-text'];
+function AC(){return ctx||(ctx=new (window.AudioContext||window.webkitAudioContext)())}
+/* ONE graph, built the same way live (AudioContext) and offline (OfflineAudioContext). taps=true adds meters. */
+function build(c,taps,startAt){
+  var anySolo=lanes.some(function(l){return l.solo}),master=c.createGain();master.gain.value=masterGain;var tail=master;
+  if(chain.lim){var lim=c.createDynamicsCompressor();lim.threshold.value=-1;lim.knee.value=0;lim.ratio.value=20;lim.attack.value=0.003;lim.release.value=0.08;master.connect(lim);tail=lim}
+  tail.connect(c.destination);var srcs=[];
+  lanes.forEach(function(l){var s=c.createBufferSource();s.buffer=l.buffer;var n=s,g=c.createGain();
+    if(l.voice){if(chain.hp){var h=c.createBiquadFilter();h.type='highpass';h.frequency.value=80;n.connect(h);n=h}
+      if(chain.comp){var k=c.createDynamicsCompressor();k.threshold.value=-24;k.knee.value=12;k.ratio.value=3;k.attack.value=0.01;k.release.value=0.2;n.connect(k);n=k}}
+    n.connect(g);g.gain.value=(l.mute||(anySolo&&!l.solo))?0:l.vol;g.connect(master);
+    if(taps){var a=c.createAnalyser();a.fftSize=1024;g.connect(a);l.an=a}
+    s.start(0,startAt||0);srcs.push(s)});
+  return srcs}
+function dur(){return lanes.reduce(function(m,l){return Math.max(m,l.buffer.duration)},0)}
+function fmt(t){t=Math.max(0,t|0);return(t/60|0)+':'+('0'+t%60).slice(-2)}
+async function measure(){if(!lanes.length)return null;var sr=lanes[0].buffer.sampleRate,len=Math.ceil(dur()*sr),o=new OfflineAudioContext(2,len,sr);build(o,false,0);var r=await o.startRendering();return{buf:r,lufs:GenesisLoudness.measure([r.getChannelData(0),r.getChannelData(1)],sr)}}
+function schedule(){clearTimeout(measureTimer);measureTimer=setTimeout(async function(){var m=await measure();if(!m)return;var v=m.lufs,e=$('lm');e.textContent=isFinite(v)?v.toFixed(1):'–';e.className=isFinite(v)&&Math.abs(v-TARGET)<=1?'hit':'off';e.dataset.v=v},300)}
+function drawWave(l){var cv=l.cv,w=cv.width=cv.clientWidth*devicePixelRatio,h=cv.height=64*devicePixelRatio,x=cv.getContext('2d'),d=l.buffer.getChannelData(0),step=Math.max(1,Math.floor(d.length/w));
+  x.fillStyle=getComputedStyle(document.documentElement).getPropertyValue(l.col).trim()||'#888';for(var i=0;i<w;i++){var mn=1,mx=-1;for(var j=0;j<step;j++){var v=d[i*step+j]||0;if(v<mn)mn=v;if(v>mx)mx=v}var y1=(1-mx)*h/2,y2=(1-mn)*h/2;x.fillRect(i,y1,1,Math.max(1,y2-y1))}}
+function render(){var box=$('lanes');box.textContent='';$('empty').hidden=lanes.length>0;
+  lanes.forEach(function(l){var d=document.createElement('section');d.className='lane';d.setAttribute('aria-label',l.name);
+    d.innerHTML='<h2><i></i><span></span></h2><div class="ms"><button class="tog" data-k="mute" aria-pressed="false" aria-label="Mute">M</button><button class="tog" data-k="solo" aria-pressed="false" aria-label="Solo">S</button></div><canvas class="wave" aria-hidden="true"></canvas><div class="vol"><span>Volume</span><input type="range" min="0" max="150" value="100" aria-label="Volume"><span class="vm"><i></i></span></div>';
+    d.querySelector('h2 span').textContent=l.name;d.querySelector('h2 i').style.background='var('+l.col+')';l.cv=d.querySelector('canvas');l.vm=d.querySelector('.vm i');
+    d.querySelectorAll('.tog').forEach(function(b){b.onclick=function(){l[b.dataset.k]=!l[b.dataset.k];b.setAttribute('aria-pressed',l[b.dataset.k]);restart();schedule()}});
+    d.querySelector('input').oninput=function(e){l.vol=e.target.value/100;restart();schedule()};box.appendChild(d);requestAnimationFrame(function(){drawWave(l)})})}
+function stop(){if(playing){playing.forEach(function(s){try{s.stop()}catch(e){}});playing=null}cancelAnimationFrame(raf);$('play').textContent='Play'}
+function at(){return off+(playing?AC().currentTime-t0:0)}
+function start(){var c=AC();if(c.state==='suspended')c.resume();playing=build(c,true,off);t0=c.currentTime;$('play').textContent='Pause';
+  (function tick(){var p=at();$('time').textContent=fmt(p)+' / '+fmt(dur());lanes.forEach(function(l){if(!l.an)return;var b=new Float32Array(l.an.fftSize);l.an.getFloatTimeDomainData(b);var pk=0;for(var i=0;i<b.length;i++)pk=Math.max(pk,Math.abs(b[i]));l.vm.style.width=Math.min(100,pk*100)+'%';l.vm.style.background=pk>.9?'var(--a-error)':'var(--a-success)'});
+    if(p>=dur()){off=0;stop();return}raf=requestAnimationFrame(tick)})()}
+function restart(){if(!playing)return;off=at();stop();start()}
+$('play').onclick=function(){if(playing){off=at();stop()}else if(lanes.length)start()};
+document.querySelectorAll('.chain .tog[data-c]').forEach(function(b){b.onclick=function(){chain[b.dataset.c]=!chain[b.dataset.c];b.setAttribute('aria-pressed',chain[b.dataset.c]);lanes.forEach(function(l){if(l.voice)l.chainTouched=1});restart();schedule()}});
+$('match').onclick=async function(){var m=await measure();if(!m||!isFinite(m.lufs))return;masterGain=Math.min(4,masterGain*Math.pow(10,(TARGET-m.lufs)/20));restart();schedule()};
+$('exp').onclick=async function(){var m=await measure();if(!m)return;var b=m.buf,n=b.length,ch=2,out=new DataView(new ArrayBuffer(44+n*ch*2));
+  function s(o,t){for(var i=0;i<t.length;i++)out.setUint8(o+i,t.charCodeAt(i))}s(0,'RIFF');out.setUint32(4,36+n*4,true);s(8,'WAVEfmt ');out.setUint32(16,16,true);out.setUint16(20,1,true);out.setUint16(22,2,true);out.setUint32(24,b.sampleRate,true);out.setUint32(28,b.sampleRate*4,true);out.setUint16(32,4,true);out.setUint16(34,16,true);s(36,'data');out.setUint32(40,n*4,true);
+  var L=b.getChannelData(0),R=b.getChannelData(1);for(var i=0;i<n;i++){out.setInt16(44+i*4,Math.max(-1,Math.min(1,L[i]))*32767,true);out.setInt16(46+i*4,Math.max(-1,Math.min(1,R[i]))*32767,true)}
+  var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([out],{type:'audio/wav'}));a.download='genesis-mix.wav';document.body.appendChild(a);a.click();a.remove()};
+async function addBuf(name,ab,voice){var b=await AC().decodeAudioData(ab);lanes.push({name:name,buffer:b,vol:1,mute:false,solo:false,voice:voice,col:COL[lanes.length%COL.length]});stop();off=0;render();schedule();$('time').textContent='0:00 / '+fmt(dur())}
+$('add').onchange=async function(e){var f=e.target.files[0];if(!f)return;try{await addBuf(f.name.replace(/\.[^.]+$/,''),await f.arrayBuffer(),!lanes.length)}catch(x){alert('That file has no audio this browser can read.')}e.target.value=''};
+(async function(){try{var q=new URLSearchParams(location.search),store=GenesisStore.createStore();try{await store.migrate()}catch(e){}
+  var all=(await store.listAssets()).filter(function(a){return a.source==='studio'}).sort(function(a,b){return b.created-a.created}),t=(q.get('id')&&await store.getAsset(q.get('id')))||all[0];
+  if(t){$('back').href='take.html?id='+encodeURIComponent(t.id);await addBuf((t.meta&&t.meta.name)||'Voice',await t.blob.arrayBuffer(),true)}else render()}catch(e){render()}})();
+})()</script></body></html>

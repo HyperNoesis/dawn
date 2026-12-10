@@ -7,7 +7,7 @@
 <main id="main" class="take-wrap" tabindex="-1"><div class="player" id="player" hidden><video id="v" playsinline controls autoplay muted loop></video></div>
 <div class="empty" id="empty" hidden><h2>No takes yet</h2><p>Record in Studio and your take appears here, ready to edit.</p><a class="btn key" href="studio.html">Go to Studio</a></div>
 <div class="actions" id="actions" hidden><a class="btn key block" id="edit" href="editor-pro.html">Edit</a>
-<div class="row"><button class="btn ghost" id="share" type="button">Share or download</button><a class="btn ghost" href="studio.html">Record again</a></div></div></main>
+<div class="row"><button class="btn ghost" id="share" type="button">Share or download</button><a class="btn ghost" href="studio.html">Record again</a></div><a class="btn ghost block" id="mixl" href="mix.html">Mix audio</a></div></main>
 <script src="js/model/project-v3.js"></script><script src="js/services/store.js"></script>
 <script>(async function(){
 var $=function(i){return document.getElementById(i)},q=new URLSearchParams(location.search),store=GenesisStore.createStore();
@@ -19,7 +19,7 @@ var n=all.findIndex(function(a){return a.id===take.id}),num=all.length-n;
 $('title').textContent=(take.meta&&take.meta.name)||('Take '+num);document.title=$('title').textContent+' · Genesis';
 var url=URL.createObjectURL(take.blob),v=$('v');v.src=url;$('player').hidden=false;$('actions').hidden=false;$('saved').hidden=false;
 v.play().catch(function(){});
-$('edit').href='editor-pro.html?rec='+encodeURIComponent(take.id);
+$('mixl').href='mix.html?id='+encodeURIComponent(take.id);$('edit').href='editor-pro.html?rec='+encodeURIComponent(take.id);
 var ext=(take.mime||'').indexOf('mp4')>=0?'mp4':'webm',file=new File([take.blob],$('title').textContent.replace(/\s+/g,'-')+'.'+ext,{type:take.mime||'video/webm'});
 $('share').onclick=async function(){try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:$('title').textContent});return}}catch(e){if(e&&e.name==='AbortError')return}
 var a=document.createElement('a');a.href=url;a.download=file.name;document.body.appendChild(a);a.click();a.remove()};
