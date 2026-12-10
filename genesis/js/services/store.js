@@ -124,7 +124,9 @@
       return report;
     }
 
-    return { putAsset, getAsset, listAssets, deleteAsset, saveProject, loadProject, listProjects, migrate, _close: async () => { (await open()).close(); } };
+    const _put = (rec) => tx('assets', 'readwrite', (st) => st.put(rec));
+    const _delProject = (id) => tx('projects', 'readwrite', (st) => st.delete(id));
+    return { putAsset, getAsset, listAssets, deleteAsset, _put, _delProject, saveProject, loadProject, listProjects, migrate, _close: async () => { (await open()).close(); } };
   }
 
   root.GenesisStore = { createStore, NAME };
