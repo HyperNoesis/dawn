@@ -180,3 +180,6 @@ input[type=range]{width:100%;accent-color:var(--key);height:28px;touch-action:pa
 .tplmain{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;text-align:left;background:none;border:0;padding:12px;color:var(--text);font-size:15px}.tplmain small{color:var(--mut)}
 .resume{border:1.5px solid var(--key);border-radius:14px;padding:10px 12px;margin:0 0 10px;background:var(--raised)}.resume p{margin:4px 0}
 .mut.small,.small.mut{font-size:12px}
+
+/* phone: keep the home header on screen instead of squeezing the title into a narrow column */
+@media (max-width:560px){.htop{flex-wrap:wrap;gap:8px}.hbrand{flex:1 1 150px;min-width:0}.hbrand small{display:none}.htop .btn{flex:0 0 auto}}

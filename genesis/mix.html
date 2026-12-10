@@ -18,7 +18,7 @@
 <script>(function(){
 var $=function(i){return document.getElementById(i)},TARGET=-16,lanes=[],chain={hp:true,comp:true,lim:true,dn:false},masterGain=1,ctx=null,playing=null,t0=0,off=0,raf=0,measureTimer=0;
 var COL=['--a-fn-video','--a-fn-audio','--a-fn-fx','--a-fn-text'];
-function AC(){return ctx||(ctx=new (window.AudioContext||window.webkitAudioContext)())}
+function AC(){if(!ctx){var C=window.AudioContext||window.webkitAudioContext;try{ctx=new C({sampleRate:48000})}catch(e){ctx=new C()}}return ctx}
 /* RNNoise needs a 48 kHz context and its worklet loaded into THAT context. Resolves true when ready, false (with a message) when not. */
 async function prep(c){if(c._rn)return true;var m=$('dnmsg');
   try{if(!c.audioWorklet||typeof AudioWorkletNode==='undefined')throw new Error('This browser cannot run the denoiser.');

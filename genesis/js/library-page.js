@@ -11,7 +11,7 @@
 
   async function load() {
     let takes = [];
-    try { takes = await st.listRecordings(); } catch (e) { say('Could not list recordings: ' + (e && e.message || e)); }
+    try { takes = await st.listRecordings(); } catch (e) { const msg = String(e && e.message || e); if (!/signed in/i.test(msg)) say('Could not list recordings: ' + msg); /* signed out: no cloud takes, nothing to report */ }
     takes = takes.filter((r) => !(r.meta && r.meta.cleanOf));          // the clean camera copy belongs to its take, not the grid
     const n = takes.length, projects = await store.listProjects();
     items = takes.map((r, i) => {
