@@ -120,6 +120,8 @@
     const s = window.GenesisStore.shared(); await s.ready(); return s;
   })().catch((e) => { storeP = null; throw e; }));
   window.VS = window.VS || {}; window.VS.loadStore = loadStore;
+  // W4: keep the clean camera copy + scene recipe with each Studio take (hook lives in its own file so app.js stays untouched).
+  if (document.getElementById('keepRawToggle')) addScript('js/model/scene-recipe.js').then(() => addScript('js/studio-clean-take.js')).catch(() => undefined);
   const local = window.VS.StoreStorageProvider ? new window.VS.StoreStorageProvider(loadStore) : new window.VS.LocalStorageProvider(openDB);
   const cloud = useSupabase ? new window.VS.SupabaseStorageProvider(cfg.supabaseUrl, cfg.supabaseAnonKey) : null;
   // Guests have no account, so their recordings live on this device (the cloud provider needs a session).
