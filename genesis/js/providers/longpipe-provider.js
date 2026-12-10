@@ -85,7 +85,7 @@ void main() { float a = texture(u_tex, v_uv).r; o = vec4(a, a, a, a); }`;
     const px = new Uint8Array(cw * ch * 4);
 
     function draw(video, sampleCoverage) {
-      const w = video.videoWidth, h = video.videoHeight;
+      const w = video.videoWidth || video.width, h = video.videoHeight || video.height;
       if (!(w > 0 && h > 0)) throw new Error('Longpipe output has no picture yet.');
       if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
       gl.activeTexture(gl.TEXTURE0);
@@ -273,6 +273,7 @@ void main() { float a = texture(u_tex, v_uv).r; o = vec4(a, a, a, a); }`;
   }
 
   LongpipeSegmentationProvider.TIERS = TIERS;
+  LongpipeSegmentationProvider.makeConverter = makeConverter;
   LongpipeSegmentationProvider.grayToPremultiplied = grayToPremultiplied;
   V.LongpipeSegmentationProvider = LongpipeSegmentationProvider;
   if (typeof module !== 'undefined' && module.exports) module.exports = { grayToPremultiplied, TIERS };
