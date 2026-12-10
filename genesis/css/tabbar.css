@@ -1,0 +1,12 @@
+/* Bottom bar / side rail for js/tabbar.js. Uses css/tokens.css. */
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:40;display:grid;grid-template-columns:repeat(5,1fr);background:var(--a-shell);border-top:1px solid var(--a-border);padding-bottom:env(safe-area-inset-bottom)}
+.tabs a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:60px;color:var(--a-text-2);font:500 12px/16px var(--a-font-ui);text-decoration:none}
+.tabs a[aria-current=page]{color:var(--a-accent-text);box-shadow:inset 0 2px 0 var(--a-accent-text)}
+body.has-tabs{padding-bottom:calc(68px + env(safe-area-inset-bottom))}
+body.has-tabs .toast{bottom:calc(72px + env(safe-area-inset-bottom))}
+@media(min-width:1024px){
+  .tabs{top:0;right:auto;width:88px;grid-template-columns:1fr;align-content:start;gap:4px;padding-top:12px;border-top:0;border-right:1px solid var(--a-border)}
+  .tabs a[aria-current=page]{box-shadow:inset 2px 0 0 var(--a-accent-text)}
+  body.has-tabs{padding:env(safe-area-inset-top) 0 0 88px}
+  body.has-tabs .toast{bottom:24px}
+}

@@ -1,7 +1,7 @@
 <!doctype html><html lang="en" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Library · Genesis</title>
 <script>(function(){try{var s={};try{s=JSON.parse(localStorage.getItem('genesis.appearance.v1')||'{}')}catch(e){}var m=s.mode||'light',k=m==='system'?matchMedia('(prefers-color-scheme: dark)').matches:m==='dark';document.documentElement.dataset.theme=k?'dark':'light'}catch(e){}})()</script>
-<link rel="stylesheet" href="css/atelier-workspace.css"><link rel="stylesheet" href="css/atelier-screens.css"></head>
+<link rel="stylesheet" href="css/atelier-workspace.css"><link rel="stylesheet" href="css/atelier-screens.css"><link rel="stylesheet" href="css/tabbar.css"></head>
 <body><a class="skip-link" href="#main">Skip to the Library</a>
 <header class="bar"><h1>Library</h1><a class="btn key" href="studio.html" style="min-height:44px;padding:0 var(--a-s4)">Record</a></header>
 <main id="main" class="lib" tabindex="-1"><div class="filters" role="group" aria-label="Filter"><button class="chip" data-f="all" aria-pressed="true">All</button><button class="chip" data-f="take" aria-pressed="false">Takes</button><button class="chip" data-f="project" aria-pressed="false">Projects</button><button class="chip" data-f="export" aria-pressed="false">Exports</button><button class="chip" data-f="mixdown" aria-pressed="false">Mixes</button><button class="chip" data-f="room" aria-pressed="false">Rooms</button><label class="chip" id="restore">Restore<input id="rfile" type="file" accept=".genp" hidden></label></div>
@@ -11,4 +11,4 @@
 <script src="js/config.js"></script><script src="js/supabase-loader.js"></script><script src="js/providers/auth-provider.js"></script><script src="js/auth.js"></script>
 <script src="js/providers/storage-provider.js"></script><script src="js/storage.js"></script>
 <script src="js/audio/duck.js"></script><script src="js/ed/model.js"></script><script src="js/ed/bundle.js"></script>
-<script src="js/library-page.js"></script></body></html>
+<script src="js/library-page.js"></script><script src="js/tabbar.js"></script></body></html>

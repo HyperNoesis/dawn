@@ -1,0 +1,18 @@
+/* Studio on the shared tokens (css/tokens.css) plus the WCAG floor: nothing under 12px, no target under 44px.
+   Loaded last on studio.html only. */
+:root[data-theme][data-style="atelier"]{
+  --g-canvas:var(--a-canvas); --g-shell:var(--a-shell); --g-panel:var(--a-panel); --g-raised:var(--a-raised);
+  --g-hover:var(--a-hover); --g-border:var(--a-border); --g-text:var(--a-text);
+  --g-key:var(--a-accent); --g-on-key:var(--a-on-accent); --g-record:var(--a-record);
+}
+html #studioShell .tool-tab .tab-label{font-size:12px!important;line-height:16px!important;max-width:72px!important}
+html #studioShell .tool-tab{min-width:64px!important;min-height:52px!important}
+html body .studio-topbar a, html body .studio-topbar button,
+html body #studioShell .studio-top-action, html body .g-theme-launch--studio{min-width:44px!important;min-height:44px!important}
+html body .skip-link{min-height:44px;box-sizing:border-box;display:inline-flex;align-items:center}
+html body .preview-overlay #startBtn{min-height:54px!important}
+html #studioShell small, html #studioShell .ux-guide{font-size:max(12px,1em)}
+html body #studioShell #studioToolsToggle{min-width:44px!important;width:44px}
+html #studioShell .ux-x{position:relative} html #studioShell .ux-x::after{content:"";position:absolute;inset:-7px 0}
+html body #dockStart, html body #transportLiveBtn, html body .preview-overlay a.btn, html body .preview-overlay .btn{min-width:44px;min-height:46px}
+html #studioShell .tool-tab .tab-label, html #studioShell .rail-more .tab-label{font-size:12px!important}

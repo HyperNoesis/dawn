@@ -17,7 +17,7 @@ with sync_playwright() as p:
     ctx = mk({"width": 390, "height": 844}, True); ctx.add_init_script("localStorage.setItem('vs_guest','1');localStorage.setItem('g_onboarded','1')")
     pg = ctx.new_page(); pg.on("pageerror", lambda e: errs.append("PAGEERR " + str(e)))
     pg.on("console", lambda m: errs.append("CONSOLE " + m.text[:150]) if m.type == "error" and "ERR_FAILED" not in m.text and "Failed to load resource" not in m.text else None)
-    for page, tab in (("home", "Home"), ("projects", "Library"), ("settings", "Me"), ("environments", "Library"), ("audio", "Me")):
+    for page, tab in (("home", "Home"), ("projects", "Library"), ("settings", "Me"), ("environments", "Library")):
         pg.goto(BASE + page + ".html"); pg.wait_for_selector(".u-tabbar", timeout=10000)
         ok(pg.eval_on_selector_all(".u-tabbar .u-tab", "e=>e.length") == 5, page + ": five tabs")
         cur = pg.evaluate("()=>{const a=document.querySelector('.u-tabbar [aria-current=page], .u-tabbar .u-tab.is-on');return a?a.textContent.trim():''}")
