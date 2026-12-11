@@ -167,14 +167,14 @@ def run_rules():
     with sync_playwright() as p:
         b = browser(p)
         for f in ['editor-pro.html', 'studio.html', 'library.html', 'settings.html', 'mix.html']:
-            pg = ctx(b, 1280, 800).new_page()
+            cx = ctx(b, 1280, 800); cx.add_init_script("try{localStorage.setItem('ged_tour_v1','1')}catch(e){}"); pg = cx.new_page()
             try: pg.goto(BASE + f, wait_until='load', timeout=15000); pg.wait_for_timeout(600)
             except Exception as e: print(f'  {f}: could not load'); bad += 1; continue
             r = pg.evaluate(RULES_JS)
             for m in r['miss']: print(f'  rule 8 {f}: {m}'); bad += 1
             if f in ('editor-pro.html', 'studio.html', 'library.html'):    # rule 12: ? opens exactly one help surface
-                pg.keyboard.press('Shift+/'); pg.wait_for_timeout(300)
-                n = pg.evaluate("() => [...document.querySelectorAll('[role=dialog],.gs-sheet,.help,.shortcuts,.kbd-help')].filter(e => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width > 0 && r.height > 0 && s.display !== 'none' && s.visibility !== 'hidden'; }).length")
+                pg.keyboard.type('?'); pg.wait_for_timeout(300)
+                n = pg.evaluate("() => [...document.querySelectorAll('[role=dialog],.gs-sheet,.modal,.help,.shortcuts,.kbd-help')].filter(e => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width > 0 && r.height > 0 && s.display !== 'none' && s.visibility !== 'hidden'; }).filter((e, i, a) => !a.some((o) => o !== e && o.contains(e))).length")
                 if n > 1: print(f'  rule 12 {f}: {n} help surfaces open on ?'); bad += 1
         b.close()
     print(f'RULES FAIL: {bad} finding(s)' if bad else 'PASS gate 8 rules 8 and 12 on the real product'); return bad

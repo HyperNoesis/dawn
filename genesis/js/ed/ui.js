@@ -498,7 +498,7 @@
 
   /* ---------- keyboard + boot ---------- */
   function onKey(e) {
-    if (!S.p || $('#studio').hidden) return; const tg = e.target; if (tg && (tg.tagName === 'INPUT' || tg.tagName === 'TEXTAREA' || tg.tagName === 'SELECT')) return;
+    if (!S.p || $('#studio').hidden || document.querySelector('.modal')) return; /* a dialog is open: keys belong to it, not to the clip behind it */ const tg = e.target; if (tg && (tg.tagName === 'INPUT' || tg.tagName === 'TEXTAREA' || tg.tagName === 'SELECT')) return;
     const mod = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
     if (mod && k === 'c') { if (selClip() || (S.multi && S.multi.length)) { e.preventDefault(); copyClip(); } return; } if (mod && k === 'v') { if (S.clip) { e.preventDefault(); pasteClip(); } return; }
     if (mod && k === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); return; } if (mod && k === 'y') { e.preventDefault(); redo(); return; }
