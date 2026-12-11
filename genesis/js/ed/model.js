@@ -64,7 +64,7 @@
   const ANIM_IN = [['none', 'None'], ['fade', 'Fade'], ['pop', 'Pop'], ['slide', 'Slide up'], ['type', 'Typewriter'], ['bounce', 'Bounce'], ['glitch', 'Glitch'], ['rise', 'Letters rise'], ['cascade', 'Letters pop'], ['words', 'Word by word']];
   const ANIM_OUT = [['none', 'None'], ['fade', 'Fade'], ['pop', 'Shrink'], ['slide', 'Slide down']];
   const ANIM_LOOP = [['none', 'None'], ['wave', 'Wave'], ['zigzag', 'Zigzag'], ['pulse', 'Pulse'], ['shake', 'Shake'], ['blink', 'Blink'], ['rainbow', 'Rainbow']];
-  const STICKERS = '😀 😂 🥹 😍 😎 🤯 🥳 😭 🔥 ✨ 💫 ⭐ 💥 ❤️ 💜 🧡 👍 👏 🙌 🙏 💯 ✅ ❌ ⚡ 🎬 🎵 🎧 🎤 📸 🎥 🚀 🌈 ☀️ 🌙 ⏰ 💡 🎯 🏆 👑 💎 🎁 🎉 🎈 🍿 ☕ 🍕 🌸 🌴 🦋 🐶 🐱 👀 👉 👇 🔔 💬 ➡️ ⬅️ ⬆️ ⬇️'.split(' ');
+  const STICKERS = '😀 😂 🥹 😍 😎 🤯 🥳 😭 🔥 ✨ 💫 ⭐ 💥 ❤️ 💜 🧡 👍 👏 🙌 🙏 💯 ✅ ❌ ⚡ 🎬 🎵 🎧 🎤 📸 🎥 🚀 🌈 ☀️ 🌙 ⏰ 💡 ● ■ ▲ ◆ ★ ➜ 🎯 🏆 👑 💎 🎁 🎉 🎈 🍿 ☕ 🍕 🌸 🌴 🦋 🐶 🐱 👀 👉 👇 🔔 💬 ➡️ ⬅️ ⬆️ ⬇️'.split(' ');
   const BLENDS = [['source-over', 'Normal'], ['screen', 'Screen'], ['multiply', 'Multiply'], ['overlay', 'Overlay'], ['lighten', 'Lighten'], ['darken', 'Darken'], ['soft-light', 'Soft light'], ['difference', 'Difference']];
   const MASKS = [['none', 'None'], ['rect', 'Rounded'], ['circle', 'Circle'], ['heart', 'Heart'], ['star', 'Star'], ['diamond', 'Diamond']];
   const CROP_RATIOS = [['free', 'Free'], ['1:1', '1:1'], ['4:5', '4:5'], ['9:16', '9:16'], ['16:9', '16:9'], ['3:4', '3:4']];

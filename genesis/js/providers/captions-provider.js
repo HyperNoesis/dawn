@@ -29,7 +29,7 @@
       this._rec = new SR();
       this._rec.continuous = true;
       this._rec.interimResults = true;
-      this._rec.lang = (navigator.language || 'en-US');
+      this._rec.lang = (function () { try { return localStorage.getItem('vs_cap_lang'); } catch (e) { return null; } })() || navigator.language || 'en-US';
 
       this._rec.onresult = (e) => {
         let interim = '';

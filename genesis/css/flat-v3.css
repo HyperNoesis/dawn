@@ -1,0 +1,11 @@
+/* C-03: hub fills are flat. Removes the legacy gradients that reached cards, tabs, empty states and chips (Design Vision v3, rule: no gradient on a fill).
+   Loaded after genesis-system.css, gx.css and ui.css on hub pages. Colours come from tokens only. */
+.panel-card,.settings-section,.generate-panel,.info-card,.sync-note,.waveform-card,
+#callJoinScreen .info-card,#callNotConfigured .info-card{background-image:none!important;background-color:var(--g-panel)!important;box-shadow:0 0 0 0px transparent!important}
+.seg-btn.active{background-image:none!important;background-color:var(--g-key-wash)!important;border-color:var(--g-key)!important;box-shadow:0 0 0 0px transparent!important}
+:root[data-style="atelier"] body:not(.hx2) .sub-card.is-featured,
+:root[data-style="atelier"] body:not(.hx2) .sub-card:is(.pop,.popular,.featured,[data-popular]),
+:root[data-style="atelier"] body:not(.hx2) .empty-state,
+:root[data-style="atelier"] body:not(.hx2) :is(.g-empty,.g-errorstate){background-image:none!important;background-color:var(--g-panel)!important}
+.record-control.saved .rec-dot-wrap{background-image:none!important;background-color:var(--success)!important}
+em.serif,.serif{background-image:none!important;-webkit-background-clip:border-box!important;background-clip:border-box!important;color:var(--g-gold-text)!important}

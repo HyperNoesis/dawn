@@ -58,7 +58,7 @@
   let editCardOpen = false;
 
   function activeTab() { return rail && (rail.querySelector('.tool-tab.active') || rail.querySelector('.tool-tab')); }
-  function titleOf(tab) { const label = tab && tab.querySelector('.tab-label'); return label ? label.textContent.trim() : 'Tools'; }
+  function titleOf(tab) { if (tab && tab.dataset && tab.dataset.title) return tab.dataset.title; const label = tab && tab.querySelector('.tab-label'); return label ? label.textContent.trim() : 'Tools'; }
   function syncInspector() {
     const open = phone.matches ? shell.classList.contains('sheet-open') : !shell.classList.contains('insp-closed');
     inspectorButton.setAttribute('aria-pressed', String(open));

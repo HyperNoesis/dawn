@@ -63,6 +63,7 @@
 
   /* ---------- editing core ---------- */
   function updUndo() { $('#btnUndo').disabled = !S.hist.u.length; $('#btnRedo').disabled = !S.hist.r.length; }
+  const buzz = (ms) => { if (navigator.vibrate && !matchMedia('(prefers-reduced-motion: reduce)').matches) navigator.vibrate(ms); };   // K-03
   function edit(fn) { const s = M.snap(S.p); const r = fn(); M.tidy(S.p); S.hist.push(s); changed(); return r; }
   function updProCount() { const n = $('#proCount'); if (n && root.GenesisPro && S.p) root.GenesisPro.setCount(n, S.p); }
   function changed() { updProCount(); S.p.updated = Date.now(); if (S.sel && !M.findClip(S.p, S.sel)) { S.sel = null; } renderTimeline(); renderTools(); renderSheet(); updUndo(); S.eng.refresh(); fitStage(); updTime(); queueSave(); }
@@ -151,7 +152,7 @@
     const split = ['split', 'Split', 'scissors', () => { const r = edit(() => M.splitAt(S.p, c.id, now)); if (!r) toast('Move the playhead inside the clip to split'); else if (root.GenesisHaptics) root.GenesisHaptics.medium(); }];
     const copy = ['copy', 'Copy', 'paste', copyClip];
     const dup = ['dup', 'Duplicate', 'copy', () => edit(() => { S.sel = M.dupClip(S.p, c.id); })];
-    const del = ['del', 'Delete', 'trash', () => edit(() => { M.removeClip(S.p, c.id); S.sel = null; })];
+    const del = ['del', 'Delete', 'trash', () => buzz(24) || edit(() => { M.removeClip(S.p, c.id); S.sel = null; })];
     if (c.type === 'video' || c.type === 'image') {
       out.push(split); if (c.type === 'video') out.push(['speed', 'Speed', 'gauge'], ['reverse', c.rev ? 'Reversed' : 'Reverse', 'rewind', () => edit(() => { M.toggleReverse(c); })], ['volume', 'Volume', 'volume']);
       out.push(['crop', 'Crop & mask', 'crop'], ['key', 'Cutout', 'cutout']); if (c.type === 'video') out.push(['captions', 'Captions', 'caption']);
@@ -317,7 +318,7 @@
     if (S.snapOff) return t;
     const th = 9 / S.pps, pts = [S.eng.t, 0].concat(S.p.markers || []); let best = t, bd = th;
     S.p.tracks.forEach((tr) => tr.clips.forEach((o) => { if (o.id !== ignore) pts.push(o.start, o.start + o.dur); }));
-    pts.forEach((p) => { const d = Math.abs(t - p); if (d < bd) { bd = d; best = p; } }); if (best !== t) S.snapAt = best; return best;
+    pts.forEach((p) => { const d = Math.abs(t - p); if (d < bd) { bd = d; best = p; } }); if (best !== t) { if (S.snapAt !== best) buzz(8); S.snapAt = best; } return best;
   }
   function snapMove(ns, c) {
     const cand = [], a = snapPt(ns, c.id), e = snapPt(ns + c.dur, c.id);
@@ -510,6 +511,9 @@
     else if (S.multi && (k === 'delete' || k === 'backspace')) multiDelete();
     else if (k === 'escape' && S.multi) { S.multi = null; renderTimeline(); renderTools(); }
     else if (k === 'delete' || k === 'backspace') { const f = selClip(); if (f && f.tr.locked) toast('Track is locked'); else if (f) edit(() => { M.removeClip(S.p, f.c.id); S.sel = null; }); }
+    else if (k === 'j') { S.eng.pause(); updPlay(); const t = clamp(S.eng.t - 1, 0, S.eng.dur); S.eng.t = t; setScroll(t); updTime(); throttleSeek(t); }
+    else if (k === 'k') { S.eng.pause(); updPlay(); } else if (k === 'l') { if (!S.eng.playing) togglePlay(); }
+    else if (k === '+' || k === '=') setZoom(S.pps * 1.35); else if (k === '-') setZoom(S.pps / 1.35);
     else if (k === 'm') addMarker(); else if (k === 'f') zoomFit(); else if (k === 'arrowleft' || k === 'arrowright') { e.preventDefault(); S.eng.pause(); updPlay(); const t = clamp(S.eng.t + (k === 'arrowleft' ? -1 : 1) / 30, 0, S.eng.dur); S.eng.t = t; setScroll(t); updTime(); throttleSeek(t); }
   }
   function addMarker() {

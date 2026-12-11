@@ -120,3 +120,10 @@
   /* 30: surface a waiting update. nav.js calls updateReady on controllerchange; this covers a worker found while the page is open. */
   window.GenesisSystem = { toast, confirm, permission, blockedCopy, storageSheet, checkStorage, modelDownload, updateReady, shortcuts, close, COPY, KEYS };
 })();
+
+/* C-11: desktop tooltips with the shortcut, on every labelled icon button. */
+(function () {
+  if (!window.matchMedia || !matchMedia('(pointer:fine)').matches) return;
+  const KEY = { btnPlay: 'Space', btnExport: 'Ctrl+E', btnUndo: 'Ctrl+Z', btnRedo: 'Ctrl+Shift+Z', btnMark: 'M', btnFit: 'F', btnZoomIn: '+', btnZoomOut: '-' };
+  addEventListener('pointerover', (e) => { const b = e.target.closest && e.target.closest('button[aria-label],a[aria-label]'); if (b && !b.title) b.title = b.getAttribute('aria-label') + (KEY[b.id] ? ' (' + KEY[b.id] + ')' : ''); });
+})();

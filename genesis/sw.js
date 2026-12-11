@@ -6,7 +6,7 @@
 
 // Bump on every deploy that touches js/*, css/*, or SHELL_ASSETS — this is
 // what forces an already-installed client to drop stale cached files.
-const SHELL_CACHE = 'genesis-shell-v265';
+const SHELL_CACHE = 'genesis-shell-v271';
 const RUNTIME_CACHE = 'genesis-runtime-v11';
 
 const SHELL_ASSETS = [
@@ -43,11 +43,12 @@ const SHELL_ASSETS = [
   'call.html', 'cam.html', 'css/genesis-system.css', 'css/atelier-tokens.css', 'css/ui.css', 'css/landing-atelier.css', 'css/prelaunch.css', 'js/prelaunch.js', 'css/splash.css', 'css/door.css', 'assets/landing/midnight.webp', 'assets/landing/cutout-laugh.webp', 'js/splash.js', 'js/splash-core.js', 'js/splash-route.js', 'assets/genesis-logo-atelier.png', 'assets/genesis-q-ivory.svg', 'assets/genesis-q-gold.svg', 'assets/genesis-q.svg',
   'docs/PRIVACY.md', 'docs/TERMS.md',
   'editor-pro.html', 'editor-classic.html', 'css/editor-pro.css', 'css/editor-layout.css', 'css/components.css', 'css/states.css', 'css/hub-v3.css', 'css/camera-v3.css', 'css/system-v3.css', 'css/legal-v3.css', 'css/targets-v3.css', 'css/library-v3.css', 'css/settings-v3.css', 'js/system-ui.js', 'js/haptics.js', 'js/tooltips.js', 'js/pro.js', 'css/studio-v3.css', 'js/studio-v3.js', 'css/editor-v3.css', 'css/atelier-workspace.css', 'css/tokens.css', 'css/studio-workspace.css', 'css/tabbar.css', 'js/tabbar.js', 'js/ed/model.js', 'js/ed/store.js', 'js/model/project-v3.js', 'js/model/scene-recipe.js', 'js/audio/duck.js', 'js/audio/chain.js', 'js/ed/rooms.js', 'js/ed/room.js', 'js/ed/mixlink.js', 'mix.html', 'js/studio-clean-take.js', 'js/providers/scene-library.js', 'js/services/store.js', 'library.html', 'take.html', 'mix.html', 'js/library-page.js', 'js/audio/loudness.js', 'css/atelier-screens.css', 'js/ed/cutout.js', 'js/providers/matte-bake.js', 'js/providers/longpipe-provider.js', 'js/ed/gpu.js', 'js/ed/versions.js', 'js/ed/captions.js', 'js/ed/transcript.js', 'js/ed/whisper-worker.js', 'js/ed/sfx.js', 'js/ed/extras.js', 'js/ed/export.js', 'js/ed/proxy.js', 'js/ed/anim.js', 'vendor/mp4-muxer/mp4-muxer.js', 'js/ed/engine.js', 'js/ed/previews.js', 'js/lut.js', 'assets/manifest.json', 'js/ed/ui.js', 'js/ed/panels.js', 'js/ed/bundle.js', 'js/ed/polish.js', 'environments.html', 'home.html', 'index.html',
+  'blindtest.html', 'css/pass-v3.css', 'js/studio-extra.js', 'js/call-captions.js',
   'js/app.js', 'js/ultramatte-install.js', 'js/audio-chain.js', 'js/audio-mix.js', 'js/audio-studio.js',
   'js/audio-ui.js', 'js/auth.js', 'js/ba-capture.js', 'js/benchmark.js',
   'js/blindtest.js', 'js/brand-core.js', 'js/call.js', 'js/meet-core.js', 'js/broadcast.js', 'js/brand-kit.js', 'js/audio/loudness.js', 'css/broadcast.css', 'js/cam.js',
   'js/camera-bridge-client.js', 'js/camera-control.js', 'js/config.example.js', 'js/config.js',
-  'js/design-system.js', 'js/desklabel.js', 'js/dev-gate.js', 'js/diagnostics.js', 'js/flags.js', 'js/instant-start.js',
+  'js/design-system.js', 'js/desklabel.js', 'js/dev-gate.js', 'js/diagnostics.js', 'js/flags.js', 'js/hooks.js', 'css/hooks-v3.css', 'css/flat-v3.css', 'js/instant-start.js',
   'record.html', 'js/after-edit.js', 'js/editor.js', 'js/effects-speed.js', 'js/enhance-core.js', 'js/enhance.js',
   'js/error-boundary.js', 'js/face-fit-core.js', 'js/first-run.js', 'js/genesis-design.js',
   'js/gesture-control.js', 'js/golive-core.js', 'js/golive.js', 'js/grade-core.js',

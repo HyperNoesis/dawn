@@ -47,8 +47,8 @@
           <h3>Start or join a call</h3>
           <p class="honesty-note" style="margin-top:0;">Up to 4 people. Calls connect directly and may fail on strict networks.</p>
           <p class="honesty-note" id="callTurnNote" hidden style="margin-top:0;color:var(--warn)">No relay is set up, so calls may fail on mobile data or strict networks.</p>
-          <video id="callPreview" class="hidden" autoplay playsinline muted style="width:100%;border-radius:12px;background:var(--wb-0);aspect-ratio:4/3;object-fit:cover;margin-bottom:8px"></video>
-          <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px"><div style="flex:1;height:8px;border-radius:4px;background:var(--wb-line-strong);overflow:hidden" aria-hidden="true"><div id="callMeterBar" style="height:100%;width:0;background:var(--ok)"></div></div><span id="callMeterNum" style="font:500 13px/16px system-ui;font-variant-numeric:tabular-nums;min-width:56px;text-align:right">-60 dB</span></div>
+          <video id="callPreview" class="hidden" autoplay playsinline muted style="width:100%;border-radius:10px;background:var(--wb-0);aspect-ratio:4/3;object-fit:cover;margin-bottom:8px"></video>
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px"><div style="flex:1;height:8px;border-radius:6px;background:var(--wb-line-strong);overflow:hidden" aria-hidden="true"><div id="callMeterBar" style="height:100%;width:0;background:var(--ok)"></div></div><span id="callMeterNum" style="font:500 13px/16px system-ui;font-variant-numeric:tabular-nums;min-width:56px;text-align:right">-60 dB</span></div>
           <button class="btn full" id="callCheckBtn" type="button" style="min-height:48px;margin-bottom:12px">Check camera and mic</button>
           <div class="field">
             <label for="callNameInput">Your name</label>
@@ -103,5 +103,6 @@
   <script src="js/meet-core.js"></script>
   <script src="js/call.js"></script>
 <script src="js/genesis-design.js"></script>
+<script src="js/call-captions.js"></script>
 </body>
 </html>

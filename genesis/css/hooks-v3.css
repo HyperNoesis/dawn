@@ -1,0 +1,4 @@
+/* C-08: Metered chip and New dot. Colours from tokens. Hidden unless flags.json switches them on. */
+.hook-metered{display:inline-flex;align-items:center;height:20px;padding:0 6px;margin-left:var(--a-s2,8px);border-radius:6px;font:600 12px/20px system-ui,sans-serif;background:var(--a-hover,var(--g-hover));color:var(--a-text-2,var(--g-muted))}
+.hook-new{display:inline-block;width:6px;height:6px;margin-left:var(--a-s2,8px);border-radius:50%;background:var(--info,var(--a-info,var(--g-key)));vertical-align:middle}
+[data-hook][hidden]{display:none!important}

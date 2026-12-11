@@ -19,7 +19,8 @@ var c=document.createElement('meta');c.name='theme-color';c.content='#0C0C0D';va
 <link rel="stylesheet" href="css/components.css">
 <link rel="stylesheet" href="css/editor-v3.css">
 <script>(function(d){d.dataset.theme="dark";d.style.colorScheme="dark"})(document.documentElement)</script>
-<link rel="stylesheet" href="css/system-v3.css"><link rel="stylesheet" href="css/states.css">
+<link rel="stylesheet" href="css/system-v3.css"><link rel="stylesheet" href="css/states.css"><link rel="stylesheet" href="css/hooks-v3.css">
+<link rel="stylesheet" href="css/pass-v3.css">
 </head>
 <body>
 <a class="skip-link" href="#stage">Skip to the preview</a>
@@ -40,7 +41,7 @@ var c=document.createElement('meta');c.name='theme-color';c.content='#0C0C0D';va
       <div class="pwrap"><button id="pname" class="pname" aria-label="Rename project">Project</button><small id="saveState" role="status" aria-live="polite">Saved</small></div>
       <button id="btnHist" class="ibtn" aria-label="Version history and templates"></button>
       <span id="proCount" class="pro-count" hidden></span>
-      <button id="btnExport" class="btn key sm">Export</button>
+      <button id="btnExport" class="btn key sm">Export</button><span data-hook="metered" data-uses="" hidden></span>
     </header>
     <div id="stage" class="stage" tabindex="-1">
       <div id="cvWrap" class="cvwrap">
@@ -79,6 +80,8 @@ var c=document.createElement('meta');c.name='theme-color';c.content='#0C0C0D';va
 </div>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
+<script src="js/flags.js"></script>
+<script src="js/hooks.js"></script>
 <script src="js/error-boundary.js"></script>
 <script src="js/config.js"></script>
 <script src="js/supabase-loader.js"></script>

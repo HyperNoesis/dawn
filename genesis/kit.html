@@ -51,5 +51,12 @@ tbody th{position:sticky;left:0;background:var(--a-panel);z-index:2;min-width:88
 <script src="js/pro.js"></script>
 <script src="js/system-ui.js"></script>
 <script src="js/kit.js"></script>
+<script>
+(() => { const f = document.getElementById('frame'), p = document.getElementById('vw'); let w = 360, land = false;
+  const show = () => { f.width = land ? 640 : w; f.height = land ? w : 640; };
+  [360, 390, 430, 768, 1280, 'Rotate'].forEach((v) => { const b = document.createElement('button'); b.className = 'gk-chip'; b.textContent = v; b.onclick = () => { if (v === 'Rotate') land = !land; else w = v; if (!f.src) f.src = 'home.html'; show(); }; p.append(b, ' '); });
+  fetch('docs/design/contrast.md').then((r) => r.text()).then((t) => t.split('\n').filter((l) => l.startsWith('|') && !l.startsWith('| ---')).forEach((l) => { const tr = document.getElementById('allpairs').insertRow(); l.split('|').slice(1, -1).forEach((c) => tr.insertCell().textContent = c.trim()); })).catch(() => {});
+})();
+</script>
 </body>
 </html>
