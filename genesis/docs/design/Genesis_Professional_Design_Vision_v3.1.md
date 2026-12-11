@@ -883,3 +883,32 @@ Each is one reviewable change on a branch. `main` only with the owner's yes.
 | G-12 | Share sheet (Share or download) appears on screens 7, 16, 23 but has no spec of its own |
 | G-13 | Duplicate (screen 7 bulk bar) has no stated behaviour for projects with media |
 | G-14 | No spec says what is shown when two rules collide on a small screen (for example sheet 40 percent against keyboard open) |
+
+### 20.12 Closure update (12 December 2026, `main` after the v3 merge)
+
+Section 20 above was written against an older `main` (`f1ddb0b`). The design layer is now on `main` and the partial, screens, studio, shortcut, components and final code passes have landed (see `docs/design/STATUS.md`). Gates 1 and 2 pass on `main` (31 pages, 69 contrast pairs), the unit suite passes, and the full screenshot grid exists (Q-08, 506 images). This table replaces the status of every line that changed.
+
+| IDs | Now | Note |
+| --- | --- | --- |
+| L-01 | DONE | Design layer is on `main` |
+| L-02 | DONE | `PARITY_projects_to_library.md`, `projects-library-parity.md` |
+| Q-01 to Q-06, Q-08, Q-09 | DONE | Lint covers every hub and workbench page; inline styles, pills and emoji checked; seven widths; budget gate passes |
+| C-04 to C-07, C-09 to C-11 | DONE | Light tokens, 1.75 px icons, shared Pro badge, paywall example in the Kit, Kit widths and 69 pairs, live look-alike table, desktop tooltips |
+| C-08 | DONE (off) | Metered chip and New dot hooks, off until `flags.json` is switched |
+| S13 to S16, S18a, S21, S33, S34, S35 | DONE | Studio groups and heat line, take lines, Editor clip tools, Mix clipped triangle and Add audio, one help sheet, Admin on tokens, labs marked Internal and not precached |
+| K-01 to K-03, K-06, K-08, K-13 | DONE | Keys match the sheet, 200 ms cross-fade (not a shared-element handoff), haptics on snap, cut, record, copy bank test |
+| L-03 | OPEN (owner) | `editor-classic.html` and `record.html` stay until a phone parity run and one release with zero hits |
+| L-04 | OPEN | Alias end-date task not written |
+| C-01 | OPEN | Product still uses its own button, chip and sheet classes; the Kit renders its own |
+| C-02, C-03 | OPEN (owner kept legacy CSS) | 15 pages still link legacy CSS; `door.css` and the landing hero keep gradients on purpose |
+| S18b | PARTIAL | Desktop has stage, 400 px side panel and full-width timeline; no separate left Media column |
+| S20 | PARTIAL | No Albums menu |
+| S22 | PARTIAL | Low-confidence underline is built, but the transcription worker sends no confidence value |
+| S17 | OPEN (decision) | Camera page has no Mic mute: the phone camera stream is video only |
+| K-09 | PARTIAL | Music beyond the current sounds needs licensed audio |
+| Q-07, Q-10 | PARTIAL | Some sheets and the Kit-versus-product class check are not covered |
+| S01, S02, S04, S06, S10, S12, S24, S28 to S32 | UNVERIFIED | Built; need a phone, a signed-in session or two devices |
+| Q-11, Q-12, K-04, K-05, K-07 | OWNER | Device checklist, screen-reader pass, timing on a low-tier phone |
+| K-10, K-11, K-12, G-08 to G-14 | OWNER | Photo licences, attributions, premium split, open wording questions |
+
+Nothing in the OPEN, UNVERIFIED and OWNER rows can be closed by code alone: each needs a real device, a person, a licence or a decision.
