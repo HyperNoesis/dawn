@@ -19,14 +19,14 @@
 :root[data-style="atelier"] .transport{border-top:1px solid var(--sx-line);background:color-mix(in srgb,var(--g-shell) 92%,transparent);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
 :root[data-style="atelier"] .record-control{min-height:60px;padding:0 30px;gap:12px;border:0;border-radius:999px;background:var(--g-key);color:var(--g-on-key);font-weight:700;font-size:1.05rem;box-shadow:0 14px 30px -14px color-mix(in srgb,var(--g-key) 70%,transparent);transition:transform .12s}
 :root[data-style="atelier"] .record-control:active:not(.disabled){transform:scale(.96)}
-:root[data-style="atelier"] .record-control .rec-dot-wrap{width:26px;height:26px;background:#D92D20;box-shadow:0 0 0 3px var(--g-key),0 0 0 5px var(--g-on-key)}
+:root[data-style="atelier"] .record-control .rec-dot-wrap{width:26px;height:26px;background:var(--destroy);box-shadow:0 0 0 3px var(--g-key),0 0 0 5px var(--g-on-key)}
 :root[data-style="atelier"] .record-control .rec-time{color:var(--g-on-key);font-weight:600}
 :root[data-style="atelier"] .record-control.disabled{background:var(--sx-surface);box-shadow:none;color:var(--g-quiet)}
 :root[data-style="atelier"] .record-control.disabled .rec-text{color:var(--g-quiet)}
 :root[data-style="atelier"] .record-control.disabled .rec-dot-wrap{background:color-mix(in srgb,var(--g-text) 18%,transparent);box-shadow:none;opacity:1}
-:root[data-style="atelier"] .record-control.recording{background:#2A1512;color:#FFD9D4;box-shadow:0 0 0 2px #D92D20 inset}
-:root[data-style="atelier"] .record-control.recording .rec-time{color:#FFD9D4}
-:root[data-style="atelier"] .record-control.saved{background:color-mix(in srgb,var(--success,#34d399) 18%,var(--g-canvas));color:var(--g-text)}
+:root[data-style="atelier"] .record-control.recording{background:var(--rec-fill);color:var(--on-rec-fill);box-shadow:0 0 0 2px var(--destroy) inset}
+:root[data-style="atelier"] .record-control.recording .rec-time{color:var(--on-rec-fill)}
+:root[data-style="atelier"] .record-control.saved{background:color-mix(in srgb,var(--ok) 18%,var(--g-canvas));color:var(--g-text)}
 :root[data-style="atelier"] .transport .btn.ghost,:root[data-style="atelier"] .go-live-control{border:0;border-radius:999px;background:var(--sx-surface);color:var(--g-text)}
 
 @media (max-width:760px){
@@ -42,12 +42,12 @@
 /* ---- Round 2: legacy rules use !important and hover states; match them ---- */
 :root[data-style="atelier"] #studioShell .record-control,:root[data-style="atelier"] #studioShell .record-control:hover:not(.disabled){background:var(--g-key)!important;color:var(--g-on-key)!important;border:0!important;box-shadow:0 14px 30px -14px color-mix(in srgb,var(--g-key) 70%,transparent)!important}
 :root[data-style="atelier"] #studioShell .record-control .rec-text{color:inherit!important}
-:root[data-style="atelier"] #studioShell .record-control .rec-dot-wrap{width:26px!important;height:26px!important;background:#D92D20!important;box-shadow:0 0 0 3px var(--g-key),0 0 0 5px var(--g-on-key)!important;opacity:1!important}
+:root[data-style="atelier"] #studioShell .record-control .rec-dot-wrap{width:26px!important;height:26px!important;background:var(--destroy)!important;box-shadow:0 0 0 3px var(--g-key),0 0 0 5px var(--g-on-key)!important;opacity:1!important}
 :root[data-style="atelier"] #studioShell .record-control.disabled,:root[data-style="atelier"] #studioShell .record-control.disabled:hover{background:var(--sx-surface)!important;color:var(--g-quiet)!important;box-shadow:none!important}
 :root[data-style="atelier"] #studioShell .record-control.disabled .rec-dot-wrap{background:color-mix(in srgb,var(--g-text) 22%,transparent)!important;box-shadow:none!important}
-:root[data-style="atelier"] #studioShell .record-control.recording,:root[data-style="atelier"] #studioShell .record-control.recording:hover{background:#2A1512!important;color:#FFD9D4!important;box-shadow:0 0 0 2px #D92D20 inset!important}
-:root[data-style="atelier"] #studioShell .record-control.recording .rec-dot-wrap{background:#D92D20!important;box-shadow:none!important}
-:root[data-style="atelier"] #studioShell .record-control.saved{background:color-mix(in srgb,#34d399 18%,var(--g-canvas))!important;color:var(--g-text)!important}
+:root[data-style="atelier"] #studioShell .record-control.recording,:root[data-style="atelier"] #studioShell .record-control.recording:hover{background:var(--rec-fill)!important;color:var(--on-rec-fill)!important;box-shadow:0 0 0 2px var(--destroy) inset!important}
+:root[data-style="atelier"] #studioShell .record-control.recording .rec-dot-wrap{background:var(--destroy)!important;box-shadow:none!important}
+:root[data-style="atelier"] #studioShell .record-control.saved{background:color-mix(in srgb,var(--ok) 18%,var(--g-canvas))!important;color:var(--g-text)!important}
 @media (max-width:760px){
   :root[data-style="atelier"] #studioShell #toolRail .tool-tab{border:0!important;border-radius:18px!important;background:transparent!important;color:var(--g-quiet)!important;min-width:64px}
   :root[data-style="atelier"] #studioShell #toolRail .tool-tab.active{background:var(--sx-wash)!important;color:var(--g-key)!important;border:0!important}
@@ -55,7 +55,7 @@
 }
 
 /* Studio header logo: small ink tile (the artwork is light), never larger than the header controls. */
-.studio-topbar .brand-mini img{width:30px;height:30px;padding:3px;border-radius:9px;background:#17150F;object-fit:contain}
+.studio-topbar .brand-mini img{width:30px;height:30px;padding:3px;border-radius:9px;background:var(--wb-0);object-fit:contain}
 .studio-topbar .brand-mini{display:inline-flex;align-items:center;gap:8px;font-weight:650;font-size:.95rem;color:var(--g-text)}
 .studio-topbar .brand-mini span{line-height:1}
 

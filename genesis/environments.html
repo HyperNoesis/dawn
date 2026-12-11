@@ -11,9 +11,10 @@
 <link rel="stylesheet" href="css/genesis-system.css">
 <link rel="stylesheet" href="css/atelier-tokens.css">
 <link rel="stylesheet" href="css/ui.css">
-<link rel="stylesheet" href="css/gx.css">
+<link rel="stylesheet" href="css/gx.css"><link rel="stylesheet" href="css/hub-v3.css">
 <script>(function(){try{var d=document.documentElement,s={};try{s=JSON.parse(localStorage.getItem('genesis.appearance.v1')||'{}')}catch(e){}var m=s.mode||'light',k=m==='system'?(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches):m==='dark',a=s.accent;if(!a||(a==='violet'&&!localStorage.getItem('genesis.atelier.v2')))a='amber';d.dataset.theme=k?'dark':'light';d.dataset.style=s.style||'atelier';d.dataset.accent=a;d.dataset.density=s.density||'creator';d.style.colorScheme=k?'dark':'light'}catch(e){}})()</script>
-</head>
+<link rel="stylesheet" href="css/system-v3.css">
+<link rel="stylesheet" href="css/targets-v3.css"></head>
 <body>
   <div class="app-shell">
     <a class="skip-link" href="#mainContent">Skip to main content</a>
@@ -45,7 +46,11 @@
             <p class="text-dim" style="font-size:13px;">Your description is sent to Pollinations.ai. Nothing from your camera is sent.</p>
             <div class="generate-form">
               <label class="sr-only" for="genPrompt" style="position:absolute;left:-9999px">Describe the environment</label><input type="text" id="genPrompt" placeholder="e.g. warm cinematic podcast studio overlooking Lagos at night">
-              <button id="genBtn" class="btn primary">Generate environment</button>
+              <label class="sr-only" for="genRatio" style="position:absolute;left:-9999px">Picture shape</label>
+              <select id="genRatio" aria-label="Picture shape"><option value="1280x720">Wide 16:9</option><option value="720x1280">Tall 9:16</option><option value="1024x1024">Square 1:1</option></select>
+              <button id="genBtn" class="btn primary"><span class="ai-mark" aria-hidden="true">&#10022; AI</span> Generate environment</button>
+              <button id="genCancel" class="btn ghost" type="button" hidden>Cancel</button>
+              <div id="genSteps" role="status" aria-live="polite" class="text-dim" style="font-size:13px"></div>
             </div>
           </div>
         </div>
@@ -231,8 +236,11 @@
         const promptInput = document.getElementById('genPrompt');
         const prompt = promptInput.value.trim();
         if (!prompt) { notify('Describe the environment first, then press Generate environment.'); return; }
-        btn.disabled = true;
-        const original = btn.textContent;
+        btn.disabled = true; window.__genCancelled = false;
+        const steps = document.getElementById('genSteps'), cx = document.getElementById('genCancel'); cx.hidden = false; steps.textContent = 'Step 1 of 3: sending your description';
+        cx.onclick = () => { window.__genCancelled = true; try { window.__genAbort && window.__genAbort.abort(); } catch (e) {} };
+        setTimeout(() => { if (btn.disabled) steps.textContent = 'Step 2 of 3: generating the picture'; }, 1500);
+        const originalHtml = btn.innerHTML;
         btn.textContent = 'Generating...';
         try {
           async function fetchGeneration(attempt) {
@@ -240,13 +248,15 @@
             // Seed must fit Pollinations' documented range (0…2147483647 / int32) — Date.now()
             // alone is ~1.7 trillion and gets rejected as "Query parameter validation failed".
             const seed = (Date.now() + attempt) % 2147483647;
-            const params = `width=1280&height=720&seed=${seed}${key ? `&key=${encodeURIComponent(key)}` : ''}`;
+            const dims = (document.getElementById('genRatio').value || '1280x720').split('x');
+            const params = `width=${dims[0]}&height=${dims[1]}&seed=${seed}${key ? `&key=${encodeURIComponent(key)}` : ''}`;
             const url = `https://gen.pollinations.ai/image/${encodeURIComponent(prompt)}?${params}`;
-            const controller = new AbortController();
+            const controller = new AbortController(); window.__genAbort = controller;
             const timeout = setTimeout(() => controller.abort(), 45000);
             try {
               return await fetch(url, { signal: controller.signal });
             } catch (e) {
+              if (e.name === 'AbortError' && window.__genCancelled) throw new Error('Stopped. Nothing was added.');
               if (e.name === 'AbortError') throw new Error('Generation timed out after 45s. Pollinations.ai can be slow on first request — try again.');
               throw new Error('Could not reach Pollinations.ai. Check your connection and try again.');
             } finally {
@@ -298,11 +308,12 @@
           notify('Generation failed: ' + err.message);
         } finally {
           btn.disabled = false;
-          btn.textContent = original;
+          btn.innerHTML = originalHtml;
+          document.getElementById('genCancel').hidden = true; document.getElementById('genSteps').textContent = '';
         }
       });
     })();
   </script>
 <script src="js/genesis-design.js"></script>
-</body>
+<script src="js/system-ui.js"></script></body>
 </html>

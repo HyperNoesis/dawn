@@ -1,0 +1,23 @@
+/* System surfaces 26 to 33 (Design Vision v3, section 8.F). Loaded by every page that loads js/system-ui.js.
+   Tokens: --g-* (hubs) with the workbench aliases; the two info values are the only literals. */
+:root{--sys-info:var(--hub-info);--sys-warn:var(--hub-warn)}
+.g-offline{position:sticky;top:0;z-index:900;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;font:500 13px/16px system-ui,sans-serif;background:var(--g-raised,var(--a-raised));color:var(--g-text,var(--a-text));border-bottom:1px solid var(--g-border,var(--a-border))}
+.g-offline::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--sys-info);flex:none}
+.g-offline[hidden]{display:none}
+.gs-scrim{position:fixed;inset:0;z-index:1000;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.5)}
+.gs-sheet{width:min(100%,520px);max-height:80dvh;overflow:auto;box-sizing:border-box;background:var(--g-panel,var(--a-panel));color:var(--g-text,var(--a-text));border:1px solid var(--g-border,var(--a-border));border-radius:16px 16px 0 0;padding:24px 24px calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px;font:500 15px/22px system-ui,sans-serif;animation:gs-in 200ms cubic-bezier(.2,.8,.2,1)}
+@keyframes gs-in{from{transform:translateY(12px);opacity:0}to{transform:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){.gs-sheet{animation:none}}
+.gs-sheet h2{margin:0;font:600 17px/24px system-ui,sans-serif}
+.gs-sheet p{margin:0;color:var(--g-muted,var(--a-text-2))}
+.gs-sheet ul{margin:0;padding:0;list-style:none}
+.gs-sheet li{display:flex;justify-content:space-between;gap:12px;min-height:44px;align-items:center;border-bottom:1px solid var(--g-border,var(--a-border));font-variant-numeric:tabular-nums}
+.gs-acts{display:flex;gap:12px;flex-wrap:wrap}
+.gs-btn{flex:1;min-width:120px;min-height:48px;padding:0 16px;border-radius:6px;border:1px solid var(--g-border-strong,var(--g-border,var(--a-border)));background:transparent;color:var(--g-text,var(--a-text));font:600 13px/16px system-ui,sans-serif;cursor:pointer}
+.gs-btn.key{background:var(--g-key,var(--a-accent));border-color:var(--g-key,var(--a-accent));color:var(--g-on-key,var(--a-on-accent))}
+.gs-btn:hover{background:var(--g-hover,var(--a-hover))}.gs-btn.key:hover{filter:brightness(.94);background:var(--g-key,var(--a-accent))}
+.gs-warn{color:var(--sys-warn);font-weight:600}
+.gs-sheet progress{width:100%;height:6px;accent-color:var(--g-key,var(--a-accent))}
+.gs-sheet kbd{font:600 12px/16px system-ui,sans-serif;padding:2px 8px;border:1px solid var(--g-border-strong,var(--g-border,var(--a-border)));border-radius:6px;background:var(--g-raised,var(--a-raised))}
+.gs-toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));z-index:1001;display:flex;align-items:center;gap:12px;max-width:min(92vw,460px);padding:6px 6px 6px 16px;background:var(--g-raised,var(--a-raised));color:var(--g-text,var(--a-text));border:1px solid var(--g-border,var(--a-border));border-radius:10px;font:500 13px/16px system-ui,sans-serif}
+.gs-toast .gs-btn{flex:none;min-width:0;min-height:44px}

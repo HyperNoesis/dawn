@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="en" data-surface="workbench" data-theme="dark">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Genesis — Studio</title>
 <link rel="icon" href="assets/genesis-logo-atelier.png">
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#0c0b0e">
+<meta name="theme-color" content="#0C0C0D">
 
 <link rel="stylesheet" href="css/genesis-system.css">
 <link rel="stylesheet" href="css/atelier-tokens.css">
@@ -17,8 +17,11 @@
 <link rel="stylesheet" href="css/tokens.css">
 <link rel="stylesheet" href="css/studio-workspace.css">
 <link rel="stylesheet" href="css/broadcast.css">
+<link rel="stylesheet" href="css/studio-v3.css">
 <style>#overlayTitle:empty,#overlaySub:empty{display:none}</style>
-</head>
+<script>(function(d){d.dataset.theme="dark";d.style.colorScheme="dark"})(document.documentElement)</script>
+<link rel="stylesheet" href="css/system-v3.css">
+<link rel="stylesheet" href="css/targets-v3.css"></head>
 <body>
   <div id="nav-root"></div>
   <a class="skip-link" href="#previewFrame">Skip to preview</a>
@@ -90,7 +93,7 @@
           </div>
 
           <div class="rec-indicator" id="recIndicator"><span class="dot"></span><span id="recIndicatorTime">REC 0:00</span></div>
-          <div id="prompter" aria-live="off" style="display:none; position:absolute; left:6%; right:6%; top:4%; height:46%; overflow:hidden; z-index:8; background:rgba(0,0,0,0.62); color:#fff; border-radius:12px; padding:10px 14px; pointer-events:none; line-height:1.35; font-family:system-ui,sans-serif; text-align:center;"><div id="prompterBody" style="white-space:pre-wrap; padding:20% 0 60%;"></div></div>
+          <div id="prompter" aria-live="off" style="display:none; position:absolute; left:6%; right:6%; top:4%; height:46%; overflow:hidden; z-index:8; background:var(--pic-shade); color:var(--on-pic); border-radius:12px; padding:10px 14px; pointer-events:none; line-height:1.35; font-family:system-ui,sans-serif; text-align:center;"><div id="prompterBody" style="white-space:pre-wrap; padding:20% 0 60%;"></div></div>
           <p class="preview-hint" id="previewHint">Camera off · Start when you're ready</p>
           <div class="caption-bar" id="captionBar" style="display:none;" aria-live="polite"></div>
           <div class="degrade-toast" id="degradeBanner"></div>
@@ -685,7 +688,7 @@
           <p class="honesty-note">Review recent takes here. For trimming, markers, sequences and export, open the full editor.</p>
           <div class="studio-edit-destinations">
             <a class="btn primary full" href="editor-pro.html">Open editor</a>
-            <a class="btn ghost full" href="projects.html">View all projects</a>
+            <a class="btn ghost full" href="library.html">View all in Library</a>
           </div>
           <button class="btn ghost" id="recMarkerBtn" type="button" style="min-height:44px;width:100%;">Add a chapter marker while recording (key M)</button>
           <p id="recMarkerStatus" class="honesty-note" role="status"></p>
@@ -938,7 +941,8 @@
   <script src="js/providers/longpipe-pro.js"></script>
   <script src="js/app.js"></script>
   <script src="js/studio-ux.js"></script>
-  <script src="js/studio-shell.js"></script>
+  <script defer src="js/studio-v3.js"></script>
+<script src="js/studio-shell.js"></script>
   <script src="js/broadcast.js"></script>
   <script src="js/seg-presets.js"></script>
   <script src="js/seg-diagnostics.js"></script>
@@ -947,5 +951,5 @@
   <script src="js/camera-bridge-client.js"></script>
 <script src="js/genesis-design.js"></script>
 <script>(function(){var c=document.getElementById('canvas'),f=document.getElementById('previewFrame');if(!c||!f)return;var set=function(){if(c.width&&c.height)f.style.setProperty('--ar',(c.width/c.height).toFixed(4))};set();new MutationObserver(set).observe(c,{attributes:true,attributeFilter:['width','height']})})()</script>
-</body>
+<script src="js/system-ui.js"></script></body>
 </html>

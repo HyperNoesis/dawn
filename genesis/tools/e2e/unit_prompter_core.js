@@ -31,6 +31,7 @@ ok('px/s guards',C.pxPerSecForWpm(120,0,1000)===0);
 const long=Array.from({length:80},(_,k)=>'word'+k+(k%10===9?'.':'')).join(' ');const sw=C.sampleWords(long,45);ok('sample cut at sentence end within 45 words',sw.count>=20&&sw.count<=45&&/\.$/.test(long.slice(0,sw.end)),sw);
 // remote
 ok('whitelist accepts known',C.parseRemoteCmd({type:'remote',cmd:'toggle'})==='toggle'&&C.parseRemoteCmd({type:'remote',cmd:'step-next'})==='step-next');
+ok('record and stop are whitelisted',C.parseRemoteCmd({type:'remote',cmd:'record'})==='record'&&C.parseRemoteCmd({type:'remote',cmd:'stop'})==='stop');
 ok('rejects unknown / proto / wrong type',C.parseRemoteCmd({type:'remote',cmd:'constructor'})===null&&C.parseRemoteCmd({type:'remote',cmd:'__proto__'})===null&&C.parseRemoteCmd({type:'x',cmd:'toggle'})===null&&C.parseRemoteCmd(null)===null&&C.parseRemoteCmd({type:'remote',cmd:5})===null);
 const rc=C.makeRoomCode([0,1,2,3,4,5,6,7]);ok('room code format',C.validRoom(rc),rc);ok('bad rooms rejected',!C.validRoom('rm-<b>')&&!C.validRoom('x')&&!C.validRoom(5));
 ok('remote url',C.remoteUrl('https://a.netlify.app/studio.html?x=1#y','rm-abcdefgh')==='https://a.netlify.app/remote.html?room=rm-abcdefgh');

@@ -13,6 +13,6 @@ with sync_playwright() as p:
     pg.click(".tool:has-text('Freeze')") if pg.query_selector(".tool:has-text('Freeze')") else print("no freeze tool visible")
     pg.wait_for_timeout(1500)
     print("main:",pg.evaluate("()=>EdUI.S.p.tracks.find(t=>t.kind==='main').clips.map(c=>c.type+':'+c.start.toFixed(2)+'+'+c.dur.toFixed(2)).join(' | ')"))
-    pg.click("#btnFit"); pg.wait_for_timeout(600); print("pps after fit",pg.evaluate("()=>EdUI.S.pps"))
+    pg.evaluate("document.querySelector('.trans').classList.add('more')"); pg.click("#btnFit"); pg.evaluate("document.querySelector('.trans').classList.remove('more')"); pg.wait_for_timeout(600); print("pps after fit",pg.evaluate("()=>EdUI.S.pps"))
     pg.screenshot(path="/tmp/s9_freeze.png"); b.close()
 print("ERRORS",errs)

@@ -1,0 +1,98 @@
+/* Design Vision v3, D3: Editor chrome and timeline (screen 18). Loaded last on editor-pro.html. */
+.top{min-height:48px;display:flex;align-items:center;gap:8px}
+.pwrap{flex:1;min-width:0;display:flex;flex-direction:column}
+.pwrap .pname{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;margin:0;padding:0 4px;min-height:28px;line-height:28px}
+#saveState{font-size:12px;line-height:14px;color:var(--mut);padding:0 4px;white-space:nowrap}
+.btn{border-radius:6px;min-height:44px;box-sizing:border-box}
+.top .btn.key{min-height:48px}
+.btn.key,.pcard.new .plus,.tl-add{background:var(--key);color:var(--ink)}
+.pcard.new{background:var(--raised);border-color:var(--line)}
+.home{background:var(--bg)}
+.ibtn{width:44px;height:44px;border-radius:6px}
+.chip{border-radius:6px;min-height:44px}
+.seg{border-radius:10px}.seg button{border-radius:6px;min-height:44px}
+.chip small,.sect,.tk{font-size:12px}
+/* transport row */
+.trans{display:flex;align-items:center;justify-content:space-between;gap:4px;min-height:44px;padding:0 4px;position:relative}
+.trans .tc{order:3;flex-direction:row;gap:4px;font:500 13px/16px ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.trans .tc>span:nth-child(2){display:inline}
+.trans .tmid{order:1;display:flex}.trans .tmid #btnUndo{order:1}.trans .tmid #btnRedo{order:2}.trans .tmid #btnPlay{order:3}
+.trans #btnMore{order:4}.trans #btnFull{order:5}
+.trans .ibtn{width:44px;height:44px}.trans .ibtn.play{width:44px;height:44px;border-radius:6px;background:none;color:var(--text)}
+.trans .tr{display:none;position:absolute;right:4px;bottom:46px;z-index:20;background:var(--raised);border:1px solid var(--line);border-radius:10px;padding:4px}
+.trans.more .tr{display:flex}
+.trans .tr #btnMark{display:inline-flex}
+@media(min-width:900px){.trans #btnMore{display:none}.trans .tr{display:flex;position:static;order:4;background:none;border:0}}
+/* timeline */
+.tl-ruler{height:30px}
+.tk{font-size:11px;font-variant-numeric:tabular-nums}
+.tl-lane{margin:0;border-bottom:1px solid var(--line);background:var(--wb-2)}
+.tl-lane:nth-of-type(even){background:var(--wb-3)}
+.tl-lane.k-main{height:56px}.tl-lane.k-overlay,.tl-lane.k-audio,.tl-lane.k-text,.tl-lane.k-fx{height:44px}
+.clip,.clip .in{border-radius:6px}
+.clip{top:4px;bottom:4px}
+.clip .in{box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+.clip,.clip.t-audio,.clip.t-text,.clip.t-fx,.clip.t-image,.clip.t-sticker{box-shadow:none}
+/* gold ring with a dark gap: gold directly on a clip fill is only 2.4:1 on audio and image */
+.clip.sel,.clip.msel{box-shadow:0 0 0 1px var(--wb-0),0 0 0 3px var(--key)}
+.clip .lbl,.k-main .lbl,.k-overlay .lbl,.bdg{font-size:12px;color:var(--on-pic)}
+.k-text .lbl,.k-audio .lbl,.k-fx .lbl{left:24px}
+.glyph{position:absolute;left:6px;top:4px;color:var(--on-pic);pointer-events:none;line-height:0;filter:drop-shadow(0 1px 1px rgba(0,0,0,.7))}
+.k-text .glyph,.k-audio .glyph,.k-fx .glyph{top:50%;transform:translateY(-50%)}
+.procorner{position:absolute;right:0;top:0;border-style:solid;border-width:0 12px 12px 0;border-color:transparent var(--pro) transparent transparent;border-top-right-radius:3px}
+.wave{top:3px}
+.tl-ph::before{border:0;width:10px;height:10px;border-radius:50%;background:var(--key);left:-4px;top:0}
+.tl-snap{position:absolute;top:30px;bottom:0;width:1px;background:var(--text);z-index:6;pointer-events:none}
+.tl-ghost{height:44px;display:flex;align-items:center;border-bottom:1px solid var(--line)}
+.tl-ghost button{height:36px;padding:0 12px;border-radius:6px;border:1px dashed var(--a-border-input);background:none;color:var(--mut);font:500 12px system-ui,sans-serif;position:relative}
+.tl-ghost button::after{content:"";position:absolute;inset:-4px 0}
+.tl-drop{display:flex;justify-content:center;padding:32px 0}
+/* tool row: 48 px items, 12 px labels, never truncated; the row scrolls */
+.tools{gap:8px;padding:4px 8px}
+.tool{min-width:56px;min-height:48px;justify-content:center;font-size:12px;line-height:16px;gap:2px;padding:4px;border-radius:6px;white-space:nowrap;position:relative}
+.tool.on::after{content:"";position:absolute;left:12px;right:12px;bottom:0;height:2px;background:var(--key)}
+.sheet{border-radius:16px 16px 0 0}
+@media(max-width:979px){.sheet{max-height:40dvh}}
+.toast{border-radius:10px}
+/* narrow phones: keep the project name readable */
+@media(max-width:480px){.top{gap:0;padding-left:4px;padding-right:8px}.top .btn.sm{padding:0 10px;margin-left:4px}.top .ibtn{width:44px}}
+.pwrap .pname,.lnb{position:relative}.pwrap .pname::after{content:"";position:absolute;inset:-8px 0}.lnb::after{content:"";position:absolute;inset:-6px -2px}
+.tl.empty .tl-ph,.tl.empty .tl-add{display:none}
+/* ---- D4: media picker (screen 20) ---- */
+.ktabs{display:flex;gap:8px;margin:4px 0 8px}
+.ktabs button{position:relative;min-height:44px;min-width:64px;border:0;background:none;color:var(--mut);font-weight:600}
+.ktabs button[aria-selected=true]{color:var(--text)}
+.ktabs button[aria-selected=true]::after{content:"";position:absolute;left:12px;right:12px;bottom:0;height:2px;background:var(--key)}
+.grid.media:has(.tile.m){grid-template-columns:repeat(3,minmax(0,1fr));gap:1px}
+@media(min-width:600px){.grid.media:has(.tile.m){grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}}
+.tile.m{position:relative;padding:0;border:0;border-radius:0;overflow:hidden;background:var(--raised)}
+.tile.m .mthumb{aspect-ratio:1;border-radius:0}
+.tile.m .nm{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.tile.m .dur{position:absolute;left:4px;bottom:4px;padding:0 4px;border-radius:6px;background:rgba(0,0,0,.6);color:var(--on-pic);font:600 12px/18px system-ui,sans-serif;font-style:normal;font-variant-numeric:tabular-nums}
+.tile.m .dur:empty{display:none}
+.tile.m .tick{position:absolute;right:4px;bottom:4px;top:auto;left:auto;width:24px;height:24px;box-sizing:border-box;border-radius:50%;border:2px solid var(--on-pic);display:grid;place-items:center;background:rgba(0,0,0,.25);color:var(--ink);font:700 12px/1 system-ui,sans-serif;font-style:normal;opacity:1}
+.tile.m.on .tick{background:var(--key);border-color:var(--key)}
+.addbar{position:sticky;bottom:-18px;background:var(--panel);padding-top:4px}
+.addbar:empty{display:none}
+.tray{display:flex;gap:8px;overflow-x:auto;padding:4px 0}
+.trayit{position:relative;flex:0 0 56px;height:56px;border:0;border-radius:6px;background:var(--raised) center/cover;touch-action:none;cursor:grab}
+.trayit b{position:absolute;left:2px;top:2px;min-width:18px;border-radius:6px;background:var(--key);color:var(--ink);font:700 12px/18px system-ui,sans-serif}
+.trayfoot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 0 8px;font-variant-numeric:tabular-nums}
+.sheet:has(.grid.media){max-height:72dvh;height:72dvh}
+.sheet-open .studio:has(.sheet .grid.media){--tlh:0px}
+.sheet:has(.grid.media) .sh-body{padding-bottom:18px}
+/* ---- D4: Export (screen 23). Full height on purpose: it cannot fit in a 40% sheet. ---- */
+.mcard.exsheet{display:flex;flex-direction:column;gap:0;width:min(520px,100%);max-width:100%;height:100%;max-height:100dvh;margin:0;padding:0;border-radius:16px 16px 0 0;overflow:hidden;box-sizing:border-box}
+.modal:has(.exsheet){padding:24px 0 0;align-items:flex-end;justify-content:center}
+.exhead{display:flex;align-items:center;justify-content:space-between;padding:8px 8px 0 16px}.exhead h3{margin:0;font-size:17px}
+.exbody{flex:1;overflow:auto;padding:0 16px 8px;text-align:left}
+.exsheet .mbtns{padding:8px 16px calc(8px + env(safe-area-inset-bottom));border-top:1px solid var(--line);margin:0}
+.exsheet .mbtns .btn.key{flex:1;min-height:48px}
+.stops .sh{display:flex;justify-content:space-between;align-items:center;margin-top:8px}
+.stops output{min-width:72px;text-align:right;border:1px solid var(--a-border-input);border-radius:6px;padding:4px 8px;font-variant-numeric:tabular-nums}
+.stops input{height:44px}.stops .chips{flex-wrap:nowrap;justify-content:space-between;gap:4px;margin:0}
+.stops .chip{flex:1;padding:0 4px}
+.est{display:flex;gap:8px;margin:12px 0;padding:8px 12px;border-radius:10px;background:var(--raised)}.est div{flex:1}.est dt{font-size:12px;color:var(--mut)}.est dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums}
+.pf{display:flex;align-items:center;gap:8px;min-height:36px}.pf span{flex:1}
+.pf.ok b{color:var(--a-success)}.pf.warn b,.warnline{color:var(--a-warning)}.pf.ai b{color:var(--ai);font-size:12px}
+.pf.pro b{background:var(--pro);color:var(--on-pro);border-radius:6px;padding:0 6px;font-size:12px;line-height:20px}

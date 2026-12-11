@@ -19,11 +19,11 @@
     // clients.claim in sw.js), reload once so every open tab actually
     // gets the new shell instead of continuing to run old cached JS
     // against a page that already updated underneath it.
-    let refreshedOnce = false;
+    // D10 (screen 30): never reload by itself, the person may be mid-edit. Show "Update ready. Reload to apply." and let them choose.
+    const hadController = !!navigator.serviceWorker.controller;
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (refreshedOnce) return;
-      refreshedOnce = true;
-      window.location.reload();
+      if (!hadController) return;           // first install is not an update
+      if (window.GenesisSystem) window.GenesisSystem.updateReady();
     });
   }
 

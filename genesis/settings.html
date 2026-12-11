@@ -11,9 +11,10 @@
 <link rel="stylesheet" href="css/genesis-system.css">
 <link rel="stylesheet" href="css/atelier-tokens.css">
 <link rel="stylesheet" href="css/ui.css">
-<link rel="stylesheet" href="css/gx.css">
+<link rel="stylesheet" href="css/gx.css"><link rel="stylesheet" href="css/hub-v3.css">
 <script>(function(){try{var d=document.documentElement,s={};try{s=JSON.parse(localStorage.getItem('genesis.appearance.v1')||'{}')}catch(e){}var m=s.mode||'light',k=m==='system'?(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches):m==='dark',a=s.accent;if(!a||(a==='violet'&&!localStorage.getItem('genesis.atelier.v2')))a='amber';d.dataset.theme=k?'dark':'light';d.dataset.style=s.style||'atelier';d.dataset.accent=a;d.dataset.density=s.density||'creator';d.style.colorScheme=k?'dark':'light'}catch(e){}})()</script>
-</head>
+<link rel="stylesheet" href="css/system-v3.css">
+<link rel="stylesheet" href="css/targets-v3.css"><link rel="stylesheet" href="css/settings-v3.css"></head>
 <body>
   <div class="app-shell">
     <a class="skip-link" href="#mainContent">Skip to main content</a>
@@ -27,7 +28,7 @@
       </div>
       <div class="set-layout">
         <nav class="set-nav" aria-label="Settings sections">
-          <a href="#set-profile">Profile</a><a href="#set-appearance">Appearance</a><a href="#set-studio">Studio defaults</a><a href="#set-security">Security</a><a href="#set-storage">Storage</a><a href="#set-account">Account</a>
+          <a href="#set-profile">Profile</a><a href="#set-appearance">Appearance</a><a href="#set-studio">Studio defaults</a><a href="#set-security">Security</a><a href="#set-storage">Storage</a><a href="#set-account">Account</a><a href="#set-diagnostics">Diagnostics</a>
         </nav>
         <div class="set-main">
           <section class="settings-section" id="set-profile" aria-labelledby="h-profile">
@@ -79,8 +80,20 @@
             <h2 id="h-storage">Storage</h2>
             <div class="settings-row">
               <div><div class="set-t">Recordings</div><div class="set-d" id="storageNote">Saved on this device via IndexedDB. No server copy exists yet.</div></div>
-              <a class="btn ghost" href="projects.html">Open Projects</a>
+              <a class="btn ghost" href="library.html">Open Library</a>
             </div>
+            <div class="settings-row">
+              <div><div class="set-t">Used on this device</div><div class="set-d" id="usedNote">Checking…</div></div>
+            </div>
+            <div class="settings-row">
+              <div><div class="set-t">Keep my work on this device</div><div class="set-d" id="persistNote">Checking…</div></div>
+              <button id="persistBtn" class="btn ghost" type="button" hidden>Ask the browser to keep it</button>
+            </div>
+            <div class="settings-row">
+              <div><div class="set-t">Clear cache</div><div class="set-d">Removes downloaded app files and models so they download again. Your recordings, projects and rooms are not touched.</div></div>
+              <button id="clearCacheBtn" class="btn ghost" type="button">Clear cache</button>
+            </div>
+            <div class="settings-row"><span class="set-msg" id="cacheMsg" role="status"></span></div>
           </section>
 
           <section class="settings-section danger" id="set-account" aria-labelledby="h-account">
@@ -93,6 +106,17 @@
               <div><div class="set-t" id="deleteTitle">Clear all local data</div><div class="set-d" id="deleteSub">Deletes your account, recordings, and custom environments from this browser. Cannot be undone.</div></div>
               <button id="clearAllBtn" class="btn danger">Clear everything</button>
             </div>
+          </section>
+
+          <section class="settings-section" id="set-diagnostics" aria-labelledby="h-diagnostics">
+            <h2 id="h-diagnostics">Diagnostics</h2>
+            <div class="settings-row"><div><div class="set-t">Build</div><div class="set-d" id="diagBuild">Checking…</div></div></div>
+            <div class="settings-row"><div><div class="set-t">Models on this device</div><div class="set-d">Cutout: MODNet. Tracking: EdgeTAM. Matting: PP-Matting. Depth maps for rooms: Depth Anything V2 Small.</div></div></div>
+            <div class="settings-row">
+              <div><div class="set-t">Copy report</div><div class="set-d">Build, browser, screen and storage numbers. No recordings, names or email. Paste it into a support message.</div></div>
+              <button id="copyReportBtn" class="btn ghost" type="button">Copy report</button>
+            </div>
+            <div class="settings-row"><span class="set-msg" id="diagMsg" role="status"></span></div>
           </section>
         </div>
       </div>
@@ -168,6 +192,48 @@
         : 'Deletes your account, recordings, and custom environments from this browser. Cannot be undone.';
       document.getElementById('clearAllBtn').textContent = isCloud ? 'Delete account' : 'Clear everything';
 
+
+      /* Typed confirmation for the two destructive actions (spec screen 11): the person types the word, and the button stays off until it matches. */
+      function typedConfirm(word) {
+        return new Promise((resolve) => {
+          const scrim = document.createElement('div'); scrim.className = 'tc-scrim';
+          const box = document.createElement('div'); box.className = 'tc-box'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', 'Type ' + word + ' to confirm');
+          const p = document.createElement('p'); p.textContent = 'Type ' + word + ' to confirm. This cannot be undone.';
+          const inp = document.createElement('input'); inp.type = 'text'; inp.autocomplete = 'off'; inp.autocapitalize = 'characters'; inp.setAttribute('aria-label', 'Type ' + word);
+          const row = document.createElement('div'); row.className = 'tc-acts';
+          const no = document.createElement('button'); no.type = 'button'; no.className = 'btn ghost'; no.textContent = 'Cancel';
+          const yes = document.createElement('button'); yes.type = 'button'; yes.className = 'btn danger'; yes.textContent = 'Confirm'; yes.disabled = true;
+          const end = (v) => { scrim.remove(); resolve(v); };
+          inp.oninput = () => { yes.disabled = inp.value.trim() !== word; };
+          no.onclick = () => end(false); yes.onclick = () => end(true); scrim.onclick = (e) => { if (e.target === scrim) end(false); };
+          row.append(no, yes); box.append(p, inp, row); scrim.appendChild(box); document.body.appendChild(scrim); inp.focus();
+        });
+      }
+      /* Storage, cache and diagnostics rows. */
+      (async () => {
+        const mb = (n) => (n / 1048576 >= 1024 ? (n / 1073741824).toFixed(1) + ' GB' : Math.max(0.1, n / 1048576).toFixed(n < 1048576 ? 1 : 0) + ' MB');
+        try { if (navigator.storage && navigator.storage.estimate) { const e = await navigator.storage.estimate(); document.getElementById('usedNote').textContent = mb(e.usage || 0) + ' used of about ' + mb(e.quota || 0) + ' available to Genesis.'; } else document.getElementById('usedNote').textContent = 'This browser does not report storage.'; } catch (e) { document.getElementById('usedNote').textContent = 'Could not read storage.'; }
+        const pn = document.getElementById('persistNote'), pb = document.getElementById('persistBtn');
+        try {
+          if (navigator.storage && navigator.storage.persisted) {
+            const on = await navigator.storage.persisted();
+            pn.textContent = on ? 'On. The browser will not clear your recordings to free space.' : 'Off. If the phone runs low on space, the browser may clear Genesis data. Back up recordings you care about.';
+            pb.hidden = on || !navigator.storage.persist; pb.onclick = async () => { const ok = await navigator.storage.persist(); pn.textContent = ok ? 'On. The browser will not clear your recordings to free space.' : 'The browser said no. Back up recordings you care about.'; pb.hidden = ok; };
+          } else pn.textContent = 'This browser does not say.';
+        } catch (e) { pn.textContent = 'Could not check.'; }
+        document.getElementById('clearCacheBtn').onclick = async () => {
+          const m = document.getElementById('cacheMsg');
+          try { const keys = (await caches.keys()).filter((k) => /^genesis-/.test(k)); await Promise.all(keys.map((k) => caches.delete(k))); m.textContent = keys.length ? 'Cache cleared. Files download again next time.' : 'Nothing to clear.'; } catch (e) { m.textContent = 'Could not clear the cache here.'; }
+        };
+        let build = 'unknown';
+        try { const t = await (await fetch('sw.js', { cache: 'no-store' })).text(); const mm = t.match(/genesis-shell-(v\d+)/); if (mm) build = mm[1]; } catch (e) {}
+        document.getElementById('diagBuild').textContent = 'Genesis ' + build;
+        document.getElementById('copyReportBtn').onclick = async () => {
+          const m = document.getElementById('diagMsg'); let est = {}; try { est = await navigator.storage.estimate(); } catch (e) {}
+          const lines = ['Genesis report', 'Build: ' + build, 'Browser: ' + navigator.userAgent, 'Screen: ' + screen.width + 'x' + screen.height + ' at ' + devicePixelRatio + 'x', 'Memory (GB, approx): ' + (navigator.deviceMemory || 'n/a'), 'CPU threads: ' + (navigator.hardwareConcurrency || 'n/a'), 'Storage used: ' + (est.usage || 0) + ' of ' + (est.quota || 0) + ' bytes', 'Online: ' + navigator.onLine, 'Time: ' + new Date().toISOString()];
+          try { await navigator.clipboard.writeText(lines.join('\n')); m.textContent = 'Copied.'; } catch (e) { m.textContent = 'Could not copy here. Select and copy: ' + lines.slice(0, 2).join(' · '); }
+        };
+      })();
       document.getElementById('saveProfile').addEventListener('click', async () => {
         await window.VS.auth.updateProfile(document.getElementById('nameInput').value);
         // 'auto' is stored as ABSENCE: a saved 'balanced' would be an explicit
@@ -201,7 +267,7 @@
 
       document.getElementById('clearAllBtn').addEventListener('click', async () => {
         if (isCloud) {
-          if (!(await ask('Delete your account?', 'This permanently deletes your account, recordings and custom environments from the cloud. It cannot be undone.', 'Delete account'))) return;
+          if (!(await ask('Delete your account?', 'This permanently deletes your account, recordings and custom environments from the cloud. It cannot be undone.', 'Delete account')) || !(await typedConfirm('DELETE'))) return;
           try {
             await window.VS.auth.deleteAccount();
           } catch (err) {
@@ -210,7 +276,7 @@
           }
           window.location.href = 'auth.html';
         } else {
-          if (!(await ask('Clear all data on this device?', 'This deletes your account, recordings and custom environments from this browser. Recordings you have not downloaded are lost. It cannot be undone.', 'Clear everything'))) return;
+          if (!(await ask('Clear all data on this device?', 'This deletes your account, recordings and custom environments from this browser. Recordings you have not downloaded are lost. It cannot be undone.', 'Clear everything')) || !(await typedConfirm('CLEAR'))) return;
           localStorage.clear();
           indexedDB.deleteDatabase('virtual-studio');
           window.location.href = 'auth.html';
@@ -220,5 +286,5 @@
   </script>
 <script src="js/genesis-design.js"></script>
 <script>document.getElementById("openAppearanceBtn").addEventListener("click",function(){if(window.VS&&VS.openAppearance)VS.openAppearance();});</script>
-</body>
+<script src="js/system-ui.js"></script></body>
 </html>

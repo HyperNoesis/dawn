@@ -1,0 +1,8 @@
+/* Settings (spec screen 11): rows at least 56 px, typed confirmation for destructive actions. */
+.settings-row{min-height:56px}
+.tc-scrim{position:fixed;inset:0;z-index:80;background:var(--pic-shade);display:flex;align-items:center;justify-content:center;padding:16px}
+.tc-box{width:100%;max-width:420px;background:var(--a-shell);color:var(--a-text);border:1px solid var(--a-border);border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:12px}
+.tc-box p{margin:0;font-size:17px;line-height:24px}
+.tc-box input{min-height:44px;border:1px solid var(--a-border-input);border-radius:10px;background:var(--a-canvas);color:var(--a-text);padding:0 12px;font-size:16px}
+.tc-acts{display:flex;gap:8px;justify-content:flex-end}
+.tc-acts .btn{min-height:44px;min-width:44px}

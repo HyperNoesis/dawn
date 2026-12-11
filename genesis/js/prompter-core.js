@@ -89,7 +89,7 @@
     return { count: cut, end: w[cut - 1].end };
   }
 
-  const CMDS = { toggle: 1, play: 1, pause: 1, slower: 1, faster: 1, top: 1, 'lines-back': 1, 'lines-fwd': 1, bigger: 1, smaller: 1, 'step-next': 1, 'step-back': 1 };
+  const CMDS = { toggle: 1, play: 1, pause: 1, slower: 1, faster: 1, top: 1, 'lines-back': 1, 'lines-fwd': 1, bigger: 1, smaller: 1, 'step-next': 1, 'step-back': 1, record: 1, stop: 1 };
   /** Only these commands are ever acted on. Anything else (or malformed) -> null. */
   function parseRemoteCmd(msg) {
     if (!msg || typeof msg !== 'object' || msg.type !== 'remote' || typeof msg.cmd !== 'string') return null;

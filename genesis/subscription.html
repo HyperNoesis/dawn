@@ -6,37 +6,39 @@
 <title>Genesis — Plans</title>
 <link rel="icon" href="assets/genesis-logo-atelier.png">
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#0B0E14">
+<meta name="theme-color" content="#0C0C0D">
 
 <link rel="stylesheet" href="css/genesis-system.css">
 <link rel="stylesheet" href="css/atelier-tokens.css">
 <link rel="stylesheet" href="css/ui.css">
-<link rel="stylesheet" href="css/gx.css">
+<link rel="stylesheet" href="css/gx.css"><link rel="stylesheet" href="css/hub-v3.css">
 <script>(function(){try{var d=document.documentElement,s={};try{s=JSON.parse(localStorage.getItem('genesis.appearance.v1')||'{}')}catch(e){}var m=s.mode||'light',k=m==='system'?(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches):m==='dark',a=s.accent;if(!a||(a==='violet'&&!localStorage.getItem('genesis.atelier.v2')))a='amber';d.dataset.theme=k?'dark':'light';d.dataset.style=s.style||'atelier';d.dataset.accent=a;d.dataset.density=s.density||'creator';d.style.colorScheme=k?'dark':'light'}catch(e){}})()</script>
 <style>
-  .sub-toggle{display:inline-flex;gap:4px;padding:4px;border-radius:999px;border:1px solid var(--g-border,rgba(128,128,128,.3));margin:4px 0 16px}
-  .sub-toggle button{min-height:44px;padding:0 18px;border:0;border-radius:999px;background:transparent;color:inherit;font:inherit;cursor:pointer}
-  .sub-toggle button[aria-pressed="true"]{background:var(--g-accent,#e8a33d);color:#111;font-weight:600}
+  .sub-toggle{display:inline-flex;gap:4px;padding:4px;border-radius:10px;border:1px solid var(--g-border);margin:4px 0 16px}
+  .sub-toggle button{min-height:44px;padding:0 18px;border:0;border-radius:6px;background:transparent;color:inherit;font:inherit;cursor:pointer}
+  .sub-toggle button[aria-pressed="true"]{background:var(--g-key);color:var(--g-on-key);font-weight:600}
   .sub-plans{display:grid;gap:12px;grid-template-columns:1fr}
   @media(min-width:720px){.sub-plans{grid-template-columns:1fr 1fr}}
-  .sub-card{border:1px solid var(--g-border,rgba(128,128,128,.3));border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:10px}
-  .sub-card.is-featured{border-color:var(--g-accent,#e8a33d)}
+  .sub-card{border:1px solid var(--g-border);border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:10px}
+  .sub-card.is-current{border-color:var(--hub-ok)}
   .sub-card h3{margin:0;font-size:1.05rem}
   .sub-price{font-size:1.8rem;font-weight:700}
   .sub-price small{font-size:.85rem;font-weight:400;opacity:.7}
   .sub-card ul{margin:0;padding-left:18px;display:grid;gap:6px}
   .sub-card .btn{margin-top:auto;min-height:44px;justify-content:center}
-  .sub-badge{align-self:flex-start;font-size:.75rem;padding:2px 10px;border-radius:999px;background:var(--g-accent,#e8a33d);color:#111}
-  .sub-status{padding:12px 14px;border-radius:12px;border:1px solid var(--g-border,rgba(128,128,128,.3));margin-bottom:16px}
+  .sub-badge{align-self:flex-start;font-size:.75rem;padding:2px 10px;border-radius:999px;background:var(--hub-pro);color:var(--hub-on-pro);font-weight:600;font-size:.8rem}
+  .sub-current{align-self:flex-start;font-size:.8rem;font-weight:600;padding:2px 10px;border-radius:999px;border:1px solid currentColor;color:var(--hub-ok)}
+  .sub-status{padding:12px 14px;border-radius:10px;border:1px solid var(--g-border);margin-bottom:16px}
   .sub-status[hidden]{display:none}
   .sub-bank{display:grid;gap:8px;margin:12px 0}
-  .sub-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;border:1px solid var(--g-border,rgba(128,128,128,.3))}
+  .sub-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;border:1px solid var(--g-border)}
   .sub-row b{word-break:break-all}
   .sub-row .btn{min-height:44px}
   .sub-steps{margin:8px 0 0;padding-left:20px;display:grid;gap:6px}
   #payPanel[hidden]{display:none}
 </style>
-</head>
+<link rel="stylesheet" href="css/system-v3.css">
+<link rel="stylesheet" href="css/targets-v3.css"></head>
 <body>
   <div class="app-shell">
     <a class="skip-link" href="#mainContent">Skip to main content</a>
@@ -160,9 +162,9 @@
       $('planGrid').innerHTML = Object.keys(plans).map((id) => {
         const p = plans[id], price = p[period], isFree = price === 0;
         const current = s && s.plan === id && s.status === 'active';
-        const label = current ? 'Your plan' : (isFree ? 'Keep free' : 'Choose ' + esc(p.name));
-        return '<article class="sub-card' + (p.featured ? ' is-featured' : '') + '">' +
-          (p.featured ? '<span class="sub-badge">Most popular</span>' : '') +
+        const label = current ? 'Current' : (isFree ? 'Keep free' : 'Choose ' + esc(p.name));
+        return '<article class="sub-card' + (current ? ' is-current' : '') + '">' +
+          (current ? '<span class="sub-current">✓ Current</span>' : (isFree ? '' : '<span class="sub-badge">Pro</span>')) +
           '<h3>' + esc(p.name) + '</h3>' +
           '<div class="sub-price">' + (isFree ? 'Free' : naira(price)) + (isFree ? '' : '<small> / ' + period + '</small>') + '</div>' +
           '<ul>' + p.perks.map((x) => '<li>' + esc(x) + '</li>').join('') + '</ul>' +
@@ -239,5 +241,5 @@
   })();
   </script>
 <script src="js/genesis-design.js"></script>
-</body>
+<script src="js/system-ui.js"></script></body>
 </html>

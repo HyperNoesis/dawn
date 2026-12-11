@@ -13,7 +13,7 @@
  if(!['beginner','creator','professional'].includes(state.density))state.density=defaults.density;
  const systemDark=()=>window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches;
  function apply(){
-   const dark=state.mode==='system'?systemDark():state.mode==='dark';
+   const dark=root.dataset.surface==='workbench'||(state.mode==='system'?systemDark():state.mode==='dark');
    root.dataset.theme=dark?'dark':'light';root.dataset.accent=state.accent;root.dataset.style=state.style;
    const densityChanged=root.dataset.density!==state.density;root.dataset.density=state.density;
    if(densityChanged){const advanced=document.getElementById('segAdv');if(advanced)advanced.open=state.density==='professional';}

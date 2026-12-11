@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const KEY = 'g_theme';
-  function applyTheme(t) { const r = document.documentElement; if (t === 'light' || t === 'dark') r.setAttribute('data-theme', t); /* otherwise leave what the Appearance settings already applied */ }
+  function applyTheme(t) { const r = document.documentElement; if (r.dataset.surface === 'workbench') return; if (t === 'light' || t === 'dark') r.setAttribute('data-theme', t); /* otherwise leave what the Appearance settings already applied */ }
   function getTheme() { try { return localStorage.getItem(KEY) || 'system'; } catch (e) { return 'system'; } }
   function setTheme(t) { try { if (t === 'system') localStorage.removeItem(KEY); else localStorage.setItem(KEY, t); } catch (e) {} applyTheme(t); }
   applyTheme(getTheme());

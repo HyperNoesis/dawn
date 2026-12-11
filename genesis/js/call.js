@@ -282,7 +282,7 @@
     pc.onconnectionstatechange = () => {
       if (peer.tile) {
         const badge = peer.tile.querySelector('.call-tile-state');
-        if (badge) badge.textContent = pc.connectionState === 'connected' ? '' : (pc.connectionState === 'connecting' ? 'connecting' : pc.connectionState);
+        if (badge) { const ok = pc.connectionState === 'connected'; badge.textContent = ok ? 'Connected' : ({ connecting: 'Connecting', new: 'Connecting', disconnected: 'Reconnecting', failed: 'Failed', closed: 'Left' }[pc.connectionState] || pc.connectionState); badge.classList.toggle('ok', ok); }
       }
       if (pc.connectionState === 'failed' && peers.get(peerId) === peer) {
         try { pc.restartIce(); } catch (_) {}
@@ -322,7 +322,8 @@
     const displayName = document.createElement('span');
     displayName.textContent = String(name || 'Guest').slice(0, 40);
     const state = document.createElement('span');
-    state.className = 'call-tile-state';
+    state.className = 'call-tile-state' + (isLocal ? ' ok' : '');
+    state.textContent = isLocal ? 'This device' : 'Connecting';
     label.append(displayName, state);
     const talking = document.createElement('div');
     talking.className = 'call-tile-talking';

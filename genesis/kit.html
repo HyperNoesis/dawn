@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en" data-surface="workbench" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Genesis Living Kit</title>
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/components.css">
+<style>
+body{margin:0;background:var(--a-canvas);color:var(--a-text);font:500 15px/22px system-ui,sans-serif;padding:16px}
+h1{font-size:22px;margin:0 0 8px}h2{font-size:17px;margin:32px 0 8px}
+.wrap{overflow-x:auto;border:1px solid var(--a-border);border-radius:10px;background:var(--a-panel)}
+table{border-collapse:collapse;font-size:12px}th,td{padding:12px 8px;text-align:left;vertical-align:top;border-bottom:1px solid var(--a-border)}
+tbody th{position:sticky;left:0;background:var(--a-panel);z-index:2;min-width:88px}
+.na{color:var(--a-text-2)}
+</style>
+</head>
+<body class="gk">
+<h1>Living Kit <span class="gk-badge">Internal</span></h1>
+<button class="gk-chip" data-kit-theme="workbench" aria-pressed="true">Workbench</button>
+<button class="gk-chip" data-kit-theme="light" aria-pressed="false">Light hub</button>
+<h2>State matrix</h2>
+<div class="wrap" tabindex="0"><table id="matrix"></table></div>
+<h2>Contrast, computed now</h2>
+<div class="wrap"><table id="contrast"></table></div>
+<h2>Look-alike colours, and what separates them</h2>
+<div class="wrap"><table>
+<tr><th>Gold and Warning</th><td>Warning is always a triangle plus a word. Gold is a fill, ring or line.</td></tr>
+<tr><th>Record and Error</th><td>Record is a dot plus REC or LIVE. Error is text and icon.</td></tr>
+<tr><th>Video and Info</th><td>Video is a dark clip fill. Info is a 6 px dot or link text.</td></tr>
+<tr><th>Audio and AI</th><td>Audio is a dark fill with a wave. AI is a bright mark with the letters AI.</td></tr>
+</table></div>
+<script src="js/kit.js"></script>
+</body>
+</html>

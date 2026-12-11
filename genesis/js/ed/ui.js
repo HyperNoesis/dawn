@@ -71,11 +71,12 @@
   function endLive() { if (S.sliderSnap) { S.hist.push(S.sliderSnap); S.sliderSnap = null; updUndo(); } }
   function undo() { const s = S.hist.undo(M.snap(S.p)); if (s) { M.restore(S.p, s); changed(); } }
   function redo() { const s = S.hist.redo(M.snap(S.p)); if (s) { M.restore(S.p, s); changed(); } }
+  function saveState(t) { const el = $('#saveState'); if (el) el.textContent = t === 'Saved' && navigator.onLine === false ? 'Offline, saved on device' : t; }
   function queueSave() {
-    clearTimeout(S.saveT);
+    clearTimeout(S.saveT); saveState('Saving');
     S.saveT = setTimeout(async () => {
       if (!S.p) return;
-      try { if (!S.eng.playing) S.p.thumb = await Store.snapshotImage(S.eng.cv, 160); await Store.putProject(S.p); } catch (e) { /* storage may be full; keep editing */ }
+      try { if (!S.eng.playing) S.p.thumb = await Store.snapshotImage(S.eng.cv, 160); await Store.putProject(S.p); saveState('Saved'); } catch (e) { saveState('Not saved: storage may be full'); }
     }, 700);
   }
   const selClip = () => (S.sel ? M.findClip(S.p, S.sel) : null);
@@ -125,7 +126,7 @@
   }
 
   /* ---------- toolbar ---------- */
-  const ROOT = [['media', 'Add', 'film'], ['audio', 'Audio', 'music'], ['text', 'Text', 'text'], ['sticker', 'Stickers', 'smile'], ['overlay', 'Overlay', 'layers'], ['effects', 'Effects', 'sparkles'], ['filters', 'Filters', 'wand'], ['adjust', 'Adjust', 'sliders'], ['canvas', 'Canvas', 'crop']];
+  const ROOT = [['media', 'Media', 'film'], ['text', 'Text', 'text'], ['audio', 'Audio', 'music'], ['effects', 'Effects', 'sparkles'], ['captions', 'Captions', 'caption'], ['canvas', 'Ratio', 'crop'], ['sticker', 'Stickers', 'smile'], ['overlay', 'Overlay', 'layers'], ['filters', 'Filters', 'wand'], ['adjust', 'Adjust', 'sliders']];
   function toggleTrack(tr, key) { edit(() => { tr[key] = !tr[key]; }); toast(tr[key] ? (key === 'hidden' ? 'Track hidden from preview and export' : 'Track locked') : (key === 'hidden' ? 'Track shown' : 'Track unlocked')); }
   /* clipboard: { list: [{ c, kind, off }] }, off = seconds after the earliest copied clip */
   function copyClip() {
@@ -152,18 +153,21 @@
     const del = ['del', 'Delete', 'trash', () => edit(() => { M.removeClip(S.p, c.id); S.sel = null; })];
     if (c.type === 'video' || c.type === 'image') {
       out.push(split); if (c.type === 'video') out.push(['speed', 'Speed', 'gauge'], ['reverse', c.rev ? 'Reversed' : 'Reverse', 'rewind', () => edit(() => { M.toggleReverse(c); })], ['volume', 'Volume', 'volume']);
-      out.push(['crop', 'Crop & mask', 'crop'], ['key', 'Cutout & key', 'cutout']); if (c.type === 'video') out.push(['captions', 'Captions', 'caption']);
-      out.push(['transform', 'Animate', 'diamond'], ['filters', 'Filters', 'wand'], ['adjust', 'Adjust', 'sliders']);
+      out.push(['crop', 'Crop & mask', 'crop'], ['key', 'Cutout', 'cutout']); if (c.type === 'video') out.push(['captions', 'Captions', 'caption']);
+      out.push(['transform', 'Animation', 'diamond'], ['filters', 'Filters', 'wand'], ['adjust', 'Adjust', 'sliders']);
       if (f.tr.kind === 'main' && f.tr.clips[0] !== c) out.push(['transition', 'Transition', 'trans']);
       out.push(['effects', 'Effects', 'sparkles'], dup);
       if (c.type === 'video') out.push(['silence', 'Cut silences', 'scissors', () => removeSilences(c)], ['hlt', 'Highlights', 'sparkles', () => makeHighlights(c)], ['reframe', 'Auto-reframe', 'crop', () => autoReframe(c)], ['freeze', 'Freeze', 'image', () => freezeFrame(c)], ['extract', 'Extract audio', 'audio', () => edit(() => { c.muted = true; const a = M.baseClip({ type: 'audio', assetId: c.assetId, start: c.start, dur: c.dur, in: c.in, speed: c.speed }); M.addClip(S.p, a); S.sel = a.id; })]);
       out.push(copy, del);
-    } else if (c.type === 'audio') out.push(split, ['volume', 'Volume', 'volume'], ['captions', 'Captions', 'caption'], ['speed', 'Speed', 'gauge'], ['beats', 'Beats', 'beat', () => detectBeats(c)], ['cutbeat', 'Cut to beat', 'scissors', () => cutToBeat(c)], dup, copy, del);
+    } else if (c.type === 'audio') out.push(split, ['volume', 'Volume', 'volume'], ['mix', 'Mix', 'audio', () => root.EdMixLink && root.EdMixLink.go()], ['denoise', 'Denoise', 'wand', () => toast('Not available yet: Denoise is coming soon.')], ['captions', 'Captions', 'caption'], ['speed', 'Speed', 'gauge'], ['beats', 'Beats', 'beat', () => detectBeats(c)], ['cutbeat', 'Cut to beat', 'scissors', () => cutToBeat(c)], dup, copy, del);
     else if (c.type === 'text') out.push(['text', 'Edit', 'text'], ['transform', 'Animate', 'diamond'], split, dup, copy, del);
     else if (c.type === 'sticker') out.push(['transform', 'Animate', 'diamond'], dup, copy, del);
     else if (c.type === 'fx') out.push(['effects', 'Effect', 'sparkles'], split, dup, copy, del);
     out.push(['multi', 'Select many', 'layers', () => { S.multi = [c.id]; renderTimeline(); renderTools(); toast('Tap clips to add or remove them'); }]);
     if (S.clip) out.push(['paste', 'Paste', 'paste', pasteClip]);
+    /* v3 screen 18: the common tools come first, in one fixed order; everything else follows */
+    const FIRST = { video: ['split', 'speed', 'volume', 'key', 'transform', 'adjust', 'del'], image: ['split', 'key', 'transform', 'adjust', 'del'], audio: ['split', 'volume', 'denoise', 'mix', 'del'], text: ['text', 'transform', 'del'] }[c.type] || [];
+    const rank = (a) => { const i = FIRST.indexOf(a[0]); return i < 0 ? 99 : i; }; out.sort((a, b) => rank(a) - rank(b));
     out.push(['trkhide', f.tr.hidden ? 'Show track' : 'Hide track', f.tr.hidden ? 'eyeoff' : 'eye', () => toggleTrack(f.tr, 'hidden')], ['trklock', 'Lock track', 'lock', () => toggleTrack(f.tr, 'locked')]);
     return out;
   }
@@ -252,7 +256,11 @@
     inner.append(ru);
     M.displayLanes(S.p).forEach((tr) => { const lane = h('div', { class: 'tl-lane k-' + tr.kind + (tr.hidden ? ' hid' : '') + (tr.locked ? ' lck' : ''), 'data-id': tr.id }); lane.append(laneCtl(tr)); tr.clips.forEach((c, i) => lane.append(clipEl(tr, c, i))); inner.append(lane); });
     if (S.eng) setScroll(S.eng.t);
-    if (!S.p.tracks.some((t) => t.clips.length)) inner.append(h('div', { class: 'tl-empty', style: 'left:' + (vw / 2 + 12) + 'px' }, 'Tap + to add your first clip'));
+    const has = (k) => S.p.tracks.some((t) => t.kind === k && t.clips.length), empty = !S.p.tracks.some((t) => t.clips.length); $('#tl').classList.toggle('empty', empty);
+    const ghost = (tool, label) => h('div', { class: 'tl-ghost' }, h('button', { style: 'margin-left:' + (vw / 2) + 'px', onclick: () => openTool(tool) }, '+ ' + label));
+    if (empty) { inner.querySelectorAll('.tl-lane').forEach((l) => l.remove()); inner.append(h('div', { class: 'tl-drop', style: 'width:' + vw + 'px' }, h('button', { class: 'btn key', onclick: () => openTool('media') }, 'Add clips'))); }
+    else { if (!has('text')) inner.append(ghost('text', 'Add text')); if (!has('audio')) inner.append(ghost('audio', 'Add audio')); }
+    inner.append(h('i', { class: 'tl-snap', hidden: true }));
   }
   function laneCtl(tr) {
     const b = (key, on, off) => h('button', { class: 'lnb' + (tr[key] ? ' on' : ''), 'aria-label': tr[key] ? on[1] : off[1], title: tr[key] ? on[1] : off[1], onclick: (e) => { e.stopPropagation(); toggleTrack(tr, key); } }, I(tr[key] ? on[0] : off[0], 13));
@@ -265,6 +273,8 @@
     else if (c.type === 'audio') { const cv = h('canvas', { class: 'wave', height: 30 }); inn.append(cv); fillWave(cv, c); }
     const label = c.type === 'text' ? c.text.str : c.type === 'sticker' ? c.sticker : c.type === 'fx' ? (M.FX.find((f) => f.id === c.fx) || {}).n : c.type === 'audio' ? (a && a.name) || 'Audio' : '';
     if (label) inn.append(h('span', { class: 'lbl' }, label));
+    inn.append(h('span', { class: 'glyph', 'aria-hidden': 'true' }, I({ video: 'film', image: 'image', audio: 'music', text: 'text', sticker: 'smile', fx: 'sparkles' }[c.type] || 'film', 12)));
+    if (c.pro) inn.append(h('span', { class: 'procorner', title: 'Pro', 'aria-label': 'Pro' }));
     { const bd = []; if (Math.abs(c.speed - 1) > 0.005) bd.push((Math.round(c.speed * 100) / 100) + 'x'); if (c.rev) bd.push('Rev'); if (M.hasCurve(c)) bd.push('Curve'); if (M.maskOf(c).shape !== 'none') bd.push('Mask'); const cr = M.cropOf(c); if (cr.l + cr.t + cr.r + cr.b > 0.001) bd.push('Crop'); if (bd.length) inn.append(h('span', { class: 'bdg' }, bd.join(' · '))); }
     if (M.hasKf(c)) inn.append(h('span', { class: 'kfd' }, I('diamond', 10)));
     if (sel && M.hasKf(c)) M.kfTimes(c).forEach((t) => el.append(h('i', { class: 'kfm', 'data-t': t, style: 'left:' + (t * S.pps) + 'px', title: 'Keyframe' })));
@@ -282,24 +292,27 @@
   }
   async function fillWave(cv, c) {
     const blob = S.blobs[c.assetId]; if (!blob) return; const pk = await Store.peaks(c.assetId, blob), W = Math.min(3000, Math.max(8, Math.round(c.dur * S.pps)));
-    cv.width = W; cv.style.width = (c.dur * S.pps) + 'px'; const x = cv.getContext('2d'), H = cv.height; x.fillStyle = 'rgba(255,255,255,.8)';
+    cv.width = W; cv.style.width = (c.dur * S.pps) + 'px'; const x = cv.getContext('2d'), H = cv.height; x.fillStyle = 'rgba(255,255,255,.85)';
     if (!pk) { x.fillRect(0, H / 2 - 1, W, 2); return; }
-    for (let px = 0; px < W; px += 2) { const ts = M.srcAt(c, (px / W) * c.dur), v = pk[Math.floor(ts * 20)] || 0, hh = Math.max(1.5, v * H * 0.92); x.fillRect(px, (H - hh) / 2, 1.4, hh); }
+    for (let px = 0; px < W; px += 2) { const ts = M.srcAt(c, (px / W) * c.dur), v = pk[Math.floor(ts * 20)] || 0, hh = Math.max(1.5, v * H * 0.92); x.fillRect(px, (H - hh) / 2, 1, hh); }
   }
   function snapPt(t, ignore) {
     if (S.snapOff) return t;
     const th = 9 / S.pps, pts = [S.eng.t, 0].concat(S.p.markers || []); let best = t, bd = th;
     S.p.tracks.forEach((tr) => tr.clips.forEach((o) => { if (o.id !== ignore) pts.push(o.start, o.start + o.dur); }));
-    pts.forEach((p) => { const d = Math.abs(t - p); if (d < bd) { bd = d; best = p; } }); return best;
+    pts.forEach((p) => { const d = Math.abs(t - p); if (d < bd) { bd = d; best = p; } }); if (best !== t) S.snapAt = best; return best;
   }
   function snapMove(ns, c) {
     const cand = [], a = snapPt(ns, c.id), e = snapPt(ns + c.dur, c.id);
     if (a !== ns) cand.push(a); if (e !== ns + c.dur) cand.push(e - c.dur);
     if (!cand.length) return Math.max(0, ns); cand.sort((x, y) => Math.abs(x - ns) - Math.abs(y - ns)); return Math.max(0, cand[0]);
   }
+  function snapGuide() { const g = $('.tl-snap'); if (!g) return; g.hidden = S.snapAt == null; if (S.snapAt != null) g.style.left = (S.vw / 2 + S.snapAt * S.pps) + 'px'; }
+  const hideSnap = () => { S.snapAt = null; snapGuide(); };
+  addEventListener('pointerup', hideSnap); addEventListener('pointercancel', hideSnap);
   function startMove(e, f, el) {
     const c = f.c, d = { id: c.id, x0: e.clientX, y0: e.clientY, s0: c.start, snap: M.snap(S.p), moved: false, ns: c.start, trk: f.tr.id }; el.setPointerCapture(e.pointerId); el.classList.add('drag');
-    el.onpointermove = (ev) => { const dx = ev.clientX - d.x0, dy = ev.clientY - d.y0; if (!d.moved && Math.hypot(dx, dy) < 6) return; d.moved = true; d.ns = snapMove(Math.max(0, d.s0 + dx / S.pps), c); el.style.left = (S.vw / 2 + d.ns * S.pps) + 'px'; el.style.transform = 'translateY(' + dy + 'px)'; };
+    el.onpointermove = (ev) => { const dx = ev.clientX - d.x0, dy = ev.clientY - d.y0; if (!d.moved && Math.hypot(dx, dy) < 6) return; d.moved = true; S.snapAt = null; d.ns = snapMove(Math.max(0, d.s0 + dx / S.pps), c); snapGuide(); el.style.left = (S.vw / 2 + d.ns * S.pps) + 'px'; el.style.transform = 'translateY(' + dy + 'px)'; };
     el.onpointerup = (ev) => {
       el.onpointermove = el.onpointerup = el.onpointercancel = null; el.classList.remove('drag'); if (!d.moved) return;
       el.style.pointerEvents = 'none'; const under = document.elementFromPoint(ev.clientX, ev.clientY); el.style.pointerEvents = ''; const lane = under && under.closest('.tl-lane');
@@ -312,9 +325,9 @@
   function startTrim(e, side, f, el) {
     const c = f.c, c0 = M.clone(c), d = { x0: e.clientX, snap: M.snap(S.p), moved: false }; el.setPointerCapture(e.pointerId);
     el.onpointermove = (ev) => {
-      const dx = ev.clientX - d.x0; if (Math.abs(dx) > 3) d.moved = true; if (!d.moved) return; const dt = dx / S.pps;
+      const dx = ev.clientX - d.x0; if (Math.abs(dx) > 3) d.moved = true; if (!d.moved) return; const dt = dx / S.pps; S.snapAt = null;
       const n = side === 'r' ? M.trimR(S.p, c0, snapPt(c0.start + c0.dur + dt, c.id) - c0.start) : M.trimL(S.p, c0, snapPt(c0.start + dt, c.id) - c0.start);
-      c.start = n.start; c.dur = n.dur; c.in = n.in; c.speed = n.speed; if (n.sc) c.sc = n.sc;
+      snapGuide(); c.start = n.start; c.dur = n.dur; c.in = n.in; c.speed = n.speed; if (n.sc) c.sc = n.sc;
       el.style.left = (S.vw / 2 + c.start * S.pps) + 'px'; el.style.width = Math.max(8, c.dur * S.pps) + 'px';
       const tt = side === 'l' ? c.start + 0.02 : Math.max(c.start, c.start + c.dur - 0.04); S.eng.t = tt; setScroll(tt); updTime(); throttleSeek(tt);
     };
@@ -349,7 +362,8 @@
   }
 
   /* ---------- transport + stage ---------- */
-  function updTime() { $('#tcur').textContent = M.fmt(S.eng.t); $('#ttot').textContent = M.fmt(S.eng.dur); }
+  const clock = (t) => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
+  function updTime() { $('#tcur').textContent = clock(S.eng.t); $('#ttot').textContent = clock(S.eng.dur); }
   function updPlay() { $('#btnPlay').innerHTML = ic(S.eng.playing ? 'pause' : 'play', 24); }
   function onTick(t, done) { updTime(); setScroll(t); if (done) updPlay(); else panelTick(); }
   function panelTick() { if (S.refresh) S.refresh(); }
@@ -479,6 +493,9 @@
     edit(() => { const t = Math.round(S.eng.t * 100) / 100, i = (S.p.markers || []).findIndex((m) => Math.abs(m - t) < 0.15); if (i >= 0) S.p.markers.splice(i, 1); else S.p.markers = (S.p.markers || []).concat([t]).sort((a, b) => a - b); });
   }
   function boot() {
+    $('#btnFull').innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>';
+    $('#btnFull').onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); else if ($('#stage').requestFullscreen) $('#stage').requestFullscreen().catch(() => toast('Full screen is not available here')); else toast('Full screen is not available here'); };
+    $('#btnMore').onclick = () => { const o = $('.trans').classList.toggle('more'); $('#btnMore').setAttribute('aria-expanded', String(o)); };
     $('#btnPlay').onclick = togglePlay; $('#btnUndo').onclick = undo; $('#btnRedo').onclick = redo; $('#btnMark').onclick = addMarker;
     $('#btnSnap').onclick = () => { S.snapOff = !S.snapOff; const b = $('#btnSnap'); b.classList.toggle('on', !S.snapOff); b.setAttribute('aria-pressed', String(!S.snapOff)); b.setAttribute('aria-label', S.snapOff ? 'Snapping off' : 'Snapping on'); toast(S.snapOff ? 'Snapping off' : 'Snapping on'); };
     $('#btnFit').onclick = zoomFit; $('#btnZoomIn').onclick = () => setZoom(S.pps * 1.35); $('#btnZoomOut').onclick = () => setZoom(S.pps / 1.35);

@@ -1154,6 +1154,19 @@
       return;
     }
 
+    // D-open: first use downloads the cutout model once. Say so, show real progress, let the person say "not now" (system sheet 29).
+    if (window.GenesisSystem && window.GenesisSystem.modelDownload && !localStorage.getItem('vs_model_cutout_ready') && !localStorage.getItem('vs_seen_camera_explainer')) {
+      try {
+        const MODEL_BYTES = 13066403;
+        const got = await window.GenesisSystem.modelDownload('Cutout, standard quality', MODEL_BYTES, { download: async (onProgress, signal) => {
+          const r = await fetch('models/modnet.onnx', { signal }); if (!r.ok || !r.body) throw new Error('download');
+          const total = +r.headers.get('content-length') || MODEL_BYTES, rd = r.body.getReader(); let n = 0;
+          for (;;) { const c = await rd.read(); if (c.done) break; n += c.value.length; onProgress(Math.min(1, n / total)); }
+          localStorage.setItem('vs_model_cutout_ready', '1');
+        } });
+        if (got === 'later') return;
+      } catch (e) { /* the sheet is a courtesy; the gate below still loads the model and reports a real failure */ }
+    }
     // Hard gate: MODNet must be loaded before getUserMedia is called. No other model is ever substituted.
     let requiredModnet;
     try {
@@ -1226,6 +1239,13 @@
       return { camera, mic };
     }
 
+    // D-open: explain why before the browser prompt (system sheet 27). Only when the browser would actually ask.
+    try {
+      if (window.GenesisSystem && window.GenesisSystem.permission && navigator.permissions && navigator.permissions.query) {
+        const st = await navigator.permissions.query({ name: 'camera' });
+        if (st.state === 'prompt' && (await window.GenesisSystem.permission('both')) === 'later') { hideOverlay && hideOverlay(); return; }
+      }
+    } catch (e) { /* permissions API missing: go straight to the browser prompt */ }
     try {
       stream = await navigator.mediaDevices.getUserMedia({ video: videoConstraint, audio: audioConstraint });
     } catch (err) {
@@ -1245,9 +1265,9 @@
         const base = 'On mobile: check the site permission icon next to the URL bar, AND check your browser app\u2019s own OS-level camera/mic permission in your phone\u2019s Settings \u2192 Apps.';
         let message;
         if (diag.camera === 'blocked' && diag.mic === 'blocked') {
-          message = `Both your CAMERA and MICROPHONE are blocked for this site. ${base}`;
+          message = `Camera and microphone are blocked. Allow them in your browser's site settings, then tap Start camera. You can also import a video. ${base}`;
         } else if (diag.camera === 'blocked') {
-          message = `Your CAMERA is blocked for this site (microphone is fine). ${base}`;
+          message = `Camera is blocked. Allow it in your browser's site settings, then tap Start camera. You can also import a video. ${base}`;
         } else if (diag.mic === 'blocked') {
           message = `Your MICROPHONE is blocked for this site (camera is fine). ${base}`;
         } else {
@@ -1775,6 +1795,9 @@
   }
   window.VS.tune = { run: runFullTest };
   /** Studio Check (Phase 0): pauses the live picture, measures camera controls + model speed, restores everything. */
+  window.VS.recordingActive = () => !!(recorder && recorder.state !== 'inactive');
+  // Remote Record and Stop: only act when the camera is already running (the Record button is enabled). Never starts the camera or mic itself.
+  window.VS.remoteRecord = (on) => { const b = els.recordBtn; if (!b || b.disabled) return false; const active = window.VS.recordingActive(); if (on === active) return true; b.click(); return true; };
   window.VS.studioCheckRun = async function (progress) {
     if (!running) throw new Error('Start the camera first, then run Studio Check.');
     const V = window.VS; const camTrack = stream && stream.getVideoTracks()[0];
@@ -3031,6 +3054,7 @@
       if (navigator.storage && navigator.storage.estimate) navigator.storage.estimate().then((e) => {
         const free = (e.quota || 0) - (e.usage || 0);
         if (e.quota && free < 300 * 1024 * 1024) {
+          if (window.GenesisSystem && window.GenesisSystem.storageSheet && !window.__vsStorageSheetShown) { window.__vsStorageSheetShown = true; window.GenesisSystem.storageSheet([], { full: free <= 0 }).then((v) => { if (v) location.href = 'library.html'; }); }
           els.degradeBanner.classList.add('show');
           els.degradeBanner.textContent = 'Low storage on this device (about ' + Math.max(0, Math.round(free / 1048576)) + ' MB free for Genesis). Long recordings may fail to save. Free some space first.';
         }

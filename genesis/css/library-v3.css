@@ -1,0 +1,14 @@
+/* Library: List view and Move to (Design Vision v3, screen 7). Flat, on hub tokens. */
+.fchips{display:contents}
+.ftag{position:absolute;left:8px;bottom:8px;max-width:70%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;line-height:20px;padding:0 8px;border-radius:6px;background:var(--a-raised);color:var(--a-text);border:1px solid var(--a-border)}
+.grid.as-list{grid-template-columns:1fr;gap:8px}
+.grid.as-list .card{display:grid;grid-template-columns:96px minmax(0,1fr);align-items:center;gap:12px;min-height:72px;padding:8px;border:1px solid var(--a-border);border-radius:10px;background:var(--a-raised)}
+.grid.as-list .card .thumb{aspect-ratio:16/9;border-radius:6px;overflow:hidden}
+.grid.as-list .card.is-room .thumb{aspect-ratio:16/9}
+.grid.as-list .ftag{left:4px;bottom:4px;max-width:90%}
+.mv-scrim{position:fixed;inset:0;z-index:60;background:var(--pic-shade);display:flex;align-items:flex-end;justify-content:center}
+.mv-sheet{width:100%;max-width:480px;max-height:70vh;overflow:auto;background:var(--a-shell);color:var(--a-text);border-radius:16px 16px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;box-shadow:0 0 0 1px var(--a-border)}
+.mv-sheet h2{font-size:17px;line-height:24px;margin:0 0 4px;font-weight:600}
+.mv-sheet .btn{min-height:44px;justify-content:center}
+.mv-new{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.mv-new input{min-height:44px;border:1px solid var(--a-border-input);border-radius:10px;background:var(--a-canvas);color:var(--a-text);padding:0 12px;font-size:16px}

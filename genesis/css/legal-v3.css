@@ -1,0 +1,8 @@
+/* Design Vision v3, screen 5 (Privacy and Terms): reading column 680 px, 17/26 body, 44 px targets, banner with a triangle and a word. */
+.lg-brand{min-height:44px}
+.lg-toc a{display:flex;align-items:center;min-height:44px;padding:0}
+.lg-toc{font-size:15px}
+.lg-main{max-width:680px;font-size:17px;line-height:26px}
+.lg-main h2{font-size:22px;line-height:28px}.lg-main h3{font-size:17px;line-height:24px}
+.lg-banner{border-radius:10px;border:1px solid var(--a-warning)}
+.lg-banner::before{content:"\25B2  ";font-weight:600;color:var(--a-warning)}

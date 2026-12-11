@@ -1,0 +1,53 @@
+/* Design Vision v3, D5: Studio phone and landscape layout (screens 13 to 15). Loaded last on studio.html. */
+html #studioShell .record-control,html #studioShell .transport .btn,html #studioShell .go-live-control,
+html body #studioShell .preview-overlay .btn,html body #studioShell .preview-overlay a.btn,html body #studioShell .preview-overlay #startBtn,
+html #studioShell .studio-quick-actions .studio-top-action{border-radius:6px!important}
+html #studioShell .preview-frame,html #studioShell #previewFrame{border-radius:10px!important;box-shadow:0 0 0 1px var(--wb-line)!important}
+html #studioShell #toolRail .tool-tab{border-radius:6px!important;min-height:48px!important}
+html #studioShell #toolRail .tool-tab.active{position:relative}
+html #studioShell #toolRail .tool-tab.active::after{content:"";position:absolute;left:12px;right:12px;bottom:0;height:2px;background:var(--key)}
+#studioShell #previewHud{display:none}
+#studioShell .preview-area{position:relative}
+#studioShell #previewFrame{width:min(100cqw,calc((100cqh - 28px) * var(--ar,1.7778)))!important;margin-bottom:28px!important}
+.stage-strip{position:absolute;left:0;right:0;bottom:0;height:28px;display:flex;align-items:center;justify-content:center;gap:8px;font:500 12px/16px system-ui,sans-serif;color:var(--tx-2);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden}
+.stage-strip b{color:var(--ai);font-weight:600}
+/* recording: everything but Stop and the timer recedes; the only colour left is record red */
+#studioShell:has(#recordBtn.recording) :is(.studio-topbar,#toolRail,.transport-left,.transport-right,.stage-strip){opacity:.4}
+#studioShell:has(#recordBtn.recording) :is(.studio-topbar,#toolRail,.transport-left,.transport-right):focus-within{opacity:1}
+#studioShell #recordBtn.recording .rec-time{font-variant-numeric:tabular-nums}
+#studioShell #recordBtn.recording .rec-time::before{content:"REC "}
+#studioShell #recordBtn.recording .rec-text{display:none}
+#studioShell #recordBtn .rec-time{white-space:nowrap}
+@media(max-width:700px){
+  html #studioShell{--topbar-h:48px}
+  html #studioShell .studio-topbar{height:48px;min-height:48px}
+  html #studioShell .record-control{min-height:56px!important}
+  html #studioShell .preview-area{padding:8px!important}
+  /* A sheet covers the record row, never the picture: the preview keeps at least 40% of the screen. */
+  html #studioShell .control-panel{height:40dvh!important;max-height:40dvh!important;bottom:calc(60px + env(safe-area-inset-bottom,0px))!important;border-radius:16px 16px 0 0!important}
+  html #studioShell .control-panel .insp-head{padding-block:2px}
+  html #studioShell.sheet-open .preview-area{height:calc(100dvh - 48px - 60px - 40dvh - env(safe-area-inset-bottom,0px))!important}
+  html #studioShell.sheet-open:not(:has(#recordBtn.recording)) .transport{visibility:hidden}
+  html #studioShell.sheet-open:not(:has(#recordBtn.recording)) #toolRail{position:fixed!important;left:0!important;right:0!important;top:auto!important;bottom:env(safe-area-inset-bottom,0px)!important;height:60px!important;z-index:61!important;background:var(--wb-1)!important}
+  html #studioShell.sheet-open .ux-guide,html #studioShell.sheet-open #overlayIris,html #studioShell.sheet-open .preview-overlay a.btn{display:none!important}
+  /* while recording the Stop button stays on screen, so the sheet sits above it */
+  html #studioShell.sheet-open:has(#recordBtn.recording) .control-panel{bottom:calc(132px + env(safe-area-inset-bottom,0px))!important;height:32dvh!important}
+}
+@media(max-height:500px) and (orientation:landscape) and (min-width:701px){
+  html #studioShell #toolRail{width:72px}
+  html #studioShell .studio-body{grid-template-columns:72px minmax(0,1fr) auto}
+  /* side sheet: the preview moves over instead of being covered, and keeps most of the width */
+  html #studioShell:not(.insp-closed) .control-panel{width:300px!important;max-width:300px!important}
+  html #studioShell:not(.insp-closed) .preview-area{margin-right:300px}
+  html #studioShell:not(.insp-closed) :is(.ux-guide,#overlayIris){display:none!important}
+  html body .studio-scrim{background:transparent!important;pointer-events:none}
+}
+/* ---- D6: panels (screen 15) ---- */
+#studioShell .v3-crumb{margin:0 0 4px;font:600 12px/16px system-ui,sans-serif;color:var(--tx-3)}
+#studioShell .control-section h3{display:flex;align-items:center;gap:8px;min-height:44px}
+.v3-ai{color:var(--ai);font:600 12px/16px system-ui,sans-serif;letter-spacing:0;text-transform:none;white-space:nowrap}
+#studioShell .v3-reset{margin-left:auto;min-width:44px;min-height:44px;padding:0 8px;border:0;border-radius:6px;background:none;color:var(--tx-2);font:600 13px/16px system-ui,sans-serif;text-transform:none;letter-spacing:0;cursor:pointer}
+#studioShell .v3-reset:hover{background:var(--wb-3);color:var(--tx)}
+.v3-note,.v3-why{display:block;font-size:12px;line-height:16px;color:var(--tx-2);margin:4px 0 8px}
+#studioShell [data-empty]:empty::after{content:attr(data-empty);display:block;padding:16px 0;color:var(--tx-2);font-size:13px}
+#studioShell .tool-group-label{font-size:12px!important;white-space:nowrap}
