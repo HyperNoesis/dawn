@@ -1,5 +1,6 @@
 <!doctype html>
 <html lang="en"><head>
+<meta name="robots" content="noindex">
 <script src="js/dev-gate.js"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Genesis blind test</title>
 <style>
@@ -70,4 +71,5 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:6px;borde
   $('clear').onclick=()=>{if(confirm('Delete all saved blind-test results on this device?')){save([]);render()}};
   render();upd();
 })();
-</script></body></html>
+</script><script src="js/internal-label.js"></script>
+</body></html>

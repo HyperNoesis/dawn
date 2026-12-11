@@ -97,7 +97,7 @@
   function updateReady() { if (updateReady.shown) return; updateReady.shown = true; toast(COPY.updateReady, { action: 'Reload', ms: 60000, onAction: () => location.reload() }); }
 
   /* 33: shortcut sheet, desktop only */
-  const KEYS = [['Space', 'Play or pause'], ['S', 'Split at the playhead'], ['Delete', 'Remove the selection'], ['M', 'Add a marker'], ['Z', 'Undo'], ['Shift+Z', 'Redo'], ['J K L', 'Shuttle back, stop, forward'], ['Arrow keys', 'Nudge one frame'], ['Ctrl or Cmd+E', 'Export'], ['+ and -', 'Zoom the timeline']];
+  const KEYS = [['Space', 'Play or pause'], ['S', 'Split at the playhead'], ['Delete', 'Remove the selection'], ['M', 'Add a marker'], ['Ctrl or Cmd+Z', 'Undo'], ['Ctrl or Cmd+Shift+Z', 'Redo'], ['J K L', 'Back 1 second, stop, play'], ['Arrow keys', 'Nudge one frame'], ['Ctrl or Cmd+E', 'Export'], ['+ and -', 'Zoom the timeline']];
   function shortcuts() {
     return sheet('Keyboard shortcuts', (s, done) => {
       const ul = el('ul'); KEYS.forEach(([k, d]) => { const li = el('li'); const kk = el('kbd', '', k); li.append(el('span', '', d), kk); ul.appendChild(li); }); s.appendChild(ul);
@@ -111,4 +111,11 @@
 
   /* 30: surface a waiting update. nav.js calls updateReady on controllerchange; this covers a worker found while the page is open. */
   window.GenesisSystem = { toast, permission, blockedCopy, storageSheet, checkStorage, modelDownload, updateReady, shortcuts, close, COPY, KEYS };
+})();
+
+/* C-11: desktop tooltips with the shortcut, on every labelled icon button. */
+(function () {
+  if (!window.matchMedia || !matchMedia('(pointer:fine)').matches) return;
+  const KEY = { btnPlay: 'Space', btnExport: 'Ctrl+E', btnUndo: 'Ctrl+Z', btnRedo: 'Ctrl+Shift+Z', btnMark: 'M', btnFit: 'F', btnZoomIn: '+', btnZoomOut: '-' };
+  addEventListener('pointerover', (e) => { const b = e.target.closest && e.target.closest('button[aria-label],a[aria-label]'); if (b && !b.title) b.title = b.getAttribute('aria-label') + (KEY[b.id] ? ' (' + KEY[b.id] + ')' : ''); });
 })();

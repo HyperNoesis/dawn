@@ -41,12 +41,23 @@
     const pairs = [['--a-text', '--a-panel', 4.5], ['--a-text-2', '--a-panel', 4.5], ['--a-accent-text', '--a-panel', 4.5], ['--a-on-accent', '--a-accent', 4.5], ['--a-error', '--a-panel', 4.5], ['--a-success', '--a-panel', 4.5], ['--a-warning', '--a-panel', 4.5], ['--a-border-input', '--a-panel', 3]];
     return pairs.map((p) => { const r = ratio(v(p[0]), v(p[1])); return '<tr><td>' + p[0] + ' on ' + p[1] + '</td><td>' + r.toFixed(2) + '</td><td>' + (r >= p[2] ? '✓ passes ' : '▲ fails ') + p[2] + '</td></tr>'; }).join('');
   }
+
+  // C-10: the look-alike table is computed, not typed. Each rule is checked against what the Kit really renders; a failing rule shows a triangle and the word "fails".
+  const COLLISIONS = [
+    ['Gold and Warning', 'Warning is always a triangle plus a word. Gold is a fill, ring or line.', () => /▲|△|⚠/.test(ROWS['Clip']('error')) && !/▲/.test(ROWS['Primary button']('rest'))],
+    ['Record and Error', 'Record is a dot plus REC or LIVE. Error is text and icon.', () => /REC/.test(ROWS['Record']('selected')) && /gk-note err/.test(ROWS['Secondary button']('error'))],
+    ['Video and Info', 'Video is a dark clip fill. Info is a 6 px dot or link text.', () => /gk-clip/.test(ROWS['Clip']('rest')) && !/gk-clip/.test(ROWS['Badge']('rest'))],
+    ['Audio and AI', 'Audio is a dark fill with a wave. AI is a bright mark with the letters AI.', () => />AI</.test(ROWS['Badge']('rest')) && /gk-meter/.test(ROWS['Meter']('rest'))]
+  ];
+  const collisionRows = () => COLLISIONS.map((c) => { let ok = false; try { ok = !!c[2](); } catch (e) { ok = false; } return { name: c[0], rule: c[1], ok }; });
+  function collisions() { return collisionRows().map((r) => '<tr><th>' + r.name + '</th><td>' + r.rule + '</td><td>' + (r.ok ? '✓ holds' : '▲ fails') + '</td></tr>').join(''); }
   function render() {
     document.getElementById('matrix').innerHTML = '<thead><tr><th>Component</th>' + STATES.map((s) => '<th>' + s + '</th>').join('') + '</tr></thead><tbody>' +
       Object.keys(ROWS).map((name) => '<tr><th scope="row">' + name + '</th>' + STATES.map((s) => { const c = ROWS[name](s); return '<td data-c="' + name + '" data-state="' + s + '">' + (c === NA ? '<span class="na" aria-label="not applicable">—</span>' : c) + '</td>'; }).join('') + '</tr>').join('') + '</tbody>';
     document.getElementById('contrast').innerHTML = contrast();
+    const col = document.getElementById('collisions'); if (col) col.innerHTML = collisions();
   }
-  root.GenesisKit = { STATES, ROWS };
+  root.GenesisKit = { STATES, ROWS, collisionRows };
   if (typeof document !== 'undefined') {
     document.querySelectorAll('[data-kit-theme]').forEach((b) => b.addEventListener('click', () => {
       const t = b.dataset.kitTheme, r = document.documentElement;

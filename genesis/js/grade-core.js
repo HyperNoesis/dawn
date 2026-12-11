@@ -191,5 +191,23 @@
   function lutToB64(lut) { const u = new Uint8Array(lut.data.length); for (let i = 0; i < u.length; i++) u[i] = Math.round(lut.data[i] * 255); let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode.apply(null, u.subarray(i, i + 8192)); return { size: lut.size, title: lut.title || '', b64: btoa(s) }; }
   function lutFromB64(o) { try { const s = atob(o.b64), size = o.size | 0; if (!(size >= 2 && size <= LUT_MAX) || s.length !== size * size * size * 3) return null; const data = new Float32Array(s.length); for (let i = 0; i < s.length; i++) data[i] = s.charCodeAt(i) / 255; return { size, data, title: o.title || '' }; } catch (e) { return null; } }
 
-  root.VS.GradeCore = { planTone, toneLut, TONE_TARGET, autoAssist, parseCube, applyLut, lutToB64, lutFromB64, LUT_MAX, GRADES, NEUTRAL, resolve, statsFromRGBA, gradeFromStats, isSkin, skinMask, frameTarget, approach, AF };
+  /** Manual exposure, temperature and tint on top of a resolved grade. e, t, g are -100..100 (0 = untouched).
+   *  Exposure adds a brightness step; temperature (cool to warm) and tint (green to magenta) join the grade's own tint as one overlay.
+   *  Returns { filter, tint } in the same shape as resolve(). Colour of the person only, as for every grade. */
+  function adjust(res, e, t, g) {
+    const base = res || { filter: 'none', tint: null };
+    e = clamp(+e || 0, -100, 100); t = clamp(+t || 0, -100, 100); g = clamp(+g || 0, -100, 100);
+    let filter = base.filter || 'none';
+    if (Math.abs(e) >= 1) { const f = 'brightness(' + (1 + (e / 100) * 0.45).toFixed(3) + ')'; filter = filter === 'none' ? f : filter + ' ' + f; }
+    const parts = [];
+    if (base.tint) { const m = /rgb\((\d+),\s*(\d+),\s*(\d+)\)/.exec(base.tint.color || ''); if (m) parts.push({ rgb: [+m[1], +m[2], +m[3]], a: base.tint.alpha }); }
+    if (Math.abs(t) >= 1) parts.push({ rgb: t > 0 ? [255, 170, 70] : [70, 140, 255], a: (Math.abs(t) / 100) * 0.14 });
+    if (Math.abs(g) >= 1) parts.push({ rgb: g > 0 ? [255, 70, 200] : [70, 220, 110], a: (Math.abs(g) / 100) * 0.12 });
+    if (!parts.length) return { filter, tint: null };
+    const sum = parts.reduce((s, p) => s + p.a, 0), alpha = 1 - parts.reduce((p, x) => p * (1 - x.a), 1);
+    const rgb = [0, 1, 2].map((i) => Math.round(parts.reduce((s, p) => s + p.rgb[i] * p.a, 0) / sum));
+    return { filter, tint: { color: 'rgb(' + rgb.join(',') + ')', alpha: +alpha.toFixed(4) } };
+  }
+
+  root.VS.GradeCore = { adjust, planTone, toneLut, TONE_TARGET, autoAssist, parseCube, applyLut, lutToB64, lutFromB64, LUT_MAX, GRADES, NEUTRAL, resolve, statsFromRGBA, gradeFromStats, isSkin, skinMask, frameTarget, approach, AF };
 })();

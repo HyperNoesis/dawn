@@ -63,6 +63,7 @@
 
   /* ---------- editing core ---------- */
   function updUndo() { $('#btnUndo').disabled = !S.hist.u.length; $('#btnRedo').disabled = !S.hist.r.length; }
+  const buzz = (ms) => { if (navigator.vibrate && !matchMedia('(prefers-reduced-motion: reduce)').matches) navigator.vibrate(ms); };   // K-03
   function edit(fn) { const s = M.snap(S.p); const r = fn(); M.tidy(S.p); S.hist.push(s); changed(); return r; }
   function changed() { S.p.updated = Date.now(); if (S.sel && !M.findClip(S.p, S.sel)) { S.sel = null; } renderTimeline(); renderTools(); renderSheet(); updUndo(); S.eng.refresh(); fitStage(); updTime(); queueSave(); }
   function live(fn) { fn(); S.eng.renderAt(S.eng.t); queueSave(); }
@@ -147,10 +148,10 @@
     if (S.multi) return [['mdone', 'Done', 'check', () => { S.multi = null; renderTimeline(); renderTools(); }], ['mdel', 'Delete (' + S.multi.length + ')', 'trash', multiDelete], ['mcopy', 'Copy (' + S.multi.length + ')', 'paste', () => { copyClip(); S.multi = null; renderTimeline(); renderTools(); }]];
     const f = selClip(); if (!f) return null; const c = f.c, now = S.eng.t, out = [];
     if (f.tr.locked) return [['trkunlock', 'Unlock track', 'unlock', () => toggleTrack(f.tr, 'locked')], ['copy', 'Copy', 'paste', copyClip]];
-    const split = ['split', 'Split', 'scissors', () => { const r = edit(() => M.splitAt(S.p, c.id, now)); if (!r) toast('Move the playhead inside the clip to split'); }];
+    const split = ['split', 'Split', 'scissors', () => { buzz(24); const r = edit(() => M.splitAt(S.p, c.id, now)); if (!r) toast('Move the playhead inside the clip to split'); }];
     const copy = ['copy', 'Copy', 'paste', copyClip];
     const dup = ['dup', 'Duplicate', 'copy', () => edit(() => { S.sel = M.dupClip(S.p, c.id); })];
-    const del = ['del', 'Delete', 'trash', () => edit(() => { M.removeClip(S.p, c.id); S.sel = null; })];
+    const del = ['del', 'Delete', 'trash', () => buzz(24) || edit(() => { M.removeClip(S.p, c.id); S.sel = null; })];
     if (c.type === 'video' || c.type === 'image') {
       out.push(split); if (c.type === 'video') out.push(['speed', 'Speed', 'gauge'], ['reverse', c.rev ? 'Reversed' : 'Reverse', 'rewind', () => edit(() => { M.toggleReverse(c); })], ['volume', 'Volume', 'volume']);
       out.push(['crop', 'Crop & mask', 'crop'], ['key', 'Cutout', 'cutout']); if (c.type === 'video') out.push(['captions', 'Captions', 'caption']);
@@ -274,7 +275,7 @@
     const label = c.type === 'text' ? c.text.str : c.type === 'sticker' ? c.sticker : c.type === 'fx' ? (M.FX.find((f) => f.id === c.fx) || {}).n : c.type === 'audio' ? (a && a.name) || 'Audio' : '';
     if (label) inn.append(h('span', { class: 'lbl' }, label));
     inn.append(h('span', { class: 'glyph', 'aria-hidden': 'true' }, I({ video: 'film', image: 'image', audio: 'music', text: 'text', sticker: 'smile', fx: 'sparkles' }[c.type] || 'film', 12)));
-    if (c.pro) inn.append(h('span', { class: 'procorner', title: 'Pro', 'aria-label': 'Pro' }));
+    if (c.pro) inn.append(h('span', { class: 'gk-badge pro clip-pro', title: 'Pro' }, 'PRO'));
     { const bd = []; if (Math.abs(c.speed - 1) > 0.005) bd.push((Math.round(c.speed * 100) / 100) + 'x'); if (c.rev) bd.push('Rev'); if (M.hasCurve(c)) bd.push('Curve'); if (M.maskOf(c).shape !== 'none') bd.push('Mask'); const cr = M.cropOf(c); if (cr.l + cr.t + cr.r + cr.b > 0.001) bd.push('Crop'); if (bd.length) inn.append(h('span', { class: 'bdg' }, bd.join(' · '))); }
     if (M.hasKf(c)) inn.append(h('span', { class: 'kfd' }, I('diamond', 10)));
     if (sel && M.hasKf(c)) M.kfTimes(c).forEach((t) => el.append(h('i', { class: 'kfm', 'data-t': t, style: 'left:' + (t * S.pps) + 'px', title: 'Keyframe' })));
@@ -300,7 +301,7 @@
     if (S.snapOff) return t;
     const th = 9 / S.pps, pts = [S.eng.t, 0].concat(S.p.markers || []); let best = t, bd = th;
     S.p.tracks.forEach((tr) => tr.clips.forEach((o) => { if (o.id !== ignore) pts.push(o.start, o.start + o.dur); }));
-    pts.forEach((p) => { const d = Math.abs(t - p); if (d < bd) { bd = d; best = p; } }); if (best !== t) S.snapAt = best; return best;
+    pts.forEach((p) => { const d = Math.abs(t - p); if (d < bd) { bd = d; best = p; } }); if (best !== t) { if (S.snapAt !== best) buzz(8); S.snapAt = best; } return best;
   }
   function snapMove(ns, c) {
     const cand = [], a = snapPt(ns, c.id), e = snapPt(ns + c.dur, c.id);
@@ -482,11 +483,14 @@
     if (!S.p || $('#studio').hidden) return; const tg = e.target; if (tg && (tg.tagName === 'INPUT' || tg.tagName === 'TEXTAREA' || tg.tagName === 'SELECT')) return;
     const mod = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
     if (mod && k === 'c') { if (selClip() || (S.multi && S.multi.length)) { e.preventDefault(); copyClip(); } return; } if (mod && k === 'v') { if (S.clip) { e.preventDefault(); pasteClip(); } return; }
-    if (mod && k === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); return; } if (mod && k === 'y') { e.preventDefault(); redo(); return; } if (mod) return;
+    if (mod && k === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); return; } if (mod && k === 'y') { e.preventDefault(); redo(); return; } if (mod && k === 'e') { e.preventDefault(); $('#btnExport').click(); return; } if (mod) return;
     if (k === ' ') { e.preventDefault(); togglePlay(); } else if (k === 's') { const f = selClip(); if (f && f.tr.locked) toast('Track is locked'); else if (f) { const r = edit(() => M.splitAt(S.p, f.c.id, S.eng.t)); if (!r) toast('Move the playhead inside the clip'); } }
     else if (S.multi && (k === 'delete' || k === 'backspace')) multiDelete();
     else if (k === 'escape' && S.multi) { S.multi = null; renderTimeline(); renderTools(); }
     else if (k === 'delete' || k === 'backspace') { const f = selClip(); if (f && f.tr.locked) toast('Track is locked'); else if (f) edit(() => { M.removeClip(S.p, f.c.id); S.sel = null; }); }
+    else if (k === 'j') { S.eng.pause(); updPlay(); const t = clamp(S.eng.t - 1, 0, S.eng.dur); S.eng.t = t; setScroll(t); updTime(); throttleSeek(t); }
+    else if (k === 'k') { S.eng.pause(); updPlay(); } else if (k === 'l') { if (!S.eng.playing) togglePlay(); }
+    else if (k === '+' || k === '=') setZoom(S.pps * 1.35); else if (k === '-') setZoom(S.pps / 1.35);
     else if (k === 'm') addMarker(); else if (k === 'f') zoomFit(); else if (k === 'arrowleft' || k === 'arrowright') { e.preventDefault(); S.eng.pause(); updPlay(); const t = clamp(S.eng.t + (k === 'arrowleft' ? -1 : 1) / 30, 0, S.eng.dur); S.eng.t = t; setScroll(t); updTime(); throttleSeek(t); }
   }
   function addMarker() {

@@ -17,10 +17,12 @@ SEVEN = [(360,640),(390,844),(430,932),(600,960),(768,1024),(1024,768),(1280,800
 # Q-07: screens that are measured and reported but do not fail the gate yet, each with the reason. They move into SCREENS when their redesign lands.
 ADVISORY = [('landing.html','public','landing, moves to tokens in D19'),('reset-password.html','hub','legacy CSS, D19'),('admin.html','hub','screen 34, D19')]
 
+# Q-08: the full grid. Every page that exists, at the seven test widths, phone and tablet in both orientations, laptop and up landscape only; hubs in both themes.
+GRID_EXTRA = [('reset-password.html','hub',''),('landing.html','hub',''),('admin.html','hub',''),('audio.html','hub',''),('editor-classic.html','workbench',''),('benchmark.html','workbench',''),('blindtest.html','workbench',''),('components.html','workbench',''),('design.html','workbench',''),('desklabel.html','workbench',''),('longpipe-lab.html','workbench',''),('ppmatting-lab.html','workbench',''),('tests.html','workbench','')]
 def serve():
     s = socket.socket(); up = s.connect_ex(('localhost', PORT)) == 0; s.close()
     if not up: subprocess.Popen([sys.executable, '-m', 'http.server', str(PORT)], cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1)
-def browser(p): return p.chromium.launch(args=['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'])
+def browser(p): return p.chromium.launch(executable_path=os.environ.get('CHROME_PATH') or None, args=(["--no-sandbox"] if os.environ.get('CHROME_PATH') else []) + ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'])
 def ctx(b, w, h, **kw):
     c = b.new_context(viewport={'width': w, 'height': h}, has_touch=True, is_mobile=w < 600, reduced_motion='reduce', permissions=['camera', 'microphone'], **kw); c.add_init_script("try{localStorage.setItem('vs_guest','1');localStorage.setItem('g_dev','1')}catch(e){}"); return c
 
@@ -85,6 +87,21 @@ def run_sheets():
         b.close()
     print(f'FAIL sheets: {bad}' if bad else f'PASS gate 4 sheets: {n} tab opens, none above 40 percent of the screen'); return bad
 
+def run_budget():
+    """Q-09, section 5.3: at most one gold fill per screen at rest."""
+    serve(); bad = 0
+    js = """() => { const d = document.createElement('i'); document.body.appendChild(d);
+      const gold = ['--key','--a-accent'].map(v => { d.style.background = 'var(' + v + ')'; return getComputedStyle(d).backgroundColor }).filter(c => c !== 'rgba(0, 0, 0, 0)'); d.remove();
+      return [...document.querySelectorAll('body *')].filter(e => { const r = e.getBoundingClientRect(); return r.width * r.height > 900 && r.top < innerHeight && r.bottom > 0 && getComputedStyle(e).visibility !== 'hidden' && gold.includes(getComputedStyle(e).backgroundColor) }).map(e => e.id || String(e.className) || e.tagName) }"""
+    with sync_playwright() as p:
+        b = browser(p)
+        for f, kind, q in SCREENS:
+            if f == 'kit.html': continue
+            c = ctx(b, 390, 844); pg = c.new_page(); pg.goto(BASE + f + q); pg.wait_for_timeout(700); g = pg.evaluate(js); c.close()
+            if len(g) > 1: bad += 1; print(f'  {f}: {len(g)} gold fills: {g[:4]}')
+        b.close()
+    print(f'BUDGET FAIL: {bad} screen(s)' if bad else 'PASS colour budget: at most one gold fill per screen'); return bad
+
 def run_matrix():
     serve()
     with sync_playwright() as p:
@@ -99,11 +116,12 @@ def run_shots():
     serve(); out = os.path.join(ROOT, 'docs/design/shots'); os.makedirs(out, exist_ok=True); n = 0
     with sync_playwright() as p:
         b = browser(p)
-        for f, kind, q in SCREENS:
-            for (w, h) in WIDTHS:
-                for orient in (('portrait',) if w >= 768 else ('portrait', 'landscape')):
+        a, z = (int(x) for x in sys.argv[2].split(':')) if len(sys.argv) > 2 else (0, 999)
+        for f, kind, q in (SCREENS + GRID_EXTRA)[a:z]:
+            for (w, h) in SEVEN:
+                for orient in (('portrait', 'landscape') if w < 1024 else ('portrait',)):
                     W, H = (w, h) if orient == 'portrait' else (h, w)
-                    if W > 1400: continue
+                    if w >= 1024: W, H = w, h
                     themes = ['dark', 'light'] if kind == 'hub' else ['dark']
                     for th in themes:
                         c = b.new_context(viewport={'width': W, 'height': H}, color_scheme=th, reduced_motion='reduce', permissions=['camera', 'microphone'])
@@ -118,4 +136,4 @@ def run_shots():
 
 if __name__ == '__main__':
     mode = sys.argv[1] if len(sys.argv) > 1 else 'size'
-    sys.exit({'matrix': lambda: run_matrix(), 'size': lambda: 1 if run_size('--list' in sys.argv, '--full' in sys.argv) else 0, 'shots': lambda: run_shots(), 'sheets': lambda: 1 if run_sheets() else 0}[mode]())
+    sys.exit({'matrix': lambda: run_matrix(), 'size': lambda: 1 if run_size('--list' in sys.argv, '--full' in sys.argv) else 0, 'shots': lambda: run_shots(), 'sheets': lambda: 1 if run_sheets() else 0, 'budget': lambda: 1 if run_budget() else 0}[mode]())

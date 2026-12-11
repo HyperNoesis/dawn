@@ -39,6 +39,7 @@
 .k-text .lbl,.k-audio .lbl,.k-fx .lbl{left:24px}
 .glyph{position:absolute;left:6px;top:4px;color:var(--on-pic);pointer-events:none;line-height:0;filter:drop-shadow(0 1px 1px rgba(0,0,0,.7))}
 .k-text .glyph,.k-audio .glyph,.k-fx .glyph{top:50%;transform:translateY(-50%)}
+.clip-pro{position:absolute;right:2px;top:2px;pointer-events:none}
 .procorner{position:absolute;right:0;top:0;border-style:solid;border-width:0 12px 12px 0;border-color:transparent var(--pro) transparent transparent;border-top-right-radius:3px}
 .wave{top:3px}
 .tl-ph::before{border:0;width:10px;height:10px;border-radius:50%;background:var(--key);left:-4px;top:0}

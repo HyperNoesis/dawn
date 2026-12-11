@@ -21,7 +21,8 @@
 <style>#overlayTitle:empty,#overlaySub:empty{display:none}</style>
 <script>(function(d){d.dataset.theme="dark";d.style.colorScheme="dark"})(document.documentElement)</script>
 <link rel="stylesheet" href="css/system-v3.css">
-<link rel="stylesheet" href="css/targets-v3.css"></head>
+<link rel="stylesheet" href="css/targets-v3.css"><link rel="stylesheet" href="css/pass-v3.css">
+</head>
 <body>
   <div id="nav-root"></div>
   <a class="skip-link" href="#previewFrame">Skip to preview</a>
@@ -60,7 +61,7 @@
         <button class="tool-tab" data-target="panel-realism" title="Realism" role="tab" aria-selected="false"><span class="tab-label">Realism</span></button>
         <button class="tool-tab" data-target="panel-refine" title="Refine mask" role="tab" aria-selected="false"><span class="tab-label">Mask</span></button>
         <button class="tool-tab" data-target="panel-graphics" title="Graphics" role="tab" aria-selected="false"><span class="tab-label">Graphics</span></button>
-        <button class="tool-tab" data-target="panel-prompter" title="Teleprompter" role="tab" aria-selected="false"><span class="tab-label">Prompter</span></button>
+        <button class="tool-tab" data-target="panel-prompter" data-title="Teleprompter" title="Teleprompter" role="tab" aria-selected="false"><span class="tab-label">Prompter</span></button>
         <button class="tool-tab" data-target="panel-captions" title="Captions" role="tab" aria-selected="false"><span class="tab-label">Captions</span></button>
         <button class="tool-tab" data-target="panel-content" title="Content overlay" role="tab" aria-selected="false"><span class="tab-label">Content</span></button>
         <button class="tool-tab" data-target="panel-templates" title="Templates" role="tab" aria-selected="false"><span class="tab-label">Presets</span></button>
@@ -93,7 +94,7 @@
           </div>
 
           <div class="rec-indicator" id="recIndicator"><span class="dot"></span><span id="recIndicatorTime">REC 0:00</span></div>
-          <div id="prompter" aria-live="off" style="display:none; position:absolute; left:6%; right:6%; top:4%; height:46%; overflow:hidden; z-index:8; background:var(--pic-shade); color:var(--on-pic); border-radius:12px; padding:10px 14px; pointer-events:none; line-height:1.35; font-family:system-ui,sans-serif; text-align:center;"><div id="prompterBody" style="white-space:pre-wrap; padding:20% 0 60%;"></div></div>
+          <div id="prompter" aria-live="off" style="display:none; position:absolute; left:6%; right:6%; top:4%; height:46%; overflow:hidden; z-index:8; background:var(--pic-shade); color:var(--on-pic); border-radius:10px; padding:10px 14px; pointer-events:none; line-height:1.35; font-family:system-ui,sans-serif; text-align:center;"><div id="prompterBody" style="white-space:pre-wrap; padding:20% 0 60%;"></div></div>
           <p class="preview-hint" id="previewHint">Camera off · Start when you're ready</p>
           <div class="caption-bar" id="captionBar" style="display:none;" aria-live="polite"></div>
           <div class="degrade-toast" id="degradeBanner"></div>
@@ -122,7 +123,7 @@
             <input type="checkbox" id="sceneToggle">
             <span>Sit inside the scene (desk in front of me)</span>
           </label>
-          <p class="text-dim" style="font-size:11.5px; margin:4px 0 8px;">Puts a desk or table from the picture in front of you, matches the light and adds a soft shadow, so you look like you are really there.</p>
+          <p class="text-dim" style="font-size:12px; margin:4px 0 8px;">Puts a desk or table from the picture in front of you, matches the light and adds a soft shadow, so you look like you are really there.</p>
           <div id="sceneControls" style="display:none;">
             <label class="toggle-row">
               <input type="checkbox" id="sceneDeskOn" checked>
@@ -168,7 +169,7 @@
             <span>Design it for sitting behind a desk</span>
           </label>
           <button id="genBtn" class="btn primary full">Create World</button>
-          <p class="text-dim" style="font-size:11.5px; margin-top:6px;">Your description is sent to Pollinations.ai to generate the image.</p>
+          <p class="text-dim" style="font-size:12px; margin-top:6px;">Your description is sent to Pollinations.ai to generate the image.</p>
         </div>
 
         <div class="control-section" id="panel-camera">
@@ -338,7 +339,7 @@
           <label class="toggle-row"><input type="checkbox" id="audioNs" checked><span>Reduce background noise (your browser's built-in filter)</span></label>
           <label class="toggle-row"><input type="checkbox" id="audioEc" checked><span>Remove echo</span></label>
           <h3>Level</h3>
-          <div aria-hidden="true" style="height:10px;background:var(--g-raised);border:1px solid var(--g-border);border-radius:7px;overflow:hidden;"><div id="audioBar" style="height:100%;width:0;background:var(--g-key);transition:width .08s linear;"></div></div>
+          <div aria-hidden="true" style="height:10px;background:var(--g-raised);border:1px solid var(--g-border);border-radius:6px;overflow:hidden;"><div id="audioBar" style="height:100%;width:0;background:var(--g-key);transition:width .08s linear;"></div></div>
           <p id="audioReadout" class="honesty-note" aria-live="off">Start the camera to see your level.</p>
           <p id="audioNote" class="honesty-note" aria-live="polite"></p>
           <h3>Music bed</h3>
@@ -375,6 +376,11 @@
           <p class="honesty-note">Changes the colour of YOU (not the room). These are tone and colour grades. You can also load your own .cube LUT below.</p>
           <div id="gradeList" style="display:grid; grid-template-columns:1fr 1fr; gap:8px;"></div>
           <div class="field"><label for="gradeStrength">Grade strength</label><input type="range" id="gradeStrength" min="0" max="100" step="5" value="100"></div>
+          <h4>Light and colour</h4>
+          <div class="field"><label for="gradeExposure">Exposure <span id="gradeExposureVal">0</span></label><input type="range" id="gradeExposure" min="-100" max="100" step="5" value="0"></div>
+          <div class="field"><label for="gradeTemp">Temperature, cool to warm <span id="gradeTempVal">0</span></label><input type="range" id="gradeTemp" min="-100" max="100" step="5" value="0"></div>
+          <div class="field"><label for="gradeTint">Tint, green to magenta <span id="gradeTintVal">0</span></label><input type="range" id="gradeTint" min="-100" max="100" step="5" value="0"></div>
+          <p class="honesty-note">Changes you only, not the room. They stack on the look you picked.</p>
           <div class="field"><label for="gradePhoto">Match the colours of a photo</label><input type="file" id="gradePhoto" accept="image/*"></div>
           <p id="gradeNote" class="honesty-note" aria-live="polite"></p>
           <label class="toggle-row"><input type="checkbox" id="autoAssist"><span>Auto brightness and white balance (gentle, slow)</span></label>
@@ -539,7 +545,7 @@
           <p class="honesty-note">Control the prompter and the Show (NEXT / Back) from a second phone. It uses the signalling server in js/config.js; only commands travel through it, never your video or script.</p>
           <button class="btn ghost" id="remoteStart" type="button" style="min-height:44px;width:100%;">Create remote link</button>
           <p id="remoteStatus" class="honesty-note"></p>
-          <canvas id="remoteQr" width="200" height="200" style="display:none;background:#fff;border-radius:8px;margin:6px auto;"></canvas>
+          <canvas id="remoteQr" width="200" height="200" style="display:none;background:white;border-radius:6px;margin:6px auto;"></canvas>
           <input id="remoteLink" type="text" readonly style="display:none;width:100%;" aria-label="Remote link">
         </div>
 
@@ -549,6 +555,18 @@
             <input type="checkbox" id="captionsToggle">
             <span>Transcribe while recording or live</span>
           </label>
+          <div class="field"><label for="captionLang">Language</label>
+            <select id="captionLang" aria-label="Caption language">
+              <option value="" selected>Browser language</option>
+              <option value="en-US">English (US)</option><option value="en-GB">English (UK)</option><option value="en-NG">English (Nigeria)</option>
+              <option value="fr-FR">French</option><option value="es-ES">Spanish</option><option value="pt-BR">Portuguese (Brazil)</option>
+              <option value="de-DE">German</option><option value="ar-SA">Arabic</option><option value="hi-IN">Hindi</option><option value="sw-KE">Swahili</option>
+            </select></div>
+          <div class="field"><label for="captionSize">Style</label>
+            <select id="captionSize" aria-label="Caption size">
+              <option value="s">Small</option><option value="m" selected>Medium</option><option value="l">Large</option>
+            </select></div>
+          <p class="honesty-note" id="captionNote">Captions use your browser's speech recognition, so no model is downloaded to Genesis. Chrome may send your voice to its speech service. A new language applies the next time captions start.</p>
           <div id="captionsUnsupported" class="honesty-note" style="display:none;">
             Live captions aren't supported in this browser yet — try Chrome or Edge.
           </div>
@@ -584,7 +602,7 @@
             <p class="honesty-note" style="margin-top:0;">Scan the code with another phone. Only video is sent, straight phone to phone. Works best on the same Wi-Fi. Sound is not sent.</p>
             <button type="button" class="btn ghost full" id="camStart" style="min-height:44px;">Add a phone camera</button>
             <p id="camStatus" class="honesty-note" role="status" aria-live="polite"></p>
-            <canvas id="camQr" width="200" height="200" style="display:none; margin:8px auto; background:#fff; border-radius:8px;" aria-label="QR code for the camera link"></canvas>
+            <canvas id="camQr" width="200" height="200" style="display:none; margin:8px auto; background:white; border-radius:6px;" aria-label="QR code for the camera link"></canvas>
             <input id="camLink" readonly style="display:none; width:100%;" aria-label="Camera link">
             <div id="camPending" style="display:none; gap:8px; flex-wrap:wrap; margin-top:8px;"><span id="camPendingText" style="flex:1 1 100%;"></span><button type="button" class="btn full" id="camAccept" style="flex:1; min-height:44px;">Accept</button><button type="button" class="btn ghost full" id="camDecline" style="flex:1; min-height:44px;">Decline</button></div>
             <div id="camLayouts" style="display:flex; flex-wrap:wrap; gap:6px; margin-top:8px;"></div>
@@ -599,8 +617,8 @@
           </div>
           <div id="directorCueList"></div>
           <div style="display:flex; gap:8px; margin-top:8px;">
-            <button type="button" class="btn ghost sm" id="directorBack" style="flex:1;">◀ Back</button>
-            <button type="button" class="btn ghost sm" id="directorNext" style="flex:1;">Next ▶</button>
+            <button type="button" class="btn ghost sm" id="directorBack" style="flex:1;">Back</button>
+            <button type="button" class="btn ghost sm" id="directorNext" style="flex:1;">Next</button>
           </div>
 
           <h3 style="margin-top:16px;">Live pointer / annotation</h3>          <label class="toggle-row">
@@ -650,6 +668,8 @@
           <div id="templateList"></div>        </div>
 
         <div class="control-section" id="panel-quality">
+          <h3>Live</h3>
+          <p class="v3-live" id="qualityLive" role="status">Start the camera to see the live frame rate.</p>
           <h3>Quality mode</h3>
           <div class="seg-control" id="qualitySegControl"></div>
           <p class="honesty-note" id="deviceTierNote" style="display:none; margin-top:0;"></p>
@@ -823,7 +843,7 @@
           <div class="diag-block">
             <div id="stats">FPS: -- | Frame latency: -- ms</div>
           </div>
-          <div id="costInfo" style="margin-top:10px; font-size:11.5px; color:var(--text-faint);"></div>        </div>
+          <div id="costInfo" style="margin-top:10px; font-size:12px; color:var(--text-faint);"></div>        </div>
       </div>
 
       <!-- BOTTOM: transport -->
@@ -951,5 +971,6 @@
   <script src="js/camera-bridge-client.js"></script>
 <script src="js/genesis-design.js"></script>
 <script>(function(){var c=document.getElementById('canvas'),f=document.getElementById('previewFrame');if(!c||!f)return;var set=function(){if(c.width&&c.height)f.style.setProperty('--ar',(c.width/c.height).toFixed(4))};set();new MutationObserver(set).observe(c,{attributes:true,attributeFilter:['width','height']})})()</script>
-<script src="js/system-ui.js"></script></body>
+<script src="js/system-ui.js"></script><script src="js/studio-extra.js"></script>
+</body>
 </html>

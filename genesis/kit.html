@@ -22,15 +22,23 @@ tbody th{position:sticky;left:0;background:var(--a-panel);z-index:2;min-width:88
 <button class="gk-chip" data-kit-theme="light" aria-pressed="false">Light hub</button>
 <h2>State matrix</h2>
 <div class="wrap" tabindex="0"><table id="matrix"></table></div>
+<h2>Widths and orientation</h2>
+<p id="vw"></p><div class="wrap"><iframe id="frame" title="Width preview" width="360" height="640"></iframe></div>
+<h2>Pro and paywall</h2>
+<div class="gk-pay" role="group" aria-label="Paywall sheet example"><p><span class="gk-badge pro">PRO</span> Included: Pro looks, Pro transitions</p><p>Price not set</p><button class="gk-chip">Restore purchase</button> <button class="gk-chip">Close</button></div>
+<h2>All contrast pairs</h2>
+<div class="wrap"><table id="allpairs"></table></div>
 <h2>Contrast, computed now</h2>
 <div class="wrap"><table id="contrast"></table></div>
 <h2>Look-alike colours, and what separates them</h2>
-<div class="wrap"><table>
-<tr><th>Gold and Warning</th><td>Warning is always a triangle plus a word. Gold is a fill, ring or line.</td></tr>
-<tr><th>Record and Error</th><td>Record is a dot plus REC or LIVE. Error is text and icon.</td></tr>
-<tr><th>Video and Info</th><td>Video is a dark clip fill. Info is a 6 px dot or link text.</td></tr>
-<tr><th>Audio and AI</th><td>Audio is a dark fill with a wave. AI is a bright mark with the letters AI.</td></tr>
-</table></div>
+<div class="wrap"><table id="collisions"></table></div>
 <script src="js/kit.js"></script>
+<script>
+(() => { const f = document.getElementById('frame'), p = document.getElementById('vw'); let w = 360, land = false;
+  const show = () => { f.width = land ? 640 : w; f.height = land ? w : 640; };
+  [360, 390, 430, 768, 1280, 'Rotate'].forEach((v) => { const b = document.createElement('button'); b.className = 'gk-chip'; b.textContent = v; b.onclick = () => { if (v === 'Rotate') land = !land; else w = v; if (!f.src) f.src = 'home.html'; show(); }; p.append(b, ' '); });
+  fetch('docs/design/contrast.md').then((r) => r.text()).then((t) => t.split('\n').filter((l) => l.startsWith('|') && !l.startsWith('| ---')).forEach((l) => { const tr = document.getElementById('allpairs').insertRow(); l.split('|').slice(1, -1).forEach((c) => tr.insertCell().textContent = c.trim()); })).catch(() => {});
+})();
+</script>
 </body>
 </html>

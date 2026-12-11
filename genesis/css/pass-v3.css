@@ -1,0 +1,8 @@
+/* Q-09: one gold fill per screen. K-02: page handoffs. Recording rows (screen 14). */
+#studioAccount,#btnNew{background:transparent!important;color:inherit!important;border:1px solid currentColor!important}
+body:has(#empty:not([hidden])) :is(header.bar .btn.key,.dock #play){background:transparent!important;color:inherit!important;border:1px solid currentColor!important}
+.chain .tog[aria-pressed=true]{background:var(--a-accent-wash)!important;border-color:var(--a-accent)!important;color:var(--a-accent-text)!important}
+@view-transition{navigation:auto}
+::view-transition-group(*){animation-duration:200ms}
+@media (prefers-reduced-motion:reduce){::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}
+.rec-thumb{width:96px;height:54px;object-fit:cover;border-radius:6px;margin-right:8px;vertical-align:middle}

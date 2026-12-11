@@ -3179,6 +3179,8 @@
         window.VS.EnhanceUI.attach(item, async () => ({ blob: rawBlob, envId: envNow, fps: fpsNow, states: window.VS.enhanceStates ? window.VS.enhanceStates() : {} }), async (nb) => {
           try { await window.VS.storage.saveRecording(nb, { createdAt: new Date().toLocaleString(), environment: envNow, title: 'Enhanced quality', aspect: compositionEngine.aspectId }); } catch (e) {} });
       }
+      if (ex && ex.thumb) { const im = document.createElement('img'); im.className = 'rec-thumb'; im.alt = ''; im.src = ex.thumb instanceof Blob ? URL.createObjectURL(ex.thumb) : ex.thumb; item.prepend(im); }
+      const meta = document.createElement('small'); meta.textContent = ' ' + (uxDurMs ? Math.round(uxDurMs / 1000) + ' s, ' : '') + (blob.size / 1048576).toFixed(1) + ' MB'; item.querySelector('span').appendChild(meta);
       els.recordingsList.prepend(item);
       if (saveOk) try { window.dispatchEvent(new CustomEvent('vs:recording-saved', { detail: { id: savedId, blob, durationMs: uxDurMs, thumb: ex.thumb || '', mb: Math.max(0.1, Math.round(blob.size / 104857.6) / 10), link, item } })); } catch (e) {}   // v0.59 UI only
 

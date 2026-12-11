@@ -46,8 +46,7 @@
   const resettable = (el) => !/camera|mic|device|source|model/i.test(el.id) && !el.closest('[hidden]');
   const after = (a, b) => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
   sections.forEach((sec) => {
-    const key = sec.id.replace('panel-', ''), crumb = document.createElement('p'); crumb.className = 'v3-crumb'; crumb.textContent = GROUP[key] || ''; sec.prepend(crumb);
-    const heads = Array.from(sec.querySelectorAll('h3'));
+    const heads = Array.from(sec.querySelectorAll('h3,h4'));
     heads.forEach((h, i) => {
       const name = h.textContent.trim(), controls = Array.from(start.keys()).filter((el) => sec.contains(el) && resettable(el) && after(h, el) && (!heads[i + 1] || after(el, heads[i + 1])));
       if (AI.indexOf(name) >= 0) { const m = document.createElement('span'); m.className = 'v3-ai'; m.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 1.9 5.8L20 10l-6.1 1.2L12 17l-1.9-5.8L4 10l6.1-1.2z"/></svg> AI'; h.appendChild(m); }
@@ -61,6 +60,13 @@
       h.appendChild(b);
     });
   });
+  /* the group name sits in the sheet header: "Scene · Looks" */
+  const title = document.getElementById('inspTitle');
+  function syncGroup() {
+    if (!title) return; const tab = rail.querySelector('.tool-tab.active'), key = tab ? tab.dataset.target.replace('panel-', '') : '', g = GROUP[key] || '';
+    if (g && g !== title.textContent.trim()) title.dataset.group = g; else delete title.dataset.group;
+  }
+  if (title) { new MutationObserver(syncGroup).observe(title, { childList: true, characterData: true, subtree: true }); rail.addEventListener('click', () => setTimeout(syncGroup, 0)); syncGroup(); }
   const seg = document.getElementById('segState');
   if (seg) { const n = document.createElement('p'); n.className = 'v3-note'; n.textContent = 'The cutout model is downloaded the first time you start the camera: 2 to 15 MB depending on quality. Best on Wi-Fi.'; seg.after(n); }
   const EMPTY = { recordingsList: 'No takes yet. Record one in Studio.', templateList: 'No saved setups yet. Save one above.', captionsList: 'Captions appear here while you record or go live.' };
@@ -74,4 +80,32 @@
     } else if (!el.disabled && has) next.remove();
   });
   new MutationObserver(why).observe(panel, { subtree: true, attributes: true, attributeFilter: ['disabled'] }); why();
+})();
+
+/* Studio pass: captions language and style, live fps and heat line in Quality, haptics on record and tool taps. Presentation and settings only. */
+(function () {
+  'use strict';
+  const $ = (id) => document.getElementById(id), LS = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+  const lang = $('captionLang'), size = $('captionSize'), bar = $('captionBar');
+  if (lang) { lang.value = LS.get('vs_cap_lang') || ''; lang.addEventListener('change', () => LS.set('vs_cap_lang', lang.value)); }
+  if (size && bar) { const apply = () => { bar.dataset.size = size.value; LS.set('vs_cap_size', size.value); }; size.value = LS.get('vs_cap_size') || 'm'; size.addEventListener('change', apply); apply(); }
+
+  /* Quality: the live frame rate and the governor's honest heat line */
+  const live = $('qualityLive');
+  const WARN = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2.5 20h19z"/><path d="M12 10v4.5M12 17.5v.01"/></svg>';
+  let lastLive = '';
+  function syncLive() {
+    if (!live) return;
+    const fps = /FPS:\s*(\d+)/.exec(($('stats') || {}).textContent || ''), state = (($('transportStatus') || {}).textContent || '').trim();
+    const on = /previewing|recording/i.test(state), banner = $('degradeBanner'), bt = banner ? (banner.textContent || '').trim() : '', warm = banner && banner.classList.contains('show') && /running warm/i.test(bt);
+    const html = on && fps ? '<b>' + fps[1] + ' fps</b> now' + (warm ? '<span class="v3-heat">' + WARN + 'Running warm. Quality lowered to keep recording.</span>' : '<span class="v3-cool">Running cool</span>') : 'Start the camera to see the live frame rate.';
+    if (html !== lastLive) { lastLive = html; live.innerHTML = html; }
+  }
+  setInterval(syncLive, 1000); syncLive();
+
+  /* K-03 haptics: light tick on a tool tap, medium on record start and stop. The browser ignores it when the system has vibration off; reduced motion turns it off here. */
+  const buzz = (ms) => { try { if (navigator.vibrate && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) navigator.vibrate(ms); } catch (e) {} };
+  const rail = $('toolRail'), recBtn = $('recordBtn');
+  if (rail) rail.addEventListener('click', (e) => { if (e.target.closest('.tool-tab')) buzz(8); });
+  if (recBtn) recBtn.addEventListener('click', () => buzz(24));
 })();

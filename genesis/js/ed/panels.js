@@ -410,7 +410,7 @@
       pre.innerHTML = '';
       const clips = []; S.p.tracks.forEach((t) => { if (!t.hidden) t.clips.forEach((c) => clips.push(c)); });
       const pro = clips.filter((c) => c.pro);
-      if (pro.length) pre.append(line('pro', pro.length + ' Pro item' + (pro.length > 1 ? 's' : '') + ': ' + pro.map((c) => c.proName || c.type).join(', ') + '. Replace with free or upgrade.', h('span', { class: 'pf-actions' }, h('button', { class: 'chip', onclick: () => { edit(() => pro.forEach((c) => { delete c.pro; delete c.proName; if (c.type === 'fx') M.removeClip(S.p, c.id); })); preflight(); } }, 'Replace with free'), h('a', { class: 'chip', href: 'subscription.html' }, 'Upgrade'))));
+      if (pro.length) pre.append(line('pro', h('span', {}, h('span', { class: 'gk-badge pro' }, 'PRO'), ' ' + pro.length + ' Pro item' + (pro.length > 1 ? 's' : '') + ': ' + pro.map((c) => c.proName || c.type).join(', ') + '. Replace with free or upgrade.'), h('span', { class: 'pf-actions' }, h('button', { class: 'chip', onclick: () => { edit(() => pro.forEach((c) => { delete c.pro; delete c.proName; if (c.type === 'fx') M.removeClip(S.p, c.id); })); preflight(); } }, 'Replace with free'), h('a', { class: 'chip', href: 'subscription.html' }, 'Upgrade'))));
       const missing = Array.from(new Set(clips.filter((c) => c.assetId && !S.blobs[c.assetId]).map((c) => (S.p.assets[c.assetId] || {}).name || 'a file')));
       if (missing.length) pre.append(line('warn', 'Missing media: ' + missing.join(', ') + '. It will be left out.'));
       if (clips.some((c) => M.cutoutOn ? M.cutoutOn(c) : c.cutout && c.cutout.on)) pre.append(line('ai', 'Cutout is rendered again at export quality, so it takes longer.'));

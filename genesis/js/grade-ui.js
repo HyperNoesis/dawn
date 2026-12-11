@@ -7,14 +7,14 @@
   const KEY = 'vs_grade';
   window.VS = window.VS || {};
   const GC = () => window.VS.GradeCore;
-  let st = { id: 'none', strength: 1, photo: null, skin: 0, auto: false, assist: false, smart: false, lutAmt: 1 };
+  let st = { id: 'none', strength: 1, photo: null, skin: 0, auto: false, assist: false, smart: false, lutAmt: 1, exp: 0, temp: 0, tintShift: 0 };
   let toneRes = { gamma: 1, active: false }, toneLut = null, toneGamma = 1;   // v0.54 smart light
   let lut = null, assistRes = { bright: 1, tint: null }, assistTimer = 0;
   try { Object.assign(st, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
   let target = null, lastBox = 0;
   function save() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} }
   const current = () => (st.id === 'photo' ? st.photo : GC().GRADES.find((g) => g.id === st.id)) || GC().GRADES[0];
-  function resolved() { return GC().resolve(current(), st.strength); }
+  function resolved() { return GC().adjust(GC().resolve(current(), st.strength), st.exp, st.temp, st.tintShift); }
   function camGain() { try { const CC = window.VS.CameraControl; return CC ? CC.gain() : 1; } catch (e) { return 1; } }   // v0.49: software brightening that makes up for a shorter camera exposure (auto-assist already sets brightness itself)
   function push() { const r = resolved(); const gs = { assistB: st.smart ? camGain() : (st.assist ? assistRes.bright : camGain()), assistTint: st.assist ? assistRes.tint : null, lut: lut || (st.smart && toneRes.active ? toneLut : null), lutAmount: lut ? st.lutAmt : 1, filter: r.filter, tint: r.tint, skin: st.skin, auto: st.auto }; window.VS.lastGradeState = gs; /* Enhance replays it */ if (window.VS.rendererSend) window.VS.rendererSend({ type: 'setGrade', state: gs }); }
 
@@ -40,7 +40,10 @@
   function init() {
     const $ = (id) => document.getElementById(id), list = $('gradeList'); if (!list) return;
     const strength = $('gradeStrength'), skin = $('skinAmount'), auto = $('autoFrame'), note = $('gradeNote'), photo = $('gradePhoto');
-    function mark() { list.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.id === st.id))); strength.value = Math.round(st.strength * 100); skin.value = Math.round(st.skin * 100); auto.checked = st.auto; }
+    const ADJ = [['gradeExposure', 'exp', 'gradeExposureVal'], ['gradeTemp', 'temp', 'gradeTempVal'], ['gradeTint', 'tintShift', 'gradeTintVal']], fmt = (n) => (n > 0 ? '+' : '') + (n || 0);
+    function syncAdj() { ADJ.forEach(([id, k, v]) => { const el = $(id), vl = $(v); if (el) el.value = st[k] || 0; if (vl) vl.textContent = fmt(st[k]); }); }
+    ADJ.forEach(([id, k, v]) => { const el = $(id); if (el) el.addEventListener('input', () => { st[k] = +el.value; const vl = $(v); if (vl) vl.textContent = fmt(st[k]); save(); push(); }); });
+    function mark() { syncAdj(); list.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.id === st.id))); strength.value = Math.round(st.strength * 100); skin.value = Math.round(st.skin * 100); auto.checked = st.auto; }
     GC().GRADES.forEach((g) => {
       const b = document.createElement('button'); b.type = 'button'; b.className = 'btn ghost'; b.dataset.id = g.id; b.style.cssText = 'min-height:52px;text-align:left;';
       b.innerHTML = '<strong></strong><br><small></small>'; b.querySelector('strong').textContent = g.name; b.querySelector('small').textContent = g.about;
@@ -61,7 +64,7 @@
         note.textContent = 'Matched to your photo: ' + (g.tint ? (g.tint.rgb[0] > g.tint.rgb[2] ? 'warmer' : 'cooler') : 'neutral') + ' colour, ' + (g.f.brightness > 1.02 ? 'brighter' : g.f.brightness < 0.98 ? 'darker' : 'same brightness') + '. Use Grade strength to dial it. It only changes you, not the room.';
       } catch (e) { note.textContent = 'I could not open that picture.'; }
     });
-    $('gradeReset').addEventListener('click', () => { st = { id: 'none', strength: 1, photo: null, skin: 0, auto: false, assist: false, smart: false, lutAmt: 1 }; lut = null; try { localStorage.removeItem('vs_lut'); } catch (e) {} if (assist) assist.checked = false; const sm0 = $('smartLight'); if (sm0) sm0.checked = false; st.smart = false; setAssist(false); setAuto(false); save(); push(); mark(); const fa = window.VS.frameApi; if (fa) { fa.engine().setZoom(1); fa.engine().resetPan(); fa.syncUi(); } note.textContent = 'Colour, skin smoothing and auto-framing reset.'; });
+    $('gradeReset').addEventListener('click', () => { st = { id: 'none', strength: 1, photo: null, skin: 0, auto: false, assist: false, smart: false, lutAmt: 1, exp: 0, temp: 0, tintShift: 0 }; lut = null; try { localStorage.removeItem('vs_lut'); } catch (e) {} if (assist) assist.checked = false; const sm0 = $('smartLight'); if (sm0) sm0.checked = false; st.smart = false; setAssist(false); setAuto(false); save(); push(); mark(); const fa = window.VS.frameApi; if (fa) { fa.engine().setZoom(1); fa.engine().resetPan(); fa.syncUi(); } note.textContent = 'Colour, light, skin smoothing and auto-framing reset.'; });
     // --- v0.35: auto brightness/white balance (samples the camera ~1/s, slow smoothing), .cube LUT import
     const assist = $('autoAssist'), lutFile = $('lutFile'), lutAmt = $('lutAmount'), lutClear = $('lutClear'), lutNote = $('lutNote');
     function sampleAssist() {
