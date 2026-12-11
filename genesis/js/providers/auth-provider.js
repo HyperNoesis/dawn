@@ -125,7 +125,7 @@ class SupabaseAuthProvider {
     if (typeof window.supabase === 'undefined') {
       throw new Error('Supabase JS client not loaded — check the script tag in <head>.');
     }
-    this.client = window.supabase.createClient(url, anonKey);
+    this.client = window.__gsSb || (window.__gsSb = window.supabase.createClient(url, anonKey));   // ONE client per page: two clients refresh the same session token and race, which signs people out
     this.url = url; this.anonKey = anonKey;
   }
 

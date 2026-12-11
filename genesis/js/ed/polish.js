@@ -4,8 +4,9 @@
   'use strict';
   const SHORTCUTS = [
     ['Space', 'Play or pause'], ['S', 'Split the selected clip at the playhead'], ['Delete or Backspace', 'Delete the selected clip'], ['M', 'Add or remove a marker'],
-    ['F', 'Fit the whole project in the timeline'], ['Left / Right', 'Step one frame'], ['Ctrl or Cmd + Z', 'Undo'], ['Ctrl or Cmd + Shift + Z (or Y)', 'Redo'],
-    ['Ctrl or Cmd + C / V', 'Copy and paste clips'], ['Esc', 'Leave select-many, or close a dialog'], ['?', 'Open this help']
+    ['F', 'Fit the whole project in the timeline'], ['J', 'Back one second'], ['K', 'Pause'], ['L', 'Play'], ['Left / Right', 'Step one frame'], ['+ and -', 'Zoom the timeline'],
+    ['Ctrl or Cmd + Z', 'Undo'], ['Ctrl or Cmd + Shift + Z (or Y)', 'Redo'], ['Ctrl or Cmd + C / V', 'Copy and paste clips'], ['Ctrl or Cmd + E', 'Export'],
+    ['Esc', 'Leave select-many, or close a dialog'], ['?', 'Open this help']
   ];
   const GESTURES = [
     ['Drag the timeline', 'Move the playhead'], ['Pinch the timeline', 'Zoom in and out'], ['Tap a clip, then drag it', 'Move it, or drag its ends to trim'],

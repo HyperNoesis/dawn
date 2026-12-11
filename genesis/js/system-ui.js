@@ -105,7 +105,8 @@
   function updateReady() { if (updateReady.shown) return; updateReady.shown = true; toast(COPY.updateReady, { action: 'Reload', ms: 60000, onAction: () => location.reload() }); }
 
   /* 33: shortcut sheet, desktop only */
-  const KEYS = [['Space', 'Play or pause'], ['S', 'Split at the playhead'], ['Delete', 'Remove the selection'], ['M', 'Add a marker'], ['Ctrl or Cmd+Z', 'Undo'], ['Ctrl or Cmd+Shift+Z', 'Redo'], ['J', 'Back one second'], ['K', 'Pause'], ['L', 'Play'], ['Left and Right arrow', 'Nudge one frame'], ['F', 'Fit the timeline'], ['Ctrl or Cmd+E', 'Export'], ['+ and -', 'Zoom the timeline']];
+  /* The Editor's sheet is owned by js/ed/polish.js (EdPolish.SHORTCUTS) so there is exactly one list there. This one is for Studio, and only lists keys Studio really handles (js/app.js). Pages with no keys get no sheet. */
+  const KEYS = [['Space', 'Start or stop recording'], ['Left and Right arrow', 'Previous or next slide'], ['1 to 4', 'Apply picture-in-picture preset'], ['Page Up and Page Down', 'Previous or next director cue'], ['Esc', 'Close the side panel']];
   function shortcuts() {
     return sheet('Keyboard shortcuts', (s, done) => {
       const ul = el('ul'); KEYS.forEach(([k, d]) => { const li = el('li'); const kk = el('kbd', '', k); li.append(el('span', '', d), kk); ul.appendChild(li); }); s.appendChild(ul);
@@ -114,7 +115,7 @@
   }
   const typing = (t) => t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable);
   if (matchMedia && matchMedia('(pointer:fine)').matches) {
-    addEventListener('keydown', (e) => { if (e.key === '?' && !window.EdPolish && !typing(e.target) && !e.ctrlKey && !e.metaKey && !openScrim) { e.preventDefault(); shortcuts(); } });
+    addEventListener('keydown', (e) => { if (e.key === '?' && !window.EdPolish && document.getElementById('recordBtn') && !typing(e.target) && !e.ctrlKey && !e.metaKey && !openScrim) { e.preventDefault(); shortcuts(); } });
   }
 
   /* 30: surface a waiting update. nav.js calls updateReady on controllerchange; this covers a worker found while the page is open. */

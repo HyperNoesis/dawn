@@ -62,7 +62,7 @@
     say('Loading');
     if (!cfg.supabaseUrl || !cfg.supabaseAnonKey || !window.supabase) { say(A.NOT_AVAILABLE + '. Real accounts are not switched on.'); return; }
     var user = await VS.auth.getCurrentUser(); if (!user || user.guest) { location.href = 'auth.html'; return; }
-    var client = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey), r = await client.rpc('admin_list_users');
+    var client = window.__gsSb || window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey), r = await client.rpc('admin_list_users');
     if (r.error) { say(r.error.code === '42501' || /not allowed/i.test(r.error.message || '') ? A.NOT_AVAILABLE + '.' : 'Could not load users: ' + r.error.message); return; }
     all = r.data || []; msg.hidden = true; tools.hidden = false; if (!all.length) { say('No users yet.'); return; } draw();
   }
