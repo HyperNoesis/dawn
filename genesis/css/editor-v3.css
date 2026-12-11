@@ -39,7 +39,6 @@
 .k-text .lbl,.k-audio .lbl,.k-fx .lbl{left:24px}
 .glyph{position:absolute;left:6px;top:4px;color:var(--on-pic);pointer-events:none;line-height:0;filter:drop-shadow(0 1px 1px rgba(0,0,0,.7))}
 .k-text .glyph,.k-audio .glyph,.k-fx .glyph{top:50%;transform:translateY(-50%)}
-.procorner{position:absolute;right:0;top:0;border-style:solid;border-width:0 12px 12px 0;border-color:transparent var(--pro) transparent transparent;border-top-right-radius:3px}
 .wave{top:3px}
 .tl-ph::before{border:0;width:10px;height:10px;border-radius:50%;background:var(--key);left:-4px;top:0}
 .tl-snap{position:absolute;top:30px;bottom:0;width:1px;background:var(--text);z-index:6;pointer-events:none}
@@ -95,4 +94,3 @@
 .est{display:flex;gap:8px;margin:12px 0;padding:8px 12px;border-radius:10px;background:var(--raised)}.est div{flex:1}.est dt{font-size:12px;color:var(--mut)}.est dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums}
 .pf{display:flex;align-items:center;gap:8px;min-height:36px}.pf span{flex:1}
 .pf.ok b{color:var(--a-success)}.pf.warn b,.warnline{color:var(--a-warning)}.pf.ai b{color:var(--ai);font-size:12px}
-.pf.pro b{background:var(--pro);color:var(--on-pro);border-radius:6px;padding:0 6px;font-size:12px;line-height:20px}

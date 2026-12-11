@@ -14,7 +14,8 @@
 <link rel="stylesheet" href="css/gx.css"><link rel="stylesheet" href="css/hub-v3.css">
 <script>(function(){try{var d=document.documentElement,s={};try{s=JSON.parse(localStorage.getItem('genesis.appearance.v1')||'{}')}catch(e){}var m=s.mode||'light',k=m==='system'?(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches):m==='dark',a=s.accent;if(!a||(a==='violet'&&!localStorage.getItem('genesis.atelier.v2')))a='amber';d.dataset.theme=k?'dark':'light';d.dataset.style=s.style||'atelier';d.dataset.accent=a;d.dataset.density=s.density||'creator';d.style.colorScheme=k?'dark':'light'}catch(e){}})()</script>
 <link rel="stylesheet" href="css/system-v3.css">
-<link rel="stylesheet" href="css/targets-v3.css"><link rel="stylesheet" href="css/settings-v3.css"></head>
+<link rel="stylesheet" href="css/targets-v3.css"><link rel="stylesheet" href="css/settings-v3.css"><link rel="stylesheet" href="css/states.css">
+</head>
 <body>
   <div class="app-shell">
     <a class="skip-link" href="#mainContent">Skip to main content</a>
@@ -230,7 +231,7 @@
         document.getElementById('diagBuild').textContent = 'Genesis ' + build;
         document.getElementById('copyReportBtn').onclick = async () => {
           const m = document.getElementById('diagMsg'); let est = {}; try { est = await navigator.storage.estimate(); } catch (e) {}
-          const lines = ['Genesis report', 'Build: ' + build, 'Browser: ' + navigator.userAgent, 'Screen: ' + screen.width + 'x' + screen.height + ' at ' + devicePixelRatio + 'x', 'Memory (GB, approx): ' + (navigator.deviceMemory || 'n/a'), 'CPU threads: ' + (navigator.hardwareConcurrency || 'n/a'), 'Storage used: ' + (est.usage || 0) + ' of ' + (est.quota || 0) + ' bytes', 'Online: ' + navigator.onLine, 'Time: ' + new Date().toISOString()];
+          const lines = ['Genesis report', 'Build: ' + build, 'Browser: ' + navigator.userAgent, 'Legacy page hits: ' + (function(){try{return localStorage.getItem('genesis.legacy.hits')||0}catch(e){return 'n/a'}})(), 'Screen: ' + screen.width + 'x' + screen.height + ' at ' + devicePixelRatio + 'x', 'Memory (GB, approx): ' + (navigator.deviceMemory || 'n/a'), 'CPU threads: ' + (navigator.hardwareConcurrency || 'n/a'), 'Storage used: ' + (est.usage || 0) + ' of ' + (est.quota || 0) + ' bytes', 'Online: ' + navigator.onLine, 'Time: ' + new Date().toISOString()];
           try { await navigator.clipboard.writeText(lines.join('\n')); m.textContent = 'Copied.'; } catch (e) { m.textContent = 'Could not copy here. Select and copy: ' + lines.slice(0, 2).join(' · '); }
         };
       })();

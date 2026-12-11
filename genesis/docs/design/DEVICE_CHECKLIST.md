@@ -43,6 +43,53 @@ Device: ____________   Browser and version: ____________   Date: ________
 - [ ] Text readable outdoors in daylight in dark and light themes.
 - [ ] Screen reader (VoiceOver or TalkBack): Library tiles, Studio tabs and the sheets are announced with names.
 
+## Meet (two phones)
+- [ ] Not set up: the card explains it and offers to set up. Join runs the device check first.
+- [ ] Two phones join. Each tile shows a name; the current speaker has a gold ring.
+- [ ] Turn Wi-Fi off on one phone for 10 seconds. "Reconnecting… (try N of 6)" appears, then returns or shows Rejoin.
+- [ ] Start a recording. Every person sees the recording banner and has to agree.
+- [ ] Captions: if you turn them on in Meet, words appear within 2 seconds. If they do not exist yet, note it here: ________
+
+## Broadcast
+- [ ] Go Live with no stream address: the line says to set it in Go Live first. Go live anyway works inside 30 seconds.
+- [ ] OFF AIR changes to LIVE. Hold to end takes 1.5 seconds and a short tap does nothing.
+- [ ] Scenes 1 to 8 switch with a tap; with a keyboard attached, the hold key behaves the same as the button.
+
+## Mix
+- [ ] Open Mix from the Editor. The lanes you had are there, in the same order, at the same playhead.
+- [ ] Push a lane past 0 dB. The clipped peak shows an amber triangle, not only a colour change.
+- [ ] Empty project: Add audio opens the Editor audio sheet.
+- [ ] Match target and Export WAV finish; the file plays.
+
+## Export
+- [ ] Export a 30 s clip at 1080p: size, time and free space estimates show before you start.
+- [ ] Cancel half way. Nothing is left half written. Then pick a lower setting from the failure message.
+- [ ] Loudness row reads -16 LUFS or shows a warning triangle and a word.
+- [ ] Low-end phone: default is 720p.
+
+## Edit by words
+- [ ] Listening shows a percentage and Cancel works.
+- [ ] Tap two words, Cut from video. The picture and sound both lose that range.
+- [ ] A low-confidence word shows a dotted underline and "Check this word". Write what you see: ________
+
+## Desktop Editor (a laptop or a tablet at 1024 px or wider)
+- [ ] Media on the left, preview in the middle, inspector on the right, timeline across the bottom.
+- [ ] Resize the window to 900 px: it falls back to the phone layout with nothing cut off.
+- [ ] Hover any icon button for half a second: its name and its key appear.
+
+## Keyboard shortcuts (physical keyboard)
+- [ ] Press ? once: exactly one help panel opens, and every key listed does what it says.
+- [ ] Space, S, Delete, M, F, J, K, L, + and -, Ctrl or Cmd+Z, Ctrl or Cmd+Shift+Z, Ctrl or Cmd+E.
+
+## Reduced motion, font scale and haptics
+- [ ] Turn on Reduce motion in the system. No page slides, zooms or loops; the splash and landing show a still frame.
+- [ ] Set the system font to 130 percent. Studio, Editor, Library, Settings: nothing is cut off, nothing overlaps.
+- [ ] Android: split a clip, snap a clip, start and stop recording. You feel a tick on snap and a stronger pulse on cut and record.
+- [ ] Turn vibration off in the system. No haptics at all.
+
+## Screen reader on the Editor timeline
+- [ ] TalkBack or VoiceOver: each clip reads its type, name and length; the selected clip says "selected"; Delete left and Delete right are announced.
+
 ## Before a paid release
 - [ ] 39 room photos in assets/manifest.json have licence "unreviewed". Find the source and licence of each, or replace them.
 - [ ] Decide premium (design doc section 19). Every pro and metered flag is false until you do.

@@ -1,0 +1,24 @@
+/* Admin (screen 34): light hub theme, dense 40 px rows for a pointer, 48 px on touch. Tokens only. */
+body.admin{margin:0;background:var(--a-canvas);color:var(--a-text);font:400 15px/22px var(--a-font-ui);padding:16px}
+.admin main{max-width:1040px;margin:0 auto;display:grid;gap:16px}
+.admin h1{margin:0;font:600 22px/28px var(--a-font-title)}
+.admin a{color:var(--a-accent-text)}
+.skip-link{position:absolute;left:-999px;top:8px;background:var(--a-raised);color:var(--a-text);padding:8px 12px;border-radius:6px}.skip-link:focus{left:8px;z-index:20}
+.admin .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.admin input,.admin select,.admin .btn{min-height:48px;border-radius:6px;border:1px solid var(--a-border-input);background:var(--a-shell);color:var(--a-text);font:inherit;padding:0 12px}
+.admin .btn{cursor:pointer;font-weight:600}.admin .btn.key{background:var(--a-accent);color:var(--a-on-accent);border-color:transparent}
+.admin :focus-visible{outline:2px solid var(--a-focus);outline-offset:2px}
+.admin .wrap{overflow-x:auto;border:1px solid var(--a-border);border-radius:10px;background:var(--a-shell)}
+.admin table{border-collapse:collapse;width:100%;font-size:14px}
+.admin th,.admin td{text-align:left;padding:0 12px;height:48px;border-bottom:1px solid var(--a-border);white-space:nowrap}
+.admin th{color:var(--a-text-2);font-weight:600;font-size:13px}
+.admin td.num{font-variant-numeric:tabular-nums}
+@media (pointer:fine){.admin input,.admin select,.admin .btn{min-height:40px}.admin th,.admin td{height:40px}}
+.admin .stats{display:flex;flex-wrap:wrap;gap:16px;color:var(--a-text-2)}.admin .stats b{color:var(--a-text);font-size:22px;margin-right:4px}
+.admin .msg{padding:16px;border:1px solid var(--a-border);border-radius:10px;background:var(--a-shell)}
+.admin details{position:relative}.admin summary{list-style:none;cursor:pointer;min-width:44px;min-height:40px;display:inline-flex;align-items:center;justify-content:center;border-radius:6px}
+.admin summary::-webkit-details-marker{display:none}
+.admin .menu{position:absolute;right:0;z-index:5;min-width:180px;background:var(--a-raised);border:1px solid var(--a-border);border-radius:10px;padding:4px;display:grid}
+.admin .menu button{min-height:48px;text-align:left;border:0;background:none;color:var(--a-text);font:inherit;padding:0 12px;border-radius:6px;cursor:pointer}
+.admin .menu button:hover{background:var(--a-hover)}
+.admin .ok{color:var(--a-success)}.admin .no{color:var(--a-warning)}

@@ -1,0 +1,4 @@
+/* Internal labs (screen 35): workbench tokens and one fixed "Internal" label (info colour, with the word). Not linked from navigation, not precached, noindex. */
+html[data-internal] body{background:var(--wb-0);color:var(--tx)}
+.internal-label{position:fixed;top:8px;right:8px;z-index:2000;display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 8px;border-radius:6px;background:var(--wb-2);border:1px solid var(--wb-line-strong);color:var(--info);font:600 12px/24px system-ui,sans-serif;pointer-events:none}
+.internal-label::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--info)}

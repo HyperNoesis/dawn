@@ -35,6 +35,14 @@
   }
   function close() { if (openScrim) { openScrim.remove(); openScrim = null; if (lastFocus && lastFocus.focus) try { lastFocus.focus(); } catch (e) { /* gone */ } } }
 
+  /* S08: a plain confirmation. Resolves true when the person confirms, false otherwise. Buttons are verbs. */
+  function confirm(title, body, okLabel) {
+    return sheet(title, (s, done) => {
+      if (body) s.appendChild(el('p', '', body));
+      const a = el('div', 'gs-acts'); a.append(btn('Cancel', '', () => done(false)), btn(okLabel || 'OK', 'key', () => done(true))); s.appendChild(a);
+    }).then((v) => v === true);
+  }
+
   /* 32: toast, 6 s, optional Undo */
   let toastEl = null, toastT = 0;
   function toast(text, opts) {
@@ -97,7 +105,7 @@
   function updateReady() { if (updateReady.shown) return; updateReady.shown = true; toast(COPY.updateReady, { action: 'Reload', ms: 60000, onAction: () => location.reload() }); }
 
   /* 33: shortcut sheet, desktop only */
-  const KEYS = [['Space', 'Play or pause'], ['S', 'Split at the playhead'], ['Delete', 'Remove the selection'], ['M', 'Add a marker'], ['Z', 'Undo'], ['Shift+Z', 'Redo'], ['J K L', 'Shuttle back, stop, forward'], ['Arrow keys', 'Nudge one frame'], ['Ctrl or Cmd+E', 'Export'], ['+ and -', 'Zoom the timeline']];
+  const KEYS = [['Space', 'Play or pause'], ['S', 'Split at the playhead'], ['Delete', 'Remove the selection'], ['M', 'Add a marker'], ['Ctrl or Cmd+Z', 'Undo'], ['Ctrl or Cmd+Shift+Z', 'Redo'], ['J', 'Back one second'], ['K', 'Pause'], ['L', 'Play'], ['Left and Right arrow', 'Nudge one frame'], ['F', 'Fit the timeline'], ['Ctrl or Cmd+E', 'Export'], ['+ and -', 'Zoom the timeline']];
   function shortcuts() {
     return sheet('Keyboard shortcuts', (s, done) => {
       const ul = el('ul'); KEYS.forEach(([k, d]) => { const li = el('li'); const kk = el('kbd', '', k); li.append(el('span', '', d), kk); ul.appendChild(li); }); s.appendChild(ul);
@@ -110,5 +118,5 @@
   }
 
   /* 30: surface a waiting update. nav.js calls updateReady on controllerchange; this covers a worker found while the page is open. */
-  window.GenesisSystem = { toast, permission, blockedCopy, storageSheet, checkStorage, modelDownload, updateReady, shortcuts, close, COPY, KEYS };
+  window.GenesisSystem = { toast, confirm, permission, blockedCopy, storageSheet, checkStorage, modelDownload, updateReady, shortcuts, close, COPY, KEYS };
 })();

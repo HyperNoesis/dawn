@@ -3049,6 +3049,7 @@
   ['pointerdown', 'keydown'].forEach((ev) => document.addEventListener(ev, () => { if (window.VS.audioChain) window.VS.audioChain.resume(); }, { passive: true }));
 
   function startRecording() {
+    if (window.GenesisHaptics) window.GenesisHaptics.medium();
     if (window.VS.audioChain) window.VS.audioChain.resume();
     try {
       if (navigator.storage && navigator.storage.estimate) navigator.storage.estimate().then((e) => {
@@ -3224,6 +3225,7 @@
 
   function stopRecording() {
     if (recorder && recorder.state !== 'inactive' && !savingTake) {
+      if (window.GenesisHaptics) window.GenesisHaptics.medium();
       savingTake = true;
       try { els.recText.textContent = 'Saving\u2026'; if (els.saveState) els.saveState.textContent = 'Saving\u2026'; } catch (e) {}
       setTimeout(() => { if (savingTake) { savingTake = false; try { if (els.recText.textContent === 'Saving\u2026') els.recText.textContent = 'Record'; } catch (e) {} } }, 120000);   // watchdog: never leave Record dead

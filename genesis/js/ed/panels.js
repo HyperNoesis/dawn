@@ -403,12 +403,12 @@
       if (free != null && free < bytes * 2) box.append(h('p', { class: 'warnline' }, '▲ Storage is nearly full. Clean up before exporting.'));
     };
     /* pre-flight: everything that could surprise the person, named before they commit */
-    const line = (kind, text, action) => h('div', { class: 'pf ' + kind }, h('b', { 'aria-hidden': 'true' }, { ok: '✓', warn: '▲', ai: '✦ AI', pro: 'PRO' }[kind]), h('span', null, text), action || '');
+    const line = (kind, text, action) => h('div', { class: 'pf ' + kind }, (kind === 'pro' && window.GenesisPro ? window.GenesisPro.badge('tag') : h('b', { 'aria-hidden': 'true' }, { ok: '✓', warn: '▲', ai: '✦ AI', pro: 'PRO' }[kind])), h('span', null, text), action || '');
     const preflight = () => {
       pre.innerHTML = '';
       const clips = []; S.p.tracks.forEach((t) => { if (!t.hidden) t.clips.forEach((c) => clips.push(c)); });
       const pro = clips.filter((c) => c.pro);
-      if (pro.length) pre.append(line('pro', pro.length + ' Pro item' + (pro.length > 1 ? 's' : '') + ': ' + pro.map((c) => c.proName || c.type).join(', '), h('button', { class: 'chip', onclick: () => { edit(() => pro.forEach((c) => { delete c.pro; delete c.proName; if (c.type === 'fx') M.removeClip(S.p, c.id); })); preflight(); } }, 'Replace with free')));
+      if (pro.length) pre.append(line('pro', (window.GenesisPro ? window.GenesisPro.COPY.proAtExport(pro.map((c) => c.proName || c.type)) : pro.length + ' Pro item' + (pro.length > 1 ? 's' : '') + ': ' + pro.map((c) => c.proName || c.type).join(', ') + '. Replace with free or upgrade.'), h('button', { class: 'chip', onclick: () => { edit(() => pro.forEach((c) => { delete c.pro; delete c.proName; if (c.type === 'fx') M.removeClip(S.p, c.id); })); preflight(); } }, 'Replace with free')));
       const missing = Array.from(new Set(clips.filter((c) => c.assetId && !S.blobs[c.assetId]).map((c) => (S.p.assets[c.assetId] || {}).name || 'a file')));
       if (missing.length) pre.append(line('warn', 'Missing media: ' + missing.join(', ') + '. It will be left out.'));
       if (clips.some((c) => M.cutoutOn ? M.cutoutOn(c) : c.cutout && c.cutout.on)) pre.append(line('ai', 'Cutout is rendered again at export quality, so it takes longer.'));

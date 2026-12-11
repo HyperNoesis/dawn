@@ -21,7 +21,8 @@
 <style>#overlayTitle:empty,#overlaySub:empty{display:none}</style>
 <script>(function(d){d.dataset.theme="dark";d.style.colorScheme="dark"})(document.documentElement)</script>
 <link rel="stylesheet" href="css/system-v3.css">
-<link rel="stylesheet" href="css/targets-v3.css"></head>
+<link rel="stylesheet" href="css/targets-v3.css"><link rel="stylesheet" href="css/states.css">
+</head>
 <body>
   <div id="nav-root"></div>
   <a class="skip-link" href="#previewFrame">Skip to preview</a>
@@ -951,5 +952,7 @@
   <script src="js/camera-bridge-client.js"></script>
 <script src="js/genesis-design.js"></script>
 <script>(function(){var c=document.getElementById('canvas'),f=document.getElementById('previewFrame');if(!c||!f)return;var set=function(){if(c.width&&c.height)f.style.setProperty('--ar',(c.width/c.height).toFixed(4))};set();new MutationObserver(set).observe(c,{attributes:true,attributeFilter:['width','height']})})()</script>
+<script src="js/haptics.js"></script>
+<script src="js/tooltips.js"></script>
 <script src="js/system-ui.js"></script></body>
 </html>

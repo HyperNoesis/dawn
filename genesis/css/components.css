@@ -76,3 +76,11 @@
 .gk-meter{display:flex;align-items:center;gap:8px;font-size:12px;font-variant-numeric:tabular-nums}
 .gk-meter i{width:72px;height:6px;border-radius:999px;background:var(--a-border);box-shadow:inset 38px 0 0 var(--a-success)}
 @media (prefers-reduced-motion:reduce){.gk *,.gk-spin,.gk-skel{animation:none!important;transition-property:opacity}}
+
+/* C-06: the one Pro badge. 20 px, violet, same corner on every card and clip. */
+.pro-badge,.pro-tag{display:inline-flex;align-items:center;height:20px;padding:0 6px;border-radius:6px;background:var(--pro,var(--hub-pro));color:var(--on-pro,var(--hub-on-pro));font:600 12px/20px system-ui,sans-serif;letter-spacing:.02em}
+.pro-badge.corner,.pro-corner{position:absolute;right:6px;top:6px;z-index:2}
+.pro-count{display:inline-flex;align-items:center;height:20px;padding:0 6px;border-radius:6px;background:var(--pro,var(--hub-pro));color:var(--on-pro,var(--hub-on-pro));font:600 12px/20px system-ui,sans-serif}
+.pro-count[hidden]{display:none}
+/* C-07: paywall sheet, inside the standard system sheet */
+.paywall-head{display:flex;align-items:center;gap:8px}.paywall-items{margin:0;padding-left:20px;display:grid;gap:4px}.paywall-price{font-weight:600}

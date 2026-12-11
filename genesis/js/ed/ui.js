@@ -27,7 +27,7 @@
     star:'<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
     rewind: '<path d="M11 6 3 12l8 6zM21 6l-8 6 8 6z"/>', paste: '<rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4V3h6v1M9 11h6M9 15h6"/>', mask: '<path d="M12 21s-8-4.9-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 6.1-8 11-8 11z"/>'
   };
-  const ic = (n, s) => '<svg viewBox="0 0 24 24" width="' + (s || 22) + '" height="' + (s || 22) + '" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + (IC[n] || '') + '</svg>';
+  const ic = (n, s) => '<svg viewBox="0 0 24 24" width="' + (s || 22) + '" height="' + (s || 22) + '" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">' + (IC[n] || '') + '</svg>';
   const I = (n, s) => { const e = document.createElement('span'); e.className = 'ic'; e.innerHTML = ic(n, s); return e; };
   function h(tag, attrs) {
     const e = document.createElement(tag);
@@ -64,7 +64,8 @@
   /* ---------- editing core ---------- */
   function updUndo() { $('#btnUndo').disabled = !S.hist.u.length; $('#btnRedo').disabled = !S.hist.r.length; }
   function edit(fn) { const s = M.snap(S.p); const r = fn(); M.tidy(S.p); S.hist.push(s); changed(); return r; }
-  function changed() { S.p.updated = Date.now(); if (S.sel && !M.findClip(S.p, S.sel)) { S.sel = null; } renderTimeline(); renderTools(); renderSheet(); updUndo(); S.eng.refresh(); fitStage(); updTime(); queueSave(); }
+  function updProCount() { const n = $('#proCount'); if (n && root.GenesisPro && S.p) root.GenesisPro.setCount(n, S.p); }
+  function changed() { updProCount(); S.p.updated = Date.now(); if (S.sel && !M.findClip(S.p, S.sel)) { S.sel = null; } renderTimeline(); renderTools(); renderSheet(); updUndo(); S.eng.refresh(); fitStage(); updTime(); queueSave(); }
   function live(fn) { fn(); S.eng.renderAt(S.eng.t); queueSave(); }
   function liveStruct(fn) { fn(); M.tidy(S.p); S.p.updated = Date.now(); renderTimeline(); S.eng.refresh(); updTime(); queueSave(); }
   function beginLive() { if (!S.sliderSnap) S.sliderSnap = M.snap(S.p); }
@@ -147,7 +148,7 @@
     if (S.multi) return [['mdone', 'Done', 'check', () => { S.multi = null; renderTimeline(); renderTools(); }], ['mdel', 'Delete (' + S.multi.length + ')', 'trash', multiDelete], ['mcopy', 'Copy (' + S.multi.length + ')', 'paste', () => { copyClip(); S.multi = null; renderTimeline(); renderTools(); }]];
     const f = selClip(); if (!f) return null; const c = f.c, now = S.eng.t, out = [];
     if (f.tr.locked) return [['trkunlock', 'Unlock track', 'unlock', () => toggleTrack(f.tr, 'locked')], ['copy', 'Copy', 'paste', copyClip]];
-    const split = ['split', 'Split', 'scissors', () => { const r = edit(() => M.splitAt(S.p, c.id, now)); if (!r) toast('Move the playhead inside the clip to split'); }];
+    const split = ['split', 'Split', 'scissors', () => { const r = edit(() => M.splitAt(S.p, c.id, now)); if (!r) toast('Move the playhead inside the clip to split'); else if (root.GenesisHaptics) root.GenesisHaptics.medium(); }];
     const copy = ['copy', 'Copy', 'paste', copyClip];
     const dup = ['dup', 'Duplicate', 'copy', () => edit(() => { S.sel = M.dupClip(S.p, c.id); })];
     const del = ['del', 'Delete', 'trash', () => edit(() => { M.removeClip(S.p, c.id); S.sel = null; })];
@@ -163,6 +164,8 @@
     else if (c.type === 'text') out.push(['text', 'Edit', 'text'], ['transform', 'Animate', 'diamond'], split, dup, copy, del);
     else if (c.type === 'sticker') out.push(['transform', 'Animate', 'diamond'], dup, copy, del);
     else if (c.type === 'fx') out.push(['effects', 'Effect', 'sparkles'], split, dup, copy, del);
+    if (!f.tr.locked && c.type !== 'sticker') out.push(['delleft', 'Delete left', 'trash', () => deleteSide(c, 'left')], ['delright', 'Delete right', 'trash', () => deleteSide(c, 'right')]);
+    out.push(['selafter', 'Select later', 'layers', () => selectSide('later')], ['selbefore', 'Select earlier', 'layers', () => selectSide('earlier')]);
     out.push(['multi', 'Select many', 'layers', () => { S.multi = [c.id]; renderTimeline(); renderTools(); toast('Tap clips to add or remove them'); }]);
     if (S.clip) out.push(['paste', 'Paste', 'paste', pasteClip]);
     /* v3 screen 18: the common tools come first, in one fixed order; everything else follows */
@@ -170,6 +173,19 @@
     const rank = (a) => { const i = FIRST.indexOf(a[0]); return i < 0 ? 99 : i; }; out.sort((a, b) => rank(a) - rank(b));
     out.push(['trkhide', f.tr.hidden ? 'Show track' : 'Hide track', f.tr.hidden ? 'eyeoff' : 'eye', () => toggleTrack(f.tr, 'hidden')], ['trklock', 'Lock track', 'lock', () => toggleTrack(f.tr, 'locked')]);
     return out;
+  }
+  /* S18a: cut at the playhead and drop one side. Needs the playhead inside the clip, like Split. */
+  function deleteSide(c, side) {
+    const now = S.eng.t; if (now <= c.start + 0.1 || now >= c.start + c.dur - 0.1) { toast('Move the playhead inside the clip first'); return; }
+    edit(() => { const right = M.splitAt(S.p, c.id, now); if (!right) return; if (side === 'left') { M.removeClip(S.p, c.id); S.sel = right; } else { M.removeClip(S.p, right); S.sel = c.id; } });
+    if (root.GenesisHaptics) root.GenesisHaptics.medium();
+  }
+  /* S18a: select every unlocked clip that starts at or after the playhead (later) or ends at or before it (earlier) */
+  function selectSide(which) {
+    const now = S.eng.t, ids = [];
+    S.p.tracks.forEach((tr) => { if (tr.locked) return; tr.clips.forEach((c) => { if (which === 'later' ? c.start >= now - 0.05 : c.start + c.dur <= now + 0.05) ids.push(c.id); }); });
+    if (!ids.length) { toast(which === 'later' ? 'No clips after the playhead' : 'No clips before the playhead'); return; }
+    S.multi = ids; S.sel = null; renderTimeline(); renderTools(); toast(ids.length + (ids.length === 1 ? ' clip selected' : ' clips selected'));
   }
   async function freezeFrame(c) {
     const now = S.eng.t; if (now < c.start + 0.1 || now > c.start + c.dur - 0.1) { toast('Move the playhead inside the clip to freeze a frame'); return; }
@@ -233,6 +249,7 @@
     toast(bs.length ? bs.length + ' beat markers added. Cuts will snap to them' : 'No clear beats found');
   }
   function renderTools() {
+    updProCount();
     const bar = $('#tools'); bar.innerHTML = ''; const acts = actions();
     const btn = (id, label, icon, fn) => h('button', { class: 'tool' + (S.tool === id ? ' on' : ''), onclick: () => { if (fn) fn(); else if (id === 'overlay') openTool('media', { overlay: true }); else openTool(id); } }, I(icon, 22), h('span', null, label));
     if (acts) { bar.append(h('button', { class: 'tool', onclick: () => selectClip(null) }, I('back', 22), h('span', null, 'Back'))); acts.forEach((a) => bar.append(btn(a[0], a[1], a[2], a[3]))); }
@@ -274,7 +291,7 @@
     const label = c.type === 'text' ? c.text.str : c.type === 'sticker' ? c.sticker : c.type === 'fx' ? (M.FX.find((f) => f.id === c.fx) || {}).n : c.type === 'audio' ? (a && a.name) || 'Audio' : '';
     if (label) inn.append(h('span', { class: 'lbl' }, label));
     inn.append(h('span', { class: 'glyph', 'aria-hidden': 'true' }, I({ video: 'film', image: 'image', audio: 'music', text: 'text', sticker: 'smile', fx: 'sparkles' }[c.type] || 'film', 12)));
-    if (c.pro) inn.append(h('span', { class: 'procorner', title: 'Pro', 'aria-label': 'Pro' }));
+    if (c.pro) inn.append(root.GenesisPro ? root.GenesisPro.badge('corner') : h('span', { class: 'pro-badge corner', title: 'Pro', 'aria-label': 'Pro' }, 'PRO'));
     { const bd = []; if (Math.abs(c.speed - 1) > 0.005) bd.push((Math.round(c.speed * 100) / 100) + 'x'); if (c.rev) bd.push('Rev'); if (M.hasCurve(c)) bd.push('Curve'); if (M.maskOf(c).shape !== 'none') bd.push('Mask'); const cr = M.cropOf(c); if (cr.l + cr.t + cr.r + cr.b > 0.001) bd.push('Crop'); if (bd.length) inn.append(h('span', { class: 'bdg' }, bd.join(' · '))); }
     if (M.hasKf(c)) inn.append(h('span', { class: 'kfd' }, I('diamond', 10)));
     if (sel && M.hasKf(c)) M.kfTimes(c).forEach((t) => el.append(h('i', { class: 'kfm', 'data-t': t, style: 'left:' + (t * S.pps) + 'px', title: 'Keyframe' })));
@@ -307,7 +324,8 @@
     if (a !== ns) cand.push(a); if (e !== ns + c.dur) cand.push(e - c.dur);
     if (!cand.length) return Math.max(0, ns); cand.sort((x, y) => Math.abs(x - ns) - Math.abs(y - ns)); return Math.max(0, cand[0]);
   }
-  function snapGuide() { const g = $('.tl-snap'); if (!g) return; g.hidden = S.snapAt == null; if (S.snapAt != null) g.style.left = (S.vw / 2 + S.snapAt * S.pps) + 'px'; }
+  let lastSnap = null;
+  function snapGuide() { const g = $('.tl-snap'); if (!g) return; g.hidden = S.snapAt == null; if (S.snapAt != null && S.snapAt !== lastSnap && root.GenesisHaptics) root.GenesisHaptics.tick(); lastSnap = S.snapAt; if (S.snapAt != null) g.style.left = (S.vw / 2 + S.snapAt * S.pps) + 'px'; }
   const hideSnap = () => { S.snapAt = null; snapGuide(); };
   addEventListener('pointerup', hideSnap); addEventListener('pointercancel', hideSnap);
   function startMove(e, f, el) {
@@ -482,8 +500,13 @@
     if (!S.p || $('#studio').hidden) return; const tg = e.target; if (tg && (tg.tagName === 'INPUT' || tg.tagName === 'TEXTAREA' || tg.tagName === 'SELECT')) return;
     const mod = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
     if (mod && k === 'c') { if (selClip() || (S.multi && S.multi.length)) { e.preventDefault(); copyClip(); } return; } if (mod && k === 'v') { if (S.clip) { e.preventDefault(); pasteClip(); } return; }
-    if (mod && k === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); return; } if (mod && k === 'y') { e.preventDefault(); redo(); return; } if (mod) return;
-    if (k === ' ') { e.preventDefault(); togglePlay(); } else if (k === 's') { const f = selClip(); if (f && f.tr.locked) toast('Track is locked'); else if (f) { const r = edit(() => M.splitAt(S.p, f.c.id, S.eng.t)); if (!r) toast('Move the playhead inside the clip'); } }
+    if (mod && k === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); return; } if (mod && k === 'y') { e.preventDefault(); redo(); return; }
+    if (mod && k === 'e') { e.preventDefault(); $('#btnExport').click(); return; } if (mod) return;
+    if (k === 'j') { e.preventDefault(); S.eng.pause(); updPlay(); const t = clamp(S.eng.t - 1, 0, S.eng.dur); S.eng.t = t; setScroll(t); updTime(); throttleSeek(t); return; }
+    if (k === 'k') { e.preventDefault(); S.eng.pause(); updPlay(); return; }
+    if (k === 'l') { e.preventDefault(); if (!S.eng.playing) { S.eng.play(); updPlay(); } return; }
+    if (k === '+' || k === '=') { e.preventDefault(); setZoom(S.pps * 1.35); return; } if (k === '-' || k === '_') { e.preventDefault(); setZoom(S.pps / 1.35); return; }
+    if (k === ' ') { e.preventDefault(); togglePlay(); } else if (k === 's') { const f = selClip(); if (f && f.tr.locked) toast('Track is locked'); else if (f) { const r = edit(() => M.splitAt(S.p, f.c.id, S.eng.t)); if (!r) toast('Move the playhead inside the clip'); else if (root.GenesisHaptics) root.GenesisHaptics.medium(); } }
     else if (S.multi && (k === 'delete' || k === 'backspace')) multiDelete();
     else if (k === 'escape' && S.multi) { S.multi = null; renderTimeline(); renderTools(); }
     else if (k === 'delete' || k === 'backspace') { const f = selClip(); if (f && f.tr.locked) toast('Track is locked'); else if (f) edit(() => { M.removeClip(S.p, f.c.id); S.sel = null; }); }

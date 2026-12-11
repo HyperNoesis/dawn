@@ -1,77 +1,74 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Genesis — Users</title>
+<title>Genesis Users</title>
 <link rel="icon" href="assets/genesis-logo-atelier.png">
-<meta name="theme-color" content="#0B0E14">
-<style>
-:root{--bg:#0B0E14;--panel:#151922;--line:#262c3a;--tx:#F4F0E8;--mu:#a9a49a;--ac:#D6AD70;--ok:#7bd88f;--warn:#f0a868}
-@media (prefers-color-scheme:light){:root{--bg:#f6f3ec;--panel:#fff;--line:#e3ddd0;--tx:#1b1a17;--mu:#6b665b;--ac:#9a6a22;--ok:#1d7a3a;--warn:#b25b10}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:max(16px,env(safe-area-inset-top)) 16px 40px}
-main{max-width:860px;margin:0 auto}a{color:var(--ac)}
-h1{font-size:26px;margin:8px 0 4px}p.sub{color:var(--mu);margin:0 0 18px}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
-.stat{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px}.stat b{display:block;font-size:24px}.stat span{color:var(--mu);font-size:13px}
-.u{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px}
-.u .n{font-weight:600}.u .e{color:var(--mu);font-size:14px;word-break:break-all}.u .m{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px;font-size:13px;color:var(--mu)}
-.ok{color:var(--ok)}.no{color:var(--warn)}
-button,.btn{background:var(--ac);color:#111;border:0;border-radius:12px;padding:10px 16px;font:600 15px inherit;min-height:44px;cursor:pointer}
-#msg{padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
-</style>
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/admin-v3.css">
 </head>
-<body>
+<body class="admin">
+<a class="skip-link" href="#users">Skip to the user list</a>
 <main>
-  <p><a href="home.html">&larr; Home</a></p>
+  <p><a href="home.html">Back to Home</a></p>
   <h1>Users</h1>
-  <p class="sub">Owner view. Only accounts on the admin list can load this.</p>
-  <div id="msg" role="status">Loading…</div>
-  <div id="stats" class="stats" hidden></div>
-  <div id="list"></div>
-  <p><button id="refresh" type="button" hidden>Refresh</button></p>
+  <div id="msg" class="msg" role="status">Loading</div>
+  <div id="tools" hidden>
+    <div class="bar" role="search">
+      <input id="q" type="search" placeholder="Search name or email" aria-label="Search name or email">
+      <select id="plan" aria-label="Plan"><option value="all">All plans</option><option value="free">Free</option><option value="pro">Pro</option></select>
+      <select id="active" aria-label="Activity"><option value="all">Everyone</option><option value="active">Active in 7 days</option><option value="inactive">Not active</option></select>
+      <button id="csv" class="btn" type="button">Export CSV</button>
+      <button id="refresh" class="btn" type="button">Refresh</button>
+    </div>
+    <p class="stats" id="stats" aria-live="polite"></p>
+    <div class="wrap" tabindex="0"><table id="users"><thead></thead><tbody></tbody></table></div>
+  </div>
 </main>
 <script src="js/error-boundary.js"></script>
 <script src="js/config.js"></script>
 <script src="js/supabase-loader.js"></script>
 <script src="js/providers/auth-provider.js"></script>
 <script src="js/auth.js"></script>
+<script src="js/admin-core.js"></script>
 <script>
 (function () {
-  var cfg = (window.VS && VS.config) || {};
-  var msg = document.getElementById('msg'), list = document.getElementById('list'), stats = document.getElementById('stats'), btn = document.getElementById('refresh');
-  function say(t) { msg.hidden = false; msg.textContent = t; }
+  var A = window.GenesisAdmin, cfg = (window.VS && VS.config) || {}, all = [];
+  var msg = document.getElementById('msg'), tools = document.getElementById('tools'), tbody = document.querySelector('#users tbody'), thead = document.querySelector('#users thead');
+  function say(t) { msg.hidden = false; msg.textContent = t; tools.hidden = true; }
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   function when(v) { if (!v) return 'never'; try { return new Date(v).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }); } catch (e) { return String(v); } }
-  function stat(n, label) { var d = el('div', 'stat'); d.appendChild(el('b', '', String(n))); d.appendChild(el('span', '', label)); return d; }
-  async function load() {
-    say('Loading…'); list.textContent = ''; stats.hidden = true; btn.hidden = true;
-    if (!cfg.supabaseUrl || !cfg.supabaseAnonKey || !window.supabase) { say('Real accounts are not switched on (js/config.js has no Supabase address), so there is no user list.'); return; }
-    var user = await VS.auth.getCurrentUser();
-    if (!user || user.guest) { location.href = 'auth.html'; return; }
-    var client = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey);
-    var r = await client.rpc('admin_list_users');
-    if (r.error) { say(r.error.code === '42501' || /not allowed/i.test(r.error.message || '') ? 'This account is not on the admin list.' : 'Could not load users: ' + r.error.message); btn.hidden = false; return; }
-    var rows = r.data || [];
-    msg.hidden = true;
-    var week = Date.now() - 7 * 864e5;
-    stats.textContent = '';
-    stats.appendChild(stat(rows.length, 'users'));
-    stats.appendChild(stat(rows.filter(function (u) { return u.email_confirmed; }).length, 'confirmed'));
-    stats.appendChild(stat(rows.filter(function (u) { return u.last_sign_in_at && new Date(u.last_sign_in_at).getTime() > week; }).length, 'active 7 days'));
-    stats.hidden = false;
-    rows.forEach(function (u) {
-      var c = el('div', 'u'); c.appendChild(el('div', 'n', u.name || '(no name)')); c.appendChild(el('div', 'e', u.email || ''));
-      var m = el('div', 'm'); m.appendChild(el('span', '', 'Joined ' + when(u.created_at))); m.appendChild(el('span', '', 'Last sign-in ' + when(u.last_sign_in_at)));
-      m.appendChild(el('span', u.email_confirmed ? 'ok' : 'no', u.email_confirmed ? 'Email confirmed' : 'Email NOT confirmed'));
-      m.appendChild(el('span', '', u.recordings + ' recording' + (Number(u.recordings) === 1 ? '' : 's')));
-      c.appendChild(m); list.appendChild(c);
-    });
-    if (!rows.length) say('No users yet.');
-    btn.hidden = false;
+  function copy(text) { if (navigator.clipboard) navigator.clipboard.writeText(text).catch(function () {}); }
+  function rowMenu(u) {
+    var d = el('details'), s = el('summary', '', '⋯'); s.setAttribute('aria-label', 'Actions for ' + (u.email || u.name || 'user')); d.appendChild(s);
+    var m = el('div', 'menu'); m.setAttribute('role', 'menu');
+    [['Copy email', u.email || ''], ['Copy user id', u.id || '']].forEach(function (a) { var b = el('button', '', a[0]); b.type = 'button'; b.setAttribute('role', 'menuitem'); b.disabled = !a[1]; b.onclick = function () { copy(a[1]); d.open = false; }; m.appendChild(b); });
+    d.appendChild(m); return d;
   }
-  btn.addEventListener('click', load);
+  function draw() {
+    var rows = A.filterRows(all, { q: document.getElementById('q').value, plan: document.getElementById('plan').value, active: document.getElementById('active').value });
+    thead.textContent = ''; var hr = el('tr'); A.HEAD.concat(['']).forEach(function (h) { var th = el('th', '', h); th.scope = 'col'; hr.appendChild(th); }); thead.appendChild(hr);
+    tbody.textContent = '';
+    rows.forEach(function (u) {
+      var tr = el('tr'); [u.name || '(no name)', u.email || '', A.planOf(u), A.isActive(u) ? 'Yes' : 'No', when(u.created_at), when(u.last_sign_in_at)].forEach(function (v) { tr.appendChild(el('td', '', v)); });
+      tr.appendChild(el('td', 'num', String(u.recordings == null ? 0 : u.recordings))); var c = el('td'); c.appendChild(rowMenu(u)); tr.appendChild(c); tbody.appendChild(tr);
+    });
+    document.getElementById('stats').textContent = rows.length + ' of ' + all.length + ' users shown';
+    return rows;
+  }
+  async function load() {
+    say('Loading');
+    if (!cfg.supabaseUrl || !cfg.supabaseAnonKey || !window.supabase) { say(A.NOT_AVAILABLE + '. Real accounts are not switched on.'); return; }
+    var user = await VS.auth.getCurrentUser(); if (!user || user.guest) { location.href = 'auth.html'; return; }
+    var client = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey), r = await client.rpc('admin_list_users');
+    if (r.error) { say(r.error.code === '42501' || /not allowed/i.test(r.error.message || '') ? A.NOT_AVAILABLE + '.' : 'Could not load users: ' + r.error.message); return; }
+    all = r.data || []; msg.hidden = true; tools.hidden = false; if (!all.length) { say('No users yet.'); return; } draw();
+  }
+  ['q', 'plan', 'active'].forEach(function (id) { document.getElementById(id).addEventListener('input', draw); });
+  document.getElementById('refresh').onclick = load;
+  document.getElementById('csv').onclick = function () { var blob = new Blob([A.toCsv(draw())], { type: 'text/csv' }), a = el('a'); a.href = URL.createObjectURL(blob); a.download = 'genesis-users.csv'; a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000); };
   load().catch(function (e) { say('Something went wrong: ' + (e && e.message ? e.message : e)); });
 })();
 </script>

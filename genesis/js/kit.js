@@ -34,17 +34,24 @@
     'Badge': only(['rest'], () => '<span class="gk-badge pro">PRO</span> <span class="gk-badge ai">✦ AI</span> <span class="gk-badge">2 uses</span> <span class="gk-badge new" role="img" aria-label="New"></span>'),
     'Meter': only(['rest', 'disabled', 'empty'], (s) => '<span class="gk-meter">' + (s === 'disabled' ? 'No microphone' : s === 'empty' ? '<i style="background:var(--a-border)"></i>-60 dB' : '<i></i>-18 dB') + '</span>'),
   };
-  const lum = (h) => { const c = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4))); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
-  const ratio = (a, b) => { const l = [lum(a), lum(b)].sort((x, y) => y - x); return (l[0] + 0.05) / (l[1] + 0.05); };
+  const C = root.GenesisContrast;
   function contrast() {
-    const cs = getComputedStyle(document.documentElement), v = (n) => cs.getPropertyValue(n).trim();
-    const pairs = [['--a-text', '--a-panel', 4.5], ['--a-text-2', '--a-panel', 4.5], ['--a-accent-text', '--a-panel', 4.5], ['--a-on-accent', '--a-accent', 4.5], ['--a-error', '--a-panel', 4.5], ['--a-success', '--a-panel', 4.5], ['--a-warning', '--a-panel', 4.5], ['--a-border-input', '--a-panel', 3]];
-    return pairs.map((p) => { const r = ratio(v(p[0]), v(p[1])); return '<tr><td>' + p[0] + ' on ' + p[1] + '</td><td>' + r.toFixed(2) + '</td><td>' + (r >= p[2] ? '✓ passes ' : '▲ fails ') + p[2] + '</td></tr>'; }).join('');
+    const cs = getComputedStyle(document.documentElement), v = (n) => cs.getPropertyValue('--' + n).trim(), light = document.documentElement.dataset.surface !== 'workbench';
+    const pairs = light ? C.LT : C.WB;
+    return '<thead><tr><th>Pair</th><th>Ratio</th><th>Needs</th></tr></thead><tbody>' + pairs.map((p) => { const f = /^#/.test(p[0]) ? p[0] : v(p[0]), b = v(p[1]); if (!/^#/.test(f) || !/^#/.test(b)) return '<tr><td>' + p[0] + ' on ' + p[1] + '</td><td>n/a</td><td>▲ token missing</td></tr>'; const r = C.ratio(f, b); return '<tr><td>' + p[0] + ' on ' + p[1] + ' <span class="na">' + p[3] + '</span></td><td>' + r.toFixed(2) + '</td><td>' + (r >= p[2] ? '✓ passes ' : '▲ fails ') + p[2] + '</td></tr>'; }).join('') + '</tbody>';
+  }
+  function budget() {
+    const el = document.getElementById('budget'); if (!el || !root.GenesisBudget) return;
+    const cells = [].slice.call(document.querySelectorAll('td[data-state="rest"]')), m = { goldFills: 0, signals: [], coloured: 0, painted: 0 };
+    cells.forEach((c) => { const r = root.GenesisBudget.measure(c); m.goldFills += r.goldFills; r.signals.forEach((s) => { if (m.signals.indexOf(s) < 0) m.signals.push(s); }); m.coloured += r.coloured; m.painted += r.painted; });
+    const pct = m.painted ? Math.round(1000 * (1 - m.coloured / m.painted)) / 10 : 100, L = root.GenesisBudget.LIMITS;
+    const row = (name, val, ok, lim) => '<div>' + (ok ? '✓ ' : '▲ ') + name + ': ' + val + ' <span class="na">(' + lim + ')</span></div>';
+    el.innerHTML = row('Gold fills', m.goldFills, m.goldFills <= L.gold, 'at most ' + L.gold + ' per screen; the Kit shows one per button style') + row('Signal colours at rest', m.signals.length + (m.signals.length ? ' (' + m.signals.join(', ') + ')' : ''), m.signals.length <= L.signals, 'at most ' + L.signals) + row('Neutral chrome', pct + '%', pct >= L.neutralPct, 'at least ' + L.neutralPct + '%');
   }
   function render() {
     document.getElementById('matrix').innerHTML = '<thead><tr><th>Component</th>' + STATES.map((s) => '<th>' + s + '</th>').join('') + '</tr></thead><tbody>' +
       Object.keys(ROWS).map((name) => '<tr><th scope="row">' + name + '</th>' + STATES.map((s) => { const c = ROWS[name](s); return '<td data-c="' + name + '" data-state="' + s + '">' + (c === NA ? '<span class="na" aria-label="not applicable">—</span>' : c) + '</td>'; }).join('') + '</tr>').join('') + '</tbody>';
-    document.getElementById('contrast').innerHTML = contrast();
+    document.getElementById('contrast').innerHTML = contrast(); budget();
   }
   root.GenesisKit = { STATES, ROWS };
   if (typeof document !== 'undefined') {
@@ -53,6 +60,11 @@
       if (t === 'workbench') { r.dataset.surface = 'workbench'; r.dataset.theme = 'dark'; } else { delete r.dataset.surface; r.dataset.theme = 'light'; }
       document.querySelectorAll('[data-kit-theme]').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); render();
     }));
+    /* C-09: width and orientation switcher. The frame is a real width, so media queries in the Kit's own CSS react to it only through the container; this shows how the matrix reflows. */
+    const WIDTHS = [360, 390, 430, 768, 1280], LONG = { 360: 640, 390: 844, 430: 932, 768: 1024, 1280: 1280 }, frame = document.getElementById('frame'), wb = document.getElementById('widths'), ob = document.getElementById('orient'); let cur = 1280, land = false;
+    const apply = () => { const w = land ? LONG[cur] : cur; frame.style.maxWidth = w + 'px'; document.getElementById('frameSize').textContent = (land ? 'Landscape ' : 'Portrait ') + w + ' px wide (device ' + cur + ')'; [].forEach.call(wb.children, (b) => b.setAttribute('aria-pressed', String(+b.dataset.w === cur))); };
+    if (wb) { WIDTHS.forEach((w) => { const b = document.createElement('button'); b.className = 'gk-chip'; b.dataset.w = w; b.textContent = w; b.onclick = () => { cur = w; apply(); }; wb.appendChild(b); }); ob.onclick = () => { land = !land; ob.setAttribute('aria-pressed', String(land)); apply(); }; apply(); }
+    const pb = document.getElementById('proBadge'); if (pb && root.GenesisPro) { pb.appendChild(root.GenesisPro.badge('tag')); document.getElementById('openPaywall').onclick = () => root.GenesisPro.paywall({ items: ['Every effect, transition and sound', 'Cutout in high quality', 'Export without limits'], price: '' }); }
     render();
   }
 })(typeof window !== 'undefined' ? window : globalThis);

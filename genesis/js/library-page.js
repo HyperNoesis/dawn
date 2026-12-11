@@ -101,7 +101,7 @@
       else if (it.blob) { const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'metadata'; const u = URL.createObjectURL(it.blob); urls.push(u); v.src = u + '#t=0.1'; a.appendChild(v);
         const du = document.createElement('span'); du.className = 'dur'; du.hidden = true; a.appendChild(du);
         v.addEventListener('loadedmetadata', () => { if (isFinite(v.duration) && v.duration > 0) { du.textContent = fmtDur(v.duration); du.hidden = false; } }); }
-      if (it.pro) { const pt = document.createElement('span'); pt.className = 'pro-tag pro-corner'; pt.textContent = 'Pro'; a.appendChild(pt); }
+      if (it.pro) { const pt = document.createElement('span'); pt.className = 'pro-badge corner'; pt.textContent = 'PRO'; pt.setAttribute('aria-label', 'Pro'); a.appendChild(pt); }
       const ring = document.createElement('span'); ring.className = 'ring'; ring.setAttribute('aria-hidden', 'true'); const at = sel.indexOf(it.id); ring.textContent = at >= 0 ? String(at + 1) : ''; a.appendChild(ring);
       const meta = document.createElement('div'); meta.className = 'meta';
       const nm = document.createElement('div'); nm.className = 'nm';
@@ -156,7 +156,11 @@
     $('tmsg').textContent = text; $('undo').hidden = !undoable; $('toast').hidden = false;
     clearTimeout(say.t); if (!undoable) say.t = setTimeout(() => { if (!pending) $('toast').hidden = true; }, 4000);
   }
-  function del(it) { commit(); it.hidden = true; render(); pending = { it, timer: setTimeout(commit, 6000) }; say('“' + it.name + '” deleted', true); }
+  function del(it) {
+    if (it.kind === 'room' && window.GenesisSystem && window.GenesisSystem.confirm) { window.GenesisSystem.confirm('Delete this environment?', '“' + it.name + '” will be removed from this device.', 'Delete').then((ok) => { if (ok) doDel(it); }); return; }
+    doDel(it);
+  }
+  function doDel(it) { commit(); it.hidden = true; render(); pending = { it, timer: setTimeout(commit, 6000) }; say('“' + it.name + '” deleted', true); }
   async function commit() {
     if (!pending) return;
     clearTimeout(pending.timer); const all = pending.all || [pending.it]; pending = null; $('toast').hidden = true;

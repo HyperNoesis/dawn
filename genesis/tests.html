@@ -1,9 +1,12 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-surface="workbench" data-theme="dark" data-internal>
 <head>
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/internal-v3.css">
 <script src="js/dev-gate.js"></script>
 <meta charset="UTF-8">
 <title>Genesis — Tests</title>
+<meta name="robots" content="noindex">
 <style>
   body { font-family: ui-monospace, monospace; background: #0b0b10; color: #e8e8ef; padding: 24px; }
   h1 { font-size: 16px; }
@@ -16,6 +19,7 @@
 </style>
 </head>
 <body>
+<div class="internal-label" role="note">Internal</div>
   <h1>Genesis — in-browser test suite</h1>
   <p style="color:#9a9aab; font-size:12.5px;">No build step, no test runner install — assertions run directly against the real provider files and real IndexedDB, same zero-install philosophy as the app itself. Open this file directly to run.</p>
   <div id="results"></div>
