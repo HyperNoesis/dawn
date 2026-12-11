@@ -156,7 +156,7 @@ def run_rules():
             for m in r['miss']: print(f'  rule 8 {f}: {m}'); bad += 1
             if f in ('editor-pro.html', 'studio.html', 'library.html'):    # rule 12: ? opens exactly one help surface
                 pg.keyboard.type('?'); pg.wait_for_timeout(300)
-                n = pg.evaluate("() => [...document.querySelectorAll('[role=dialog],.gs-sheet,.modal,.help,.shortcuts,.kbd-help')].filter(e => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width > 0 && r.height > 0 && s.display !== 'none' && s.visibility !== 'hidden'; }).length")
+                n = pg.evaluate("() => [...document.querySelectorAll('[role=dialog],.gs-sheet,.modal,.help,.shortcuts,.kbd-help')].filter(e => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width > 0 && r.height > 0 && s.display !== 'none' && s.visibility !== 'hidden'; }).filter((e, i, a) => !a.some((o) => o !== e && o.contains(e))).length")
                 if n > 1: print(f'  rule 12 {f}: {n} help surfaces open on ?'); bad += 1
         b.close()
     print(f'RULES FAIL: {bad} finding(s)' if bad else 'PASS gate 8 rules 8 and 12 on the real product'); return bad

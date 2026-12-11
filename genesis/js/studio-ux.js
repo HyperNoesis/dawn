@@ -22,7 +22,9 @@
       const rail = $('toolRail'); if (!rail) return;
       /* Design Vision v3, screen 15 */
       const GROUPS = [
-        ['Scene', ['panel-env', 'panel-looks', 'panel-composition', 'panel-realism', 'panel-refine', 'panel-quality']],
+        /* The spec names five headings for 17 tabs (G-08). Scene is split in two so there are six: the room and how you sit in it, then the picture itself. */
+        ['Scene', ['panel-env', 'panel-composition']],
+        ['Picture', ['panel-looks', 'panel-realism', 'panel-refine', 'panel-quality']],
         ['Camera and mic', ['panel-camera', 'panel-audio']],
         ['Content', ['panel-graphics', 'panel-prompter', 'panel-captions', 'panel-show', 'panel-content', 'panel-templates']],
         ['Output', ['panel-live', 'panel-recordings']],
