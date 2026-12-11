@@ -11,6 +11,10 @@
   function sync() {
     const ex = root.document.getElementById('btnExport'); if (!ex) return;
     if (!btn) { btn = h('button', { id: 'btnMix', class: 'btn sm', 'aria-label': 'Open in Mix: the same timeline as audio lanes', hidden: true, onclick: go }, 'Mix'); ex.parentNode.insertBefore(btn, ex); }
+    let pc = root.document.getElementById('proCount');
+    if (!pc) { pc = h('span', { id: 'proCount', class: 'chip pro-count', hidden: true, role: 'status' }); ex.parentNode.insertBefore(pc, ex); }
+    const nPro = S.p && S.p.tracks ? S.p.tracks.reduce((n, t) => n + (t.clips || []).filter((c) => c.pro).length, 0) : 0;
+    pc.hidden = !nPro; pc.textContent = nPro ? nPro + ' Pro' : ''; if (nPro) pc.setAttribute('aria-label', nPro + ' Pro items in this project');
     btn.hidden = !(S.p && S.p.tracks && S.p.tracks.some((t) => (t.clips || []).some((c) => c.type === 'video' || c.type === 'audio')));
     if (pend != null && S.p && S.eng) { const t = pend; pend = null; S.eng.t = t; try { S.eng.renderAt(t); } catch (_) { /* ignore */ } const sc = root.document.getElementById('tlScroll'); if (sc && S.pps) { sc.scrollLeft = Math.round(t * S.pps); S.lastSet = sc.scrollLeft; } }
   }

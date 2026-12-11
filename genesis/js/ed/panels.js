@@ -380,7 +380,9 @@
       const i = Math.max(0, opts.findIndex((x) => x[0] === cur));
       const rng = h('input', { type: 'range', min: 0, max: opts.length - 1, step: 1, value: i, 'aria-label': label, 'aria-valuetext': opts[i][1] });
       rng.addEventListener('change', () => { set(opts[+rng.value][0]); });
-      return h('div', { class: 'stops' }, h('div', { class: 'sh' }, h('span', null, label), h('output', null, opts[i][1])), rng,
+      const num = h('input', { type: 'number', class: 'numfld', value: cur, min: opts[0][0], max: opts[opts.length - 1][0], 'aria-label': label + ' as a number', inputmode: 'numeric' });
+      num.addEventListener('change', () => { const v = +num.value; if (!isFinite(v)) { num.value = cur; return; } set(opts.reduce((b, x) => Math.abs(x[0] - v) < Math.abs(b[0] - v) ? x : b)[0]); });
+      return h('div', { class: 'stops' }, h('div', { class: 'sh' }, h('span', null, label), h('output', null, opts[i][1]), num), rng,
         h('div', { class: 'chips' }, opts.map((x) => h('button', { class: 'chip' + (x[0] === cur ? ' on' : ''), 'aria-pressed': String(x[0] === cur), onclick: () => set(x[0]) }, x[1]))));
     };
     const size = (b) => b >= 1e9 ? (b / 1e9).toFixed(1) + ' GB' : b >= 1e6 ? Math.round(b / 1e6) + ' MB' : Math.max(1, Math.round(b / 1e3)) + ' KB';

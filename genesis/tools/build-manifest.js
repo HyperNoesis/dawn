@@ -3,7 +3,7 @@
 const fs = require('fs'), path = require('path'), root = path.join(__dirname, '..');
 globalThis.window = globalThis; require(path.join(root, 'js/ed/model.js')); const M = globalThis.EdModel;
 const { LOOKS } = require('./make-luts.js');
-const e = (o) => Object.assign({ author: 'Genesis', pro: false, ai: false, metered: false }, o);
+const e = (o) => Object.assign({ author: 'Genesis', pro: false, ai: false, metered: false }, o, ['effect', 'transition', 'sound'].includes(o.type) ? { builtin: true } : {});   // builtin: drawn or synthesised by code, nothing to download, so sizeKB 0 is the true size
 const out = [];
 const tags = { zigzag: ['wave'], wave: ['wave'], glitch: ['glitch', 'retro'], rgb: ['glitch', 'retro'], vhs: ['retro'], shake: ['motion'], pulse: ['beat'], glow: ['light'], ghost: ['motion'], mirror: ['geometry'], pixel: ['retro'], blur: ['soft'], flash: ['light'], bars: ['cinema'] };
 for (const f of M.FX) out.push(e({ id: 'fx.' + f.id, type: 'effect', name: f.n, license: 'own', tags: tags[f.id] || [], preview: 'live:EdPreviews.fx(' + f.id + ')', sizeKB: 0 }));
