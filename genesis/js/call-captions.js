@@ -13,5 +13,5 @@
     rec.onend = () => { if (rec) try { rec.start(); } catch (_) { stop(); } };
     rec.start(); b.setAttribute('aria-pressed', 'true');
   };
-  (document.querySelector('main') || document.body).append(b, out);
+  (document.getElementById('mainContent') || document.querySelector('main') || document.body).append(b, out);
 })();

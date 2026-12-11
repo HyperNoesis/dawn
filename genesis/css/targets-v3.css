@@ -19,3 +19,11 @@ a[href^="#set-"]{display:inline-flex!important;align-items:center;min-height:44p
 #backHomeLink,.back-home{width:auto!important;min-width:44px!important;padding-inline:8px!important}
 #studioShell .studio-topbar .back-home{min-width:44px!important;width:44px!important}
 .ai-mark{font-size:12px;font-weight:600;padding:0 6px;margin-right:6px;border-radius:6px;border:1px solid currentColor}
+
+/* Studio idle card: the getting-started pill sits about 100 px above the bottom of the preview. Keep the card's buttons above it.
+   On shorter phones the picture and the sub line give way, so Start and Plain camera stay visible and tappable. */
+.preview-overlay{box-sizing:border-box;padding-bottom:108px}
+@media (max-height:1100px){.preview-overlay{padding-top:8px;gap:8px}.preview-overlay .iris,#overlayIris,#overlaySub{display:none}}
+
+/* Phone layout: the fixed bottom bar is 64 px plus the safe area. Older page padding (42 px, !important) let the last control end up under it, so nothing at the bottom of a page could be tapped. */
+@media (max-width:899px){body:not(.u-bare) .main-content{padding-bottom:calc(64px + env(safe-area-inset-bottom,0px) + 16px)!important}}
