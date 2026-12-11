@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Gates 3, 4 and 5 (Design Vision v3, section 16), headless Chromium.
   python3 tools/audit/browser-audit.py matrix          gate 3: every Kit cell exists (21 components x 9 states)
-  python3 tools/audit/browser-audit.py size [--list]   gate 4: >=44 px targets, >=12 px text, no sideways scroll at 360 and 390
+  python3 tools/audit/browser-audit.py size [--list] [--full]   gate 4: >=44 px targets, >=12 px text, no sideways scroll at 360 and 390; --full = seven widths, both orientations
   python3 tools/audit/browser-audit.py shots           gate 5: screenshot grid into docs/design/shots/
 Needs: python3 -m http.server 8765 running in this folder (the script starts one if the port is closed)."""
 import sys, os, json, socket, subprocess, time
@@ -12,6 +12,11 @@ SCREENS = [  # (file, kind, extra query)  kind: hub or workbench
   ('profile.html','hub',''),('auth.html','hub',''),('privacy.html','hub',''),('terms.html','hub',''),('studio.html','workbench',''),('editor-pro.html','workbench',''),('mix.html','workbench',''),
   ('take.html','workbench',''),('cam.html','workbench',''),('remote.html','workbench',''),('direct.html','workbench',''),('record.html','workbench',''),('call.html','workbench',''),('kit.html','workbench','')]
 WIDTHS = [(360,640),(390,844),(768,1024),(1280,800)]
+# Section 7 test widths (Q-06): seven widths, phone and tablet in both orientations, laptop and up in landscape only.
+SEVEN = [(360,640),(390,844),(430,932),(600,960),(768,1024),(1024,768),(1280,800)]
+# Q-07: screens that are measured and reported but do not fail the gate yet, each with the reason. They move into SCREENS when their redesign lands.
+ADVISORY = [('landing.html','public','landing, moves to tokens in D19'),('reset-password.html','hub','legacy CSS, D19'),('admin.html','hub','screen 34, D19')]
+
 def serve():
     s = socket.socket(); up = s.connect_ex(('localhost', PORT)) == 0; s.close()
     if not up: subprocess.Popen([sys.executable, '-m', 'http.server', str(PORT)], cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1)
@@ -40,25 +45,28 @@ MEASURE = r"""() => {
   return out;
 }"""
 
-def run_size(listing):
+def run_size(listing, full=False):
     serve(); bad = 0; rows = []
     with sync_playwright() as p:
         b = browser(p)
-        for (w, h) in [(360, 640), (390, 844)]:
-            for f, kind, q in SCREENS:
+        sizes = [(360, 640), (390, 844)]
+        if full: sizes = [s for (a, b2) in SEVEN for s in ((a, b2), (b2, a)) if (a < 1000 or s[0] >= s[1]) and not (a >= 1024 and s[0] < s[1])]
+        for (w, h) in sizes:
+            for f, kind, q in SCREENS + ([(a, k, '') for a, k, _ in ADVISORY] if full else []):
+                advisory = f in [a for a, _, _ in ADVISORY]
                 if f in ('kit.html',): pass
                 c = ctx(b, w, h); pg = c.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
                 try: pg.goto(BASE + f + q, wait_until='load', timeout=15000); pg.wait_for_timeout(700)
                 except Exception as e: rows.append(f'{w} {f}: could not load ({e})'); bad += 1; c.close(); continue
-                m = pg.evaluate(MEASURE); n = len(m['small']) + len(m['text']) + (1 if m['scrollX'] else 0) + len(errs); bad += n
-                if n: rows.append(f'{w}x{h} {f}: {len(m["small"])} small target(s), {len(m["text"])} small text, scrollX={m["scrollX"]}, errors={len(errs)}')
+                m = pg.evaluate(MEASURE); n = len(m['small']) + len(m['text']) + (1 if m['scrollX'] else 0) + len(errs); bad += 0 if advisory else n
+                if n: rows.append(('ADVISORY ' if advisory else '') + f'{w}x{h} {f}: {len(m["small"])} small target(s), {len(m["text"])} small text, scrollX={m["scrollX"]}, errors={len(errs)}')
                 if n and listing:
                     for s in m['small'][:12]: rows.append('    target ' + s)
                     for s in m['text'][:8]: rows.append('    text   ' + s)
                     for s in errs[:3]: rows.append('    error  ' + s[:140])
                 c.close()
         b.close()
-    print('\n'.join(rows)); print(f'SIZE AUDIT FAIL: {bad} finding(s)' if bad else 'PASS gate 4 size audit: 360 and 390 wide, %d screens, no target under 44, no text under 12, no sideways scroll' % len(SCREENS)); return bad
+    print('\n'.join(rows)); print(f'SIZE AUDIT FAIL: {bad} finding(s)' if bad else 'PASS gate 4 size audit: %s, %d screens (+%d advisory), no target under 44, no text under 12, no sideways scroll' % ('seven widths, both orientations' if full else '360 and 390 wide', len(SCREENS), len(ADVISORY) if full else 0)); return bad
 
 
 def run_sheets():
@@ -110,4 +118,4 @@ def run_shots():
 
 if __name__ == '__main__':
     mode = sys.argv[1] if len(sys.argv) > 1 else 'size'
-    sys.exit({'matrix': lambda: run_matrix(), 'size': lambda: 1 if run_size('--list' in sys.argv) else 0, 'shots': lambda: run_shots(), 'sheets': lambda: 1 if run_sheets() else 0}[mode]())
+    sys.exit({'matrix': lambda: run_matrix(), 'size': lambda: 1 if run_size('--list' in sys.argv, '--full' in sys.argv) else 0, 'shots': lambda: run_shots(), 'sheets': lambda: 1 if run_sheets() else 0}[mode]())
