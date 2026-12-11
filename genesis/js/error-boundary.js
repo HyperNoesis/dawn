@@ -34,12 +34,15 @@
       setTimeout(() => toast.remove(), 12000);
     } catch (_) { /* the error boundary must never throw */ }
   }
+  // A page change the browser cancels (view transition, navigation) is not a fault; never show it to the person.
+  const benign = (m) => /transition was aborted|viewtransition|skipped|the user aborted|navigation/i.test(String(m || ''));
   window.addEventListener('error', (event) => {
-    if (!event || !event.message || event.message === 'Script error.') return;
+    if (!event || !event.message || event.message === 'Script error.' || benign(event.message)) return;
     showToast(event.message);
   });
   window.addEventListener('unhandledrejection', (event) => {
     const reason = event && event.reason;
+    if (reason && (reason.name === 'AbortError' || benign(reason.message))) { event.preventDefault(); return; }
     showToast(reason && reason.message ? reason.message : String(reason || 'An operation failed'));
   });
   window.VS = window.VS || {};
