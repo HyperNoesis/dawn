@@ -1655,7 +1655,7 @@
     if (on) { saverPrevStride = segStride; segStride = Math.max(segStride, window.VS.PerfProfile.MAX_STRIDE); }
     else { segStride = runningQuality === 'fast' ? segStride : saverPrevStride; resetSegCache(); }
     if (on && why) setPerfBanner('saver-' + why, why === 'pressure'
-      ? 'Your device is working hard, so Genesis lowered its frame rate and cutout refresh to cool it down. Turn off Battery saver in the Refine mask tab if you prefer full speed.'
+      ? 'Running warm. Quality lowered to keep recording.'
       : 'Battery saver is on: about 20 frames per second and a lighter cutout.');
   }
   try { if (localStorage.getItem('vs_saver') === '1') { saverOn = true; if (els.batterySaverToggle) els.batterySaverToggle.checked = true; } } catch (e) {}

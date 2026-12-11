@@ -7,7 +7,7 @@
  let state={...defaults};
  try{state={...defaults,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch{}
  if(!['system','dark','light'].includes(state.mode))state.mode=defaults.mode;
- if(!['violet','cyan','blue','rose','emerald','amber'].includes(state.accent))state.accent=defaults.accent;
+ state.accent='amber';   // spec 5.3 / screen 11: the accent is fixed gold; there is no accent picker
  try{if(!localStorage.getItem('genesis.atelier.v2')){localStorage.setItem('genesis.atelier.v2','1');if(state.accent==='violet'){state.accent='amber';localStorage.setItem(KEY,JSON.stringify(state))}}}catch{}   // Atelier is warm: the old default violet is moved to amber once; choosing violet again afterwards sticks
  if(!['atelier','obsidian','graphite','daylight'].includes(state.style))state.style=defaults.style;
  if(!['beginner','creator','professional'].includes(state.density))state.density=defaults.density;
@@ -36,13 +36,6 @@
  <strong style="font-size:12px">Studio atmosphere</strong><div class="g-theme-row" role="group" aria-label="Studio atmosphere"><button class="g-theme-choice" data-g-style="atelier">Atelier</button><button class="g-theme-choice" data-g-style="obsidian">Obsidian</button><button class="g-theme-choice" data-g-style="graphite">Graphite</button><button class="g-theme-choice" data-g-style="daylight">Daylight</button></div>
  <strong style="font-size:12px">Appearance</strong><div class="g-theme-row" role="group" aria-label="Appearance">
  <button class="g-theme-choice" data-g-mode="system" aria-pressed="false">System</button><button class="g-theme-choice" data-g-mode="dark" aria-pressed="false">Dark</button><button class="g-theme-choice" data-g-mode="light" aria-pressed="false">Light</button></div>
- <strong style="font-size:12px">Accent colour</strong><div class="g-theme-row" role="group" aria-label="Accent colour">
- <button class="g-theme-choice" data-g-accent="violet"><i class="g-swatch" style="background:#9A7BFF"></i>Violet</button>
- <button class="g-theme-choice" data-g-accent="cyan"><i class="g-swatch" style="background:#46D9E8"></i>Cyan</button>
- <button class="g-theme-choice" data-g-accent="blue"><i class="g-swatch" style="background:#76A9FF"></i>Blue</button>
- <button class="g-theme-choice" data-g-accent="rose"><i class="g-swatch" style="background:#F28AA8"></i>Rose</button>
- <button class="g-theme-choice" data-g-accent="emerald"><i class="g-swatch" style="background:#53D6A0"></i>Emerald</button>
- <button class="g-theme-choice" data-g-accent="amber"><i class="g-swatch" style="background:#F0B77A"></i>Amber</button></div>
  <strong style="font-size:12px">Workspace density</strong><div class="g-theme-row" role="group" aria-label="Workspace density"><button class="g-theme-choice" data-g-density="beginner" title="Larger controls and more guidance">Beginner</button><button class="g-theme-choice" data-g-density="creator" title="Balanced tools and spacing">Creator</button><button class="g-theme-choice" data-g-density="professional" title="Compact controls and expanded advanced options">Professional</button></div>`;
  const launch=document.createElement('button');launch.className='g-theme-launch';launch.type='button';launch.innerHTML=window.VS&&window.VS.icon?window.VS.icon('palette',18):'◐';launch.setAttribute('aria-label','Open appearance settings');launch.setAttribute('aria-expanded','false');launch.setAttribute('aria-controls',panel.id);
  document.body.append(panel);

@@ -18,7 +18,10 @@
   const bootOrig = U.boot;
   U.boot = function () {
     try { const q = new URLSearchParams(root.location.search), t = parseFloat(q.get('t')); if (q.get('project') && isFinite(t) && t > 0) pend = t; } catch (_) { pend = null; }
-    return bootOrig.apply(this, arguments);
+    let want = null; try { want = new URLSearchParams(root.location.search).get('sheet'); } catch (_) { want = null; }
+    const r = bootOrig.apply(this, arguments);
+    if (want === 'audio') { let n = 0; const w = setInterval(() => { if (S.p) { clearInterval(w); try { U.openTool('audio'); } catch (_) { /* ignore */ } } else if (++n > 50) clearInterval(w); }, 100); }
+    return r;
   };
   root.EdMixLink = { go, sync };
 })(window);

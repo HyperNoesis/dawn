@@ -88,7 +88,7 @@
     (async () => {
       const user = await window.VS.renderNav('home');
       if (!user) return;
-      document.querySelectorAll('.hx [data-ic]').forEach(el => { const n = el.dataset.ic === 'editor' ? 'layers' : el.dataset.ic; el.innerHTML = el.dataset.ic === 'editor' ? '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6.5" r="2.6"/><circle cx="6" cy="17.5" r="2.6"/><path d="M8.2 8 20 18.5M8.2 16 20 5.5"/></svg>' : window.VS.icon(n, 22); });
+      document.querySelectorAll('.hx [data-ic]').forEach(el => { const n = el.dataset.ic === 'editor' ? 'layers' : el.dataset.ic; el.innerHTML = el.dataset.ic === 'editor' ? '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6.5" r="2.6"/><circle cx="6" cy="17.5" r="2.6"/><path d="M8.2 8 20 18.5M8.2 16 20 5.5"/></svg>' : window.VS.icon(n, 22); });
       const first = user.name.split(' ')[0];
       const h = new Date().getHours();
       document.getElementById('greeting').textContent = `${h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'}${first && first !== 'Guest' ? ', ' + first : ''}`;
