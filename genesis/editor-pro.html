@@ -1,22 +1,25 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-surface="workbench" data-theme="dark">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <title>Genesis Editor</title>
 <link rel="icon" href="assets/genesis-logo-atelier.png">
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#F4F3F0">
+<meta name="theme-color" content="#0C0C0D">
 <link rel="stylesheet" href="css/editor-pro.css">
 <link rel="stylesheet" href="css/editor-layout.css">
 <script>(function(){try{var d=document.documentElement,s={};try{s=JSON.parse(localStorage.getItem('genesis.appearance.v1')||'{}')}catch(e){}
 /* Workspaces default to charcoal so footage reads true; an explicit user choice wins. */
-var m=s.mode||'dark',k=m==='system'?(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches):m!=='light';
+var k=true;
 d.dataset.theme=k?'dark':'light';d.dataset.density=s.density||'creator';d.style.colorScheme=k?'dark':'light';
-var c=document.createElement('meta');c.name='theme-color';c.content=k?'#0F1114':'#F6F5F2';var o=document.querySelector('meta[name=theme-color]');o&&o.remove();document.head.appendChild(c);
-if(!k)document.write('<link rel="stylesheet" href="css/editor-light.css">')}catch(e){}})()</script>
+var c=document.createElement('meta');c.name='theme-color';c.content='#0C0C0D';var o=document.querySelector('meta[name=theme-color]');o&&o.remove();document.head.appendChild(c);
+}catch(e){}})()</script>
 <link rel="stylesheet" href="css/atelier-workspace.css">
-</head>
+<link rel="stylesheet" href="css/components.css">
+<link rel="stylesheet" href="css/editor-v3.css">
+<script>(function(d){d.dataset.theme="dark";d.style.colorScheme="dark"})(document.documentElement)</script>
+<link rel="stylesheet" href="css/system-v3.css"></head>
 <body>
 <a class="skip-link" href="#stage">Skip to the preview</a>
 <div class="ed">
@@ -33,7 +36,7 @@ if(!k)document.write('<link rel="stylesheet" href="css/editor-light.css">')}catc
   <section id="studio" class="studio" hidden>
     <header class="top">
       <button id="btnClose" class="ibtn" aria-label="Close project"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button>
-      <button id="pname" class="pname" aria-label="Rename project">Project</button>
+      <div class="pwrap"><button id="pname" class="pname" aria-label="Rename project">Project</button><small id="saveState" role="status" aria-live="polite">Saved</small></div>
       <button id="btnHist" class="ibtn" aria-label="Version history and templates"></button>
       <button id="btnExport" class="btn key sm">Export</button>
     </header>
@@ -50,6 +53,8 @@ if(!k)document.write('<link rel="stylesheet" href="css/editor-light.css">')}catc
         <button id="btnPlay" class="ibtn play" aria-label="Play or pause"></button>
         <button id="btnRedo" class="ibtn" aria-label="Redo"></button>
       </div>
+      <button id="btnMore" class="ibtn" aria-label="Timeline options" aria-expanded="false">⋯</button>
+      <button id="btnFull" class="ibtn" aria-label="Full screen"></button>
       <div class="tr">
         <button id="btnMark" class="ibtn" aria-label="Add marker"></button>
         <button id="btnFit" class="ibtn" aria-label="Fit timeline to screen"></button>
@@ -98,6 +103,7 @@ if(!k)document.write('<link rel="stylesheet" href="css/editor-light.css">')}catc
 <script src="js/ed/proxy.js"></script>
 <script src="js/ed/anim.js"></script>
 <script src="js/ed/engine.js"></script>
+<script src="js/ed/previews.js"></script>
 <script src="js/model/scene-recipe.js"></script>
 <script src="js/ed/rooms.js"></script>
 <script src="js/ed/ui.js"></script>
@@ -117,5 +123,5 @@ if(!k)document.write('<link rel="stylesheet" href="css/editor-light.css">')}catc
 <script src="js/ed/extras.js"></script>
 <script src="js/ed/bundle.js"></script>
 <script src="js/ed/polish.js"></script>
-</body>
+<script src="js/system-ui.js"></script></body>
 </html>

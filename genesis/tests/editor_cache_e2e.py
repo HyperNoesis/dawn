@@ -24,8 +24,8 @@ with sync_playwright() as p:
     check("no duplicate cache entries", len(pg.evaluate(KEYS)) == n_before)
     # snapping toggle
     check("snap on by default", pg.evaluate("()=>!EdUI.S.snapOff"))
-    pg.click("#btnSnap"); check("snap toggled off", pg.evaluate("()=>EdUI.S.snapOff===true") and pg.get_attribute("#btnSnap", "aria-pressed") == "false")
-    pg.click("#btnSnap"); check("snap toggled on", pg.evaluate("()=>!EdUI.S.snapOff"))
+    pg.evaluate("document.querySelector('.trans').classList.add('more')"); pg.click("#btnSnap"); pg.evaluate("document.querySelector('.trans').classList.remove('more')"); check("snap toggled off", pg.evaluate("()=>EdUI.S.snapOff===true") and pg.get_attribute("#btnSnap", "aria-pressed") == "false")
+    pg.evaluate("document.querySelector('.trans').classList.add('more')"); pg.click("#btnSnap"); pg.evaluate("document.querySelector('.trans').classList.remove('more')"); check("snap toggled on", pg.evaluate("()=>!EdUI.S.snapOff"))
     pg.screenshot(path="/tmp/s_snap.png")
     # deleting a clip's media drops its cache rows
     b.close()

@@ -7,20 +7,20 @@
   try { if (localStorage.getItem(KEY) === '1') return; } catch (e) {}
 
   const css = '' +
-    '#frDlg{border:1px solid var(--g-border,rgba(128,128,128,.35));border-radius:20px;padding:0;max-width:440px;width:calc(100% - 24px);background:var(--g-surface,#12141a);color:var(--g-text,#f2f2f2)}' +
+    '#frDlg{border:1px solid var(--g-border);border-radius:16px;padding:0;max-width:440px;width:calc(100% - 24px);background:var(--g-panel);color:var(--g-text)}' +
     '#frDlg::backdrop{background:rgba(0,0,0,.6)}' +
     '#frDlg .fr-in{padding:22px 20px 18px;display:grid;gap:14px}' +
     '#frDlg h2{margin:0;font-size:1.25rem}' +
     '#frDlg p{margin:0;line-height:1.5;opacity:.88}' +
     '#frDlg .fr-step{font-size:.8rem;opacity:.7}' +
     '#frDlg .fr-dots{display:flex;gap:6px}' +
-    '#frDlg .fr-dots i{height:4px;flex:1;border-radius:4px;background:rgba(128,128,128,.35)}' +
-    '#frDlg .fr-dots i.on{background:var(--g-accent,#e8a33d)}' +
+    '#frDlg .fr-dots i{height:4px;flex:1;border-radius:6px;background:rgba(128,128,128,.35)}' +
+    '#frDlg .fr-dots i.on{background:var(--g-key)}' +
     '#frDlg ul{margin:0;padding-left:18px;display:grid;gap:8px;line-height:1.45}' +
     '#frDlg .fr-rooms{display:grid;grid-template-columns:1fr 1fr;gap:10px}' +
-    '#frDlg .fr-room{min-height:44px;border:2px solid transparent;border-radius:14px;padding:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;overflow:hidden;display:block}' +
-    '#frDlg .fr-room[aria-pressed="true"]{border-color:var(--g-accent,#e8a33d)}' +
-    '#frDlg .fr-th{display:block;aspect-ratio:16/10;background-size:cover;background-position:center;border-radius:12px 12px 0 0}' +
+    '#frDlg .fr-room{min-height:44px;border:2px solid transparent;border-radius:10px;padding:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;overflow:hidden;display:block}' +
+    '#frDlg .fr-room[aria-pressed="true"]{border-color:var(--g-key)}' +
+    '#frDlg .fr-th{display:block;aspect-ratio:16/10;background-size:cover;background-position:center;border-radius:10px 10px 0 0}' +
     '#frDlg .fr-nm{display:block;padding:8px 10px;font-size:.9rem}' +
     '#frDlg .fr-row{display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap}' +
     '#frDlg .g-btn{min-height:44px}' +

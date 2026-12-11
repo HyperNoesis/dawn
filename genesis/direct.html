@@ -1,37 +1,40 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-surface="workbench" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Genesis Direct</title>
 <style>
-  :root{color-scheme:dark;--bg:#0b0d10;--card:#151922;--fg:#e8ecf2;--mut:#8b95a7;--acc:#7aa2ff;--bad:#f87171;--ok:#4ade80}
+  :root{--card:var(--wb-1);--fg:var(--tx);--acc:var(--key)}
   *{box-sizing:border-box}
   html,body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.4 system-ui,sans-serif}
   body{padding:10px 12px calc(24px + env(safe-area-inset-bottom))}
   .top{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
   .top a{color:var(--acc);text-decoration:none;font-size:14px}
   h1{font-size:17px;margin:0}
-  .stage{position:relative;background:#000;border-radius:14px;overflow:hidden;width:100%;max-width:520px;margin:0 auto;aspect-ratio:9/16;max-height:62vh}
+  a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;color:var(--key)}
+  .stage{position:relative;background:var(--pic);border-radius:10px;overflow:hidden;width:100%;max-width:520px;margin:0 auto;aspect-ratio:9/16;max-height:62vh}
   .stage video{width:100%;height:100%;object-fit:contain;display:block}
   #inVid{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
-  .badge{position:absolute;right:8px;top:8px;background:#000b;border-radius:8px;padding:4px 8px;font:12px ui-monospace,monospace;text-align:right;display:none}
-  .rec{position:absolute;left:8px;top:8px;background:#b91c1c;border-radius:8px;padding:3px 8px;font-size:12px;display:none}
+  .badge{position:absolute;right:8px;top:8px;background:var(--pic-shade);border-radius:6px;padding:4px 8px;font:12px ui-monospace,monospace;text-align:right;display:none}
+  .rec{position:absolute;left:8px;top:8px;background:var(--destroy);border-radius:6px;padding:3px 8px;font-size:12px;display:none}
   .msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:16px;color:var(--mut)}
-  .panel{background:var(--card);border-radius:14px;padding:10px;margin:10px auto 0;max-width:520px}
-  .panel h2{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin:0 0 8px}
+  .panel{background:var(--card);border-radius:10px;padding:10px;margin:10px auto 0;max-width:520px}
+  .panel h2{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin:0 0 8px}
   .chips{display:flex;flex-wrap:wrap;gap:6px}
-  button,select,label.file{font:inherit;padding:9px 12px;border-radius:10px;border:1px solid #2a3140;background:#0f131a;color:var(--fg)}
-  button.on{background:var(--acc);color:#0b0d10;border-color:var(--acc);font-weight:600}
-  button.primary{background:var(--acc);color:#0b0d10;border:0;font-weight:700;width:100%;padding:13px}
-  button.stop{background:#b91c1c;border:0;font-weight:700}
+  button,select,label.file{font:inherit;padding:9px 12px;border-radius:10px;border:1px solid var(--wb-line-strong);background:var(--wb-2);color:var(--fg)}
+  button.on{background:var(--acc);color:var(--on-key);border-color:var(--acc);font-weight:600}
+  button.primary{background:var(--acc);color:var(--on-key);border:0;font-weight:700;width:100%;padding:13px}
+  button.stop{background:var(--destroy);border:0;font-weight:700}
   button:disabled{opacity:.45}
-  input[type=color]{width:44px;height:40px;padding:2px;border-radius:10px;border:1px solid #2a3140;background:#0f131a}
+  input[type=color]{width:44px;height:40px;padding:2px;border-radius:10px;border:1px solid var(--wb-line-strong);background:var(--wb-2)}
   input[type=file]{display:none}
   .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
   #err{color:var(--bad);font-size:13px;white-space:pre-wrap;margin-top:8px}
   a.dl{color:var(--ok)}
 </style>
+<link rel="stylesheet" href="css/tokens.css">
+<script>(function(d){d.dataset.theme="dark";d.style.colorScheme="dark"})(document.documentElement)</script>
 </head>
 <body>
 <div class="top"><h1>Genesis Direct</h1><a href="studio.html">Studio</a></div>

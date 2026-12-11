@@ -20,11 +20,12 @@
   (function groupTabs() {
     try {
       const rail = $('toolRail'); if (!rail) return;
+      /* Design Vision v3, screen 15 */
       const GROUPS = [
-        ['Set', ['panel-env', 'panel-looks', 'panel-composition', 'panel-realism', 'panel-refine']],
-        ['Perform', ['panel-camera', 'panel-audio', 'panel-prompter', 'panel-captions']],
-        ['On screen', ['panel-show', 'panel-graphics', 'panel-content', 'panel-templates']],
-        ['Output', ['panel-quality', 'panel-recordings', 'panel-live']],
+        ['Scene', ['panel-env', 'panel-looks', 'panel-composition', 'panel-realism', 'panel-refine', 'panel-quality']],
+        ['Camera and mic', ['panel-camera', 'panel-audio']],
+        ['Content', ['panel-graphics', 'panel-prompter', 'panel-captions', 'panel-show', 'panel-content', 'panel-templates']],
+        ['Output', ['panel-live', 'panel-recordings']],
         ['Advanced', ['panel-advanced']],
       ];
       const by = {}; rail.querySelectorAll('.tool-tab').forEach((t) => { by[t.dataset.target] = t; });

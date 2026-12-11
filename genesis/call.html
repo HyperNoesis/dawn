@@ -1,20 +1,22 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-surface="workbench" data-theme="dark">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Genesis — Meet</title>
 <link rel="icon" href="assets/genesis-logo-atelier.png">
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#0B0E14">
+<meta name="theme-color" content="#0C0C0D">
 
 <link rel="stylesheet" href="css/genesis-system.css">
 <link rel="stylesheet" href="css/atelier-tokens.css">
 <link rel="stylesheet" href="css/ui.css">
 <link rel="stylesheet" href="css/gx.css">
 <link rel="stylesheet" href="css/tokens.css">
-<style>body{background:var(--a-canvas);color:var(--a-text)}.call-ctrl-btn{min-width:48px;min-height:48px}.call-end-btn{background:var(--a-destructive-fill);color:var(--a-destructive-on)}.call-controlbar{background:var(--a-shell);border-top:1px solid var(--a-border);padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))}.call-tile{border-radius:16px;background:var(--a-panel)}.call-tile.talking{outline:2px solid var(--a-accent)}.btn.primary{background:var(--a-accent);color:var(--a-on-accent)}</style>
+<link rel="stylesheet" href="css/targets-v3.css">
+<style>body{background:var(--a-canvas);color:var(--a-text)}.call-ctrl-btn{min-width:48px;min-height:48px}.call-end-btn{background:var(--a-destructive-fill);color:var(--a-destructive-on)}.call-controlbar{background:var(--a-shell);border-top:1px solid var(--a-border);padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))}.call-tile{border-radius:16px;background:var(--a-panel)}.call-tile.talking{outline:2px solid var(--a-accent);border-color:var(--wb-0)}.call-tile-state{font-size:12px}.call-tile-state.ok{color:var(--ok)}#callStatus{font-size:12px}.btn.primary{background:var(--a-accent);color:var(--a-on-accent)}</style>
 <script>(function(){try{var d=document.documentElement,s={};try{s=JSON.parse(localStorage.getItem('genesis.appearance.v1')||'{}')}catch(e){}var m=s.mode||'light',k=m==='system'?(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches):m==='dark',a=s.accent;if(!a||(a==='violet'&&!localStorage.getItem('genesis.atelier.v2')))a='amber';d.dataset.theme=(s.mode?k:true)?'dark':'light';d.dataset.style=s.style||'atelier';d.dataset.accent=a;d.dataset.density=s.density||'creator';d.style.colorScheme=k?'dark':'light'}catch(e){}})()</script>
+<script>(function(d){d.dataset.theme="dark";d.style.colorScheme="dark"})(document.documentElement)</script>
 </head>
 <body>
   <div class="app-shell">
@@ -34,7 +36,7 @@
           <p>Calls need a signalling service that has not been connected, so there is no room to create or join and nothing is sent anywhere. Everything you can do today works without it.</p>
           <div class="call-soon-grid">
             <a href="studio.html?action=start"><b>Record in Studio</b><small>Camera, scene and recording on this device.</small></a>
-            <a href="projects.html"><b>Open Projects</b><small>Your saved recordings.</small></a>
+            <a href="library.html"><b>Open Library</b><small>Your saved recordings.</small></a>
           </div>
         </div>
       </div>
@@ -43,10 +45,10 @@
         <div class="info-card" style="max-width:420px; margin: 40px auto;">
           <span class="g-chip g-chip--warn" style="margin-bottom:12px">Preview</span>
           <h3>Start or join a call</h3>
-          <p class="honesty-note" style="margin-top:0;">Up to 4 people per room. Calls connect directly between phones and have not yet been proven on mobile data, so treat Meet as a preview.</p>
-          <p class="honesty-note" id="callTurnNote" hidden style="margin-top:0;color:var(--warn,#F2B84B)">No relay is set up, so calls may fail on mobile data or strict networks.</p>
-          <video id="callPreview" class="hidden" autoplay playsinline muted style="width:100%;border-radius:12px;background:#0F1114;aspect-ratio:4/3;object-fit:cover;margin-bottom:8px"></video>
-          <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px"><div style="flex:1;height:8px;border-radius:4px;background:var(--border,#363B41);overflow:hidden" aria-hidden="true"><div id="callMeterBar" style="height:100%;width:0;background:#6FCF97"></div></div><span id="callMeterNum" style="font:500 13px/16px system-ui;font-variant-numeric:tabular-nums;min-width:56px;text-align:right">-60 dB</span></div>
+          <p class="honesty-note" style="margin-top:0;">Up to 4 people. Calls connect directly and may fail on strict networks.</p>
+          <p class="honesty-note" id="callTurnNote" hidden style="margin-top:0;color:var(--warn)">No relay is set up, so calls may fail on mobile data or strict networks.</p>
+          <video id="callPreview" class="hidden" autoplay playsinline muted style="width:100%;border-radius:12px;background:var(--wb-0);aspect-ratio:4/3;object-fit:cover;margin-bottom:8px"></video>
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px"><div style="flex:1;height:8px;border-radius:4px;background:var(--wb-line-strong);overflow:hidden" aria-hidden="true"><div id="callMeterBar" style="height:100%;width:0;background:var(--ok)"></div></div><span id="callMeterNum" style="font:500 13px/16px system-ui;font-variant-numeric:tabular-nums;min-width:56px;text-align:right">-60 dB</span></div>
           <button class="btn full" id="callCheckBtn" type="button" style="min-height:48px;margin-bottom:12px">Check camera and mic</button>
           <div class="field">
             <label for="callNameInput">Your name</label>
@@ -70,8 +72,8 @@
           <div class="call-status" id="callStatus" role="status" aria-live="polite">Connecting…</div>
           <button type="button" class="btn hidden" id="callRejoinBtn" style="min-height:44px">Rejoin</button>
         </div>
-        <div id="callRecBanner" class="hidden" role="status" style="background:#FF6B5E;color:#17130D;font:500 13px/16px system-ui;padding:8px 12px;text-align:center"></div>
-        <div id="callConsent" class="hidden" role="alertdialog" aria-labelledby="callConsentText" style="position:fixed;inset:auto 12px 96px 12px;z-index:50;background:#23272B;color:#F4F0E8;border:1px solid #6B737C;border-radius:16px;padding:16px;max-width:420px;margin:0 auto">
+        <div id="callRecBanner" class="hidden" role="status" style="background:var(--rec);color:var(--on-key);font:500 13px/16px system-ui;padding:8px 12px;text-align:center"></div>
+        <div id="callConsent" class="hidden" role="alertdialog" aria-labelledby="callConsentText" style="position:fixed;inset:auto 12px 96px 12px;z-index:50;background:var(--wb-4);color:var(--tx);border:1px solid var(--wb-input);border-radius:16px;padding:16px;max-width:420px;margin:0 auto">
           <p id="callConsentText" style="margin:0 0 12px;font:15px/22px system-ui"></p>
           <div style="display:flex;gap:8px"><button class="btn primary" id="callConsentYes" type="button" style="min-height:48px;flex:1">Allow</button><button class="btn" id="callConsentNo" type="button" style="min-height:48px;flex:1">No</button></div>
         </div>

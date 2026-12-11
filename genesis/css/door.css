@@ -308,3 +308,13 @@ body.is-leaving .d-shell{opacity:0;transform:scale(.992)}
 @media (prefers-reduced-motion:reduce){.d-photo img.d-vr{animation:none}}
 /* a soft overhead light from the top of the stage down onto her */
 .d-set::before{content:"";position:absolute;inset:0;background:conic-gradient(from 150deg at 50% -4%,transparent 0deg,rgba(255,228,176,.0) 4deg,rgba(255,228,176,.17) 30deg,rgba(255,228,176,.0) 56deg,transparent 60deg);-webkit-mask-image:linear-gradient(180deg,#000 10%,transparent 78%);mask-image:linear-gradient(180deg,#000 10%,transparent 78%)}
+
+/* D8 (Design Vision v3): controls are flat, on the radius scale and at least 44 px. The scene art above is decorative and unchanged. */
+.d-btn-p,.d-btn.done{background:var(--key2);color:var(--on-key);border-radius:6px}
+.d-btn-p::after{display:none}
+.d-btn-p:hover{filter:brightness(.94)}
+.d-seg,.d-seg::before{border-radius:6px}
+.d-seg button{border-radius:6px;min-height:44px;padding:0}
+.d-eye{width:44px;height:44px;border-radius:6px}
+.d-link{min-height:44px;display:inline-flex;align-items:center}
+.d-brand{min-height:44px;display:inline-flex;align-items:center}

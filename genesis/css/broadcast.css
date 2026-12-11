@@ -14,9 +14,9 @@ body.bc-on #studioShell{padding-bottom:calc(220px + env(safe-area-inset-bottom,0
 #bcDock .bc-hold span{position:relative}
 #bcStatus{display:flex;gap:var(--a-s2);align-items:center;font-variant-numeric:tabular-nums}
 #bcStatus .bc-pill{padding:4px 10px;border-radius:var(--a-r-chip);border:1px solid var(--a-border-input);font-weight:600}
-#bcStatus[data-live="1"] .bc-pill{background:var(--a-record);color:#17130D;border-color:var(--a-record)}
+#bcStatus[data-live="1"] .bc-pill{background:var(--a-record);color:var(--on-key);border-color:var(--a-record)}
 #bcStatus[data-level="warn"] #bcHealth{color:var(--a-warning)}#bcStatus[data-level="bad"] #bcHealth{color:var(--a-error)}#bcStatus[data-level="ok"] #bcHealth{color:var(--a-success)}
-#bcMeter{flex:1;min-width:80px;height:8px;border-radius:4px;background:var(--a-border);overflow:hidden}
+#bcMeter{flex:1;min-width:80px;height:8px;border-radius:6px;background:var(--a-border);overflow:hidden}
 #bcMeter i{display:block;height:100%;width:0;background:var(--a-fn-audio)}
 #bcMicNum{min-width:56px;text-align:right;font-variant-numeric:tabular-nums}
 #bcEmpty{color:var(--a-text-2)}

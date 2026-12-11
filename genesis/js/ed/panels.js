@@ -34,11 +34,31 @@
       let favOnly = false; const favBtn = h('button', { class: 'chip', 'aria-pressed': 'false', onclick: () => { favOnly = !favOnly; favBtn.classList.toggle('on', favOnly); favBtn.setAttribute('aria-pressed', String(favOnly)); draw(); } }, I('star', 14), 'Favourites');
       body.append(h('div', { class: 'row lsearch' }, q, S.mediaTab === 'lib' ? favBtn : ''), wrap, bar);
       let items = [];
-      const upd = () => { bar.innerHTML = ''; if (S.mediaSel.size) bar.append(h('button', { class: 'btn key wide', onclick: addSel }, 'Add ' + S.mediaSel.size + ' to timeline')); };
+      /* picked items keep the order they were tapped; the tray shows it and lets it be changed */
+      const clock = (t) => Math.floor(t / 60) + ':' + String(Math.round(t % 60)).padStart(2, '0'), durs = S.mediaDurs || (S.mediaDurs = {});
+      let kind = 'all';
+      const kindOf = (r) => { const t = (r.blob && r.blob.type) || (r.meta && r.meta.mimeType) || ''; return /^image\//.test(t) || r.dataUrl ? 'photo' : /^audio\//.test(t) ? 'audio' : 'video'; };
+      const move = (id, to) => { const a = Array.from(S.mediaSel).filter((x) => x !== id); a.splice(to, 0, id); S.mediaSel.clear(); a.forEach((x) => S.mediaSel.add(x)); upd(); };
+      const upd = () => {
+        const order = Array.from(S.mediaSel);
+        wrap.querySelectorAll('.tile.m').forEach((el) => { const n = order.indexOf(el.dataset.mid); el.classList.toggle('on', n >= 0); el.setAttribute('aria-pressed', String(n >= 0)); el.querySelector('.tick').textContent = n >= 0 ? n + 1 : ''; });
+        bar.innerHTML = ''; if (!order.length) return;
+        const tray = h('div', { class: 'tray', role: 'list', 'aria-label': 'Picked, in order. Drag to reorder, or use the arrow keys.' });
+        order.forEach((id, n) => {
+          const r = items.find((x) => x.id === id); if (!r) return; const tile = wrap.querySelector('.tile.m[data-mid="' + CSS.escape(id) + '"] .mthumb');
+          const b = h('button', { class: 'trayit', role: 'listitem', 'aria-label': (n + 1) + ': ' + nameOf(r), style: tile ? 'background-image:' + tile.style.backgroundImage : '' }, h('b', null, String(n + 1)));
+          b.addEventListener('keydown', (e) => { const d = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0; if (d) { e.preventDefault(); move(id, Math.max(0, Math.min(order.length - 1, n + d))); } });
+          b.addEventListener('pointerdown', (e) => { b.setPointerCapture(e.pointerId); const x0 = e.clientX; b.onpointermove = (ev) => { b.style.transform = 'translateX(' + (ev.clientX - x0) + 'px)'; };
+            b.onpointerup = (ev) => { b.onpointermove = b.onpointerup = null; const step = b.offsetWidth + 8, d = Math.round((ev.clientX - x0) / step); b.style.transform = ''; if (d) move(id, Math.max(0, Math.min(order.length - 1, n + d))); }; });
+          tray.append(b);
+        });
+        const total = order.reduce((a, id) => a + (durs[id] || 0), 0);
+        bar.append(tray, h('div', { class: 'trayfoot' }, h('span', null, total ? 'Total ' + clock(total) : ''), h('button', { class: 'btn key', onclick: addSel }, 'Add ' + order.length + (order.length > 1 ? ' clips' : ' clip'))));
+      };
       const nameOf = (r) => (r.meta && (r.meta.title || r.meta.name)) || r.name || 'Recording';
       const addSel = async () => {
         const out = [];
-        for (const r of items.filter((x) => S.mediaSel.has(x.id))) {
+        for (const r of Array.from(S.mediaSel).map((id) => items.find((x) => x.id === id)).filter(Boolean)) {
           let b = r.blob; if (!b && r.url) { try { b = await (await fetch(r.url)).blob(); } catch (e) { b = null; } }
           if (!b && r.dataUrl) { try { b = await (await fetch(r.dataUrl)).blob(); } catch (e) { b = null; } }
           if (b) out.push({ blob: b, name: nameOf(r) });
@@ -49,16 +69,21 @@
         wrap.innerHTML = ''; const t = q.value.trim().toLowerCase();
         let list = items.filter((r) => !t || nameOf(r).toLowerCase().includes(t) || ((r.meta && r.meta.tags) || []).some((x) => String(x).toLowerCase().includes(t)));
         if (favOnly) list = list.filter((r) => r.meta && r.meta.fav);
+        if (kind !== 'all') list = list.filter((r) => kindOf(r) === kind);
         list.sort((a, b) => ((b.meta && b.meta.fav) ? 1 : 0) - ((a.meta && a.meta.fav) ? 1 : 0) || (b.createdAt || 0) - (a.createdAt || 0));
         if (!list.length) { wrap.append(h('p', { class: 'empty' }, items.length ? 'Nothing matches. Try another search.' : (S.mediaTab === 'env' ? 'No backgrounds yet. Upload one in Studio and it appears here.' : 'No Genesis recordings yet. Record in Studio and they appear here, or use “This device”.'))); return; }
         list.forEach((r) => {
           const img = h('div', { class: 'mthumb' }), name = nameOf(r);
-          const tile = h('button', { class: 'tile m' + (S.mediaSel.has(r.id) ? ' on' : ''), onclick: () => { S.mediaSel.has(r.id) ? S.mediaSel.delete(r.id) : S.mediaSel.add(r.id); tile.classList.toggle('on'); upd(); } }, img, h('span', null, (r.meta && r.meta.fav ? '★ ' : '') + name), h('i', { class: 'tick' }, I('check', 14)));
+          const len = h('em', { class: 'dur' }), tile = h('button', { class: 'tile m', 'data-mid': r.id, 'aria-label': name, onclick: () => { S.mediaSel.has(r.id) ? S.mediaSel.delete(r.id) : S.mediaSel.add(r.id); upd(); } }, img, h('span', { class: 'nm' }, (r.meta && r.meta.fav ? '★ ' : '') + name), len, h('i', { class: 'tick' }));
+          const show = (d) => { durs[r.id] = d; len.textContent = clock(d); upd(); };
+          if (durs[r.id]) len.textContent = clock(durs[r.id]); else if (r.blob && kindOf(r) !== 'photo') { const v = document.createElement('video'), u = URL.createObjectURL(r.blob); v.preload = 'metadata'; v.onloadedmetadata = () => { if (isFinite(v.duration)) { URL.revokeObjectURL(u); show(v.duration); } else { v.ontimeupdate = () => { v.ontimeupdate = null; URL.revokeObjectURL(u); if (isFinite(v.duration)) show(v.duration); }; v.currentTime = 1e101; } }; v.src = u; }
           wrap.append(tile);
-          if (r.dataUrl) img.style.backgroundImage = 'url(' + r.dataUrl + ')'; else if (r.blob && /^audio\//.test(r.blob.type || '')) { img.textContent = '\u266A'; img.style.cssText = 'display:grid;place-items:center;font-size:34px;color:var(--a-fn-audio,#6bd0a8)'; } else if (r.blob) Store.posterOf(r.blob).then((u) => { if (u) img.style.backgroundImage = 'url(' + u + ')'; }).catch(() => {});
+          if (r.dataUrl) img.style.backgroundImage = 'url(' + r.dataUrl + ')'; else if (r.blob && /^audio\//.test(r.blob.type || '')) { img.textContent = '\u266A'; img.style.cssText = 'display:grid;place-items:center;font-size:34px;color:var(--a-fn-audio,#6bd0a8)'; } else if (r.blob) Store.posterOf(r.blob).then((u) => { if (u) { img.style.backgroundImage = 'url(' + u + ')'; upd(); } }).catch(() => {});
         });
+        upd();
       };
       q.addEventListener('input', draw);
+      if (S.mediaTab === 'lib') { const row = h('div', { class: 'ktabs', role: 'tablist' }, [['video', 'Videos'], ['photo', 'Photos'], ['all', 'All']].map((k) => h('button', { role: 'tab', 'data-k': k[0], 'aria-selected': String(kind === k[0]), onclick: () => { kind = k[0]; row.querySelectorAll('button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.k === kind))); draw(); } }, k[1]))); wrap.before(row); }
       (async () => {
         if (S.mediaTab === 'env') {
           try { items = (JSON.parse(localStorage.getItem('vs_custom_environments') || '[]') || []).map((e) => ({ id: e.id, name: e.name, dataUrl: e.dataUrl, createdAt: 0, meta: {} })); } catch (e) { items = []; }
@@ -142,7 +167,7 @@
       body.append(h('div', { class: 'grid fx' }, M.FX.map((fx) => h('button', { class: 'tile fxt' + (cur && cur.fx === fx.id ? ' on' : ''), onclick: () => {
         if (cur) edit(() => { cur.fx = fx.id; }); else edit(() => { const c = M.fxClip(S.eng.t, fx.id); M.addClip(S.p, c); S.sel = c.id; });
         const g = sc(); if (g) previewAt(g.c.start, 1500);
-      } }, h('i', { class: 'fxd fx-' + fx.id }), h('span', null, fx.n)))));
+      } }, (root.EdPreviews ? root.EdPreviews.tile('fx', fx.id) : h('i', { class: 'fxd' })), h('span', null, fx.n)))));
       if (cur) body.append(slider('Intensity', 0, 100, 1, () => (cur.fxi == null ? 65 : cur.fxi), (v) => { cur.fxi = v; }, (v) => Math.round(v) + '%'));
       body.append(h('p', { class: 'mut' }, cur ? 'Drag the effect’s edges on the timeline to choose where it starts and ends.' : 'An effect is added at the playhead and applies to everything beneath it.'));
     }
@@ -330,7 +355,7 @@
     build(body) {
       const f = sc(); if (!f || f.tr.kind !== 'main' || f.tr.clips[0] === f.c) { body.append(h('p', { class: 'empty' }, 'Select a clip that follows another clip on the main track, or tap the small icon between two clips.')); return; } const c = f.c;
       const set = (id) => { edit(() => { c.tr = id ? { type: id, dur: c.tr ? c.tr.dur : 0.6 } : null; }); if (id) previewAt(c.start - Math.max(0.5, (c.tr ? c.tr.dur : 0.6)), 1800); };
-      body.append(h('div', { class: 'grid tr' }, [{ id: '', n: 'None' }].concat(M.TRANSITIONS).map((t) => h('button', { class: 'tile trt' + ((c.tr ? c.tr.type : '') === t.id ? ' on' : ''), onclick: () => set(t.id) }, h('i', { class: 'trd tr-' + (t.id || 'none') }), h('span', null, t.n)))));
+      body.append(h('div', { class: 'grid tr' }, [{ id: '', n: 'None' }].concat(M.TRANSITIONS).map((t) => h('button', { class: 'tile trt' + ((c.tr ? c.tr.type : '') === t.id ? ' on' : ''), onclick: () => set(t.id) }, (t.id && root.EdPreviews ? root.EdPreviews.tile('tr', t.id) : h('i', { class: 'trd none' })), h('span', null, t.n)))));
       if (c.tr) body.append(slider('Duration', 0.2, 2, 0.05, () => c.tr.dur, (v) => { c.tr.dur = v; }, (v) => v.toFixed(2) + 's'),
         h('button', { class: 'btn', onclick: () => edit(() => { const m = M.mainTrack(S.p); m.clips.forEach((x, i) => { if (i > 0) x.tr = { type: c.tr.type, dur: c.tr.dur }; }); }) }, 'Apply to all cuts'));
     }
@@ -342,27 +367,67 @@
     const E = root.EdExport, caps = E ? await E.capabilities(S.p.ratio).catch(() => ({ mp4: false })) : { mp4: false }, rec = !!(root.MediaRecorder && HTMLCanvasElement.prototype.captureStream);
     if (!caps.mp4 && !rec) { U.modal([h('h3', null, 'Export not supported here'), h('p', { class: 'mut' }, 'This browser cannot record or encode video from the editor. Open Genesis in Chrome on Android or desktop to export.'), h('button', { class: 'btn key', onclick: (e) => e.target.closest('.modal').remove() }, 'OK')]); return; }
     const pj = E && E.pendingJob ? await E.pendingJob(S.p).catch(() => null) : null, banner = h('div');
-    const o = { res: 720, fps: 30, q: 0.16, fmt: caps.mp4 ? 'mp4' : 'webm', preset: 'custom' }, box = h('div'); let m;
+    const low = (navigator.deviceMemory || 8) <= 4, top = caps.mp4 ? caps.maxRes : 1080;
+    const o = { res: low ? 720 : Math.min(1080, top || 1080), fps: 30, q: 0.16, fmt: caps.mp4 ? 'mp4' : 'webm', preset: 'custom' }, box = h('div'), pre = h('div', { class: 'preflight' }); let m, free = null, loud = null;
     if (pj && caps.mp4) {
       const pct = Math.round(pj.pct * 100), gone = () => banner.remove();
       banner.className = 'resume'; banner.append(h('b', null, 'Unfinished export · ' + pct + '%'),
         h('p', { class: 'mut' }, pj.valid ? 'It was paused or interrupted. Resuming keeps everything already encoded.' : 'You changed the edit since then, so it cannot be resumed.'),
         h('div', { class: 'chips' }, pj.valid ? h('button', { class: 'chip on', 'data-act': 'resume', onclick: () => { m.close(); run(o, pj.job); } }, 'Resume') : '', h('button', { class: 'chip', 'data-act': 'discard', onclick: async () => { await E.discardJob(S.p); gone(); } }, 'Discard')));
     }
+    /* named stops: a slider plus the same values as buttons, so both thumbs and keyboards work */
+    const stops = (label, opts, cur, set) => {
+      const i = Math.max(0, opts.findIndex((x) => x[0] === cur));
+      const rng = h('input', { type: 'range', min: 0, max: opts.length - 1, step: 1, value: i, 'aria-label': label, 'aria-valuetext': opts[i][1] });
+      rng.addEventListener('change', () => { set(opts[+rng.value][0]); });
+      return h('div', { class: 'stops' }, h('div', { class: 'sh' }, h('span', null, label), h('output', null, opts[i][1])), rng,
+        h('div', { class: 'chips' }, opts.map((x) => h('button', { class: 'chip' + (x[0] === cur ? ' on' : ''), 'aria-pressed': String(x[0] === cur), onclick: () => set(x[0]) }, x[1]))));
+    };
+    const size = (b) => b >= 1e9 ? (b / 1e9).toFixed(1) + ' GB' : b >= 1e6 ? Math.round(b / 1e6) + ' MB' : Math.max(1, Math.round(b / 1e3)) + ' KB';
     const draw = () => {
       box.innerHTML = ''; const r = M.ratioOf(S.p.ratio), dur = M.duration(S.p), mp4 = o.fmt === 'mp4', maxRes = mp4 ? caps.maxRes : 1080;
       if (o.res > maxRes) o.res = maxRes;
       const can60 = !mp4 || !caps.fps60 || caps.fps60[o.res] !== false; if (o.fps > 30 && !can60) o.fps = 30;
-      if (E) box.append(sect('For'), h('div', { class: 'chips' }, [h('button', { class: 'chip' + (o.preset === 'custom' ? ' on' : ''), onclick: () => { o.preset = 'custom'; draw(); } }, 'Custom')].concat(E.PRESETS.map((p) => h('button', { class: 'chip' + (o.preset === p.id ? ' on' : ''), onclick: () => { o.preset = p.id; o.res = Math.min(p.res, caps.mp4 ? caps.maxRes : 1080); o.fps = p.fps; o.q = 0.16; if (caps.mp4) o.fmt = 'mp4'; draw(); } }, p.label)))));
-      const pr = E && E.PRESETS.find((p) => p.id === o.preset); if (pr && pr.ratio !== S.p.ratio) box.append(h('p', { class: 'mut' }, 'This project is ' + S.p.ratio + ' and ' + pr.label + ' is usually ' + pr.ratio + '. Change the canvas in the Canvas tool if you want it to fill the screen.'));
+      const resOpts = [[480, '480p'], [540, '540p'], [720, '720p'], [1080, '1080p'], [1440, '2K'], [2160, '4K']].filter((x) => x[0] <= maxRes);
+      const fpsOpts = [[24, '24'], [25, '25'], [30, '30'], [50, '50'], [60, '60']].filter((x) => x[0] <= 30 || can60);
+      box.append(stops('Resolution', resOpts, o.res, (v) => { o.res = v; o.preset = 'custom'; draw(); }), stops('Frame rate', fpsOpts, o.fps, (v) => { o.fps = v; o.preset = 'custom'; draw(); }),
+        sect('Quality'), chips([[0.1, 'Smaller'], [0.16, 'Recommended'], [0.26, 'Higher']], o.q, (v) => { o.q = v; draw(); }));
+      if (low && o.res > 720) box.append(h('p', { class: 'warnline' }, '▲ This phone is on the low tier. ' + o.res + 'p may be slow or run out of memory.'));
+      if (E) box.append(sect('For'), h('div', { class: 'chips' }, E.PRESETS.map((p) => h('button', { class: 'chip' + (o.preset === p.id ? ' on' : ''), onclick: () => { o.preset = p.id; o.res = Math.min(p.res, caps.mp4 ? caps.maxRes : 1080); o.fps = p.fps; o.q = 0.16; if (caps.mp4) o.fmt = 'mp4'; draw(); } }, p.label))));
+      const pr = E && E.PRESETS.find((p) => p.id === o.preset); if (pr && pr.ratio !== S.p.ratio) box.append(h('p', { class: 'mut' }, 'This project is ' + S.p.ratio + ' and ' + pr.label + ' is usually ' + pr.ratio + '. Change the canvas in Ratio if you want it to fill the screen.'));
       if (caps.mp4 && rec) box.append(sect('Format'), chips([['mp4', 'MP4 (fast)'], ['webm', 'WebM (real time)']], o.fmt, (v) => { o.fmt = v; draw(); }));
-      const resOpts = [[540, '540p'], [720, '720p'], [1080, '1080p']].concat(mp4 && caps.maxRes >= 2160 ? [[2160, '4K']] : []);
-      box.append(sect('Resolution'), chips(resOpts, o.res, (v) => { o.res = v; o.preset = 'custom'; draw(); }), sect('Frame rate'), chips([[24, '24'], [30, '30']].concat(can60 ? [[60, '60']] : []), o.fps, (v) => { o.fps = v; o.preset = 'custom'; draw(); }),
-        sect('Quality'), chips([[0.1, 'Good'], [0.16, 'High'], [0.26, 'Max']], o.q, (v) => { o.q = v; draw(); }));
-      const long = E ? E.longSide(o.res, r) : o.res, mb = Math.round((E ? E.bitrateFor(long, o.res, o.fps, o.q) : long * o.res * o.fps * o.q) * dur / 8 / 1e5) / 10;
-      box.append(h('p', { class: 'mut' }, r.id + ' · about ' + mb + ' MB · ' + (mp4 ? 'renders frame by frame, usually faster than real time. If it is interrupted you can resume it. Keep this screen open.' : 'exports in real time (about ' + Math.ceil(dur) + 's). Keep this screen open.')));
-    }; draw();
-    m = U.modal([h('h3', null, 'Export video'), banner, box, h('div', { class: 'mbtns' }, h('button', { class: 'btn', onclick: () => m.close() }, 'Cancel'), h('button', { class: 'btn key', onclick: () => { m.close(); run(o); } }, 'Export'))]);
+      const long = E ? E.longSide(o.res, r) : o.res, bytes = (E ? E.bitrateFor(long, o.res, o.fps, o.q) : long * o.res * o.fps * o.q) * dur / 8;
+      const last = S.lastExport, secs = !mp4 ? dur : (last && last.rate ? dur * last.rate * (long * o.res * o.fps) / last.px : null);
+      const time = secs == null ? 'Known after first export' : secs < 60 ? 'About ' + Math.max(1, Math.ceil(secs)) + ' s' : 'About ' + Math.ceil(secs / 60) + ' min';
+      box.append(h('dl', { class: 'est' }, [['Size', size(bytes)], ['Time', time], ['Free space', free == null ? 'Unknown' : size(free)]].map((x) => h('div', null, h('dt', null, x[0]), h('dd', null, x[1])))));
+      if (free != null && free < bytes * 2) box.append(h('p', { class: 'warnline' }, '▲ Storage is nearly full. Clean up before exporting.'));
+    };
+    /* pre-flight: everything that could surprise the person, named before they commit */
+    const line = (kind, text, action) => h('div', { class: 'pf ' + kind }, h('b', { 'aria-hidden': 'true' }, { ok: '✓', warn: '▲', ai: '✦ AI', pro: 'PRO' }[kind]), h('span', null, text), action || '');
+    const preflight = () => {
+      pre.innerHTML = '';
+      const clips = []; S.p.tracks.forEach((t) => { if (!t.hidden) t.clips.forEach((c) => clips.push(c)); });
+      const pro = clips.filter((c) => c.pro);
+      if (pro.length) pre.append(line('pro', pro.length + ' Pro item' + (pro.length > 1 ? 's' : '') + ': ' + pro.map((c) => c.proName || c.type).join(', '), h('button', { class: 'chip', onclick: () => { edit(() => pro.forEach((c) => { delete c.pro; delete c.proName; if (c.type === 'fx') M.removeClip(S.p, c.id); })); preflight(); } }, 'Replace with free')));
+      const missing = Array.from(new Set(clips.filter((c) => c.assetId && !S.blobs[c.assetId]).map((c) => (S.p.assets[c.assetId] || {}).name || 'a file')));
+      if (missing.length) pre.append(line('warn', 'Missing media: ' + missing.join(', ') + '. It will be left out.'));
+      if (clips.some((c) => M.cutoutOn ? M.cutoutOn(c) : c.cutout && c.cutout.on)) pre.append(line('ai', 'Cutout is rendered again at export quality, so it takes longer.'));
+      if (loud) pre.append(line(loud[0], loud[1]));
+    };
+    draw(); preflight();
+    const sheet = U.modal([h('div', { class: 'exhead' }, h('h3', null, 'Export video'), h('button', { class: 'ibtn', 'aria-label': 'Close', onclick: () => m.close() }, I('close', 22))), h('div', { class: 'exbody' }, banner, box, pre),
+      h('div', { class: 'mbtns' }, h('button', { class: 'btn', onclick: () => m.close() }, 'Cancel'), h('button', { class: 'btn key', onclick: () => { m.close(); run(o); } }, 'Export'))]);
+    m = sheet; sheet.card.classList.add('exsheet');
+    if (navigator.storage && navigator.storage.estimate) navigator.storage.estimate().then((q) => { free = Math.max(0, (q.quota || 0) - (q.usage || 0)); if (box.isConnected) draw(); }).catch(() => {});
+    const L = root.GenesisLoudness, dur = M.duration(S.p);
+    if (E && E.mixAudio && L && root.OfflineAudioContext && dur <= 300) {
+      loud = ['ok', 'Checking loudness…']; preflight();
+      E.mixAudio(S.eng, dur).then((buf) => {
+        if (!buf) loud = ['warn', 'This video has no sound.'];
+        else { const v = L.measure([buf.getChannelData(0), buf.getChannelData(1)], buf.sampleRate); loud = !isFinite(v) ? ['warn', 'This video is silent.'] : Math.abs(v + 16) <= 1 ? ['ok', 'Loudness on target, ' + v.toFixed(1) + ' LUFS'] : ['warn', 'Loudness ' + v.toFixed(1) + ' LUFS. The target is -16; Mix can match it.']; }
+        if (pre.isConnected) preflight();
+      }).catch(() => { loud = null; if (pre.isConnected) preflight(); });
+    }
   };
   async function run(o, resumeJob) {
     const r = M.ratioOf(S.p.ratio), E = root.EdExport, long = E ? E.longSide(o.res, r) : Math.round(o.res * Math.max(r.w, r.h) / Math.min(r.w, r.h)), opt = { long, fps: o.fps, bitrate: E ? E.bitrateFor(long, o.res, o.fps, o.q) : Math.round(long * o.res * o.fps * o.q) };
@@ -374,8 +439,12 @@
     opt.onProgress = (p) => { bar.firstChild.style.width = (p * 100) + '%'; pct.textContent = Math.round(p * 100) + '%'; };
     opt.onStatus = (t) => { note.textContent = t; };
     S.eng.setProxy(false);
-    try { const blob = o.fmt === 'mp4' ? await E.exportMp4(S.eng, opt) : await S.eng.exportVideo(opt); m.close(); if (!blob) { toast(paused ? 'Export paused. Open Export to resume it.' : 'Export cancelled'); return; } S.lastExport = { fmt: o.fmt, ms: Math.round(performance.now() - t0), bytes: blob.size }; result(blob); }
-    catch (e) { m.close(); toast((o.fmt === 'mp4' ? 'MP4 export failed: ' : 'Export failed: ') + (e && e.message ? e.message : e) + (o.fmt === 'mp4' ? '. What was already encoded is kept; open Export to resume, or try WebM.' : '')); }
+    try { const blob = o.fmt === 'mp4' ? await E.exportMp4(S.eng, opt) : await S.eng.exportVideo(opt); m.close(); if (!blob) { toast(paused ? 'Export paused. Open Export to resume it.' : 'Export cancelled'); return; } const ms = Math.round(performance.now() - t0), d = M.duration(S.p); S.lastExport = { fmt: o.fmt, ms, bytes: blob.size, res: o.res, rate: o.fmt === 'mp4' && d ? ms / 1000 / d : null, px: long * o.res * o.fps }; result(blob); }
+    catch (e) {
+      m.close(); const lower = [2160, 1440, 1080, 720, 540, 480].find((x) => x < o.res); let f;
+      f = U.modal([h('h3', null, 'Export stopped at ' + pct.textContent), h('p', null, 'Your project is safe.' + (lower ? ' Try ' + lower + 'p.' : '')), h('p', { class: 'mut' }, String(e && e.message ? e.message : e) + (o.fmt === 'mp4' ? ' What was already encoded is kept; open Export to resume.' : '')),
+        h('div', { class: 'mbtns' }, h('button', { class: 'btn', onclick: () => f.close() }, 'Close'), lower ? h('button', { class: 'btn key', onclick: () => { f.close(); run(Object.assign({}, o, { res: lower })); } }, 'Try ' + lower + 'p') : '')]);
+    }
     finally { S.eng.setProxy(true); if (wl && wl.release) wl.release(); U.updPlay(); }
   }
 
@@ -394,13 +463,13 @@
     const btns = [h('a', { class: 'btn key', href: url, download: name }, I('download', 18), 'Save to device')];
     if (root.VS && root.VS.storage) {
       let savedId = null; const libBtn = h('button', { class: 'btn', onclick: async () => {
-        if (savedId) { location.href = 'projects.html#rec-' + savedId; return; }
+        if (savedId) { location.href = 'take.html?id=' + encodeURIComponent(savedId); return; }
         try { savedId = await root.VS.storage.saveRecording(blob, { title: S.p.name + ' (edit)', createdAt: new Date().toLocaleString(), source: 'editor', aspect: S.p.ratio }); toast('Saved to your Genesis library'); libBtn.textContent = 'Open in library'; } catch (er) { toast('Could not save to library'); }
       } }, 'Save to Genesis library'); btns.push(libBtn);
     }
     btns.push(h('button', { class: 'btn', onclick: () => sendFrameToStudio() }, 'Use a frame in Studio'));
     if (navigator.canShare && navigator.canShare({ files: [new File([blob], name, { type: blob.type })] })) btns.push(h('button', { class: 'btn', onclick: () => navigator.share({ files: [new File([blob], name, { type: blob.type })], title: S.p.name }).catch(() => {}) }, I('share', 18), 'Share'));
-    m = U.modal([h('h3', null, 'Your video is ready'), h('video', { src: url, controls: true, playsinline: true, class: 'rvid' }), h('div', { class: 'rbtns' }, btns), h('button', { class: 'btn', onclick: () => m.close() }, 'Done')]);
+    m = U.modal([h('h3', null, 'Your video is ready'), h('p', { class: 'mut' }, (S.lastExport && S.lastExport.res ? S.lastExport.res + 'p · ' : '') + (blob.size / 1e6).toFixed(1) + ' MB'), h('video', { src: url, controls: true, playsinline: true, class: 'rvid' }), h('div', { class: 'rbtns' }, btns), h('button', { class: 'btn', onclick: () => m.close() }, 'Done')]);
   }
 
   U.ui = { slider, chips, swatches, tabs, sect, pick, sc, previewAt, mediaTargets, run };

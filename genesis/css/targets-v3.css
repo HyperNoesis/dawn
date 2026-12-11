@@ -1,0 +1,21 @@
+/* Design Vision v3, rule T: every interactive element is at least 44 x 44, no text under 12 px. Loaded last on hub and studio pages. */
+.u-brand.brand-mini,.u-brand{min-height:44px!important;display:inline-flex;align-items:center}
+.sec-head a,.see-all,a[href*="environments"].link,main a.link,.hm-head a,section header a{display:inline-flex;align-items:center;min-height:44px!important}
+.tab,#perWeek,#perMonth,.seg button,.chips button{min-height:44px!important}
+.fav-btn{min-width:44px!important;min-height:44px!important}
+#frSkip,.fr-skip{min-width:44px!important;min-height:44px!important}
+
+.settings-tabs a,.set-nav a,nav[aria-label*="ettings"] a{display:inline-flex;align-items:center;min-height:44px!important}
+#backHomeLink,.back-home{min-width:44px!important;min-height:44px!important;display:inline-flex;align-items:center;justify-content:center}
+#studioShell .btn,#studioShell .btn.ghost,#dockStart,#focusModeBtn{min-height:44px!important;min-width:44px!important}
+.ux-x{min-width:44px!important;min-height:44px!important}
+.ux-num{font-size:12px}
+#studioShell .studio-tools-toggle{font-size:12px!important;min-width:44px!important;min-height:44px!important;height:44px!important;padding:0 8px!important}
+#studioShell .studio-tools-toggle::before{content:none!important}
+.hx-head a{display:inline-flex!important;align-items:center;min-height:44px!important;min-width:44px!important}
+.hx-room small,small{font-size:12px!important}
+a[href^="#set-"]{display:inline-flex!important;align-items:center;min-height:44px!important}
+#studioShell a.btn,#studioShell .ux-x{min-height:44px!important;min-width:44px!important}
+#backHomeLink,.back-home{width:auto!important;min-width:44px!important;padding-inline:8px!important}
+#studioShell .studio-topbar .back-home{min-width:44px!important;width:44px!important}
+.ai-mark{font-size:12px;font-weight:600;padding:0 6px;margin-right:6px;border-radius:6px;border:1px solid currentColor}

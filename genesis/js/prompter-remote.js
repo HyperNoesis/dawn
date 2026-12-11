@@ -1,6 +1,6 @@
 /**
  * Phone remote, studio side. Opens a private room on the signalling server (js/config.js signalingUrl) and obeys a
- * short WHITELIST of commands from a second phone (remote.html): prompter controls and Show NEXT/Back.
+ * short WHITELIST of commands from a second phone (remote.html): prompter controls, Show NEXT/Back, and Record/Stop (only once the camera is already on).
  * Only tiny JSON commands travel through the server; never video, audio or the script. The random room code is the secret.
  * If the server is not reachable the panel says so and nothing else is affected.
  */
@@ -14,11 +14,12 @@
     const PC = () => window.VS.PrompterCore;
     function snapshot() {
       const p = window.VS.prompter, S = window.VS.Show;
-      return { type: 'remote-state', playing: !!(p && p.playing), speed: p ? p.state.speed : 0, size: p ? p.state.size : 0, mode: p ? p.mode : '', step: S ? S.cur : -1, steps: S ? S.cues.length : 0 };
+      return { type: 'remote-state', playing: !!(p && p.playing), speed: p ? p.state.speed : 0, size: p ? p.state.size : 0, mode: p ? p.mode : '', step: S ? S.cur : -1, steps: S ? S.cues.length : 0, recording: !!(window.VS.recordingActive && window.VS.recordingActive()) };
     }
     function broadcast() { if (!ws || ws.readyState !== 1) return; const s = snapshot(); peers.forEach((id) => ws.send(JSON.stringify(Object.assign({ to: id }, s)))); }
     function apply(cmd) {
       const p = window.VS.prompter, S = window.VS.Show;
+      if (cmd === 'record') return !!(window.VS.remoteRecord && window.VS.remoteRecord(true)); if (cmd === 'stop') return !!(window.VS.remoteRecord && window.VS.remoteRecord(false));
       if (cmd === 'step-next') return !!(S && S.next()); if (cmd === 'step-back') return !!(S && S.back());
       return !!(p && p.command(cmd));
     }

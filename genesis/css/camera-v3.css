@@ -1,0 +1,27 @@
+/* Camera, Remote (Design Vision v3, screen 17). Workbench tokens only. One main action per page. */
+body.cmp{min-height:100dvh;display:flex;flex-direction:column;background:var(--wb-0);color:var(--tx)}
+body.cmp button{min-height:48px;border-radius:var(--r-1);border:1px solid var(--wb-input);background:transparent;color:var(--tx);font:600 var(--t-label)/16px system-ui,sans-serif;padding:0 16px;cursor:pointer}
+body.cmp button:hover:not(:disabled){background:var(--wb-3)}
+body.cmp button:active:not(:disabled){background:var(--wb-4)}
+body.cmp button:disabled{color:var(--tx-off);border-color:var(--wb-line-strong);cursor:not-allowed}
+body.cmp button.big{min-height:56px;background:var(--key);border-color:var(--key);color:var(--on-key);font-size:var(--t-body)}
+body.cmp button.big:hover:not(:disabled){background:var(--key);filter:brightness(.94)}
+body.cmp button.big:disabled{background:var(--wb-2);border-color:var(--wb-line-strong);color:var(--tx-off)}
+body.cmp button.next:not(:disabled){background:var(--wb-2);border-color:var(--key);color:var(--tx)}
+.conn{display:inline-flex;align-items:center;gap:8px;min-height:32px;margin:8px 16px;font:600 var(--t-small)/16px system-ui,sans-serif;color:var(--tx-2);align-self:flex-start}
+.conn::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--tx-3)}
+.conn[data-s=connected]{color:var(--ok)}.conn[data-s=connected]::before{background:var(--ok)}
+.conn[data-s=connecting]::before,.conn[data-s=reconnecting]::before{background:var(--info)}
+.conn[data-s=reconnecting]{color:var(--warn)}.conn[data-s=reconnecting]::before{background:var(--warn)}
+.conn[data-s=lost]{color:var(--err)}.conn[data-s=lost]::before{background:var(--err)}
+body.cmp #st{padding:8px 16px;color:var(--tx-2);font-size:var(--t-label)}
+body.cmp #st.ok{color:var(--ok)}body.cmp #st.bad{color:var(--err)}
+body.cmp .info{color:var(--tx-3);font-size:var(--t-small);line-height:16px;padding:0 16px}
+body.cmp video{width:100%;max-height:60dvh;background:var(--pic);object-fit:contain}
+body.cmp .stack{display:grid;gap:8px;padding:16px;margin-top:auto}
+body.cmp .code{padding:0 16px;color:var(--tx-2);font:500 var(--t-small)/16px ui-monospace,monospace}
+/* Remote: controls sit in the lower third, thumb reach */
+body.cmp .grid{margin-top:auto;padding:16px calc(16px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) 16px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+body.cmp .grid .big,body.cmp .grid .gap{grid-column:1/-1}
+body.cmp button.rec{background:var(--rec-fill);border-color:var(--rec-fill);color:var(--on-rec-fill)}
+body.cmp button.rec[aria-pressed="true"]::before{content:"\25CF  "}

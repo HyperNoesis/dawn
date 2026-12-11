@@ -1,17 +1,22 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Genesis Camera</title><link rel="icon" href="assets/genesis-logo-atelier.png"><meta name="theme-color" content="#0B0E14">
+<html lang="en" data-surface="workbench" data-theme="dark"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Genesis Camera</title><link rel="icon" href="assets/genesis-logo-atelier.png"><meta name="theme-color" content="#0C0C0D">
 <link rel="stylesheet" href="css/genesis-system.css">
 <link rel="stylesheet" href="css/atelier-tokens.css">
 <script>(function(){try{var d=document.documentElement,s={};try{s=JSON.parse(localStorage.getItem('genesis.appearance.v1')||'{}')}catch(e){}var m=s.mode||'dark',k=m==='system'?(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches):m==='dark',a=s.accent;if(!a||(a==='violet'&&!localStorage.getItem('genesis.atelier.v2')))a='amber';d.dataset.theme=k?'dark':'light';d.dataset.style=s.style||'atelier';d.dataset.accent=a;d.dataset.density=s.density||'creator';d.style.colorScheme=k?'dark':'light'}catch(e){}})()</script>
+<link rel="stylesheet" href="css/tokens.css"><link rel="stylesheet" href="css/camera-v3.css">
+<script>(function(d){d.dataset.theme="dark";d.style.colorScheme="dark"})(document.documentElement)</script>
 </head><body class="cmp">
 <header class="cmp-head"><img src="assets/genesis-logo-atelier.png" alt=""><div><h1>Genesis Camera</h1><small>Use this phone as a camera</small></div></header>
+<p class="code">Room <b id="code"></b></p>
+<div class="conn" id="badge" data-s="idle" role="status">Not connected</div>
 <div id="st" role="status" aria-live="polite">Starting…</div>
 <video id="v" autoplay muted playsinline></video>
 <div class="stack"><button class="big" id="bStart" style="display:block;width:100%">Start camera</button>
-<button id="bFlip" disabled>Switch front or back camera</button>
-<button id="bStop" disabled>Stop camera</button></div>
-<p class="info">Only video is sent, straight to your studio. Keep this screen on. The same Wi-Fi network gives the best result.</p>
+<button id="bFlip" disabled>Flip</button>
+<button id="bStop" disabled>End</button>
+<button id="bRejoin" hidden>Rejoin</button></div>
+<p class="info">Only video is sent to your studio. Sound is not sent from this phone. Keep this screen on. The same Wi-Fi network gives the best result.</p>
 <script src="js/config.js"></script><script src="js/prompter-core.js"></script><script src="js/multisource-core.js"></script><script src="js/cam.js"></script>
 <script src="js/genesis-design.js"></script>
 </body></html>

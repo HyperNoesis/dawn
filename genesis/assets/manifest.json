@@ -1,0 +1,1881 @@
+{
+ "version": 1,
+ "generated_by": "tools/build-manifest.js",
+ "premium": "undecided: every pro and metered flag is false",
+ "assets": [
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "fx.zigzag",
+   "type": "effect",
+   "name": "Zigzag",
+   "license": "own",
+   "tags": [
+    "wave"
+   ],
+   "preview": "live:EdPreviews.fx(zigzag)",
+   "sizeKB": 0
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "fx.wave",
+   "type": "effect",
+   "name": "Wave",
+   "license": "own",
+   "tags": [
+    "wave"
+   ],
+   "preview": "live:EdPreviews.fx(wave)",
+   "sizeKB": 0
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "fx.glitch",
+   "type": "effect",
+   "name": "Glitch",
+   "license": "own",
+   "tags": [
+    "glitch",
+    "retro"
+   ],
+   "preview": "live:EdPreviews.fx(glitch)",
+   "sizeKB": 0
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "fx.rgb",
+   "type": "effect",
+   "name": "RGB Split",
+   "license": "own",
+   "tags": [
+    "glitch",
+    "retro"
+   ],
+   "preview": "live:EdPreviews.fx(rgb)",
+   "sizeKB": 0
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "fx.shake",
+   "type": "effect",
+   "name": "Shake",
+   "license": "own",
+   "tags": [
+    "motion"
+   ],
+   "preview": "live:EdPreviews.fx(shake)",
+   "sizeKB": 0
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "fx.pulse",
+   "type": "effect",
+   "name": "Beat Pulse",
+   "license": "own",
+   "tags": [
+    "beat"
+   ],
+   "preview": "live:EdPreviews.fx(pulse)",
+   "sizeKB": 0
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "fx.vhs",
+   "type": "effect",
+   "name": "VHS",
+   "license": "own",
+   "tags": [
+    "retro"
+   ],
+   "preview": "live:EdPreviews.fx(vhs)",
+   "sizeKB": 0
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "fx.glow",
+   "type": "effect",
+   "name": "Glow",
+   "license": "own",
+   "tags": [
+    "light"
+   ],
+   "preview": "live:EdPreviews.fx(glow)",
+   "sizeKB": 0
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "fx.ghost",
+   "type": "effect",
+   "name": "Ghost Trail",
+   "license": "own",
+   "tags": [
+    "motion"
+   ],
+   "preview": "live:EdPreviews.fx(ghost)",
+   "sizeKB": 0
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "fx.mirror",
+   "type": "effect",
+   "name": "Mirror",
+   "license": "own",
+   "tags": [
+    "geometry"
+   ],
+   "preview": "live:EdPreviews.fx(mirror)",
+   "sizeKB": 0
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "fx.pixel",
+   "type": "effect",
+   "name": "Pixelate",
+   "license": "own",
+   "tags": [
+    "retro"
+   ],
+   "preview": "live:EdPreviews.fx(pixel)",
+   "sizeKB": 0
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "fx.blur",
+   "type": "effect",
+   "name": "Soft Blur",
+   "license": "own",
+   "tags": [
+    "soft"
+   ],
+   "preview": "live:EdPreviews.fx(blur)",
+   "sizeKB": 0
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "fx.flash",
+   "type": "effect",
+   "name": "Strobe",
+   "license": "own",
+   "tags": [
+    "light"
+   ],
+   "preview": "live:EdPreviews.fx(flash)",
+   "sizeKB": 0
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "fx.bars",
+   "type": "effect",
+   "name": "Cinema Bars",
+   "license": "own",
+   "tags": [
+    "cinema"
+   ],
+   "preview": "live:EdPreviews.fx(bars)",
+   "sizeKB": 0
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "tr.fade",
+   "type": "transition",
+   "name": "Dissolve",
+   "license": "own",
+   "tags": [
+    "transition"
+   ],
+   "preview": "live:EdPreviews.transition(fade)",
+   "sizeKB": 0
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "tr.black",
+   "type": "transition",
+   "name": "Dip Black",
+   "license": "own",
+   "tags": [
+    "transition"
+   ],
+   "preview": "live:EdPreviews.transition(black)",
+   "sizeKB": 0
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "tr.white",
+   "type": "transition",
+   "name": "Flash",
+   "license": "own",
+   "tags": [
+    "transition"
+   ],
+   "preview": "live:EdPreviews.transition(white)",
+   "sizeKB": 0
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "tr.slideL",
+   "type": "transition",
+   "name": "Slide Left",
+   "license": "own",
+   "tags": [
+    "transition"
+   ],
+   "preview": "live:EdPreviews.transition(slideL)",
+   "sizeKB": 0
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "tr.slideR",
+   "type": "transition",
+   "name": "Slide Right",
+   "license": "own",
+   "tags": [
+    "transition"
+   ],
+   "preview": "live:EdPreviews.transition(slideR)",
+   "sizeKB": 0
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "tr.slideU",
+   "type": "transition",
+   "name": "Slide Up",
+   "license": "own",
+   "tags": [
+    "transition"
+   ],
+   "preview": "live:EdPreviews.transition(slideU)",
+   "sizeKB": 0
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "tr.zoom",
+   "type": "transition",
+   "name": "Zoom In",
+   "license": "own",
+   "tags": [
+    "transition"
+   ],
+   "preview": "live:EdPreviews.transition(zoom)",
+   "sizeKB": 0
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "tr.zoomout",
+   "type": "transition",
+   "name": "Zoom Out",
+   "license": "own",
+   "tags": [
+    "transition"
+   ],
+   "preview": "live:EdPreviews.transition(zoomout)",
+   "sizeKB": 0
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "tr.spin",
+   "type": "transition",
+   "name": "Spin",
+   "license": "own",
+   "tags": [
+    "transition"
+   ],
+   "preview": "live:EdPreviews.transition(spin)",
+   "sizeKB": 0
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "tr.wipe",
+   "type": "transition",
+   "name": "Wipe",
+   "license": "own",
+   "tags": [
+    "transition"
+   ],
+   "preview": "live:EdPreviews.transition(wipe)",
+   "sizeKB": 0
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "tr.zigzag",
+   "type": "transition",
+   "name": "Zigzag Wipe",
+   "license": "own",
+   "tags": [
+    "transition"
+   ],
+   "preview": "live:EdPreviews.transition(zigzag)",
+   "sizeKB": 0
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "tr.circle",
+   "type": "transition",
+   "name": "Circle",
+   "license": "own",
+   "tags": [
+    "transition"
+   ],
+   "preview": "live:EdPreviews.transition(circle)",
+   "sizeKB": 0
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "tr.glitch",
+   "type": "transition",
+   "name": "Glitch",
+   "license": "own",
+   "tags": [
+    "transition"
+   ],
+   "preview": "live:EdPreviews.transition(glitch)",
+   "sizeKB": 0
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "tr.blur",
+   "type": "transition",
+   "name": "Blur",
+   "license": "own",
+   "tags": [
+    "transition"
+   ],
+   "preview": "live:EdPreviews.transition(blur)",
+   "sizeKB": 0
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "look.none",
+   "type": "look",
+   "name": "Natural",
+   "license": "own",
+   "tags": [
+    "colour",
+    "lut"
+   ],
+   "file": "assets/luts/none.cube",
+   "preview": "live:Lut.apply(none)",
+   "sizeKB": 130
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "look.warm",
+   "type": "look",
+   "name": "Warm",
+   "license": "own",
+   "tags": [
+    "colour",
+    "lut"
+   ],
+   "file": "assets/luts/warm.cube",
+   "preview": "live:Lut.apply(warm)",
+   "sizeKB": 130
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "look.cool",
+   "type": "look",
+   "name": "Cool",
+   "license": "own",
+   "tags": [
+    "colour",
+    "lut"
+   ],
+   "file": "assets/luts/cool.cube",
+   "preview": "live:Lut.apply(cool)",
+   "sizeKB": 130
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "look.cinema",
+   "type": "look",
+   "name": "Cinema",
+   "license": "own",
+   "tags": [
+    "colour",
+    "lut"
+   ],
+   "file": "assets/luts/cinema.cube",
+   "preview": "live:Lut.apply(cinema)",
+   "sizeKB": 130
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "look.vivid",
+   "type": "look",
+   "name": "Vivid",
+   "license": "own",
+   "tags": [
+    "colour",
+    "lut"
+   ],
+   "file": "assets/luts/vivid.cube",
+   "preview": "live:Lut.apply(vivid)",
+   "sizeKB": 130
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "look.soft",
+   "type": "look",
+   "name": "Soft",
+   "license": "own",
+   "tags": [
+    "colour",
+    "lut"
+   ],
+   "file": "assets/luts/soft.cube",
+   "preview": "live:Lut.apply(soft)",
+   "sizeKB": 130
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "look.film",
+   "type": "look",
+   "name": "Film",
+   "license": "own",
+   "tags": [
+    "colour",
+    "lut"
+   ],
+   "file": "assets/luts/film.cube",
+   "preview": "live:Lut.apply(film)",
+   "sizeKB": 130
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "look.mono",
+   "type": "look",
+   "name": "Black and white",
+   "license": "own",
+   "tags": [
+    "colour",
+    "lut"
+   ],
+   "file": "assets/luts/mono.cube",
+   "preview": "live:Lut.apply(mono)",
+   "sizeKB": 130
+  },
+  {
+   "author": "Florian Karsten",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "font.spacegrotesk-variable",
+   "type": "font",
+   "name": "Space Grotesk",
+   "license": "OFL-1.1",
+   "licenseFile": "assets/fonts/OFL-SpaceGrotesk.txt",
+   "tags": [
+    "font"
+   ],
+   "file": "assets/fonts/SpaceGrotesk-Variable.woff2",
+   "preview": "live:font-face",
+   "sizeKB": 49
+  },
+  {
+   "author": "Instrument",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "font.instrumentserif-regular",
+   "type": "font",
+   "name": "Instrument Serif",
+   "license": "OFL-1.1",
+   "licenseFile": "assets/fonts/OFL-InstrumentSerif.txt",
+   "tags": [
+    "font"
+   ],
+   "file": "assets/fonts/InstrumentSerif-Regular.woff2",
+   "preview": "live:font-face",
+   "sizeKB": 21
+  },
+  {
+   "author": "Instrument",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "font.instrumentserif-italic",
+   "type": "font",
+   "name": "Instrument Serif Italic",
+   "license": "OFL-1.1",
+   "licenseFile": "assets/fonts/OFL-InstrumentSerif.txt",
+   "tags": [
+    "font"
+   ],
+   "file": "assets/fonts/InstrumentSerif-Italic.woff2",
+   "preview": "live:font-face",
+   "sizeKB": 22
+  },
+  {
+   "author": "Cyreal",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "font.lora-variable",
+   "type": "font",
+   "name": "Lora",
+   "license": "OFL-1.1",
+   "licenseFile": "assets/fonts/OFL-Lora.txt",
+   "tags": [
+    "font"
+   ],
+   "file": "assets/fonts/Lora-Variable.woff2",
+   "preview": "live:font-face",
+   "sizeKB": 37
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "sfx.whoosh",
+   "type": "sound",
+   "name": "Whoosh",
+   "license": "own",
+   "tags": [
+    "sound",
+    "synthesised"
+   ],
+   "preview": "live:play",
+   "sizeKB": 0
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "sfx.pop",
+   "type": "sound",
+   "name": "Pop",
+   "license": "own",
+   "tags": [
+    "sound",
+    "synthesised"
+   ],
+   "preview": "live:play",
+   "sizeKB": 0
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "sfx.ding",
+   "type": "sound",
+   "name": "Ding",
+   "license": "own",
+   "tags": [
+    "sound",
+    "synthesised"
+   ],
+   "preview": "live:play",
+   "sizeKB": 0
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "sfx.click",
+   "type": "sound",
+   "name": "Click",
+   "license": "own",
+   "tags": [
+    "sound",
+    "synthesised"
+   ],
+   "preview": "live:play",
+   "sizeKB": 0
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "sfx.riser",
+   "type": "sound",
+   "name": "Riser",
+   "license": "own",
+   "tags": [
+    "sound",
+    "synthesised"
+   ],
+   "preview": "live:play",
+   "sizeKB": 0
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "sfx.impact",
+   "type": "sound",
+   "name": "Impact",
+   "license": "own",
+   "tags": [
+    "sound",
+    "synthesised"
+   ],
+   "preview": "live:play",
+   "sizeKB": 0
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "sfx.notification",
+   "type": "sound",
+   "name": "Notification",
+   "license": "own",
+   "tags": [
+    "sound",
+    "synthesised"
+   ],
+   "preview": "live:play",
+   "sizeKB": 0
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "sfx.laser",
+   "type": "sound",
+   "name": "Laser",
+   "license": "own",
+   "tags": [
+    "sound",
+    "synthesised"
+   ],
+   "preview": "live:play",
+   "sizeKB": 0
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "sfx.applause",
+   "type": "sound",
+   "name": "Applause",
+   "license": "own",
+   "tags": [
+    "sound",
+    "synthesised"
+   ],
+   "preview": "live:play",
+   "sizeKB": 0
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "sfx.heartbeat",
+   "type": "sound",
+   "name": "Heartbeat",
+   "license": "own",
+   "tags": [
+    "sound",
+    "synthesised"
+   ],
+   "preview": "live:play",
+   "sizeKB": 0
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "room.brick-podcast-room",
+   "type": "room",
+   "name": "brick podcast room",
+   "license": "unreviewed",
+   "licenseNote": "Source and licence of this photo are not recorded in the repository. Review before a paid release.",
+   "tags": [
+    "room"
+   ],
+   "file": "assets/environments/brick-podcast-room.jpg",
+   "preview": "file",
+   "sizeKB": 167
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "room.broadcast-wall",
+   "type": "room",
+   "name": "broadcast wall",
+   "license": "unreviewed",
+   "licenseNote": "Source and licence of this photo are not recorded in the repository. Review before a paid release.",
+   "tags": [
+    "room"
+   ],
+   "file": "assets/environments/broadcast-wall.jpg",
+   "preview": "file",
+   "sizeKB": 206
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "room.classroom",
+   "type": "room",
+   "name": "classroom",
+   "license": "unreviewed",
+   "licenseNote": "Source and licence of this photo are not recorded in the repository. Review before a paid release.",
+   "tags": [
+    "room"
+   ],
+   "file": "assets/environments/classroom.jpg",
+   "preview": "file",
+   "sizeKB": 135
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "room.color-backdrop-studio",
+   "type": "room",
+   "name": "color backdrop studio",
+   "license": "unreviewed",
+   "licenseNote": "Source and licence of this photo are not recorded in the repository. Review before a paid release.",
+   "tags": [
+    "room"
+   ],
+   "file": "assets/environments/color-backdrop-studio.jpg",
+   "preview": "file",
+   "sizeKB": 118
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "room.concrete-studio",
+   "type": "room",
+   "name": "concrete studio",
+   "license": "unreviewed",
+   "licenseNote": "Source and licence of this photo are not recorded in the repository. Review before a paid release.",
+   "tags": [
+    "room"
+   ],
+   "file": "assets/environments/concrete-studio.jpg",
+   "preview": "file",
+   "sizeKB": 134
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "room.corporate-office",
+   "type": "room",
+   "name": "corporate office",
+   "license": "unreviewed",
+   "licenseNote": "Source and licence of this photo are not recorded in the repository. Review before a paid release.",
+   "tags": [
+    "room"
+   ],
+   "file": "assets/environments/corporate-office.jpg",
+   "preview": "file",
+   "sizeKB": 143
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "room.gear-room",
+   "type": "room",
+   "name": "gear room",
+   "license": "unreviewed",
+   "licenseNote": "Source and licence of this photo are not recorded in the repository. Review before a paid release.",
+   "tags": [
+    "room"
+   ],
+   "file": "assets/environments/gear-room.jpg",
+   "preview": "file",
+   "sizeKB": 124
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "room.interview-studio",
+   "type": "room",
+   "name": "interview studio",
+   "license": "unreviewed",
+   "licenseNote": "Source and licence of this photo are not recorded in the repository. Review before a paid release.",
+   "tags": [
+    "room"
+   ],
+   "file": "assets/environments/interview-studio.jpg",
+   "preview": "file",
+   "sizeKB": 116
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "room.moody-blue-backdrop",
+   "type": "room",
+   "name": "moody blue backdrop",
+   "license": "unreviewed",
+   "licenseNote": "Source and licence of this photo are not recorded in the repository. Review before a paid release.",
+   "tags": [
+    "room"
+   ],
+   "file": "assets/environments/moody-blue-backdrop.jpg",
+   "preview": "file",
+   "sizeKB": 126
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "room.newsroom",
+   "type": "room",
+   "name": "newsroom",
+   "license": "unreviewed",
+   "licenseNote": "Source and licence of this photo are not recorded in the repository. Review before a paid release.",
+   "tags": [
+    "room"
+   ],
+   "file": "assets/environments/newsroom.jpg",
+   "preview": "file",
+   "sizeKB": 143
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "room.outdoor",
+   "type": "room",
+   "name": "outdoor",
+   "license": "unreviewed",
+   "licenseNote": "Source and licence of this photo are not recorded in the repository. Review before a paid release.",
+   "tags": [
+    "room"
+   ],
+   "file": "assets/environments/outdoor.jpg",
+   "preview": "file",
+   "sizeKB": 219
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "room.podcast-studio",
+   "type": "room",
+   "name": "podcast studio",
+   "license": "unreviewed",
+   "licenseNote": "Source and licence of this photo are not recorded in the repository. Review before a paid release.",
+   "tags": [
+    "room"
+   ],
+   "file": "assets/environments/podcast-studio.jpg",
+   "preview": "file",
+   "sizeKB": 156
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "room.scene-blue-news-depth",
+   "type": "depth-map",
+   "name": "scene blue news depth",
+   "license": "Apache-2.0 (Depth Anything V2 Small)",
+   "licenseNote": "See LICENSES.md, Depth maps.",
+   "tags": [
+    "depth"
+   ],
+   "file": "assets/environments/scene-blue-news-depth.png",
+   "preview": "file",
+   "sizeKB": 7
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "room.scene-blue-news",
+   "type": "room",
+   "name": "scene blue news",
+   "license": "unreviewed",
+   "licenseNote": "Source and licence of this photo are not recorded in the repository. Review before a paid release.",
+   "tags": [
+    "room"
+   ],
+   "file": "assets/environments/scene-blue-news.jpg",
+   "preview": "file",
+   "sizeKB": 148
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "room.scene-classroom-desk-depth",
+   "type": "depth-map",
+   "name": "scene classroom desk depth",
+   "license": "Apache-2.0 (Depth Anything V2 Small)",
+   "licenseNote": "See LICENSES.md, Depth maps.",
+   "tags": [
+    "depth"
+   ],
+   "file": "assets/environments/scene-classroom-desk-depth.png",
+   "preview": "file",
+   "sizeKB": 3
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "room.scene-classroom-desk",
+   "type": "room",
+   "name": "scene classroom desk",
+   "license": "unreviewed",
+   "licenseNote": "Source and licence of this photo are not recorded in the repository. Review before a paid release.",
+   "tags": [
+    "room"
+   ],
+   "file": "assets/environments/scene-classroom-desk.jpg",
+   "preview": "file",
+   "sizeKB": 94
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "room.scene-exec-office-depth",
+   "type": "depth-map",
+   "name": "scene exec office depth",
+   "license": "Apache-2.0 (Depth Anything V2 Small)",
+   "licenseNote": "See LICENSES.md, Depth maps.",
+   "tags": [
+    "depth"
+   ],
+   "file": "assets/environments/scene-exec-office-depth.png",
+   "preview": "file",
+   "sizeKB": 7
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "room.scene-exec-office",
+   "type": "room",
+   "name": "scene exec office",
+   "license": "unreviewed",
+   "licenseNote": "Source and licence of this photo are not recorded in the repository. Review before a paid release.",
+   "tags": [
+    "room"
+   ],
+   "file": "assets/environments/scene-exec-office.jpg",
+   "preview": "file",
+   "sizeKB": 153
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "room.scene-library-warm-depth",
+   "type": "depth-map",
+   "name": "scene library warm depth",
+   "license": "Apache-2.0 (Depth Anything V2 Small)",
+   "licenseNote": "See LICENSES.md, Depth maps.",
+   "tags": [
+    "depth"
+   ],
+   "file": "assets/environments/scene-library-warm-depth.png",
+   "preview": "file",
+   "sizeKB": 3
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "room.scene-library-warm",
+   "type": "room",
+   "name": "scene library warm",
+   "license": "unreviewed",
+   "licenseNote": "Source and licence of this photo are not recorded in the repository. Review before a paid release.",
+   "tags": [
+    "room"
+   ],
+   "file": "assets/environments/scene-library-warm.jpg",
+   "preview": "file",
+   "sizeKB": 108
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "room.scene-living-room-depth",
+   "type": "depth-map",
+   "name": "scene living room depth",
+   "license": "Apache-2.0 (Depth Anything V2 Small)",
+   "licenseNote": "See LICENSES.md, Depth maps.",
+   "tags": [
+    "depth"
+   ],
+   "file": "assets/environments/scene-living-room-depth.png",
+   "preview": "file",
+   "sizeKB": 3
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "room.scene-living-room-fg",
+   "type": "room",
+   "name": "scene living room fg",
+   "license": "unreviewed",
+   "licenseNote": "Source and licence of this photo are not recorded in the repository. Review before a paid release.",
+   "tags": [
+    "room"
+   ],
+   "file": "assets/environments/scene-living-room-fg.png",
+   "preview": "file",
+   "sizeKB": 24
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "room.scene-living-room",
+   "type": "room",
+   "name": "scene living room",
+   "license": "unreviewed",
+   "licenseNote": "Source and licence of this photo are not recorded in the repository. Review before a paid release.",
+   "tags": [
+    "room"
+   ],
+   "file": "assets/environments/scene-living-room.jpg",
+   "preview": "file",
+   "sizeKB": 95
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "room.scene-lounge-seat-depth",
+   "type": "depth-map",
+   "name": "scene lounge seat depth",
+   "license": "Apache-2.0 (Depth Anything V2 Small)",
+   "licenseNote": "See LICENSES.md, Depth maps.",
+   "tags": [
+    "depth"
+   ],
+   "file": "assets/environments/scene-lounge-seat-depth.png",
+   "preview": "file",
+   "sizeKB": 7
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "room.scene-lounge-seat-fg",
+   "type": "room",
+   "name": "scene lounge seat fg",
+   "license": "unreviewed",
+   "licenseNote": "Source and licence of this photo are not recorded in the repository. Review before a paid release.",
+   "tags": [
+    "room"
+   ],
+   "file": "assets/environments/scene-lounge-seat-fg.png",
+   "preview": "file",
+   "sizeKB": 59
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "room.scene-lounge-seat",
+   "type": "room",
+   "name": "scene lounge seat",
+   "license": "unreviewed",
+   "licenseNote": "Source and licence of this photo are not recorded in the repository. Review before a paid release.",
+   "tags": [
+    "room"
+   ],
+   "file": "assets/environments/scene-lounge-seat.jpg",
+   "preview": "file",
+   "sizeKB": 101
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "room.scene-minimal-studio-depth",
+   "type": "depth-map",
+   "name": "scene minimal studio depth",
+   "license": "Apache-2.0 (Depth Anything V2 Small)",
+   "licenseNote": "See LICENSES.md, Depth maps.",
+   "tags": [
+    "depth"
+   ],
+   "file": "assets/environments/scene-minimal-studio-depth.png",
+   "preview": "file",
+   "sizeKB": 4
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "room.scene-minimal-studio",
+   "type": "room",
+   "name": "scene minimal studio",
+   "license": "unreviewed",
+   "licenseNote": "Source and licence of this photo are not recorded in the repository. Review before a paid release.",
+   "tags": [
+    "room"
+   ],
+   "file": "assets/environments/scene-minimal-studio.jpg",
+   "preview": "file",
+   "sizeKB": 86
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "room.scene-news-desk-depth",
+   "type": "depth-map",
+   "name": "scene news desk depth",
+   "license": "Apache-2.0 (Depth Anything V2 Small)",
+   "licenseNote": "See LICENSES.md, Depth maps.",
+   "tags": [
+    "depth"
+   ],
+   "file": "assets/environments/scene-news-desk-depth.png",
+   "preview": "file",
+   "sizeKB": 5
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "room.scene-news-desk",
+   "type": "room",
+   "name": "scene news desk",
+   "license": "unreviewed",
+   "licenseNote": "Source and licence of this photo are not recorded in the repository. Review before a paid release.",
+   "tags": [
+    "room"
+   ],
+   "file": "assets/environments/scene-news-desk.jpg",
+   "preview": "file",
+   "sizeKB": 99
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "room.scene-office-bright-depth",
+   "type": "depth-map",
+   "name": "scene office bright depth",
+   "license": "Apache-2.0 (Depth Anything V2 Small)",
+   "licenseNote": "See LICENSES.md, Depth maps.",
+   "tags": [
+    "depth"
+   ],
+   "file": "assets/environments/scene-office-bright-depth.png",
+   "preview": "file",
+   "sizeKB": 3
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "room.scene-office-bright",
+   "type": "room",
+   "name": "scene office bright",
+   "license": "unreviewed",
+   "licenseNote": "Source and licence of this photo are not recorded in the repository. Review before a paid release.",
+   "tags": [
+    "room"
+   ],
+   "file": "assets/environments/scene-office-bright.jpg",
+   "preview": "file",
+   "sizeKB": 95
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "room.scene-podcast-wood-depth",
+   "type": "depth-map",
+   "name": "scene podcast wood depth",
+   "license": "Apache-2.0 (Depth Anything V2 Small)",
+   "licenseNote": "See LICENSES.md, Depth maps.",
+   "tags": [
+    "depth"
+   ],
+   "file": "assets/environments/scene-podcast-wood-depth.png",
+   "preview": "file",
+   "sizeKB": 3
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "room.scene-podcast-wood",
+   "type": "room",
+   "name": "scene podcast wood",
+   "license": "unreviewed",
+   "licenseNote": "Source and licence of this photo are not recorded in the repository. Review before a paid release.",
+   "tags": [
+    "room"
+   ],
+   "file": "assets/environments/scene-podcast-wood.jpg",
+   "preview": "file",
+   "sizeKB": 114
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "room.scene-premium-classroom-depth",
+   "type": "depth-map",
+   "name": "scene premium classroom depth",
+   "license": "Apache-2.0 (Depth Anything V2 Small)",
+   "licenseNote": "See LICENSES.md, Depth maps.",
+   "tags": [
+    "depth"
+   ],
+   "file": "assets/environments/scene-premium-classroom-depth.png",
+   "preview": "file",
+   "sizeKB": 9
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "room.scene-premium-classroom",
+   "type": "room",
+   "name": "scene premium classroom",
+   "license": "unreviewed",
+   "licenseNote": "Source and licence of this photo are not recorded in the repository. Review before a paid release.",
+   "tags": [
+    "room"
+   ],
+   "file": "assets/environments/scene-premium-classroom.jpg",
+   "preview": "file",
+   "sizeKB": 141
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "room.scene-premium-library-depth",
+   "type": "depth-map",
+   "name": "scene premium library depth",
+   "license": "Apache-2.0 (Depth Anything V2 Small)",
+   "licenseNote": "See LICENSES.md, Depth maps.",
+   "tags": [
+    "depth"
+   ],
+   "file": "assets/environments/scene-premium-library-depth.png",
+   "preview": "file",
+   "sizeKB": 10
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "room.scene-premium-library",
+   "type": "room",
+   "name": "scene premium library",
+   "license": "unreviewed",
+   "licenseNote": "Source and licence of this photo are not recorded in the repository. Review before a paid release.",
+   "tags": [
+    "room"
+   ],
+   "file": "assets/environments/scene-premium-library.jpg",
+   "preview": "file",
+   "sizeKB": 136
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "room.scene-premium-living-depth",
+   "type": "depth-map",
+   "name": "scene premium living depth",
+   "license": "Apache-2.0 (Depth Anything V2 Small)",
+   "licenseNote": "See LICENSES.md, Depth maps.",
+   "tags": [
+    "depth"
+   ],
+   "file": "assets/environments/scene-premium-living-depth.png",
+   "preview": "file",
+   "sizeKB": 9
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "room.scene-premium-living",
+   "type": "room",
+   "name": "scene premium living",
+   "license": "unreviewed",
+   "licenseNote": "Source and licence of this photo are not recorded in the repository. Review before a paid release.",
+   "tags": [
+    "room"
+   ],
+   "file": "assets/environments/scene-premium-living.jpg",
+   "preview": "file",
+   "sizeKB": 139
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "room.scene-premium-minimal-depth",
+   "type": "depth-map",
+   "name": "scene premium minimal depth",
+   "license": "Apache-2.0 (Depth Anything V2 Small)",
+   "licenseNote": "See LICENSES.md, Depth maps.",
+   "tags": [
+    "depth"
+   ],
+   "file": "assets/environments/scene-premium-minimal-depth.png",
+   "preview": "file",
+   "sizeKB": 5
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "room.scene-premium-minimal",
+   "type": "room",
+   "name": "scene premium minimal",
+   "license": "unreviewed",
+   "licenseNote": "Source and licence of this photo are not recorded in the repository. Review before a paid release.",
+   "tags": [
+    "room"
+   ],
+   "file": "assets/environments/scene-premium-minimal.jpg",
+   "preview": "file",
+   "sizeKB": 79
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "room.scene-premium-podcast-depth",
+   "type": "depth-map",
+   "name": "scene premium podcast depth",
+   "license": "Apache-2.0 (Depth Anything V2 Small)",
+   "licenseNote": "See LICENSES.md, Depth maps.",
+   "tags": [
+    "depth"
+   ],
+   "file": "assets/environments/scene-premium-podcast-depth.png",
+   "preview": "file",
+   "sizeKB": 9
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "room.scene-premium-podcast",
+   "type": "room",
+   "name": "scene premium podcast",
+   "license": "unreviewed",
+   "licenseNote": "Source and licence of this photo are not recorded in the repository. Review before a paid release.",
+   "tags": [
+    "room"
+   ],
+   "file": "assets/environments/scene-premium-podcast.jpg",
+   "preview": "file",
+   "sizeKB": 150
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "room.scene-premium-sports-depth",
+   "type": "depth-map",
+   "name": "scene premium sports depth",
+   "license": "Apache-2.0 (Depth Anything V2 Small)",
+   "licenseNote": "See LICENSES.md, Depth maps.",
+   "tags": [
+    "depth"
+   ],
+   "file": "assets/environments/scene-premium-sports-depth.png",
+   "preview": "file",
+   "sizeKB": 8
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "room.scene-premium-sports",
+   "type": "room",
+   "name": "scene premium sports",
+   "license": "unreviewed",
+   "licenseNote": "Source and licence of this photo are not recorded in the repository. Review before a paid release.",
+   "tags": [
+    "room"
+   ],
+   "file": "assets/environments/scene-premium-sports.jpg",
+   "preview": "file",
+   "sizeKB": 205
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "room.scene-premium-stage-depth",
+   "type": "depth-map",
+   "name": "scene premium stage depth",
+   "license": "Apache-2.0 (Depth Anything V2 Small)",
+   "licenseNote": "See LICENSES.md, Depth maps.",
+   "tags": [
+    "depth"
+   ],
+   "file": "assets/environments/scene-premium-stage-depth.png",
+   "preview": "file",
+   "sizeKB": 7
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "room.scene-premium-stage",
+   "type": "room",
+   "name": "scene premium stage",
+   "license": "unreviewed",
+   "licenseNote": "Source and licence of this photo are not recorded in the repository. Review before a paid release.",
+   "tags": [
+    "room"
+   ],
+   "file": "assets/environments/scene-premium-stage.jpg",
+   "preview": "file",
+   "sizeKB": 157
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "room.scene-premium-talkshow-depth",
+   "type": "depth-map",
+   "name": "scene premium talkshow depth",
+   "license": "Apache-2.0 (Depth Anything V2 Small)",
+   "licenseNote": "See LICENSES.md, Depth maps.",
+   "tags": [
+    "depth"
+   ],
+   "file": "assets/environments/scene-premium-talkshow-depth.png",
+   "preview": "file",
+   "sizeKB": 10
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "room.scene-premium-talkshow",
+   "type": "room",
+   "name": "scene premium talkshow",
+   "license": "unreviewed",
+   "licenseNote": "Source and licence of this photo are not recorded in the repository. Review before a paid release.",
+   "tags": [
+    "room"
+   ],
+   "file": "assets/environments/scene-premium-talkshow.jpg",
+   "preview": "file",
+   "sizeKB": 156
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "room.scene-premium-tech-depth",
+   "type": "depth-map",
+   "name": "scene premium tech depth",
+   "license": "Apache-2.0 (Depth Anything V2 Small)",
+   "licenseNote": "See LICENSES.md, Depth maps.",
+   "tags": [
+    "depth"
+   ],
+   "file": "assets/environments/scene-premium-tech-depth.png",
+   "preview": "file",
+   "sizeKB": 12
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "room.scene-premium-tech",
+   "type": "room",
+   "name": "scene premium tech",
+   "license": "unreviewed",
+   "licenseNote": "Source and licence of this photo are not recorded in the repository. Review before a paid release.",
+   "tags": [
+    "room"
+   ],
+   "file": "assets/environments/scene-premium-tech.jpg",
+   "preview": "file",
+   "sizeKB": 126
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "room.scene-premium-terrace-depth",
+   "type": "depth-map",
+   "name": "scene premium terrace depth",
+   "license": "Apache-2.0 (Depth Anything V2 Small)",
+   "licenseNote": "See LICENSES.md, Depth maps.",
+   "tags": [
+    "depth"
+   ],
+   "file": "assets/environments/scene-premium-terrace-depth.png",
+   "preview": "file",
+   "sizeKB": 12
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "room.scene-premium-terrace",
+   "type": "room",
+   "name": "scene premium terrace",
+   "license": "unreviewed",
+   "licenseNote": "Source and licence of this photo are not recorded in the repository. Review before a paid release.",
+   "tags": [
+    "room"
+   ],
+   "file": "assets/environments/scene-premium-terrace.jpg",
+   "preview": "file",
+   "sizeKB": 217
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "room.scene-sports-desk-depth",
+   "type": "depth-map",
+   "name": "scene sports desk depth",
+   "license": "Apache-2.0 (Depth Anything V2 Small)",
+   "licenseNote": "See LICENSES.md, Depth maps.",
+   "tags": [
+    "depth"
+   ],
+   "file": "assets/environments/scene-sports-desk-depth.png",
+   "preview": "file",
+   "sizeKB": 6
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "room.scene-sports-desk",
+   "type": "room",
+   "name": "scene sports desk",
+   "license": "unreviewed",
+   "licenseNote": "Source and licence of this photo are not recorded in the repository. Review before a paid release.",
+   "tags": [
+    "room"
+   ],
+   "file": "assets/environments/scene-sports-desk.jpg",
+   "preview": "file",
+   "sizeKB": 98
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "room.scene-stage-hall-depth",
+   "type": "depth-map",
+   "name": "scene stage hall depth",
+   "license": "Apache-2.0 (Depth Anything V2 Small)",
+   "licenseNote": "See LICENSES.md, Depth maps.",
+   "tags": [
+    "depth"
+   ],
+   "file": "assets/environments/scene-stage-hall-depth.png",
+   "preview": "file",
+   "sizeKB": 3
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "room.scene-stage-hall",
+   "type": "room",
+   "name": "scene stage hall",
+   "license": "unreviewed",
+   "licenseNote": "Source and licence of this photo are not recorded in the repository. Review before a paid release.",
+   "tags": [
+    "room"
+   ],
+   "file": "assets/environments/scene-stage-hall.jpg",
+   "preview": "file",
+   "sizeKB": 104
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "room.scene-talk-show-depth",
+   "type": "depth-map",
+   "name": "scene talk show depth",
+   "license": "Apache-2.0 (Depth Anything V2 Small)",
+   "licenseNote": "See LICENSES.md, Depth maps.",
+   "tags": [
+    "depth"
+   ],
+   "file": "assets/environments/scene-talk-show-depth.png",
+   "preview": "file",
+   "sizeKB": 4
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "room.scene-talk-show",
+   "type": "room",
+   "name": "scene talk show",
+   "license": "unreviewed",
+   "licenseNote": "Source and licence of this photo are not recorded in the repository. Review before a paid release.",
+   "tags": [
+    "room"
+   ],
+   "file": "assets/environments/scene-talk-show.jpg",
+   "preview": "file",
+   "sizeKB": 101
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "room.scene-tech-review-depth",
+   "type": "depth-map",
+   "name": "scene tech review depth",
+   "license": "Apache-2.0 (Depth Anything V2 Small)",
+   "licenseNote": "See LICENSES.md, Depth maps.",
+   "tags": [
+    "depth"
+   ],
+   "file": "assets/environments/scene-tech-review-depth.png",
+   "preview": "file",
+   "sizeKB": 5
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "room.scene-tech-review",
+   "type": "room",
+   "name": "scene tech review",
+   "license": "unreviewed",
+   "licenseNote": "Source and licence of this photo are not recorded in the repository. Review before a paid release.",
+   "tags": [
+    "room"
+   ],
+   "file": "assets/environments/scene-tech-review.jpg",
+   "preview": "file",
+   "sizeKB": 112
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "room.scene-terrace-depth",
+   "type": "depth-map",
+   "name": "scene terrace depth",
+   "license": "Apache-2.0 (Depth Anything V2 Small)",
+   "licenseNote": "See LICENSES.md, Depth maps.",
+   "tags": [
+    "depth"
+   ],
+   "file": "assets/environments/scene-terrace-depth.png",
+   "preview": "file",
+   "sizeKB": 2
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "room.scene-terrace",
+   "type": "room",
+   "name": "scene terrace",
+   "license": "unreviewed",
+   "licenseNote": "Source and licence of this photo are not recorded in the repository. Review before a paid release.",
+   "tags": [
+    "room"
+   ],
+   "file": "assets/environments/scene-terrace.jpg",
+   "preview": "file",
+   "sizeKB": 102
+  }
+ ]
+}
