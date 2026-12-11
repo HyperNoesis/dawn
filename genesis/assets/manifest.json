@@ -16,8 +16,12 @@
     "wave"
    ],
    "preview": "live:EdPreviews.fx(zigzag)",
+<<<<<<< HEAD
    "sizeKB": 0,
    "builtin": true
+=======
+   "sizeKB": 0
+>>>>>>> origin/genesis/v3-design-complete
   },
   {
    "author": "Genesis",
@@ -32,8 +36,12 @@
     "wave"
    ],
    "preview": "live:EdPreviews.fx(wave)",
+<<<<<<< HEAD
    "sizeKB": 0,
    "builtin": true
+=======
+   "sizeKB": 0
+>>>>>>> origin/genesis/v3-design-complete
   },
   {
    "author": "Genesis",
@@ -49,8 +57,12 @@
     "retro"
    ],
    "preview": "live:EdPreviews.fx(glitch)",
+<<<<<<< HEAD
    "sizeKB": 0,
    "builtin": true
+=======
+   "sizeKB": 0
+>>>>>>> origin/genesis/v3-design-complete
   },
   {
    "author": "Genesis",
@@ -66,8 +78,12 @@
     "retro"
    ],
    "preview": "live:EdPreviews.fx(rgb)",
+<<<<<<< HEAD
    "sizeKB": 0,
    "builtin": true
+=======
+   "sizeKB": 0
+>>>>>>> origin/genesis/v3-design-complete
   },
   {
    "author": "Genesis",
@@ -82,8 +98,12 @@
     "motion"
    ],
    "preview": "live:EdPreviews.fx(shake)",
+<<<<<<< HEAD
    "sizeKB": 0,
    "builtin": true
+=======
+   "sizeKB": 0
+>>>>>>> origin/genesis/v3-design-complete
   },
   {
    "author": "Genesis",
@@ -98,8 +118,12 @@
     "beat"
    ],
    "preview": "live:EdPreviews.fx(pulse)",
+<<<<<<< HEAD
    "sizeKB": 0,
    "builtin": true
+=======
+   "sizeKB": 0
+>>>>>>> origin/genesis/v3-design-complete
   },
   {
    "author": "Genesis",
@@ -114,8 +138,12 @@
     "retro"
    ],
    "preview": "live:EdPreviews.fx(vhs)",
+<<<<<<< HEAD
    "sizeKB": 0,
    "builtin": true
+=======
+   "sizeKB": 0
+>>>>>>> origin/genesis/v3-design-complete
   },
   {
    "author": "Genesis",
@@ -130,8 +158,12 @@
     "light"
    ],
    "preview": "live:EdPreviews.fx(glow)",
+<<<<<<< HEAD
    "sizeKB": 0,
    "builtin": true
+=======
+   "sizeKB": 0
+>>>>>>> origin/genesis/v3-design-complete
   },
   {
    "author": "Genesis",
@@ -146,8 +178,12 @@
     "motion"
    ],
    "preview": "live:EdPreviews.fx(ghost)",
+<<<<<<< HEAD
    "sizeKB": 0,
    "builtin": true
+=======
+   "sizeKB": 0
+>>>>>>> origin/genesis/v3-design-complete
   },
   {
    "author": "Genesis",
@@ -162,8 +198,12 @@
     "geometry"
    ],
    "preview": "live:EdPreviews.fx(mirror)",
+<<<<<<< HEAD
    "sizeKB": 0,
    "builtin": true
+=======
+   "sizeKB": 0
+>>>>>>> origin/genesis/v3-design-complete
   },
   {
    "author": "Genesis",
@@ -178,8 +218,12 @@
     "retro"
    ],
    "preview": "live:EdPreviews.fx(pixel)",
+<<<<<<< HEAD
    "sizeKB": 0,
    "builtin": true
+=======
+   "sizeKB": 0
+>>>>>>> origin/genesis/v3-design-complete
   },
   {
    "author": "Genesis",
@@ -194,8 +238,12 @@
     "soft"
    ],
    "preview": "live:EdPreviews.fx(blur)",
+<<<<<<< HEAD
    "sizeKB": 0,
    "builtin": true
+=======
+   "sizeKB": 0
+>>>>>>> origin/genesis/v3-design-complete
   },
   {
    "author": "Genesis",
@@ -210,8 +258,12 @@
     "light"
    ],
    "preview": "live:EdPreviews.fx(flash)",
+<<<<<<< HEAD
    "sizeKB": 0,
    "builtin": true
+=======
+   "sizeKB": 0
+>>>>>>> origin/genesis/v3-design-complete
   },
   {
    "author": "Genesis",
@@ -226,8 +278,12 @@
     "cinema"
    ],
    "preview": "live:EdPreviews.fx(bars)",
+<<<<<<< HEAD
    "sizeKB": 0,
    "builtin": true
+=======
+   "sizeKB": 0
+>>>>>>> origin/genesis/v3-design-complete
   },
   {
    "author": "Genesis",
@@ -242,8 +298,12 @@
     "transition"
    ],
    "preview": "live:EdPreviews.transition(fade)",
+<<<<<<< HEAD
    "sizeKB": 0,
    "builtin": true
+=======
+   "sizeKB": 0
+>>>>>>> origin/genesis/v3-design-complete
   },
   {
    "author": "Genesis",
@@ -258,8 +318,12 @@
     "transition"
    ],
    "preview": "live:EdPreviews.transition(black)",
+<<<<<<< HEAD
    "sizeKB": 0,
    "builtin": true
+=======
+   "sizeKB": 0
+>>>>>>> origin/genesis/v3-design-complete
   },
   {
    "author": "Genesis",
@@ -274,8 +338,12 @@
     "transition"
    ],
    "preview": "live:EdPreviews.transition(white)",
+<<<<<<< HEAD
    "sizeKB": 0,
    "builtin": true
+=======
+   "sizeKB": 0
+>>>>>>> origin/genesis/v3-design-complete
   },
   {
    "author": "Genesis",
@@ -290,8 +358,12 @@
     "transition"
    ],
    "preview": "live:EdPreviews.transition(slideL)",
+<<<<<<< HEAD
    "sizeKB": 0,
    "builtin": true
+=======
+   "sizeKB": 0
+>>>>>>> origin/genesis/v3-design-complete
   },
   {
    "author": "Genesis",
@@ -306,8 +378,12 @@
     "transition"
    ],
    "preview": "live:EdPreviews.transition(slideR)",
+<<<<<<< HEAD
    "sizeKB": 0,
    "builtin": true
+=======
+   "sizeKB": 0
+>>>>>>> origin/genesis/v3-design-complete
   },
   {
    "author": "Genesis",
@@ -322,8 +398,12 @@
     "transition"
    ],
    "preview": "live:EdPreviews.transition(slideU)",
+<<<<<<< HEAD
    "sizeKB": 0,
    "builtin": true
+=======
+   "sizeKB": 0
+>>>>>>> origin/genesis/v3-design-complete
   },
   {
    "author": "Genesis",
@@ -338,8 +418,12 @@
     "transition"
    ],
    "preview": "live:EdPreviews.transition(zoom)",
+<<<<<<< HEAD
    "sizeKB": 0,
    "builtin": true
+=======
+   "sizeKB": 0
+>>>>>>> origin/genesis/v3-design-complete
   },
   {
    "author": "Genesis",
@@ -354,8 +438,12 @@
     "transition"
    ],
    "preview": "live:EdPreviews.transition(zoomout)",
+<<<<<<< HEAD
    "sizeKB": 0,
    "builtin": true
+=======
+   "sizeKB": 0
+>>>>>>> origin/genesis/v3-design-complete
   },
   {
    "author": "Genesis",
@@ -370,8 +458,12 @@
     "transition"
    ],
    "preview": "live:EdPreviews.transition(spin)",
+<<<<<<< HEAD
    "sizeKB": 0,
    "builtin": true
+=======
+   "sizeKB": 0
+>>>>>>> origin/genesis/v3-design-complete
   },
   {
    "author": "Genesis",
@@ -386,8 +478,12 @@
     "transition"
    ],
    "preview": "live:EdPreviews.transition(wipe)",
+<<<<<<< HEAD
    "sizeKB": 0,
    "builtin": true
+=======
+   "sizeKB": 0
+>>>>>>> origin/genesis/v3-design-complete
   },
   {
    "author": "Genesis",
@@ -402,8 +498,12 @@
     "transition"
    ],
    "preview": "live:EdPreviews.transition(zigzag)",
+<<<<<<< HEAD
    "sizeKB": 0,
    "builtin": true
+=======
+   "sizeKB": 0
+>>>>>>> origin/genesis/v3-design-complete
   },
   {
    "author": "Genesis",
@@ -418,8 +518,12 @@
     "transition"
    ],
    "preview": "live:EdPreviews.transition(circle)",
+<<<<<<< HEAD
    "sizeKB": 0,
    "builtin": true
+=======
+   "sizeKB": 0
+>>>>>>> origin/genesis/v3-design-complete
   },
   {
    "author": "Genesis",
@@ -434,8 +538,12 @@
     "transition"
    ],
    "preview": "live:EdPreviews.transition(glitch)",
+<<<<<<< HEAD
    "sizeKB": 0,
    "builtin": true
+=======
+   "sizeKB": 0
+>>>>>>> origin/genesis/v3-design-complete
   },
   {
    "author": "Genesis",
@@ -450,8 +558,12 @@
     "transition"
    ],
    "preview": "live:EdPreviews.transition(blur)",
+<<<<<<< HEAD
    "sizeKB": 0,
    "builtin": true
+=======
+   "sizeKB": 0
+>>>>>>> origin/genesis/v3-design-complete
   },
   {
    "author": "Genesis",
@@ -671,8 +783,12 @@
     "synthesised"
    ],
    "preview": "live:play",
+<<<<<<< HEAD
    "sizeKB": 0,
    "builtin": true
+=======
+   "sizeKB": 0
+>>>>>>> origin/genesis/v3-design-complete
   },
   {
    "author": "Genesis",
@@ -688,8 +804,12 @@
     "synthesised"
    ],
    "preview": "live:play",
+<<<<<<< HEAD
    "sizeKB": 0,
    "builtin": true
+=======
+   "sizeKB": 0
+>>>>>>> origin/genesis/v3-design-complete
   },
   {
    "author": "Genesis",
@@ -705,8 +825,12 @@
     "synthesised"
    ],
    "preview": "live:play",
+<<<<<<< HEAD
    "sizeKB": 0,
    "builtin": true
+=======
+   "sizeKB": 0
+>>>>>>> origin/genesis/v3-design-complete
   },
   {
    "author": "Genesis",
@@ -722,8 +846,12 @@
     "synthesised"
    ],
    "preview": "live:play",
+<<<<<<< HEAD
    "sizeKB": 0,
    "builtin": true
+=======
+   "sizeKB": 0
+>>>>>>> origin/genesis/v3-design-complete
   },
   {
    "author": "Genesis",
@@ -739,8 +867,12 @@
     "synthesised"
    ],
    "preview": "live:play",
+<<<<<<< HEAD
    "sizeKB": 0,
    "builtin": true
+=======
+   "sizeKB": 0
+>>>>>>> origin/genesis/v3-design-complete
   },
   {
    "author": "Genesis",
@@ -756,8 +888,12 @@
     "synthesised"
    ],
    "preview": "live:play",
+<<<<<<< HEAD
    "sizeKB": 0,
    "builtin": true
+=======
+   "sizeKB": 0
+>>>>>>> origin/genesis/v3-design-complete
   },
   {
    "author": "Genesis",
@@ -773,8 +909,12 @@
     "synthesised"
    ],
    "preview": "live:play",
+<<<<<<< HEAD
    "sizeKB": 0,
    "builtin": true
+=======
+   "sizeKB": 0
+>>>>>>> origin/genesis/v3-design-complete
   },
   {
    "author": "Genesis",
@@ -790,8 +930,12 @@
     "synthesised"
    ],
    "preview": "live:play",
+<<<<<<< HEAD
    "sizeKB": 0,
    "builtin": true
+=======
+   "sizeKB": 0
+>>>>>>> origin/genesis/v3-design-complete
   },
   {
    "author": "Genesis",
@@ -807,8 +951,12 @@
     "synthesised"
    ],
    "preview": "live:play",
+<<<<<<< HEAD
    "sizeKB": 0,
    "builtin": true
+=======
+   "sizeKB": 0
+>>>>>>> origin/genesis/v3-design-complete
   },
   {
    "author": "Genesis",
@@ -824,8 +972,12 @@
     "synthesised"
    ],
    "preview": "live:play",
+<<<<<<< HEAD
    "sizeKB": 0,
    "builtin": true
+=======
+   "sizeKB": 0
+>>>>>>> origin/genesis/v3-design-complete
   },
   {
    "author": "Genesis",

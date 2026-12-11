@@ -5,7 +5,11 @@
   color-scheme:dark;
   --a-canvas:#0C0C0D; --a-shell:#141415; --a-panel:#141415; --a-raised:#1B1B1D; --a-hover:#232326;
   --a-border:#2C2C30; --a-border-input:#6B737C;
+<<<<<<< HEAD
   --a-text:#F2F0EB; --a-text-2:#B4B0A8; --a-text-3:#8F8B83;
+=======
+  --a-text:#F2F0EB; --a-text-2:#B4B0A8;
+>>>>>>> origin/genesis/v3-design-complete
   --a-accent:#D6AD70; --a-on-accent:#17130D; --a-accent-text:#D6AD70; --a-accent-wash:rgba(214,173,112,.12);
   /* function colours: small marks only (clip stripe, panel icon, meter, active underline) */
   --a-fn-video:#7FA7D9; --a-fn-audio:#5FBFA8; --a-fn-text:#E59A7A; --a-fn-fx:#C38FD0; --a-fn-ai:#5BC8F0;
@@ -26,7 +30,11 @@
   --a-record:#C93B3B; --a-success:#1E7A46; --a-warning:#8A5800; --a-error:#B3261E;
   --a-destructive-fill:#B3261E; --a-destructive-on:#FFFFFF;
   --a-focus:#17150F; --a-disabled:#A39E93;
+<<<<<<< HEAD
   --a-pro-tx:#5B4BD6; --a-pro:#6B5BE6; --a-pro-hover:#6254DC; --a-pro-press:#5A4BD0; --a-on-pro:#FFFFFF; --a-info:#2A5FC0;
+=======
+  --a-pro-tx:#5B4BD6; --a-pro:#6B5BE6; --a-pro-hover:#6254DC; --a-on-pro:#FFFFFF; --a-info:#2A5FC0;
+>>>>>>> origin/genesis/v3-design-complete
 }
 
 /* ---- Scale: type, spacing, radius, motion, density ---- */

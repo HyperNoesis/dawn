@@ -31,7 +31,11 @@
     'Toast': only(['rest', 'focus', 'error'], (s) => '<div class="gk-toast" role="status"><span' + (s === 'error' ? ' class="gk-note err"' : '') + '>' + (s === 'error' ? 'Save failed' : 'Deleted') + '</span><button class="gk-btn quiet" data-s="' + (s === 'focus' ? 'focus' : 'rest') + '">' + (s === 'error' ? 'Retry' : 'Undo') + '</button></div>'),
     'Dialog': only(['rest', 'focus'], (s) => '<div class="gk-dialog"' + (s === 'focus' ? ' style="outline:2px solid var(--a-focus)"' : '') + '><b>Delete “Ep 12”?</b><span class="gk-note">This cannot be undone.</span></div>'),
     'Progress': only(['rest', 'focus', 'loading', 'error'], (s) => s === 'error' ? bad('Stopped at 40%. Nothing was lost. Try a lower setting') : '<div class="gk-progress">Encoding · 40% · 1 min<i><b style="width:40%"></b></i><button class="gk-btn quiet" data-s="' + s + '">Cancel</button></div>'),
+<<<<<<< HEAD
     'Badge': only(['rest'], () => '<span class="gk-badge pro">PRO</span> <span class="gk-badge ai">AI</span> <span class="gk-badge">2 uses</span> <span class="gk-badge new" role="img" aria-label="New"></span>'),
+=======
+    'Badge': only(['rest'], () => '<span class="gk-badge pro">PRO</span> <span class="gk-badge ai">✦ AI</span> <span class="gk-badge">2 uses</span> <span class="gk-badge new" role="img" aria-label="New"></span>'),
+>>>>>>> origin/genesis/v3-design-complete
     'Meter': only(['rest', 'disabled', 'empty'], (s) => '<span class="gk-meter">' + (s === 'disabled' ? 'No microphone' : s === 'empty' ? '<i style="background:var(--a-border)"></i>-60 dB' : '<i></i>-18 dB') + '</span>'),
   };
   const lum = (h) => { const c = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4))); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };

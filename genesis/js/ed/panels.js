@@ -74,7 +74,11 @@
         if (!list.length) { wrap.append(h('p', { class: 'empty' }, items.length ? 'Nothing matches. Try another search.' : (S.mediaTab === 'env' ? 'No backgrounds yet. Upload one in Studio and it appears here.' : 'No Genesis recordings yet. Record in Studio and they appear here, or use “This device”.'))); return; }
         list.forEach((r) => {
           const img = h('div', { class: 'mthumb' }), name = nameOf(r);
+<<<<<<< HEAD
           const len = h('em', { class: 'dur' }), tile = h('button', { class: 'tile m', 'data-mid': r.id, 'aria-label': name, onclick: () => { S.mediaSel.has(r.id) ? S.mediaSel.delete(r.id) : S.mediaSel.add(r.id); upd(); } }, img, h('span', { class: 'nm' }, r.meta && r.meta.fav ? I('star', 12) : '', ' ' + name), len, h('i', { class: 'tick' }));
+=======
+          const len = h('em', { class: 'dur' }), tile = h('button', { class: 'tile m', 'data-mid': r.id, 'aria-label': name, onclick: () => { S.mediaSel.has(r.id) ? S.mediaSel.delete(r.id) : S.mediaSel.add(r.id); upd(); } }, img, h('span', { class: 'nm' }, (r.meta && r.meta.fav ? '★ ' : '') + name), len, h('i', { class: 'tick' }));
+>>>>>>> origin/genesis/v3-design-complete
           const show = (d) => { durs[r.id] = d; len.textContent = clock(d); upd(); };
           if (durs[r.id]) len.textContent = clock(durs[r.id]); else if (r.blob && kindOf(r) !== 'photo') { const v = document.createElement('video'), u = URL.createObjectURL(r.blob); v.preload = 'metadata'; v.onloadedmetadata = () => { if (isFinite(v.duration)) { URL.revokeObjectURL(u); show(v.duration); } else { v.ontimeupdate = () => { v.ontimeupdate = null; URL.revokeObjectURL(u); if (isFinite(v.duration)) show(v.duration); }; v.currentTime = 1e101; } }; v.src = u; }
           wrap.append(tile);
@@ -380,9 +384,13 @@
       const i = Math.max(0, opts.findIndex((x) => x[0] === cur));
       const rng = h('input', { type: 'range', min: 0, max: opts.length - 1, step: 1, value: i, 'aria-label': label, 'aria-valuetext': opts[i][1] });
       rng.addEventListener('change', () => { set(opts[+rng.value][0]); });
+<<<<<<< HEAD
       const num = h('input', { type: 'number', class: 'numfld', value: cur, min: opts[0][0], max: opts[opts.length - 1][0], 'aria-label': label + ' as a number', inputmode: 'numeric' });
       num.addEventListener('change', () => { const v = +num.value; if (!isFinite(v)) { num.value = cur; return; } set(opts.reduce((b, x) => Math.abs(x[0] - v) < Math.abs(b[0] - v) ? x : b)[0]); });
       return h('div', { class: 'stops' }, h('div', { class: 'sh' }, h('span', null, label), h('output', null, opts[i][1]), num), rng,
+=======
+      return h('div', { class: 'stops' }, h('div', { class: 'sh' }, h('span', null, label), h('output', null, opts[i][1])), rng,
+>>>>>>> origin/genesis/v3-design-complete
         h('div', { class: 'chips' }, opts.map((x) => h('button', { class: 'chip' + (x[0] === cur ? ' on' : ''), 'aria-pressed': String(x[0] === cur), onclick: () => set(x[0]) }, x[1]))));
     };
     const size = (b) => b >= 1e9 ? (b / 1e9).toFixed(1) + ' GB' : b >= 1e6 ? Math.round(b / 1e6) + ' MB' : Math.max(1, Math.round(b / 1e3)) + ' KB';
@@ -394,7 +402,11 @@
       const fpsOpts = [[24, '24'], [25, '25'], [30, '30'], [50, '50'], [60, '60']].filter((x) => x[0] <= 30 || can60);
       box.append(stops('Resolution', resOpts, o.res, (v) => { o.res = v; o.preset = 'custom'; draw(); }), stops('Frame rate', fpsOpts, o.fps, (v) => { o.fps = v; o.preset = 'custom'; draw(); }),
         sect('Quality'), chips([[0.1, 'Smaller'], [0.16, 'Recommended'], [0.26, 'Higher']], o.q, (v) => { o.q = v; draw(); }));
+<<<<<<< HEAD
       if (low && o.res > 720) box.append(h('p', { class: 'warnline' }, I('warn', 16), ' This phone is on the low tier. ' + o.res + 'p may be slow or run out of memory.'));
+=======
+      if (low && o.res > 720) box.append(h('p', { class: 'warnline' }, '▲ This phone is on the low tier. ' + o.res + 'p may be slow or run out of memory.'));
+>>>>>>> origin/genesis/v3-design-complete
       if (E) box.append(sect('For'), h('div', { class: 'chips' }, E.PRESETS.map((p) => h('button', { class: 'chip' + (o.preset === p.id ? ' on' : ''), onclick: () => { o.preset = p.id; o.res = Math.min(p.res, caps.mp4 ? caps.maxRes : 1080); o.fps = p.fps; o.q = 0.16; if (caps.mp4) o.fmt = 'mp4'; draw(); } }, p.label))));
       const pr = E && E.PRESETS.find((p) => p.id === o.preset); if (pr && pr.ratio !== S.p.ratio) box.append(h('p', { class: 'mut' }, 'This project is ' + S.p.ratio + ' and ' + pr.label + ' is usually ' + pr.ratio + '. Change the canvas in Ratio if you want it to fill the screen.'));
       if (caps.mp4 && rec) box.append(sect('Format'), chips([['mp4', 'MP4 (fast)'], ['webm', 'WebM (real time)']], o.fmt, (v) => { o.fmt = v; draw(); }));
@@ -402,15 +414,26 @@
       const last = S.lastExport, secs = !mp4 ? dur : (last && last.rate ? dur * last.rate * (long * o.res * o.fps) / last.px : null);
       const time = secs == null ? 'Known after first export' : secs < 60 ? 'About ' + Math.max(1, Math.ceil(secs)) + ' s' : 'About ' + Math.ceil(secs / 60) + ' min';
       box.append(h('dl', { class: 'est' }, [['Size', size(bytes)], ['Time', time], ['Free space', free == null ? 'Unknown' : size(free)]].map((x) => h('div', null, h('dt', null, x[0]), h('dd', null, x[1])))));
+<<<<<<< HEAD
       if (free != null && free < bytes * 2) box.append(h('p', { class: 'warnline' }, I('warn', 16), ' Storage is nearly full. Clean up before exporting.'));
     };
     /* pre-flight: everything that could surprise the person, named before they commit */
     const line = (kind, text, action) => h('div', { class: 'pf ' + kind }, h('b', { 'aria-hidden': 'true' }, kind === 'ok' ? I('check', 16) : kind === 'warn' ? I('warn', 16) : kind === 'ai' ? [I('sparkles', 14), ' AI'] : 'PRO'), h('span', null, text), action || '');
+=======
+      if (free != null && free < bytes * 2) box.append(h('p', { class: 'warnline' }, '▲ Storage is nearly full. Clean up before exporting.'));
+    };
+    /* pre-flight: everything that could surprise the person, named before they commit */
+    const line = (kind, text, action) => h('div', { class: 'pf ' + kind }, h('b', { 'aria-hidden': 'true' }, { ok: '✓', warn: '▲', ai: '✦ AI', pro: 'PRO' }[kind]), h('span', null, text), action || '');
+>>>>>>> origin/genesis/v3-design-complete
     const preflight = () => {
       pre.innerHTML = '';
       const clips = []; S.p.tracks.forEach((t) => { if (!t.hidden) t.clips.forEach((c) => clips.push(c)); });
       const pro = clips.filter((c) => c.pro);
+<<<<<<< HEAD
       if (pro.length) pre.append(line('pro', pro.length + ' Pro item' + (pro.length > 1 ? 's' : '') + ': ' + pro.map((c) => c.proName || c.type).join(', ') + '. Replace with free or upgrade.', h('span', { class: 'pf-actions' }, h('button', { class: 'chip', onclick: () => { edit(() => pro.forEach((c) => { delete c.pro; delete c.proName; if (c.type === 'fx') M.removeClip(S.p, c.id); })); preflight(); } }, 'Replace with free'), h('a', { class: 'chip', href: 'subscription.html' }, 'Upgrade'))));
+=======
+      if (pro.length) pre.append(line('pro', pro.length + ' Pro item' + (pro.length > 1 ? 's' : '') + ': ' + pro.map((c) => c.proName || c.type).join(', '), h('button', { class: 'chip', onclick: () => { edit(() => pro.forEach((c) => { delete c.pro; delete c.proName; if (c.type === 'fx') M.removeClip(S.p, c.id); })); preflight(); } }, 'Replace with free')));
+>>>>>>> origin/genesis/v3-design-complete
       const missing = Array.from(new Set(clips.filter((c) => c.assetId && !S.blobs[c.assetId]).map((c) => (S.p.assets[c.assetId] || {}).name || 'a file')));
       if (missing.length) pre.append(line('warn', 'Missing media: ' + missing.join(', ') + '. It will be left out.'));
       if (clips.some((c) => M.cutoutOn ? M.cutoutOn(c) : c.cutout && c.cutout.on)) pre.append(line('ai', 'Cutout is rendered again at export quality, so it takes longer.'));

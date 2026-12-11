@@ -74,6 +74,9 @@ label.chip{display:inline-flex;align-items:center;margin-left:auto}
 .lv{grid-column:1/-1;display:flex;align-items:center;gap:var(--a-s3)}.lv .vm{flex:1;width:auto}.lv .db{min-width:56px;text-align:right;font:500 12px/16px var(--a-font-ui);color:var(--a-text-2);font-variant-numeric:tabular-nums}
 .dock .btn.key{background:var(--a-accent);color:var(--a-on-accent)}
 @media (max-width:480px){.chain .sep{display:none}}
+<<<<<<< HEAD
 
 /* Mix: clipped peak mark (screen 21) is a triangle plus the word, never colour alone */
 .clipmark{display:inline-flex;align-items:center;gap:4px;margin-inline-start:auto;color:var(--a-warning);font:600 12px/16px var(--a-font-ui);font-style:normal}.clipmark[hidden]{display:none}.clipmark b{font-weight:600}
+=======
+>>>>>>> origin/genesis/v3-design-complete
