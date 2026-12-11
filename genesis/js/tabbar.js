@@ -1,6 +1,6 @@
 /* Five destinations for the workspace pages that don't use js/nav.js (Library). Phone and tablet: bottom bar. 1024+: side rail. */
 (function () {
-  var P = 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"';
+  var P = 'fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"';
   var T = [
     ['home.html', 'Home', '<path d="m3 11 9-7 9 7"/><path d="M5 10v10h14V10"/>'],
     ['studio.html', 'Studio', '<rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/>'],

@@ -4,7 +4,7 @@
   const M = root.EdModel, Store = root.EdStore, Engine = root.EdEngine, clamp = M.clamp;
   const $ = (s, r) => (r || document).querySelector(s);
   const IC = {
-    plus: '<path d="M12 5v14M5 12h14"/>', minus: '<path d="M5 12h14"/>', x: '<path d="M18 6 6 18M6 6l12 12"/>', check: '<path d="M20 6 9 17l-5-5"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>', minus: '<path d="M5 12h14"/>', x: '<path d="M18 6 6 18M6 6l12 12"/>', check: '<path d="M20 6 9 17l-5-5"/>', warn: '<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17.2v.1"/>', chevron: '<path d="M9 6l6 6-6 6"/>',
     play: '<path d="M7 4.5v15l12-7.5z" fill="currentColor"/>', pause: '<path d="M8 5v14M16 5v14" stroke-width="3"/>',
     undo: '<path d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>', redo: '<path d="m15 14 5-5-5-5M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/>',
     scissors: '<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/>',
@@ -160,7 +160,7 @@
       out.push(['effects', 'Effects', 'sparkles'], dup);
       if (c.type === 'video') out.push(['silence', 'Cut silences', 'scissors', () => removeSilences(c)], ['hlt', 'Highlights', 'sparkles', () => makeHighlights(c)], ['reframe', 'Auto-reframe', 'crop', () => autoReframe(c)], ['freeze', 'Freeze', 'image', () => freezeFrame(c)], ['extract', 'Extract audio', 'audio', () => edit(() => { c.muted = true; const a = M.baseClip({ type: 'audio', assetId: c.assetId, start: c.start, dur: c.dur, in: c.in, speed: c.speed }); M.addClip(S.p, a); S.sel = a.id; })]);
       out.push(copy, del);
-    } else if (c.type === 'audio') out.push(split, ['volume', 'Volume', 'volume'], ['mix', 'Mix', 'audio', () => root.EdMixLink && root.EdMixLink.go()], ['denoise', 'Denoise', 'wand', () => toast('Not available yet: Denoise is coming soon.')], ['captions', 'Captions', 'caption'], ['speed', 'Speed', 'gauge'], ['beats', 'Beats', 'beat', () => detectBeats(c)], ['cutbeat', 'Cut to beat', 'scissors', () => cutToBeat(c)], dup, copy, del);
+    } else if (c.type === 'audio') out.push(split, ['volume', 'Volume', 'volume'], ['mix', 'Mix', 'audio', () => root.EdMixLink && root.EdMixLink.go()], ['denoise', 'Denoise', 'wand', () => root.EdMixLink && root.EdMixLink.go()], ['captions', 'Captions', 'caption'], ['speed', 'Speed', 'gauge'], ['beats', 'Beats', 'beat', () => detectBeats(c)], ['cutbeat', 'Cut to beat', 'scissors', () => cutToBeat(c)], dup, copy, del);
     else if (c.type === 'text') out.push(['text', 'Edit', 'text'], ['transform', 'Animate', 'diamond'], split, dup, copy, del);
     else if (c.type === 'sticker') out.push(['transform', 'Animate', 'diamond'], dup, copy, del);
     else if (c.type === 'fx') out.push(['effects', 'Effect', 'sparkles'], split, dup, copy, del);

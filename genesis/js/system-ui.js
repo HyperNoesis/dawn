@@ -114,7 +114,7 @@
   }
   const typing = (t) => t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable);
   if (matchMedia && matchMedia('(pointer:fine)').matches) {
-    addEventListener('keydown', (e) => { if (e.key === '?' && !typing(e.target) && !e.ctrlKey && !e.metaKey && !openScrim) { e.preventDefault(); shortcuts(); } });
+    addEventListener('keydown', (e) => { if (e.key === '?' && !window.EdPolish && !typing(e.target) && !e.ctrlKey && !e.metaKey && !openScrim) { e.preventDefault(); shortcuts(); } });
   }
 
   /* 30: surface a waiting update. nav.js calls updateReady on controllerchange; this covers a worker found while the page is open. */

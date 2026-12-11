@@ -56,7 +56,7 @@
   if (G() && G().listeners) G().listeners.push(syncGfx);
 
   /* go live: the existing button owns the pre-flight gate and the stream; we only press it */
-  $('bcGo').onclick = () => { const b = goBtn(); if (!b || b.disabled) { note('Start the camera first, and set your stream address in Go Live.'); return; } note(''); b.click(); };
+  $('bcGo').onclick = () => { const b = goBtn(); if (!b || b.disabled) { note('Set your stream address in Go Live first.'); return; } note(''); b.click(); };
   let holdT = 0, holdRaf = 0;
   const endBtn = $('bcEnd'), fill = endBtn.querySelector('i');
   const holdStop = () => { clearTimeout(holdT); cancelAnimationFrame(holdRaf); fill.style.width = '0'; };

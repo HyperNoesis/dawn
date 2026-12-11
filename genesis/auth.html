@@ -369,8 +369,9 @@ var m='in';try{m=new URLSearchParams(location.search).get('mode')==='signup'?'up
   /* friendly versions of the messages the server sends */
   function friendly(m) {
     m = String(m || '');
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return 'You are offline. Guests can still record and edit on this device.';
     if (/already registered|already exists|already been registered/i.test(m)) return 'There is already an account with this email. Try signing in instead.';
-    if (/invalid login|incorrect email or password|invalid credentials/i.test(m)) return 'That email and password do not match. Check them and try again.';
+    if (/invalid login|incorrect email or password|invalid credentials/i.test(m)) return 'That email and password do not match. Try again or reset your password.';
     if (/rate limit|too many/i.test(m)) return 'Too many tries in a short time. Please wait a minute and try again.';
     if (/network|failed to fetch/i.test(m)) return 'Cannot reach the server. Check your connection and try again.';
     if (/username/i.test(m) && /taken|exists|duplicate/i.test(m)) return 'That username was just taken. Please pick another.';

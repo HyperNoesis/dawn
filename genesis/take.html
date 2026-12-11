@@ -6,7 +6,8 @@
 <body><a class="skip-link" href="#main">Skip to the take</a>
 <header class="bar"><a class="ibtn" href="library.html" aria-label="Back to Library">‹</a><h1 id="title">Your take</h1><span class="pill ok" id="saved" hidden>Saved on this device</span></header>
 <main id="main" class="take-wrap" tabindex="-1"><div class="player" id="player" hidden><video id="v" playsinline controls autoplay muted loop></video></div>
-<div class="empty" id="empty" hidden><h2>No takes yet</h2><p>Record in Studio and your take appears here, ready to edit.</p><a class="btn key" href="studio.html">Go to Studio</a></div>
+<div class="empty" id="empty" hidden><h2>No takes yet</h2><p>Record one in Studio.</p><a class="btn key" href="studio.html">Go to Studio</a></div>
+<p class="muted take-line" id="saveline" hidden></p><p class="muted take-line" id="roomline" hidden>Room can be changed in Editor.</p><p class="err take-line" id="takeerr" role="alert" hidden>This take could not be opened. It is still in your Library.</p>
 <div class="actions" id="actions" hidden><a class="btn key block" id="edit" href="editor-pro.html">Edit</a>
 <div class="row"><button class="btn ghost" id="share" type="button">Share or download</button><a class="btn ghost" href="studio.html">Record again</a></div><a class="btn ghost block" id="mixl" href="mix.html">Mix audio</a></div></main>
 <script src="js/config.js"></script><script src="js/supabase-loader.js"></script><script src="js/providers/auth-provider.js"></script><script src="js/auth.js"></script>
@@ -15,12 +16,19 @@
 <script>(async function(){
 var $=function(i){return document.getElementById(i)},q=new URLSearchParams(location.search),st=window.VS.storage,all=[],take=null;
 try{all=await st.listRecordings();var want=q.get('id')||(all[0]&&all[0].id);if(want)take=await st.getRecording(want)}catch(e){}
+if(want&&(!take||!take.blob)){$('takeerr').hidden=false;return}
 if(!take||!take.blob){$('empty').hidden=false;return}
 var n=all.findIndex(function(x){return x.id===take.id}),num=n<0?1:all.length-n,meta=take.meta||{};
 $('title').textContent=meta.title||meta.name||('Take '+num);document.title=$('title').textContent+' · Genesis';
 take.mime=take.blob.type;
 var url=URL.createObjectURL(take.blob),v=$('v');v.src=url;$('player').hidden=false;$('actions').hidden=false;$('saved').hidden=false;
 v.play().catch(function(){});
+var mb=take.blob.size/1048576,sizeTxt=(mb>=10?Math.round(mb):mb.toFixed(1))+' MB';
+function clock(s){s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
+function paintSave(d){var sl=$('saveline');sl.textContent='Saved to your Library'+(isFinite(d)&&d>0?' \u00b7 '+clock(d):'')+' \u00b7 '+sizeTxt;sl.hidden=false}
+var dur=Number(meta.duration||meta.durationSec||(meta.durationMs?meta.durationMs/1000:0));paintSave(dur);
+if(!(dur>0)){v.addEventListener('loadedmetadata',function(){if(isFinite(v.duration))paintSave(v.duration)},{once:true})}
+if(meta.cleanId||(all.some(function(x){return x.meta&&x.meta.cleanOf===take.id})))$('roomline').hidden=false;
 $('mixl').href='mix.html?id='+encodeURIComponent(take.id);$('edit').href='editor-pro.html?rec='+encodeURIComponent(take.id);
 var ext=(take.mime||'').indexOf('mp4')>=0?'mp4':'webm',file=new File([take.blob],$('title').textContent.replace(/\s+/g,'-')+'.'+ext,{type:take.mime||'video/webm'});
 $('share').onclick=async function(){try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:$('title').textContent});return}}catch(e){if(e&&e.name==='AbortError')return}

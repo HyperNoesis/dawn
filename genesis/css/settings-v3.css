@@ -6,3 +6,7 @@
 .tc-box input{min-height:44px;border:1px solid var(--a-border-input);border-radius:10px;background:var(--a-canvas);color:var(--a-text);padding:0 12px;font-size:16px}
 .tc-acts{display:flex;gap:8px;justify-content:flex-end}
 .tc-acts .btn{min-height:44px;min-width:44px}
+
+/* a row that opens another surface ends in a chevron (screen 11) */
+.settings-row .set-chev{flex:none;margin-inline-start:4px;color:var(--a-text-3)}
+.settings-row:has(.set-chev){align-items:center}

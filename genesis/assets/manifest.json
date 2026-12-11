@@ -16,7 +16,8 @@
     "wave"
    ],
    "preview": "live:EdPreviews.fx(zigzag)",
-   "sizeKB": 0
+   "sizeKB": 0,
+   "builtin": true
   },
   {
    "author": "Genesis",
@@ -31,7 +32,8 @@
     "wave"
    ],
    "preview": "live:EdPreviews.fx(wave)",
-   "sizeKB": 0
+   "sizeKB": 0,
+   "builtin": true
   },
   {
    "author": "Genesis",
@@ -47,7 +49,8 @@
     "retro"
    ],
    "preview": "live:EdPreviews.fx(glitch)",
-   "sizeKB": 0
+   "sizeKB": 0,
+   "builtin": true
   },
   {
    "author": "Genesis",
@@ -63,7 +66,8 @@
     "retro"
    ],
    "preview": "live:EdPreviews.fx(rgb)",
-   "sizeKB": 0
+   "sizeKB": 0,
+   "builtin": true
   },
   {
    "author": "Genesis",
@@ -78,7 +82,8 @@
     "motion"
    ],
    "preview": "live:EdPreviews.fx(shake)",
-   "sizeKB": 0
+   "sizeKB": 0,
+   "builtin": true
   },
   {
    "author": "Genesis",
@@ -93,7 +98,8 @@
     "beat"
    ],
    "preview": "live:EdPreviews.fx(pulse)",
-   "sizeKB": 0
+   "sizeKB": 0,
+   "builtin": true
   },
   {
    "author": "Genesis",
@@ -108,7 +114,8 @@
     "retro"
    ],
    "preview": "live:EdPreviews.fx(vhs)",
-   "sizeKB": 0
+   "sizeKB": 0,
+   "builtin": true
   },
   {
    "author": "Genesis",
@@ -123,7 +130,8 @@
     "light"
    ],
    "preview": "live:EdPreviews.fx(glow)",
-   "sizeKB": 0
+   "sizeKB": 0,
+   "builtin": true
   },
   {
    "author": "Genesis",
@@ -138,7 +146,8 @@
     "motion"
    ],
    "preview": "live:EdPreviews.fx(ghost)",
-   "sizeKB": 0
+   "sizeKB": 0,
+   "builtin": true
   },
   {
    "author": "Genesis",
@@ -153,7 +162,8 @@
     "geometry"
    ],
    "preview": "live:EdPreviews.fx(mirror)",
-   "sizeKB": 0
+   "sizeKB": 0,
+   "builtin": true
   },
   {
    "author": "Genesis",
@@ -168,7 +178,8 @@
     "retro"
    ],
    "preview": "live:EdPreviews.fx(pixel)",
-   "sizeKB": 0
+   "sizeKB": 0,
+   "builtin": true
   },
   {
    "author": "Genesis",
@@ -183,7 +194,8 @@
     "soft"
    ],
    "preview": "live:EdPreviews.fx(blur)",
-   "sizeKB": 0
+   "sizeKB": 0,
+   "builtin": true
   },
   {
    "author": "Genesis",
@@ -198,7 +210,8 @@
     "light"
    ],
    "preview": "live:EdPreviews.fx(flash)",
-   "sizeKB": 0
+   "sizeKB": 0,
+   "builtin": true
   },
   {
    "author": "Genesis",
@@ -213,7 +226,8 @@
     "cinema"
    ],
    "preview": "live:EdPreviews.fx(bars)",
-   "sizeKB": 0
+   "sizeKB": 0,
+   "builtin": true
   },
   {
    "author": "Genesis",
@@ -228,7 +242,8 @@
     "transition"
    ],
    "preview": "live:EdPreviews.transition(fade)",
-   "sizeKB": 0
+   "sizeKB": 0,
+   "builtin": true
   },
   {
    "author": "Genesis",
@@ -243,7 +258,8 @@
     "transition"
    ],
    "preview": "live:EdPreviews.transition(black)",
-   "sizeKB": 0
+   "sizeKB": 0,
+   "builtin": true
   },
   {
    "author": "Genesis",
@@ -258,7 +274,8 @@
     "transition"
    ],
    "preview": "live:EdPreviews.transition(white)",
-   "sizeKB": 0
+   "sizeKB": 0,
+   "builtin": true
   },
   {
    "author": "Genesis",
@@ -273,7 +290,8 @@
     "transition"
    ],
    "preview": "live:EdPreviews.transition(slideL)",
-   "sizeKB": 0
+   "sizeKB": 0,
+   "builtin": true
   },
   {
    "author": "Genesis",
@@ -288,7 +306,8 @@
     "transition"
    ],
    "preview": "live:EdPreviews.transition(slideR)",
-   "sizeKB": 0
+   "sizeKB": 0,
+   "builtin": true
   },
   {
    "author": "Genesis",
@@ -303,7 +322,8 @@
     "transition"
    ],
    "preview": "live:EdPreviews.transition(slideU)",
-   "sizeKB": 0
+   "sizeKB": 0,
+   "builtin": true
   },
   {
    "author": "Genesis",
@@ -318,7 +338,8 @@
     "transition"
    ],
    "preview": "live:EdPreviews.transition(zoom)",
-   "sizeKB": 0
+   "sizeKB": 0,
+   "builtin": true
   },
   {
    "author": "Genesis",
@@ -333,7 +354,8 @@
     "transition"
    ],
    "preview": "live:EdPreviews.transition(zoomout)",
-   "sizeKB": 0
+   "sizeKB": 0,
+   "builtin": true
   },
   {
    "author": "Genesis",
@@ -348,7 +370,8 @@
     "transition"
    ],
    "preview": "live:EdPreviews.transition(spin)",
-   "sizeKB": 0
+   "sizeKB": 0,
+   "builtin": true
   },
   {
    "author": "Genesis",
@@ -363,7 +386,8 @@
     "transition"
    ],
    "preview": "live:EdPreviews.transition(wipe)",
-   "sizeKB": 0
+   "sizeKB": 0,
+   "builtin": true
   },
   {
    "author": "Genesis",
@@ -378,7 +402,8 @@
     "transition"
    ],
    "preview": "live:EdPreviews.transition(zigzag)",
-   "sizeKB": 0
+   "sizeKB": 0,
+   "builtin": true
   },
   {
    "author": "Genesis",
@@ -393,7 +418,8 @@
     "transition"
    ],
    "preview": "live:EdPreviews.transition(circle)",
-   "sizeKB": 0
+   "sizeKB": 0,
+   "builtin": true
   },
   {
    "author": "Genesis",
@@ -408,7 +434,8 @@
     "transition"
    ],
    "preview": "live:EdPreviews.transition(glitch)",
-   "sizeKB": 0
+   "sizeKB": 0,
+   "builtin": true
   },
   {
    "author": "Genesis",
@@ -423,7 +450,8 @@
     "transition"
    ],
    "preview": "live:EdPreviews.transition(blur)",
-   "sizeKB": 0
+   "sizeKB": 0,
+   "builtin": true
   },
   {
    "author": "Genesis",
@@ -643,7 +671,8 @@
     "synthesised"
    ],
    "preview": "live:play",
-   "sizeKB": 0
+   "sizeKB": 0,
+   "builtin": true
   },
   {
    "author": "Genesis",
@@ -659,7 +688,8 @@
     "synthesised"
    ],
    "preview": "live:play",
-   "sizeKB": 0
+   "sizeKB": 0,
+   "builtin": true
   },
   {
    "author": "Genesis",
@@ -675,7 +705,8 @@
     "synthesised"
    ],
    "preview": "live:play",
-   "sizeKB": 0
+   "sizeKB": 0,
+   "builtin": true
   },
   {
    "author": "Genesis",
@@ -691,7 +722,8 @@
     "synthesised"
    ],
    "preview": "live:play",
-   "sizeKB": 0
+   "sizeKB": 0,
+   "builtin": true
   },
   {
    "author": "Genesis",
@@ -707,7 +739,8 @@
     "synthesised"
    ],
    "preview": "live:play",
-   "sizeKB": 0
+   "sizeKB": 0,
+   "builtin": true
   },
   {
    "author": "Genesis",
@@ -723,7 +756,8 @@
     "synthesised"
    ],
    "preview": "live:play",
-   "sizeKB": 0
+   "sizeKB": 0,
+   "builtin": true
   },
   {
    "author": "Genesis",
@@ -739,7 +773,8 @@
     "synthesised"
    ],
    "preview": "live:play",
-   "sizeKB": 0
+   "sizeKB": 0,
+   "builtin": true
   },
   {
    "author": "Genesis",
@@ -755,7 +790,8 @@
     "synthesised"
    ],
    "preview": "live:play",
-   "sizeKB": 0
+   "sizeKB": 0,
+   "builtin": true
   },
   {
    "author": "Genesis",
@@ -771,7 +807,8 @@
     "synthesised"
    ],
    "preview": "live:play",
-   "sizeKB": 0
+   "sizeKB": 0,
+   "builtin": true
   },
   {
    "author": "Genesis",
@@ -787,7 +824,8 @@
     "synthesised"
    ],
    "preview": "live:play",
-   "sizeKB": 0
+   "sizeKB": 0,
+   "builtin": true
   },
   {
    "author": "Genesis",

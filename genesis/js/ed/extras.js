@@ -162,7 +162,7 @@
     const style = () => cap.style;
     const cutBtn = h('button', { class: 'btn key', 'data-act': 'cut-words', disabled: true }, 'Cut from video');
     const fixBtn = h('button', { class: 'btn', 'data-act': 'fix-word', disabled: true }, 'Fix word');
-    const list = h('div', { class: 'words', role: 'group', 'aria-label': 'Transcript' }, words.map((w) => h('button', { class: 'word', 'aria-pressed': 'false', 'data-i': w.i, onclick: (e) => {
+    const list = h('div', { class: 'words', role: 'group', 'aria-label': 'Transcript' }, words.map((w) => h('button', { class: 'word' + (w.conf != null && w.conf < 0.5 ? ' low' : ''), title: w.conf != null && w.conf < 0.5 ? 'Check this word' : null, 'aria-pressed': 'false', 'data-i': w.i, onclick: (e) => {
       const b = e.currentTarget; if (picked.has(w.i)) picked.delete(w.i); else picked.add(w.i); b.setAttribute('aria-pressed', String(picked.has(w.i)));
       cutBtn.disabled = !can || !picked.size; fixBtn.disabled = picked.size !== 1; } }, w.text)));
     const m = U.modal([h('h3', null, 'Edit by words'), h('p', { class: 'mut' }, can ? 'Tap the words to remove. Undo brings them back.' : 'You can fix spelling here. Cutting needs a normal-speed clip on the main track.'), list,

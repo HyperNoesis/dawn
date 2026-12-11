@@ -94,3 +94,7 @@
 .est{display:flex;gap:8px;margin:12px 0;padding:8px 12px;border-radius:10px;background:var(--raised)}.est div{flex:1}.est dt{font-size:12px;color:var(--mut)}.est dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums}
 .pf{display:flex;align-items:center;gap:8px;min-height:36px}.pf span{flex:1}
 .pf.ok b{color:var(--a-success)}.pf.warn b,.warnline{color:var(--a-warning)}.pf.ai b{color:var(--ai);font-size:12px}
+/* Edit by words (screen 22): low-confidence words get a dotted underline */
+.words .word.low{text-decoration:underline dotted;text-decoration-thickness:2px;text-underline-offset:4px}
+.words .word[aria-pressed="true"]{background:var(--a-accent-wash,transparent)}
+.stops .sh .numfld{width:72px;min-height:44px;margin-inline-start:auto;text-align:right;font-variant-numeric:tabular-nums;border:1px solid var(--a-border-input,var(--wb-input));border-radius:6px;background:var(--wb-2,transparent);color:inherit;padding:0 8px;font-size:15px}
