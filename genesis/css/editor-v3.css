@@ -96,11 +96,8 @@
 .pf{display:flex;align-items:center;gap:8px;min-height:36px}.pf span{flex:1}
 .pf.ok b{color:var(--a-success)}.pf.warn b,.warnline{color:var(--a-warning)}.pf.ai b{color:var(--ai);font-size:12px}
 .pf.pro b{background:var(--pro);color:var(--on-pro);border-radius:6px;padding:0 6px;font-size:12px;line-height:20px}
-<<<<<<< HEAD
 
 /* Edit by words (screen 22): low-confidence words get a dotted underline */
 .words .word.low{text-decoration:underline dotted;text-decoration-thickness:2px;text-underline-offset:4px}
 .words .word[aria-pressed="true"]{background:var(--a-accent-wash,transparent)}
 .stops .sh .numfld{width:72px;min-height:44px;margin-inline-start:auto;text-align:right;font-variant-numeric:tabular-nums;border:1px solid var(--a-border-input,var(--wb-input));border-radius:6px;background:var(--wb-2,transparent);color:inherit;padding:0 8px;font-size:15px}
-=======
->>>>>>> origin/genesis/v3-design-complete

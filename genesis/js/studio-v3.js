@@ -21,11 +21,7 @@
     const quality = text('qualityHud') || 'Auto', state = text('transportStatus') || 'Camera off', fps = /FPS:\s*(\d+)/.exec(text('stats'));
     const live = /previewing|recording/i.test(state), tail = live && fps ? fps[1] + ' fps' : state;
     if (quality + tail === last) return; last = quality + tail;
-<<<<<<< HEAD
     strip.innerHTML = '<b><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 1.9 5.8L20 10l-6.1 1.2L12 17l-1.9-5.8L4 10l6.1-1.2z"/></svg> AI</b><span></span>'; strip.lastChild.textContent = 'Cutout: ' + quality + ' · ' + tail;
-=======
-    strip.innerHTML = '<b>✦ AI</b><span></span>'; strip.lastChild.textContent = 'Cutout: ' + quality + ' · ' + tail;
->>>>>>> origin/genesis/v3-design-complete
   }
   setInterval(sync, 1000); sync();
 })();
@@ -54,11 +50,7 @@
     const heads = Array.from(sec.querySelectorAll('h3'));
     heads.forEach((h, i) => {
       const name = h.textContent.trim(), controls = Array.from(start.keys()).filter((el) => sec.contains(el) && resettable(el) && after(h, el) && (!heads[i + 1] || after(el, heads[i + 1])));
-<<<<<<< HEAD
       if (AI.indexOf(name) >= 0) { const m = document.createElement('span'); m.className = 'v3-ai'; m.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 1.9 5.8L20 10l-6.1 1.2L12 17l-1.9-5.8L4 10l6.1-1.2z"/></svg> AI'; h.appendChild(m); }
-=======
-      if (AI.indexOf(name) >= 0) { const m = document.createElement('span'); m.className = 'v3-ai'; m.textContent = '✦ AI'; h.appendChild(m); }
->>>>>>> origin/genesis/v3-design-complete
       if (!controls.some((el) => el.type === 'range') && controls.length < 2) return;
       const b = document.createElement('button'); b.type = 'button'; b.className = 'v3-reset'; b.textContent = 'Reset'; b.setAttribute('aria-label', 'Reset ' + name);
       b.addEventListener('click', () => controls.forEach((el) => {
