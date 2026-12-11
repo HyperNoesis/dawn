@@ -107,7 +107,7 @@
           <div class="u-sheet__grip"></div>
           <h2 class="u-sheet__title" id="meTitle">${esc(user.name)}</h2>
           <p class="u-sheet__sub">${guest ? 'Guest. Saved on this device only.' : esc(user.email || '')}</p>
-          ${ME_ITEMS.map((g) => `<div class="u-sheet__group">${g.group}</div>${g.items.filter((i) => !(guest && i.account)).map(row).join('')}`).join('')}
+          ${ME_ITEMS.map((g) => `<div class="u-sheet__group">${g.group}</div>${g.items.map(row).join('')}`).join('')}
           ${guest ? `<a class="u-row" href="auth.html?next=${next}">${ic('user', 20)}<span>Create an account</span></a>` : ''}
           <button type="button" class="u-row" data-appearance>${ic('palette', 20)}<span>Appearance</span></button>
           <button type="button" class="u-row u-row--danger" data-signout>${ic('logout', 20)}<span>${guest ? 'Leave guest mode' : 'Sign out'}</span></button>
