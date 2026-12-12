@@ -11,19 +11,19 @@ import { splitAnimatable, shiftAnimatable } from '../anim/evaluate.js';
 import { ticksPerFrame } from '../time/ticks.js';
 import { findItem, findTrack, tracksOf, overlapsRange, itemEnd, isMedia } from '../timeline/ops.js';
 
-const fail = (code, msg) => { throw new CommandError(code, msg); };
+export const fail = (code, msg) => { throw new CommandError(code, msg); };
 const isTicks = (n) => Number.isInteger(n);
-const clone = (o) => JSON.parse(JSON.stringify(o));
+export const clone = (o) => JSON.parse(JSON.stringify(o));
 const TRANSFORM_KEYS = ['x', 'y', 'scaleX', 'scaleY', 'rotation', 'opacity'];
-const KINDS_FOR = { video: ['main', 'overlay'], image: ['main', 'overlay'], audio: ['audio'], text: ['text'], sticker: ['text'], adjustment: ['fx'] };
+export const KINDS_FOR = { video: ['main', 'overlay'], image: ['main', 'overlay'], audio: ['audio'], text: ['text'], sticker: ['text'], adjustment: ['fx'] };
 
-const minDuration = (p) => Math.max(1, Math.round(ticksPerFrame(p.fps)));
-function insertSorted(items, item) {
+export const minDuration = (p) => Math.max(1, Math.round(ticksPerFrame(p.fps)));
+export function insertSorted(items, item) {
   let i = items.length;
   while (i > 0 && items[i - 1].start > item.start) i--;
   items.splice(i, 0, item);
 }
-function need(p, id) { const f = findItem(p, id); if (!f) fail('NOT_FOUND', 'No item ' + id); return f; }
+export function need(p, id) { const f = findItem(p, id); if (!f) fail('NOT_FOUND', 'No item ' + id); return f; }
 function assetDuration(p, item) { const a = item.source.assetId && p.assets[item.source.assetId]; return a && Number.isInteger(a.duration) && item.type !== 'image' ? a.duration : Infinity; }
 
 /** How far each edge of an item may move. Use it to clamp drags; the trim command itself rejects out-of-range requests. */
@@ -39,33 +39,42 @@ export function trimBounds(p, itemId) {
   return { minStart, maxStart: itemEnd(item) - min, minEnd: item.start + min, maxEnd };
 }
 
+
+/** Cut one item at `at`. The right half gets `newId`. A link to another clip stays with the left half only. Throws CommandError. */
+export function splitItem(p, itemId, at, newId) {
+  const { track, item, index } = need(p, itemId);
+  if (typeof newId !== 'string' || !newId) fail('MISSING_ID', 'clip.split needs newId');
+  if (findItem(p, newId)) fail('DUPLICATE_ID', 'newId already exists');
+  if (!isTicks(at)) fail('BAD_TIME', 'at must be whole ticks');
+  const min = minDuration(p);
+  if (at - item.start < min || itemEnd(item) - at < min) fail('OUT_OF_RANGE', 'Cut must leave at least one frame on each side');
+  if (item.source.timeMap.curve) fail('UNSUPPORTED', 'Splitting a clip with a speed curve arrives with Step 0.8');
+
+  const right = clone(item), local = at - item.start, leftDur = local, rightDur = item.duration - local;
+  const s = item.source.timeMap.speed, rev = item.source.timeMap.reverse;
+  right.id = newId; right.start = at; right.duration = rightDur;
+  if (isMedia(item)) {
+    if (!rev) right.source.in = item.source.in + Math.round(leftDur * s);
+    else item.source.in = item.source.in + Math.round(rightDur * s);       // reversed: the left half plays the later source
+  }
+  for (const k of TRANSFORM_KEYS) {
+    const [a, b] = splitAnimatable(item.transform[k], local);
+    item.transform[k] = a; right.transform[k] = b;
+  }
+  item.audio.fades.out = 0; right.audio.fades.in = 0;
+  if (right.legacy && 'tr' in right.legacy) right.legacy.tr = null;       // an entry transition belongs to the left half only
+  if (right.linkId) right.linkId = null;
+  item.duration = leftDur;
+  track.items.splice(index + 1, 0, right);
+  return 'Split clip';
+}
+
 export const timelineCommands = {
   /** { itemId, at, newId } Cut one item in two at timeline tick `at`. The right half gets `newId`. */
   'clip.split'(p, cmd) {
-    const { track, item, index } = need(p, cmd.itemId);
-    if (typeof cmd.newId !== 'string' || !cmd.newId) fail('MISSING_ID', 'clip.split needs newId');
-    if (findItem(p, cmd.newId)) fail('DUPLICATE_ID', 'newId already exists');
-    if (!isTicks(cmd.at)) fail('BAD_TIME', 'at must be whole ticks');
-    const min = minDuration(p);
-    if (cmd.at - item.start < min || itemEnd(item) - cmd.at < min) fail('OUT_OF_RANGE', 'Cut must leave at least one frame on each side');
-    if (item.source.timeMap.curve) fail('UNSUPPORTED', 'Splitting a clip with a speed curve arrives with Step 0.8');
-
-    const right = clone(item), local = cmd.at - item.start, leftDur = local, rightDur = item.duration - local;
-    const s = item.source.timeMap.speed, rev = item.source.timeMap.reverse;
-    right.id = cmd.newId; right.start = cmd.at; right.duration = rightDur;
-    if (isMedia(item)) {
-      if (!rev) right.source.in = item.source.in + Math.round(leftDur * s);
-      else item.source.in = item.source.in + Math.round(rightDur * s);       // reversed: the left half plays the later source
-    }
-    for (const k of TRANSFORM_KEYS) {
-      const [a, b] = splitAnimatable(item.transform[k], local);
-      item.transform[k] = a; right.transform[k] = b;
-    }
-    item.audio.fades.out = 0; right.audio.fades.in = 0;
-    if (right.legacy && 'tr' in right.legacy) right.legacy.tr = null;       // an entry transition belongs to the left half only
-    item.duration = leftDur;
-    track.items.splice(index + 1, 0, right);
-    return 'Split clip';
+    const { track } = need(p, cmd.itemId);
+    if (track.flags.lock) fail('LOCKED', 'Track is locked');
+    return splitItem(p, cmd.itemId, cmd.at, cmd.newId);
   },
 
   /** { itemId, edge: 'start'|'end', to } Move one edge to timeline tick `to`. Rejects anything outside trimBounds(). */
@@ -93,17 +102,20 @@ export const timelineCommands = {
     return 'Trim clip';
   },
 
-  /** { itemIds, ripple? } Remove items. With ripple, later items on the same track close the gap. */
+  /** { itemIds, ripple?, rippleAll? } Remove items. `ripple` closes the gap on the same track; `rippleAll` closes it on every unlocked track. */
   'clip.delete'(p, cmd) {
     const ids = Array.isArray(cmd.itemIds) ? cmd.itemIds : [cmd.itemId];
     if (!ids.length || ids.some((i) => typeof i !== 'string')) fail('BAD_ARGS', 'itemIds must be a list of ids');
     const found = ids.map((id) => need(p, id));
+    if (found.some((f) => f.track.flags.lock)) fail('LOCKED', 'Track is locked');
     const removed = found.map((f) => ({ trackId: f.track.id, start: f.item.start, end: itemEnd(f.item), id: f.item.id }))
       .sort((a, b) => b.start - a.start);                    // last first so earlier positions stay valid
     for (const r of removed) {
       const tr = findTrack(p, r.trackId), i = tr.items.findIndex((x) => x.id === r.id);
       tr.items.splice(i, 1);
-      if (cmd.ripple) { const gap = r.end - r.start; tr.items.forEach((x) => { if (x.start >= r.end) x.start -= gap; }); }
+      const gap = r.end - r.start;
+      if (cmd.rippleAll) tracksOf(p).forEach((t) => { if (!t.flags.lock) t.items.forEach((x) => { if (x.start >= r.end) x.start -= gap; }); });
+      else if (cmd.ripple) tr.items.forEach((x) => { if (x.start >= r.end) x.start -= gap; });
     }
     return ids.length > 1 ? 'Delete ' + ids.length + ' clips' : 'Delete clip';
   },

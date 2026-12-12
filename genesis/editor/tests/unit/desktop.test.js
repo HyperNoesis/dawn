@@ -17,4 +17,13 @@ test('cuts and the clip under the playhead', () => {
   assert.equal(cutFrom(spans, Infinity, -1), 240);
   assert.equal(cutFrom([], 0, 1), 0);
 });
+test('1.6 shortcuts: J K L, I O, P, E and clipboard', () => {
+  const map = { j: 'shuttleBack', k: 'stop', l: 'shuttleFwd', i: 'markIn', o: 'markOut', p: 'magnet', e: 'disable' };
+  for (const [key, id] of Object.entries(map)) assert.equal(commandFor({ key }), id);
+  assert.equal(commandFor({ key: 'c', ctrlKey: true }), 'copy');
+  assert.equal(commandFor({ key: 'x', metaKey: true }), 'cut');
+  assert.equal(commandFor({ key: 'v', ctrlKey: true }), 'paste');
+  assert.equal(commandFor({ key: 'B', ctrlKey: true, shiftKey: true }), 'splitAll');
+  assert.equal(commandFor({ key: 'e', ctrlKey: true }), 'export');
+});
 done('desktop shell');

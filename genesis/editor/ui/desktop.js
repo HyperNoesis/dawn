@@ -5,25 +5,35 @@ import { commandPalette, contextMenu } from './components/kit-advanced.js';
 import { tool } from './components/kit.js';
 import { icon } from './components/icons.js';
 import { shell } from './phone.js';
+import { select } from '../core/index.js';
 
 const $ = id => document.getElementById(id), tl = $('timeline'), track = $('track'), list = $('clipList'), sheet = $('sheet');
 const clips = () => [...track.querySelectorAll('.k-clip')];
 const spans = () => clips().map(c => ({ left: parseFloat(c.style.left), width: parseFloat(c.style.width) + 2 }));
 const selected = () => track.querySelector('.k-clip[aria-pressed=true]');
 const button = label => [...$('tools').querySelectorAll('button'), ...$('transport').querySelectorAll('button')]
-  .find(b => (b.getAttribute('aria-label') || b.textContent.trim()) === label);
+  .find(b => b.dataset.name === label || (b.getAttribute('aria-label') || b.textContent.trim()) === label);
 const press = label => () => button(label)?.click();
 // Clip commands act on the selection, or else on the clip under the playhead.
-const select = () => { if (!selected()) clips()[clipIndexAt(spans(), tl.scrollLeft)]?.click(); };
-const onClip = label => () => { select(); press(label)(); };
-const jump = x => { press('Pause')(); tl.scrollLeft = Math.ceil(x()); };
+const select_ = () => {
+  if (selected()) return;
+  const p = shell.state(), t = shell.time(), items = p ? p.sequences.main.tracks[0].items : [];
+  const n = items.findIndex(i => !i.disabled && t >= i.start && t < i.start + i.duration);
+  clips()[n < 0 ? clipIndexAt(spans(), tl.scrollLeft) : n]?.click();
+};
+const onClip = label => () => { select_(); press(label)(); };
+const jump = x => { press('Pause')(); shell.seekPx(Math.ceil(x())); };
+const go = f => () => { const p = shell.state(); if (p) shell.seek(f(p, shell.time())); };
 const zoom = deltaY => tl.dispatchEvent(new WheelEvent('wheel', { ctrlKey: true, deltaY, cancelable: true }));
 
 const commands = [
-  ['play', 'Play or pause', 'Space, K', () => (button('Play') || button('Pause'))?.click()],
+  ['stop', 'Stop', 'K', () => shell.shuttle('k')],
+  ['shuttleBack', 'Play backwards, press again to speed up', 'J', () => shell.shuttle('j')],
+  ['shuttleFwd', 'Play forwards, press again to speed up', 'L', () => shell.shuttle('l')],
+  ['play', 'Play or pause', 'Space', () => (button('Play') || button('Pause'))?.click()],
   ['undo', 'Undo', 'Ctrl+Z', press('Undo')],
   ['redo', 'Redo', 'Ctrl+Shift+Z', press('Redo')],
-  ['select', 'Select clip at playhead', 'V', select],
+  ['select', 'Select clip at playhead', 'V', select_],
   ['split', 'Split', 'Ctrl+B', onClip('Split')],
   ['trimStart', 'Trim start to playhead', 'Q', onClip('Trim start')],
   ['trimEnd', 'Trim end to playhead', 'W', onClip('Trim end')],
@@ -31,10 +41,22 @@ const commands = [
   ['moveRight', 'Move clip right', 'Alt+Right', onClip('Move right')],
   ['volume', 'Volume', '', onClip('Volume')],
   ['delete', 'Delete clip', 'Del', onClip('Delete')],
-  ['prevCut', 'Previous cut', 'Up', () => jump(() => cutFrom(spans(), tl.scrollLeft, -1))],
-  ['nextCut', 'Next cut', 'Down', () => jump(() => cutFrom(spans(), tl.scrollLeft, 1))],
-  ['start', 'Go to start', 'Home', () => jump(() => 0)],
-  ['end', 'Go to end', 'End', () => jump(() => cutFrom(spans(), Infinity, -1))],
+  ['splitAll', 'Split all tracks', 'Ctrl+Shift+B', press('Split all')],
+  ['copy', 'Copy', 'Ctrl+C', () => { select_(); shell.copy(); }],
+  ['cut', 'Cut', 'Ctrl+X', () => { select_(); shell.cut(); }],
+  ['paste', 'Paste at playhead', 'Ctrl+V', () => shell.paste()],
+  ['disable', 'Disable or enable clip', 'E', onClip('Disable')],
+  ['magnet', 'Main track magnet on or off', 'P', () => (button('Magnet on') || button('Magnet off'))?.click()],
+  ['markIn', 'Mark in', 'I', press('Mark in')],
+  ['markOut', 'Mark out', 'O', press('Mark out')],
+  ['clearRange', 'Clear in and out range', '', () => shell.run({ type: 'range.clear' })],
+  ['muteTrack', 'Mute or unmute main track', '', () => (button('Mute track') || button('Unmute track'))?.click()],
+  ['soloTrack', 'Solo main track', '', () => (button('Solo track') || button('Unsolo track'))?.click()],
+  ['freeHead', 'Free playhead on or off', '', () => shell.setFree(!shell.free())],
+  ['prevCut', 'Previous cut', 'Up', go(select.prevCut)],
+  ['nextCut', 'Next cut', 'Down', go(select.nextCut)],
+  ['start', 'Go to start', 'Home', () => shell.seek(0)],
+  ['end', 'Go to end', 'End', () => shell.seek(Infinity)],
   ['zoomIn', 'Zoom timeline in', '+', () => zoom(-1)],
   ['zoomOut', 'Zoom timeline out', '-', () => zoom(1)],
   ['fit', 'Fit timeline', 'Shift+Z', () => fit()],
@@ -54,6 +76,7 @@ for (const [ic, label, id] of [['import', 'Import', 'import'], ['export', 'Expor
 
 addEventListener('keydown', e => {
   if (document.querySelector('dialog[open]')) return;
+  if (e.target.matches('textarea, input:not([type=range]):not([type=checkbox]), [contenteditable]')) return;   // typing keeps its own keys
   const id = commandFor(e); if (!id) return;
   // A focused slider or button keeps its own keys.
   if (e.target.matches('input[type=range]') && !(e.ctrlKey || e.metaKey) && id !== 'close') return;
@@ -128,7 +151,7 @@ tl.addEventListener('wheel', e => {
 }, { passive: false });
 
 // Right click (or Shift+F10) on a clip.
-const menu = contextMenu(track, ['split', 'trimStart', 'trimEnd', 'moveLeft', 'moveRight', 'volume', 'delete'].map(id => byId[id]));
+const menu = contextMenu(track, ['split', 'trimStart', 'trimEnd', 'moveLeft', 'moveRight', 'volume', 'copy', 'cut', 'paste', 'disable', 'delete'].map(id => byId[id]));
 document.body.append(menu);
 const openMenu = track.oncontextmenu;
 track.oncontextmenu = e => {

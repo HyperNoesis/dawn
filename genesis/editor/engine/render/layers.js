@@ -9,6 +9,7 @@ export function buildLayers(p, tick) {
   tracks.forEach((tr, ti) => {
     if (tr.flags.hide || tr.kind === 'audio' || (anySolo && !tr.flags.solo)) return;
     for (const it of tr.items) {
+      if (it.disabled) continue;
       if (tick < it.start || tick >= it.start + it.duration) continue;
       const local = tick - it.start, tf = it.transform, ev = (a) => evalAnimatable(a, local);
       let srcTick = null;

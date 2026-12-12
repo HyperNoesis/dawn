@@ -126,7 +126,7 @@ function itemToClip(it) {
 
 /* ----------------------------------------------------------------- tracks */
 
-const TRACK_MAPPED = ['id', 'kind', 'clips', 'hidden', 'muted', 'solo', 'locked', 'bus'];
+const TRACK_MAPPED = ['id', 'kind', 'clips', 'hidden', 'muted', 'solo', 'locked', 'bus', 'magnet'];
 
 function trackToV4(t) {
   const tr = {
@@ -136,6 +136,7 @@ function trackToV4(t) {
     legacy: omit(t, TRACK_MAPPED)
   };
   if (t.bus) tr.bus = clone(t.bus);
+  if (t.magnet === false) tr.flags.magnet = false;                       // main-track magnet off (F066); on is the default
   const present = pick(t, ['hidden', 'muted', 'solo', 'locked']);
   tr.legacyFlags = Object.keys(present);                                // remember which flags v2 actually had
   return tr;
@@ -146,6 +147,7 @@ function trackToV2(tr) {
   (tr.legacyFlags || []).forEach((k) => { t[k] = map[k]; });
   Object.keys(map).forEach((k) => { if (map[k] && !(k in t)) t[k] = true; });
   if (tr.bus) t.bus = clone(tr.bus);
+  if (tr.flags.magnet === false) t.magnet = false;
   return t;
 }
 

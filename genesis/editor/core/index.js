@@ -8,3 +8,7 @@ export { valueAt, withKey, splitAnimatable, shiftAnimatable, isAnimated } from '
 export { easeFn } from './anim/ease.js';
 export * as timeline from './timeline/ops.js';
 export * from './time/timecode.js';
+export { editCommands, copyItems, cutItems } from './commands/edit.js';
+export { splitItem } from './commands/timeline.js';
+export * as select from './timeline/select.js';
+export { shuttleRate, shuttleAdvance, SHUTTLE_STEPS } from './time/shuttle.js';

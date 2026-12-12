@@ -12,7 +12,9 @@ export async function exportProject(project, urls, onProgress) {
   await load();
   const eng = new window.EdEngine(document.createElement('canvas'));
   // Fill in the defaults the old renderer expects on every project and clip.
-  const legacy = toLegacy(project);
+  const on = structuredClone(project);                                 // disabled clips (F125) are not rendered
+  on.sequences.main.tracks.forEach(tr => { tr.items = tr.items.filter(i => !i.disabled); });
+  const legacy = toLegacy(on);
   legacy.bg ||= { type: 'color', color: '#000000' };
   legacy.tracks.forEach(tr => { tr.clips = tr.clips.map(c => ({ adj: {}, kf: {}, filter: { id: 'none', k: 100 }, tr: null, fit: 'fit', blend: 'normal', ...c })); });
   for (const [id, a] of Object.entries(legacy.assets)) eng.addAsset(id, { url: urls[id], kind: a.kind, dur: a.dur, w: a.w, h: a.h });
