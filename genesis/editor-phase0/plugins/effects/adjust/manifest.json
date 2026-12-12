@@ -1,0 +1,7 @@
+{ "id": "fx.adjust", "version": 1, "type": "effect", "name": "Adjust",
+  "params": [
+    { "id": "brightness", "type": "float", "min": -1, "max": 1, "default": 0, "animatable": true },
+    { "id": "contrast", "type": "float", "min": 0, "max": 2, "default": 1, "animatable": true },
+    { "id": "saturation", "type": "float", "min": 0, "max": 2, "default": 1, "animatable": true }
+  ],
+  "passes": [ { "glsl": "adjust.glsl" } ], "cost": "low", "licence": "own" }

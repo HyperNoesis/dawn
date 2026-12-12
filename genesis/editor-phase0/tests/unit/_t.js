@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict';
-let pass = 0, fail = 0;
-export function test(name, fn) { try { fn(); pass++; console.log('  ok  ' + name); } catch (e) { fail++; console.log('  FAIL ' + name + '\n       ' + (e && e.message || e)); } }
-export function done() { console.log(`${pass} passed, ${fail} failed`); if (fail) process.exit(1); }
+/* Tiny runner: tests (sync or async) register, then done() runs them in order and sets the exit code. */
+const queue = []; let pass = 0, fail = 0;
+export function test(name, fn) { queue.push([name, fn]); }
+export async function done() {
+  for (const [name, fn] of queue) { try { await fn(); pass++; console.log('  ok  ' + name); } catch (e) { fail++; console.log('  FAIL ' + name + '\n       ' + (e && e.message || e)); } }
+  console.log(`${pass} passed, ${fail} failed`); if (fail) process.exit(1);
+}
 export { assert };
 /** deep equality with a small numeric tolerance (seconds survive a tick round-trip to ~2e-6). */
 export function close(a, b, path = '', eps = 1e-5) {
