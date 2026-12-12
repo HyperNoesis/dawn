@@ -14,7 +14,7 @@ const ratioIdFor = (cv) => { const g = (a, b) => (b ? g(b, a % b) : a), d = g(cv
 
 const KF_MAP = { x: 'x', y: 'y', r: 'rotation', o: 'opacity' }; // 's' fans out to scaleX + scaleY
 const KF_BACK = { x: 'x', y: 'y', rotation: 'r', opacity: 'o' };
-const OWNED = new Set(['id', 'type', 'start', 'dur', 'in', 'speed', 'vol', 'fadeIn', 'fadeOut', 'muted', 'tf', 'kf', 'assetId', 'blend', 'linkId', 'groupId', 'curve']);
+const OWNED = new Set(['id', 'type', 'start', 'dur', 'in', 'speed', 'vol', 'fadeIn', 'fadeOut', 'muted', 'tf', 'kf', 'assetId', 'blend', 'linkId', 'groupId', 'curve', 'sc', 'rev']);
 const TYPE_OUT = { fx: 'adjustment' };
 const TYPE_BACK = { adjustment: 'fx' };
 
@@ -39,7 +39,7 @@ function migrateItem(c, nextId) {
     type: TYPE_OUT[c.type] || c.type || 'video',
     start: secToTicks(num(c.start, 0)),
     duration: durTicks,
-    source: c.assetId ? { assetId: String(c.assetId), in: secToTicks(num(c.in, 0)), timeMap: { speed: num(c.speed, 1), curve: c.curve || null } } : null,
+    source: c.assetId ? { assetId: String(c.assetId), in: secToTicks(num(c.in, 0)), timeMap: { speed: num(c.speed, 1), curve: Array.isArray(c.sc) && c.sc.length > 1 ? c.sc.map((q) => [q[0], q[1]]) : (c.curve || null), reverse: !!c.rev } } : null,
     transform: { x: num(tf.x, 0), y: num(tf.y, 0), scaleX: flipX ? -sx : sx, scaleY: flipY ? -sy : sy, rotation: num(tf.r, 0), anchorX: 0.5, anchorY: 0.5, opacity: num(tf.o, 1) },
     effects: [], masks: [], blend: c.blend || 'source-over',
     audio: { gain: num(c.vol, 1), pan: 0, fades: { in: secToTicks(num(c.fadeIn, 0)), out: secToTicks(num(c.fadeOut, 0)) }, chain: [], muted: !!c.muted },
@@ -110,7 +110,7 @@ export function legacyView(p4) {
       const durS = sec(it.duration), tf = it.transform, c = { ...it.legacy };
       delete c.kfScaleLinked; delete c.tfExtra; delete c.flip;
       c.id = it.id; c.type = TYPE_BACK[it.type] || it.type; c.start = sec(it.start); c.dur = durS;
-      if (it.source) { c.assetId = it.source.assetId; c.in = sec(it.source.in); c.speed = it.source.timeMap.speed; if (it.source.timeMap.curve) c.curve = it.source.timeMap.curve; }
+      if (it.source) { c.assetId = it.source.assetId; c.in = sec(it.source.in); c.speed = it.source.timeMap.speed; if (it.source.timeMap.curve) c.sc = it.source.timeMap.curve.map((q) => [q[0], q[1]]); if (it.source.timeMap.reverse) c.rev = true; }
       c.vol = it.audio.gain; c.fadeIn = sec(it.audio.fades.in); c.fadeOut = sec(it.audio.fades.out); c.muted = it.audio.muted;
       c.blend = it.blend;
       const sx = typeof tf.scaleX === 'object' ? 1 : tf.scaleX, sy = typeof tf.scaleY === 'object' ? 1 : tf.scaleY;

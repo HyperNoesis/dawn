@@ -1,0 +1,90 @@
+// @ts-check
+/* The command set. Every edit is a command: UI, keyboard, assistant and macros all dispatch these (Part 5, rule 3).
+ * A command = { label, prepare?(cmd, ctx) -> cmd (adds generated ids), coalesce?(cmd) -> key, apply(draft, cmd) }.
+ * `apply` mutates the draft it is given; it must be deterministic and throw CommandError on bad input. */
+import * as T from '../timeline/ops.js';
+import { CommandError } from '../timeline/ops.js';
+import * as Anim from '../anim/evaluate.js';
+
+const fail = (m, c) => { throw new CommandError(m, c); };
+const int = (v, name) => { if (!Number.isFinite(v)) fail(name + ' must be a number'); return Math.round(v); };
+const FLAGS = ['mute', 'solo', 'hide', 'lock', 'magnet'];
+const BAD_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+/** Paths an item.set may write. Anything else must have its own command. */
+const SETTABLE = [/^transform\.(x|y|scaleX|scaleY|rotation|anchorX|anchorY|opacity)$/, /^blend$/, /^audio\.(gain|pan|muted)$/, /^audio\.fades\.(in|out)$/, /^legacy\.[A-Za-z0-9_]+(\.[A-Za-z0-9_]+)*$/, /^source\.timeMap\.(reverse)$/, /^masks$/, /^linkId$/, /^groupId$/];
+
+function setPath(obj, path, value) {
+  const keys = path.split('.'); if (keys.some((k) => BAD_KEYS.has(k))) fail('Illegal path');
+  let o = obj; for (let i = 0; i < keys.length - 1; i++) { if (o[keys[i]] === undefined || o[keys[i]] === null) o[keys[i]] = {}; o = o[keys[i]]; }
+  o[keys[keys.length - 1]] = value;
+}
+const getPath = (obj, path) => path.split('.').reduce((o, k) => (o == null ? o : o[k]), obj);
+
+export const commands = {
+  'project.rename': { label: 'Rename project', apply(p, c) { const n = String(c.name || '').trim(); if (!n) fail('Name required'); p.name = n.slice(0, 120); } },
+  'project.setFps': { label: 'Change frame rate', apply(p, c) { if (!(c.fps && c.fps.num > 0 && c.fps.den > 0)) fail('fps must be {num,den}'); p.fps = { num: c.fps.num, den: c.fps.den }; } },
+  'project.setCanvas': { label: 'Change canvas', apply(p, c) { if (!(c.w > 0 && c.h > 0)) fail('canvas size required'); p.canvas.w = Math.round(c.w); p.canvas.h = Math.round(c.h); } },
+
+  'asset.add': { label: 'Add media', apply(p, c) { if (!c.id || !c.asset) fail('id and asset required'); if (p.assets[c.id]) fail('Duplicate asset ' + c.id, 'duplicate'); p.assets[c.id] = c.asset; } },
+  'asset.remove': { label: 'Remove media', apply(p, c) {
+    for (const t of T.tracksOf(p)) for (const it of t.items) if (it.source && it.source.assetId === c.id) fail('Media is still used by ' + it.id, 'in-use');
+    delete p.assets[c.id]; } },
+
+  'clip.add': { label: 'Add clip', prepare: (c, ctx) => ({ ...c, item: { ...c.item, id: c.item.id || ctx.id('c') } }), apply(p, c) { T.addItem(p, c.trackId, c.item); } },
+  'clip.split': { label: 'Split clip', prepare: (c, ctx) => ({ ...c, newId: c.newId || ctx.id('c') }), apply(p, c) { T.split(p, c.itemId, int(c.at, 'at'), c.newId); } },
+  'clip.splitAll': { label: 'Split all tracks', apply(p, c) {
+      const at = int(c.at, 'at'); let n = 0;
+      for (const t of T.tracksOf(p).slice()) for (const it of t.items.slice()) if (!t.flags.lock && at > it.start && at < T.itemEnd(it)) { T.split(p, it.id, at, 'sp_' + c.at + '_' + it.id); n++; }
+      if (!n) fail('Nothing to split at the playhead', 'range'); } },
+  'clip.trim': { label: 'Trim clip', coalesce: (c) => 'trim:' + c.itemId + ':' + c.edge, apply(p, c) { T.trim(p, c.itemId, c.edge, int(c.to, 'to'), { ripple: !!c.ripple }); } },
+  'clip.move': { label: 'Move clip', prepare: (c, ctx) => ({ ...c, laneId: c.laneId || ctx.id('t') }), coalesce: (c) => 'move:' + c.itemId,
+    apply(p, c) { T.move(p, c.itemId, { trackId: c.trackId, start: int(c.start, 'start'), laneId: c.laneId }); } },
+  'clip.delete': { label: 'Delete clip', apply(p, c) { T.remove(p, c.itemId, { ripple: !!c.ripple, withLinked: !!c.withLinked }); } },
+  'clip.deleteMany': { label: 'Delete clips', apply(p, c) { if (!Array.isArray(c.itemIds) || !c.itemIds.length) fail('Nothing selected'); for (const id of c.itemIds) T.remove(p, id, { ripple: !!c.ripple }); } },
+  'clip.duplicate': { label: 'Duplicate clip', prepare: (c, ctx) => ({ ...c, newId: c.newId || ctx.id('c'), laneId: c.laneId || ctx.id('t') }),
+    apply(p, c) {
+      const { item, track } = T.need(p, c.itemId), copy = JSON.parse(JSON.stringify(item)); copy.id = c.newId; copy.linkId = null;
+      const at = c.at !== undefined ? int(c.at, 'at') : T.itemEnd(item); copy.start = at;
+      if (T.isMagnetic(track)) { track.items.push(copy); T.normalize(p); return; }
+      let dest = track; if (T.overlaps(dest, at, copy.duration)) { dest = { id: c.laneId, kind: track.kind, flags: { mute: false, solo: false, hide: false, lock: false }, bus: null, items: [], legacy: {} }; T.tracksOf(p).push(dest); }
+      dest.items.push(copy); T.normalize(p); } },
+  'clip.speed': { label: 'Change speed', coalesce: (c) => 'speed:' + c.itemId, apply(p, c) { T.setSpeed(p, c.itemId, Number(c.speed), { max: c.max }); } },
+  'clip.setDuration': { label: 'Set duration', apply(p, c) { const { item } = T.need(p, c.itemId); T.trim(p, c.itemId, 'end', item.start + int(c.duration, 'duration')); } },
+  'clip.disable': { label: 'Disable clip', apply(p, c) { const { item } = T.need(p, c.itemId); item.disabled = !!c.disabled; } },
+
+  /** Generic property write for sliders and panels (whitelisted paths). Coalesces while dragging. */
+  'item.set': { label: 'Edit clip', coalesce: (c) => 'set:' + c.itemId + ':' + c.path,
+    apply(p, c) {
+      if (!SETTABLE.some((re) => re.test(String(c.path)))) fail('Property not editable: ' + c.path, 'forbidden');
+      const { item } = T.need(p, c.itemId); setPath(item, c.path, c.value); } },
+  'keyframe.set': { label: 'Set keyframe', coalesce: (c) => 'kf:' + c.itemId + ':' + c.path + ':' + c.t,
+    apply(p, c) {
+      if (!/^transform\.[A-Za-z]+$/.test(c.path)) fail('Not animatable: ' + c.path, 'forbidden');
+      const { item } = T.need(p, c.itemId), t = int(c.t, 't'); if (t < 0 || t > item.duration) fail('Keyframe outside the clip', 'range');
+      const cur = getPath(item, c.path); if (cur === undefined) fail('Unknown property ' + c.path);
+      const keys = Anim.isAnimated(cur) ? cur.keys.slice() : [{ t: 0, value: cur, ease: [0.25, 0.1, 0.25, 1] }];
+      const i = keys.findIndex((k) => k.t === t), key = { t, value: Number(c.value), ease: c.ease || (i >= 0 ? keys[i].ease : [0.25, 0.1, 0.25, 1]) };
+      if (i >= 0) keys[i] = key; else keys.push(key);
+      keys.sort((a, b) => a.t - b.t); setPath(item, c.path, { keys }); } },
+  'keyframe.remove': { label: 'Remove keyframe', apply(p, c) {
+    const { item } = T.need(p, c.itemId), cur = getPath(item, c.path); if (!Anim.isAnimated(cur)) fail('Not animated');
+    const keys = cur.keys.filter((k) => k.t !== int(c.t, 't')); if (keys.length === cur.keys.length) fail('No keyframe there', 'missing');
+    setPath(item, c.path, keys.length > 1 ? { keys } : keys.length === 1 ? keys[0].value : getPath(item, c.path).keys[0].value); } },
+
+  'effect.add': { label: 'Add effect', prepare: (c, ctx) => ({ ...c, effect: { ...c.effect, id: c.effect.id || ctx.id('fx') } }),
+    apply(p, c) { const { item } = T.need(p, c.itemId); item.effects.push({ version: 1, params: {}, enabled: true, ...c.effect }); } },
+  'effect.remove': { label: 'Remove effect', apply(p, c) { const { item } = T.need(p, c.itemId), n = item.effects.length; item.effects = item.effects.filter((e) => e.id !== c.effectId); if (item.effects.length === n) fail('No such effect', 'missing'); } },
+  'effect.param': { label: 'Edit effect', coalesce: (c) => 'fxp:' + c.itemId + ':' + c.effectId + ':' + c.param,
+    apply(p, c) { const { item } = T.need(p, c.itemId), e = item.effects.find((x) => x.id === c.effectId); if (!e) fail('No such effect', 'missing'); if (BAD_KEYS.has(c.param)) fail('Illegal'); e.params[c.param] = c.value; } },
+  'effect.toggle': { label: 'Toggle effect', apply(p, c) { const { item } = T.need(p, c.itemId), e = item.effects.find((x) => x.id === c.effectId); if (!e) fail('No such effect', 'missing'); e.enabled = !!c.enabled; } },
+
+  'track.add': { label: 'Add track', prepare: (c, ctx) => ({ ...c, trackId: c.trackId || ctx.id('t') }),
+    apply(p, c) { if (T.tracksOf(p).some((t) => t.id === c.trackId)) fail('Duplicate track', 'duplicate');
+      const tr = { id: c.trackId, kind: String(c.kind), flags: { mute: false, solo: false, hide: false, lock: false }, bus: null, items: [], legacy: {}, keep: true };
+      const i = c.index === undefined ? T.tracksOf(p).length : Math.max(0, Math.min(T.tracksOf(p).length, c.index)); T.tracksOf(p).splice(i, 0, tr); } },
+  'track.remove': { label: 'Remove track', apply(p, c) { const t = T.needTrack(p, c.trackId); if (t.kind === 'main') fail('The main track cannot be removed'); p.sequences.main.tracks = p.sequences.main.tracks.filter((x) => x !== t); } },
+  'track.flag': { label: 'Change track', apply(p, c) { if (!FLAGS.includes(c.flag)) fail('Unknown flag'); T.needTrack(p, c.trackId).flags[c.flag] = !!c.value; T.normalize(p); } },
+
+  'marker.add': { label: 'Add marker', apply(p, c) { p.markers.push({ t: int(c.t, 't'), ...(c.name ? { name: String(c.name) } : {}) }); p.markers.sort((a, b) => a.t - b.t); } },
+  'marker.remove': { label: 'Remove marker', apply(p, c) { const n = p.markers.length; p.markers = p.markers.filter((m) => m.t !== int(c.t, 't')); if (p.markers.length === n) fail('No marker there', 'missing'); } }
+};
