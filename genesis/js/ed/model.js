@@ -255,8 +255,40 @@
   }
   /* source-bound check for media clips */
   const srcLimit = (p, c) => { if (c.type === 'image' || !(c.assetId && p.assets[c.assetId])) return Infinity; return p.assets[c.assetId].dur || Infinity; };
+  const MIN_SPEED = 0.1, MAX_SPEED = 100, MAX_PLAY_RATE = 16; /* browsers refuse playbackRate above 16: faster clips are seeked and muted */
   function setSpeed(p, c, sp) {
-    sp = clamp(sp, 0.1, 8); const span = c.dur * c.speed; c.speed = sp; c.dur = Math.max(0.1, span / sp); tidy(p);
+    const span = c.dur * c.speed; sp = clamp(Math.min(sp, span / 0.1), MIN_SPEED, MAX_SPEED); /* a clip is never shorter than 0.1s, and never uses more source than it had */
+    c.speed = sp; c.dur = span / sp; tidy(p);
+  }
+  /* F221 / F236: set a clip's length directly. Video and audio change speed to fit; stills (and freeze frames) just last longer. */
+  function setLength(p, c, sec) {
+    if (!isFinite(sec) || sec <= 0) return;
+    if (c.type === 'video' || c.type === 'audio') { setSpeed(p, c, (c.dur * c.speed) / Math.max(0.1, sec)); return; }
+    c.dur = clamp(sec, 0.1, 600);
+    const f = findClip(p, c.id); if (f && f.tr.kind !== 'main' && overlaps(f.tr, c.start, c.dur, c.id)) { f.tr.clips = f.tr.clips.filter((x) => x !== f.c); laneFor(p, f.tr.kind, c.start, c.dur, c.id).clips.push(c); }
+    tidy(p);
+  }
+  /* F222: pitch-preserving time stretch (WSOLA). chs = source channel arrays, start = first source sample, m = output samples,
+     rate = number or function(outputSample) giving source samples used per output sample. */
+  function stretch(chs, start, m, rate) {
+    const N = 1024, Hs = 256, tol = 256, L = 256, n = chs[0].length, win = new Float32Array(N), rateOf = typeof rate === 'function' ? rate : () => rate;
+    for (let i = 0; i < N; i++) win[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / N);
+    const out = chs.map(() => new Float32Array(m)), norm = new Float32Array(m), x0 = chs[0]; let prev = 0, pos = start;
+    for (let k = 0; k * Hs < m; k++) {
+      const op = k * Hs, tg = Math.round(pos); let best = Math.min(Math.max(0, tg), Math.max(0, n - N));
+      if (k > 0) {
+        const ref = prev + Hs; let bs = -Infinity;
+        if (ref + L < n) for (let d = -tol; d <= tol; d += 2) {
+          const cand = tg + d; if (cand < 0 || cand + L >= n) continue; let sc = 0;
+          for (let i = 0; i < L; i += 2) sc += x0[ref + i] * x0[cand + i];
+          if (sc > bs) { bs = sc; best = cand; }
+        }
+      }
+      for (let i = 0; i < N && op + i < m; i++) { const si = best + i; if (si >= n) break; const w = win[i]; for (let c = 0; c < chs.length; c++) out[c][op + i] += w * chs[c][si]; norm[op + i] += w; }
+      prev = best; pos += Hs * rateOf(op);
+    }
+    out.forEach((o) => { for (let i = 0; i < m; i++) o[i] = norm[i] > 1e-3 ? o[i] / norm[i] : 0; });
+    return out;
   }
   const maxDur = (p, c) => { if (c.rev) return Math.max(0.1, c.dur + c.in / c.speed); const lim = srcLimit(p, c); return lim === Infinity ? 600 : Math.max(0.1, (lim - c.in) / c.speed); };
 
@@ -441,6 +473,6 @@
   root.EdModel = { uid, clamp, clone, RATIOS, ratioOf, FILTERS, ADJ, ADJ_KEYS, FX, TRANSITIONS, pickCuts, cutAt, findSilences, findHighlights, cutRanges, reframeOffset, TEXT_PRESETS, TEXT_TEMPLATES, templateClip, FONTS, ANIM_IN, ANIM_OUT, ANIM_LOOP, STICKERS, BLENDS, MASKS, CK_COLORS, ckOf, cutoutOn, CROP_RATIOS, SPEED_CURVES, KF_PROPS, KF_PRESETS,
     hasCurve, mAt, srcAt, rateAt, ltAt, cut, trimL, trimR, toggleReverse, setCurve, pasteClip, duckGain, eqOf, VOICES, voiceOf, DENOISE, denoiseOf, EQ_BANDS, cropOf, maskOf, parseSRT, toSRT, cropToRatio,
     newProject, baseClip, textClip, stickerClip, fxClip, kindOfClip, findClip, duration, mainTrack, repack, overlaps, laneFor, tidy, displayLanes, addClip, removeClip, dupClip, splitAt, moveClip,
-    srcLimit, setSpeed, maxDur, ease, propAt, EASINGS, parseBz, bezier, easeFn, setEase, easeAt, kfTimes, upsertKf, hasKf, hasKfAt, setProp, toggleKf, applyKfPreset, effAdj, cssFilter, plan, activeOf, detectBeats, snap, History, restore, fmt };
+    srcLimit, setSpeed, setLength, stretch, MIN_SPEED, MAX_SPEED, MAX_PLAY_RATE, maxDur, ease, propAt, EASINGS, parseBz, bezier, easeFn, setEase, easeAt, kfTimes, upsertKf, hasKf, hasKfAt, setProp, toggleKf, applyKfPreset, effAdj, cssFilter, plan, activeOf, detectBeats, snap, History, restore, fmt };
   if (typeof module !== 'undefined') module.exports = root.EdModel;
 })(typeof window !== 'undefined' ? window : globalThis);

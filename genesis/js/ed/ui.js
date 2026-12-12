@@ -154,12 +154,12 @@
     const dup = ['dup', 'Duplicate', 'copy', () => edit(() => { S.sel = M.dupClip(S.p, c.id); })];
     const del = ['del', 'Delete', 'trash', () => buzz(24) || edit(() => { M.removeClip(S.p, c.id); S.sel = null; })];
     if (c.type === 'video' || c.type === 'image') {
-      out.push(split); if (c.type === 'video') out.push(['speed', 'Speed', 'gauge'], ['reverse', c.rev ? 'Reversed' : 'Reverse', 'rewind', () => edit(() => { M.toggleReverse(c); })], ['volume', 'Volume', 'volume']);
+      out.push(split); if (c.type === 'image') out.push(['speed', 'Length', 'gauge']); if (c.type === 'video') out.push(['speed', 'Speed', 'gauge'], ['reverse', c.rev ? 'Reversed' : 'Reverse', 'rewind', () => edit(() => { M.toggleReverse(c); })], ['volume', 'Volume', 'volume']);
       out.push(['crop', 'Crop & mask', 'crop'], ['key', 'Cutout', 'cutout']); if (c.type === 'video') out.push(['captions', 'Captions', 'caption']);
       out.push(['transform', 'Animation', 'diamond'], ['filters', 'Filters', 'wand'], ['adjust', 'Adjust', 'sliders']);
       if (f.tr.kind === 'main' && f.tr.clips[0] !== c) out.push(['transition', 'Transition', 'trans']);
       out.push(['effects', 'Effects', 'sparkles'], dup);
-      if (c.type === 'video') out.push(['silence', 'Cut silences', 'scissors', () => removeSilences(c)], ['hlt', 'Highlights', 'sparkles', () => makeHighlights(c)], ['reframe', 'Auto-reframe', 'crop', () => autoReframe(c)], ['freeze', 'Freeze', 'image', () => freezeFrame(c)], ['extract', 'Extract audio', 'audio', () => edit(() => { c.muted = true; const a = M.baseClip({ type: 'audio', assetId: c.assetId, start: c.start, dur: c.dur, in: c.in, speed: c.speed }); M.addClip(S.p, a); S.sel = a.id; })]);
+      if (c.type === 'video') out.push(['silence', 'Cut silences', 'scissors', () => removeSilences(c)], ['hlt', 'Highlights', 'sparkles', () => makeHighlights(c)], ['reframe', 'Auto-reframe', 'crop', () => autoReframe(c)], ['freeze', 'Freeze', 'image', () => freezeFrame(c)], ['extract', 'Extract audio', 'audio', () => edit(() => { c.muted = true; const a = M.baseClip({ type: 'audio', assetId: c.assetId, start: c.start, dur: c.dur, in: c.in, speed: c.speed, keepPitch: c.keepPitch }); M.addClip(S.p, a); S.sel = a.id; })]);
       out.push(copy, del);
     } else if (c.type === 'audio') out.push(split, ['volume', 'Volume', 'volume'], ['mix', 'Mix', 'audio', () => root.EdMixLink && root.EdMixLink.go()], ['denoise', 'Denoise', 'wand', () => root.EdMixLink && root.EdMixLink.go()], ['captions', 'Captions', 'caption'], ['speed', 'Speed', 'gauge'], ['beats', 'Beats', 'beat', () => detectBeats(c)], ['cutbeat', 'Cut to beat', 'scissors', () => cutToBeat(c)], dup, copy, del);
     else if (c.type === 'text') out.push(['text', 'Edit', 'text'], ['transform', 'Animate', 'diamond'], split, dup, copy, del);
@@ -170,7 +170,7 @@
     out.push(['multi', 'Select many', 'layers', () => { S.multi = [c.id]; renderTimeline(); renderTools(); toast('Tap clips to add or remove them'); }]);
     if (S.clip) out.push(['paste', 'Paste', 'paste', pasteClip]);
     /* v3 screen 18: the common tools come first, in one fixed order; everything else follows */
-    const FIRST = { video: ['split', 'speed', 'volume', 'key', 'transform', 'adjust', 'del'], image: ['split', 'key', 'transform', 'adjust', 'del'], audio: ['split', 'volume', 'denoise', 'mix', 'del'], text: ['text', 'transform', 'del'] }[c.type] || [];
+    const FIRST = { video: ['split', 'speed', 'volume', 'key', 'transform', 'adjust', 'del'], image: ['split', 'speed', 'key', 'transform', 'adjust', 'del'], audio: ['split', 'volume', 'denoise', 'mix', 'del'], text: ['text', 'transform', 'del'] }[c.type] || [];
     const rank = (a) => { const i = FIRST.indexOf(a[0]); return i < 0 ? 99 : i; }; out.sort((a, b) => rank(a) - rank(b));
     out.push(['trkhide', f.tr.hidden ? 'Show track' : 'Hide track', f.tr.hidden ? 'eyeoff' : 'eye', () => toggleTrack(f.tr, 'hidden')], ['trklock', 'Lock track', 'lock', () => toggleTrack(f.tr, 'locked')]);
     return out;
@@ -200,10 +200,10 @@
     } catch (er) { done(); toast('Could not freeze this frame'); return; }
     done();
     edit(() => {
-      M.splitAt(S.p, c.id, now); const f = M.baseClip({ type: 'image', assetId: id, start: now - 0.0005, dur: 2 });
+      M.splitAt(S.p, c.id, now); const f = M.baseClip({ type: 'image', freeze: true, assetId: id, start: now - 0.0005, dur: 2 });
       f.fit = c.fit; f.filter = M.clone(c.filter); f.adj = M.clone(c.adj); f.tf = M.clone(c.tf); M.addClip(S.p, f, { at: now - 0.0005 }); S.sel = f.id;
     });
-    toast('Frame frozen for 2 seconds. Drag its edge to make it longer');
+    toast('Frame frozen for 2 seconds. Tap Length to change it');
   }
   function zoomFit() { const dur = Math.max(M.duration(S.p), 1); setZoom(clamp((S.vw * 0.78) / dur, 8, 600)); }
   /* ---------- smart edits ---------- */

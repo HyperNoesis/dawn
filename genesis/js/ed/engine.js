@@ -143,11 +143,12 @@
       if (c.type === 'image') return; const e = this._el(c); if (!e) return; ents.push(e); const el = e.el, a = this.assets[c.assetId];
       const lt = t - c.start, lim = Math.max(0, ((a && a.dur) || 1e9) - 0.04), st = clamp(M.srcAt(c, clamp(lt, 0, c.dur)), 0, lim);
       const back = c.rev && c.type === 'video'; /* reversed video is driven by seeking each frame; its sound is muted */
-      try { el.playbackRate = back ? 1 : clamp(M.rateAt(c, Math.max(0, lt)), 0.0625, 16); } catch (_) { /* ignore */ }
-      const g = (back && !e.gain) ? 0 : this._gain(c, t) * (mult[c.id] == null ? 1 : mult[c.id]);
+      const rate = M.rateAt(c, Math.max(0, lt)), fast = rate > M.MAX_PLAY_RATE; /* too fast to play: seek frame by frame, no sound */
+      try { el.playbackRate = back || fast ? 1 : clamp(rate, 0.0625, M.MAX_PLAY_RATE); el.preservesPitch = el.webkitPreservesPitch = c.keepPitch !== false; } catch (_) { /* ignore */ }
+      const g = fast || (back && !e.gain) ? 0 : this._gain(c, t) * (mult[c.id] == null ? 1 : mult[c.id]);
       if (e.gain) { e.gain.gain.value = g; if (e.eq) this._eqApply(e.eq, c); } else el.volume = clamp(g, 0, 1);
       if (playing && lt >= 0) {
-        if (back) { if (!el.paused) el.pause(); if (!el.seeking && Math.abs(el.currentTime - st) > 0.012) el.currentTime = st; this._revAudio(e, c, a, lt, st); }
+        if (back || fast) { if (!el.paused) el.pause(); if (!el.seeking && Math.abs(el.currentTime - st) > 0.012) el.currentTime = st; if (fast) this._revStop(e); else this._revAudio(e, c, a, lt, st); }
         else {
           if (Math.abs(el.currentTime - st) > (M.hasCurve(c) ? 0.15 : 0.28)) el.currentTime = st;
           if (el.paused) { if (Math.abs(el.currentTime - st) > 0.05) el.currentTime = st; el.play().catch(() => {}); }

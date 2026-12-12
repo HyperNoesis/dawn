@@ -210,12 +210,21 @@
 
   /* ---------- speed + volume ---------- */
   PANELS.speed = {
-    title: 'Speed', keep: true, needsSel: true,
+    title: () => { const f = sc(); return f && f.c.type === 'image' ? 'Length' : 'Speed'; }, keep: true, needsSel: true,
     build(body) {
-      const f = sc(); if (!f || f.c.type === 'image') { body.append(h('p', { class: 'empty' }, 'Select a video or audio clip.')); return; } const c = f.c;
-      const info = h('p', { class: 'mut' }); const upd = () => { info.textContent = 'Clip length ' + c.dur.toFixed(2) + 's'; };
-      const row = slider('Speed', 0.1, 4, 0.05, () => c.speed, (v) => { M.setSpeed(S.p, c, v); upd(); }, (v) => v.toFixed(2) + 'x', true); upd();
-      body.append(row, chips([[0.5, '0.5x'], [1, '1x'], [1.5, '1.5x'], [2, '2x'], [3, '3x'], [4, '4x']], c.speed, (v) => edit(() => M.setSpeed(S.p, c, v))), info);
+      const f = sc(); if (!f || !/^(video|audio|image)$/.test(f.c.type)) { body.append(h('p', { class: 'empty' }, 'Select a clip.')); return; } const c = f.c;
+      const length = h('input', { class: 'txt', type: 'number', min: 0.1, step: 0.1, inputmode: 'decimal', 'aria-label': 'Length in seconds' }); length.value = c.dur.toFixed(2);
+      length.addEventListener('change', () => edit(() => M.setLength(S.p, c, parseFloat(length.value))));
+      const lengthRow = h('div', { class: 'row' }, h('label', null, 'Length (seconds)'), length);
+      if (c.type === 'image') {
+        body.append(lengthRow, chips([[0.5, '0.5s'], [1, '1s'], [2, '2s'], [3, '3s'], [5, '5s'], [10, '10s']], c.dur, (v) => edit(() => M.setLength(S.p, c, v)))); return;
+      }
+      /* the slider moves on a log scale so 0.1x to 100x are all reachable */
+      const fmtX = (v) => (v < 10 ? v.toFixed(2) : v.toFixed(0)) + 'x';
+      const row = slider('Speed', -1, 2, 0.01, () => Math.log10(c.speed), (v) => { M.setSpeed(S.p, c, Math.pow(10, v)); length.value = c.dur.toFixed(2); }, (v) => fmtX(Math.pow(10, v)), true);
+      body.append(row, chips([[0.5, '0.5x'], [1, '1x'], [2, '2x'], [4, '4x'], [10, '10x'], [50, '50x'], [100, '100x']], Math.round(c.speed * 100) / 100, (v) => edit(() => M.setSpeed(S.p, c, v))), lengthRow,
+        sect('Pitch'), chips([[true, 'Keep pitch'], [false, 'Change with speed']], c.keepPitch !== false, (v) => edit(() => { c.keepPitch = v; })));
+      if (c.speed > M.MAX_PLAY_RATE) body.append(h('p', { class: 'mut' }, 'Above 16x the clip has no sound.'));
       if (c.type === 'video') {
         const cur = M.hasCurve(c) ? 'custom' : 'none', names = { montage: 'Montage', hero: 'Hero', bullet: 'Bullet', flashIn: 'Flash in', flashOut: 'Flash out', jump: 'Jump' };
         body.append(sect('Speed curve'), h('div', { class: 'chips' }, [h('button', { class: 'chip' + (cur === 'none' ? ' on' : ''), onclick: () => edit(() => M.setCurve(c, null)) }, 'Off')].concat(Object.keys(names).map((k) => h('button', { class: 'chip', onclick: () => { edit(() => M.setCurve(c, k)); previewAt(c.start, Math.min(4000, c.dur * 1000)); } }, names[k])))));

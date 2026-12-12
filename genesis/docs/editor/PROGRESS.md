@@ -66,3 +66,18 @@ Not done: the worker that composes, encodes and muxes; the 10-minute sync test; 
 1. Spike mp4box.js vs Mediabunny with `VideoDecoder` on your phone (0.4).
 2. WebGL2 backend that passes `cpu.js` golden frames (0.5).
 3. Wire encoder and sink into the export worker (0.6).
+
+## 2026-12-12: Step 1.10 Speed and time (current editor, `js/ed/`)
+
+Done out of plan order (steps 0.4 to 1.9 are still open).
+- F220 speed 0.1x to 100x, log slider. Above 16x (the browser limit) preview seeks frame by frame and the clip has no sound, in preview and export.
+- F221 set length in seconds; speed changes to fit. A clip is never shorter than 0.1 s.
+- F222 Keep pitch / Change with speed, per clip (default keep). Export now keeps pitch on speed curves and at any speed up to 16x.
+- F236 Length control for freeze frames and photos.
+
+Checked: `tools/unit/s110-speed-time.test.js`, all unit tests, and a headless Chromium run at phone width (50x preview, set length, exported audio 440 Hz kept / 880 Hz natural, freeze then 5 s, MP4 export with a 100x clip).
+
+Not done / limits
+- Not checked on a real phone or on desktop, so the step stays unticked.
+- A reversed clip's sound still changes pitch in preview (export keeps it).
+- The plan's `core/time` time-remap function and optical-flow interpolation are not part of these four features and were not built.

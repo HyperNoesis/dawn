@@ -53,7 +53,7 @@ function preview() {
   const want = sourceSec(item, t);
   if (shown !== item.id) { shown = item.id; const url = urls[item.source.assetId]; if (video.src !== url) video.src = url; video.currentTime = want; }
   else if (!playing || Math.abs(video.currentTime - want) > 0.3) video.currentTime = want;
-  video.volume = Math.min(1, item.audio.gain); video.playbackRate = item.source.timeMap.speed;
+  video.volume = Math.min(1, item.audio.gain); video.playbackRate = Math.min(16, item.source.timeMap.speed);
   if (playing && video.paused) video.play().catch(() => setPlaying(false));
 }
 function update() {

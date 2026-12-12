@@ -205,7 +205,7 @@ Rail, library, preview, inspector, full-width timeline, shortcuts and command pa
 
 **Done when:** all 5 items meet the definition of done in Part 1
 
-### [ ] Step 1.10: Speed and time
+### [~] Step 1.10: Speed and time (2026-12-12: built and checked in headless Chromium; phone and desktop checks still to do, see PROGRESS.md)
 
 *Build with:* Time-remap function in `core/time`; optical flow model for interpolation
 
