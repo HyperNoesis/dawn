@@ -110,3 +110,9 @@ Not done / limits
 - Letter spacing needs canvas `letterSpacing`, which some browsers (Safari) lack. It is off for joined scripts.
 - Box width is a slider; there are no drag handles on the canvas.
 - Saved styles stay on the device.
+
+## Step 1.13: captions and transcript (code done, device check pending)
+- F311 language remembered; F312 language detected from the first 30 s (NOT verified with a real model).
+- F319-F321 split, merge, caption list, find and replace; F323 position all; F326 VTT; F336 silence controls.
+- Logic in `js/ed/caption-ops.js`, test `tools/unit/s113-captions.test.js`.
+- Note: cutting or fixing words in "Edit by words" rebuilds that clip's captions and drops list edits.

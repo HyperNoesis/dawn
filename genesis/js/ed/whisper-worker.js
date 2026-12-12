@@ -24,11 +24,23 @@ async function engine(model, post) {
   throw lastErr || new Error('The speech model could not be loaded');
 }
 
+/* transformers.js assumes English when no language is given, so ask the model for its language token first. */
+async function detect(a, audio) {
+  try {
+    const gc = a.model.generation_config, ids = gc.lang_to_id; if (!ids) return null;
+    const { input_features } = await a.processor(audio.subarray(0, 480000));
+    const { logits } = await a.model({ input_features, decoder_input_ids: new T.Tensor('int64', BigInt64Array.from([BigInt(gc.decoder_start_token_id)]), [1, 1]) });
+    let best = null, score = -Infinity;
+    for (const k in ids) { const v = logits.data[ids[k]]; if (v > score) { score = v; best = k; } }
+    return best && best.replace(/[<|>]/g, '');
+  } catch (_) { return null; }
+}
+
 self.onmessage = async (e) => {
   const { id, audio, model, lang } = e.data, post = (progress) => self.postMessage({ id, progress });
   try {
     const a = await engine(model, post); post({ stage: 'listen', pct: 0, text: 'Listening' });
-    const base = { chunk_length_s: 30, stride_length_s: 5, task: 'transcribe' }; if (lang) base.language = lang;
+    const base = { chunk_length_s: 30, stride_length_s: 5, task: 'transcribe' }; const found = lang || await detect(a, audio); if (found) base.language = found;
     try {
       const r = await a(audio, Object.assign({ return_timestamps: 'word' }, base));
       self.postMessage({ id, chunks: r.chunks || [], device });

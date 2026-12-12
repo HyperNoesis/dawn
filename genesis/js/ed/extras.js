@@ -109,6 +109,7 @@
      Auto captions (Whisper, on this device)
      ========================================================= */
   const cap = S.cap = { model: 'tiny', lang: 'auto', style: 'classic', replace: true, busy: false };
+  try { const l = localStorage.getItem('gx-cap-lang'); if (C.LANGS.some((x) => x[0] === l)) cap.lang = l; } catch (_) { /* private mode */ }
   function captionTargets() {
     const f = U.selClip(); if (f && (f.c.type === 'video' || f.c.type === 'audio')) return [f.c];
     const out = []; S.p.tracks.forEach((t) => { if (t.hidden || t.kind === 'text' || t.kind === 'fx') return; t.clips.forEach((c) => { if ((c.type === 'video' || c.type === 'audio') && !c.muted) out.push(c); }); });
@@ -120,7 +121,7 @@
       const tg = captionTargets(), has = S.p.tracks.some((t) => t.clips.some((c) => c.cap));
       body.append(h('p', { class: 'mut' }, tg.length ? (U.selClip() ? 'Captions for this clip.' : 'Nothing selected: captions for all ' + tg.length + ' clip' + (tg.length === 1 ? '' : 's') + ' with sound.') : 'Add a video or audio clip first.'));
       body.append(UI.sect('Speech model'), UI.chips(C.MODELS.map((m) => [m[0], m[1]]), cap.model, (v) => { cap.model = v; U.renderSheet(); }),
-        UI.sect('Language'), UI.chips(C.LANGS, cap.lang, (v) => { cap.lang = v; U.renderSheet(); }),
+        UI.sect('Language'), UI.chips(C.LANGS, cap.lang, (v) => { cap.lang = v; try { localStorage.setItem('gx-cap-lang', v); } catch (_) { /* ignore */ } U.renderSheet(); }),
         UI.sect('Look'), h('div', { class: 'grid tx' }, C.STYLES.map((st) => h('button', { class: 'tile tp' + (cap.style === st.id ? ' on' : ''), 'data-style': st.id, onclick: () => { cap.style = st.id; U.renderSheet(); } },
           h('b', { style: 'color:' + (st.t.color || '#fff') + ';' + (st.t.bg ? 'background:' + st.t.bg + ';padding:2px 8px;border-radius:6px;' : '') + (st.t.stroke ? '-webkit-text-stroke:1px ' + st.t.stroke + ';' : '') }, 'Aa'), h('span', null, st.n)))),
         h('div', { class: 'chips' }, h('button', { class: 'chip' + (cap.replace ? ' on' : ''), onclick: () => { cap.replace = !cap.replace; U.renderSheet(); } }, 'Replace earlier captions')));
@@ -129,6 +130,14 @@
       const heard = tg.filter((c) => root.EdTranscript.forClip(S.p, c).length);
       if (heard.length) body.append(h('button', { class: 'btn big', 'data-act': 'transcript', onclick: () => transcript(heard[0]) }, 'Edit by words'));
       body.append(go, prog, msg, h('p', { class: 'mut small' }, 'Runs on this device. The first time, the speech model downloads (about 40 to 75 MB) and stays in your browser. Captions are normal text clips, so you can edit, move or restyle them.'));
+      if (has) {
+        const O = root.EdCaptionOps, save = (name, text) => { const a = h('a', { href: URL.createObjectURL(new Blob([text], { type: 'text/plain' })), download: name }); document.body.append(a); a.click(); a.remove(); };
+        body.append(UI.sect('Edit captions'), h('div', { class: 'chips' },
+          h('button', { class: 'chip', 'data-act': 'cap-list', onclick: () => editor() }, 'Caption list'),
+          h('button', { class: 'chip', onclick: async () => { const a = await U.askText('Find', ''); if (!a) return; const b = await U.askText('Replace with', a); if (b == null) return; let n = 0; edit(() => { n = O.replaceAll(S.p, a, b); }); toast(n + ' replaced'); } }, 'Find and replace'),
+          h('button', { class: 'chip', onclick: () => save((S.p.name || 'captions') + '.vtt', O.toVTT(S.p)) }, 'Export .vtt')),
+          UI.sect('Position all'), h('div', { class: 'chips' }, [['Top', -0.34], ['Middle', 0], ['Bottom', 0.34]].map(([n, y]) => h('button', { class: 'chip', onclick: () => edit(() => { O.positionAll(S.p, y); }) }, n))));
+      }
       if (has) body.append(UI.sect('Restyle existing captions'), h('div', { class: 'chips' }, C.STYLES.map((st) => h('button', { class: 'chip', onclick: () => { edit(() => { S.p.tracks.forEach((t) => t.clips.forEach((c) => { if (c.cap) C.applyStyle(c, st); })); }); toast('Captions restyled'); } }, st.n))));
     }
   };
@@ -155,6 +164,17 @@
       }
     } catch (e) { msg.textContent = 'Captions failed: ' + (e && e.message ? e.message : e) + '. Check your connection for the first download and try again.'; }
     finally { cap.busy = false; btn.disabled = false; btn.lastChild.textContent = 'Create captions'; }
+  }
+  function editor() {
+    const O = root.EdCaptionOps; let m;
+    const act = (fn) => { m.close(); edit(fn); editor(); };
+    const rows = O.list(S.p).map(({ c }) => h('div', { class: 'chips' },
+      h('input', { type: 'text', value: c.text.str, 'aria-label': 'Caption at ' + c.start.toFixed(1) + ' seconds', style: 'flex:1 1 100%;min-height:44px', onchange: (e) => edit(() => { O.setText(S.p, c.id, e.target.value); }) }),
+      h('span', { class: 'mut small' }, c.start.toFixed(1) + 's'),
+      h('button', { class: 'chip', onclick: () => act(() => { O.split(S.p, c.id); }) }, 'Split'),
+      h('button', { class: 'chip', onclick: () => act(() => { O.merge(S.p, c.id); }) }, 'Merge next'),
+      h('button', { class: 'chip', onclick: () => act(() => { O.remove(S.p, c.id); }) }, 'Delete')));
+    m = U.modal([h('h3', null, 'Captions'), h('div', { style: 'max-height:55vh;overflow:auto' }, rows), h('div', { class: 'mbtns' }, h('button', { class: 'btn', onclick: () => m.close() }, 'Done'))]);
   }
   /* Transcript: tap words, then cut them out of the video or fix their spelling. */
   function transcript(clip) {

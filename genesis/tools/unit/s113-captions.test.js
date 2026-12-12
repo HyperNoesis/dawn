@@ -1,0 +1,13 @@
+const assert = require('assert'), path = require('path'), ed = (f) => require(path.join(__dirname, '..', '..', 'js', 'ed', f));
+const M = ed('model.js'); global.EdModel = M; const O = ed('caption-ops.js');
+const p = M.newProject('t', '9:16');
+const add = (s, t) => { const c = M.textClip(s, t, {}); c.dur = 2; c.cap = 'v'; M.addClip(p, c, { at: s }); };
+const texts = () => O.list(p).map((x) => x.c.text.str);
+add(0, 'one two three four'); add(2, 'five (six)');
+assert.ok(O.split(p, O.list(p)[0].c.id)); assert.deepEqual(texts(), ['one two', 'three four', 'five (six)']);
+const l = O.list(p); assert.ok(Math.abs(l[0].c.dur + l[1].c.dur - 2) < 1e-9);
+assert.ok(O.merge(p, l[0].c.id)); assert.deepEqual(texts(), ['one two three four', 'five (six)']);
+assert.equal(O.replaceAll(p, '(SIX)', '$&'), 1); assert.equal(texts()[1], 'five $&');
+assert.equal(O.positionAll(p, -0.3), 2);
+assert.ok(O.toVTT(p).startsWith('WEBVTT\n\n') && O.toVTT(p).includes('00:00:02.000 -->'));
+console.log('s113 captions tests passed');

@@ -211,10 +211,24 @@
   async function removeSilences(c) {
     if (M.hasCurve(c) || c.rev) { toast('Remove silences works on clips without a speed curve or reverse'); return; }
     const pk = await peaksOf(c, 'Finding silences…'); if (!pk) { toast('Could not analyse this audio'); return; }
-    const sil = M.findSilences(pk).map((r) => ({ a: Math.max(r.a, c.in), b: Math.min(r.b, c.in + c.dur * c.speed) })).filter((r) => r.b - r.a > 0.3);
+    const o = await silenceOptions(); if (!o) return;
+    const sil = M.findSilences(pk, o).map((r) => ({ a: Math.max(r.a, c.in), b: Math.min(r.b, c.in + c.dur * c.speed) })).filter((r) => r.b - r.a > 0.15);
     if (!sil.length) { toast('No silences found'); return; }
     const gone = sil.reduce((s, r) => s + (r.b - r.a) / c.speed, 0); let n = 0; edit(() => { n = M.cutRanges(S.p, c.id, sil); S.sel = null; });
     toast(n + ' silent parts removed (' + gone.toFixed(1) + 's shorter)');
+  }
+  const silence = { thresh: '', minLen: '0.6', pad: '0.12' };
+  function silenceOptions() {
+    return new Promise((res) => {
+      const pick = (key, label, opts) => h('label', { style: 'display:flex;justify-content:space-between;align-items:center;min-height:44px' }, label,
+        h('select', { onchange: (e) => { silence[key] = e.target.value; } }, opts.map(([v, n]) => h('option', { value: v, selected: silence[key] === v ? '' : null }, n))));
+      let m; const done = (v) => { res(v); m.close(); };
+      m = modal([h('h3', null, 'Cut silences'),
+        pick('thresh', 'Counts as silence', [['', 'Auto'], ['0.03', 'Very quiet only'], ['0.08', 'Quiet'], ['0.15', 'Also low noise']]),
+        pick('minLen', 'Shortest pause', [['0.3', '0.3 s'], ['0.6', '0.6 s'], ['1', '1 s'], ['2', '2 s']]),
+        pick('pad', 'Keep around speech', [['0.05', '0.05 s'], ['0.12', '0.12 s'], ['0.25', '0.25 s']]),
+        h('div', { class: 'mbtns' }, h('button', { class: 'btn', onclick: () => done(null) }, 'Cancel'), h('button', { class: 'btn key', onclick: () => done({ thresh: silence.thresh ? +silence.thresh : null, minLen: +silence.minLen, pad: +silence.pad }) }, 'Cut'))], { onClose: () => res(null) });
+    });
   }
   async function makeHighlights(c) {
     if (M.hasCurve(c) || c.rev) { toast('Highlights works on clips without a speed curve or reverse'); return; }
