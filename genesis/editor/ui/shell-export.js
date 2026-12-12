@@ -17,7 +17,8 @@ export async function exportProject(project, urls, onProgress) {
   legacy.tracks.forEach(tr => { tr.clips = tr.clips.map(c => ({ adj: {}, kf: {}, filter: { id: 'none', k: 100 }, tr: null, fit: 'fit', blend: 'normal', ...c })); });
   for (const [id, a] of Object.entries(legacy.assets)) eng.addAsset(id, { url: urls[id], kind: a.kind, dur: a.dur, w: a.w, h: a.h });
   eng.setProject(legacy);
-  const blob = await window.EdExport.exportMp4(eng, { long: 1280, fps: 30, persist: false, onProgress });
+  const fps = Math.round(project.fps.num / project.fps.den);
+  const blob = await window.EdExport.exportMp4(eng, { long: 1280, fps, persist: false, onProgress });
   if (!blob) throw new Error('Export was cancelled.');
   return blob;
 }

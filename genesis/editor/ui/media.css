@@ -1,0 +1,17 @@
+#bin{margin-bottom:16px}
+#bin h2{margin:0 0 8px}
+#binFilters{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px}
+#binFilters[hidden]{display:none}
+#binFilters .k-btn[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--key)}
+#binList{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+#binList li{display:grid;grid-template-columns:64px minmax(0,1fr);gap:8px;align-items:start}
+#binList img,#binList .thumb{width:64px;height:36px;object-fit:cover;border-radius:var(--r-1);background:var(--wb-2);display:block}
+#binList b,#binList small{display:block;overflow-wrap:anywhere}
+#binList small{color:var(--tx-2)}
+#binList .bin-actions{grid-column:1/-1;display:flex;gap:8px}
+#binList .bin-empty{display:block;color:var(--tx-2)}
+body.dropping main{outline:2px dashed var(--key);outline-offset:-4px}
+.recorder{width:min(560px,94vw)}
+.recorder video{width:100%;max-height:60vh;background:#000;border-radius:var(--r-1)}
+.recorder .row{display:flex;flex-wrap:wrap;gap:8px}
+.recorder [hidden]{display:none}

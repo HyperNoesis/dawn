@@ -1,12 +1,14 @@
 import { createBus, timelineCommands, formatTimecode, snapToFrame, secToTicks, ticksToSec } from '../core/index.js';
 import { itemAt, sourceSec, projectFromClips, shellCommands, appendCommand } from './shell-logic.js';
+import { mediaCommands } from './media-commands.js';
+import { kindOf, sortFiles, skipNote, sniffVideo, unplayableMessage, hdrNote, replaceImpact } from './media-logic.js';
 import * as store from './shell-store.js';
 import { exportProject } from './shell-export.js';
 import * as k from './components/kit.js';
 import { icon } from './components/icons.js';
 const $ = id => document.getElementById(id), ZOOM = [8, 400];
 let PX = 48; // pixels per second
-const video = $('video'), tl = $('timeline'), track = $('track'), urls = {};
+const video = $('video'), tl = $('timeline'), track = $('track'), urls = {}, listeners = new Set();
 let bus = null, t = 0, selected = null, playing = false, shown = null, n = 0;
 const items = () => bus ? bus.state.sequences.main.tracks[0].items : [];
 const end = () => items().reduce((m, i) => Math.max(m, i.start + i.duration), 0);
@@ -19,7 +21,7 @@ const undoBtn = iconButton('undo', 'Undo', () => { bus?.undo(); render(); save()
 const redoBtn = iconButton('redo', 'Redo', () => { bus?.redo(); render(); save(); });
 $('transport').querySelector('span').append(undoBtn, playBtn, redoBtn);
 
-function run(cmd) { const r = bus.dispatch(cmd); say(r.ok ? '' : r.error.message); render(); if (r.ok) save(); }
+function run(cmd) { const r = bus.dispatch(cmd); say(r.ok ? '' : r.error.message); render(); if (r.ok) save(); return r; }
 let saving = Promise.resolve();
 function save() {
   const copy = structuredClone(bus.state);
@@ -72,6 +74,7 @@ function render() {
   const sel = items().find(i => i.id === selected);
   if (sel) for (const edge of ['start', 'end']) track.append(handle(sel, edge));
   t = Math.min(t, end()); shown = null; update();
+  listeners.forEach(fn => { try { fn(); } catch { /* a panel must never break editing */ } });
 }
 let dragging = false;
 tl.addEventListener('touchmove', e => { if (dragging) e.preventDefault(); }, { passive: false });
@@ -122,10 +125,18 @@ tl.onscroll = () => { if (playing) return; t = Math.min(end(), secToTicks(tl.scr
 tl.onpointerdown = () => { if (playing) setPlaying(false); };
 const placeHead = () => { $('head').style.top = tl.getBoundingClientRect().top + 'px'; };
 addEventListener('resize', placeHead);
-const probe = file => new Promise((res, rej) => {
+// Read part of a file for the header check.
+const readerOf = f => (o, len) => f.slice(o, o + len).arrayBuffer().then(b => new Uint8Array(b));
+const probe = (file, info) => new Promise((res, rej) => {
   const v = document.createElement('video'), url = URL.createObjectURL(file);
-  v.preload = 'metadata'; v.onloadedmetadata = () => res({ url, name: file.name, dur: v.duration, w: v.videoWidth, h: v.videoHeight });
-  v.onerror = () => rej(new Error(`Cannot read ${file.name}. Try an MP4 (H.264) file.`)); v.src = url;
+  const ok = () => res({ url, name: file.name, dur: v.duration, w: v.videoWidth, h: v.videoHeight });
+  v.preload = 'metadata';
+  v.onloadedmetadata = () => {
+    if (v.duration !== Infinity) return ok();
+    // Some browsers write recordings with no length. Seeking far ahead makes them work it out.
+    v.ontimeupdate = () => { v.ontimeupdate = null; v.currentTime = 0; ok(); }; v.currentTime = 1e101;
+  };
+  v.onerror = () => { URL.revokeObjectURL(url); rej(new Error(unplayableMessage(file.name, info))); }; v.src = url;
 });
 $('export').onclick = async () => {
   if (!end()) return say('Import a video first.');
@@ -137,17 +148,38 @@ $('export').onclick = async () => {
   } catch (e) { say(e.message); }
   btn.disabled = false;
 };
-const start = state => { bus = createBus({ state, commands: { ...timelineCommands, ...shellCommands } }); };
-$('file').onchange = async e => {
+const start = state => { bus = createBus({ state, commands: { ...timelineCommands, ...shellCommands, ...mediaCommands } }); };
+
+// Add videos from the picker, a drop or the camera. Anything that is not video is named and skipped.
+async function importFiles(all) {
+  const { videos, skipped } = sortFiles([...all]), note = skipNote(skipped);
+  if (!videos.length) return say(note || 'Choose a video file.');
   try {
-    const picked = [...e.target.files], files = await Promise.all(picked.map(probe)); if (!files.length) return;
+    const infos = await Promise.all(videos.map(f => sniffVideo(readerOf(f), f.size)));
+    const files = await Promise.all(videos.map((f, i) => probe(f, infos[i])));
     const cmd = appendCommand(files, Date.now().toString(36)), ids = Object.keys(cmd.assets);
     ids.forEach((id, i) => { urls[id] = files[i].url; });
-    await Promise.all(ids.map((id, i) => store.saveMedia(id, picked[i]))).catch(() => say('Imported, but not enough storage to save these videos.'));
+    let kept = true;
+    await Promise.all(ids.map((id, i) => store.saveMedia(id, videos[i]))).catch(() => { kept = false; });
     if (!bus) start(projectFromClips([]));
-    run(cmd); e.target.value = '';
+    const r = run(cmd); if (!r.ok) return;
+    say([kept ? '' : 'Imported, but not enough storage to save these videos.', note, ...files.map((f, i) => hdrNote(f.name, infos[i]))].filter(Boolean).join(' '));
   } catch (err) { say(err.message); }
-};
+}
+// Swap one video for another file. The clips keep their place and edits; the old file comes back on undo.
+async function replaceMedia(id, file) {
+  if (!bus) return;
+  if (kindOf(file) !== 'video') return say(`${file.name} is not a video. Choose a video to replace it.`);
+  try {
+    const info = await sniffVideo(readerOf(file), file.size), f = await probe(file, info);
+    const newId = 'r' + Date.now().toString(36), duration = secToTicks(f.dur), cut = replaceImpact(bus.state, id, duration);
+    urls[newId] = f.url;
+    try { await store.saveMedia(newId, file); } catch { delete urls[newId]; return say('Not enough storage to keep the new video.'); }
+    const r = run({ type: 'asset.replace', assetId: id, newId, asset: { name: f.name, duration, w: f.w, h: f.h, kind: 'video' } });
+    if (r.ok) say([cut ? `${cut} clip${cut > 1 ? 's were' : ' was'} shortened to fit the new video.` : '', hdrNote(f.name, info)].filter(Boolean).join(' '));
+  } catch (err) { say(err.message); }
+}
+$('file').onchange = e => { importFiles(e.target.files); e.target.value = ''; };
 async function restore() {
   const p = await store.loadProject(); if (!p || bus) return;
   let missing = 0;
@@ -156,3 +188,10 @@ async function restore() {
 }
 restore().catch(() => say('Saved project could not be opened.'));
 placeHead(); update();
+
+// What the media bin, camera and drop handler use.
+export const shell = {
+  state: () => bus?.state, urls, importFiles, replaceMedia,
+  run: cmd => (bus ? run(cmd) : null),
+  onChange: fn => { listeners.add(fn); },
+};

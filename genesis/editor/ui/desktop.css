@@ -1,0 +1,34 @@
+#rail,#library{display:none}
+@media (min-width:1024px){
+  body{--lib:304px;--ins:320px;--tlh:340px;--th:clamp(200px,var(--tlh),60vh);display:grid;grid-template:48px minmax(0,1fr) 44px var(--th)/72px var(--lib) minmax(0,1fr) var(--ins)}
+  header{grid-column:1/-1}
+  #rail{grid-area:2/1/4/2;display:flex;flex-direction:column;gap:4px;padding:8px 4px;background:var(--wb-1)}
+  #rail .k-tool{flex:0 0 56px}
+  #library{grid-area:2/2/4/3;display:block;overflow:auto;padding:8px;background:var(--wb-1)}
+  #library h2{margin:0 0 8px}
+  #library .k-item{justify-content:flex-start;text-align:left;overflow-wrap:anywhere}
+  #library .k-item[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--key)}
+  main{grid-area:2/3/3/4;min-height:0}
+  #transport{grid-area:3/3/4/4}
+  #tools{grid-area:2/4/4/5;height:auto;display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:64px;align-content:start;gap:4px;padding:8px;overflow:auto}
+  #tools:has(button:disabled)::before{content:"Select a clip to edit it";grid-column:1/-1;align-self:center;color:var(--tx-2)}
+  #timeline{grid-area:4/1/5/-1;height:auto;min-height:0}
+  #head{height:var(--th)}
+  #sheet{left:auto;width:var(--ins);bottom:var(--th);box-sizing:border-box}
+}
+.split,#trackhead,.desk{display:none}
+@media (min-width:1024px){
+  .desk{display:grid}
+  #trackhead{grid-area:4/1/5/3;justify-self:start;z-index:3;display:block;width:120px;height:56px;margin-top:32px;padding:0 8px;box-sizing:border-box;background:var(--wb-2);font-size:13px;line-height:56px}
+  .split{display:block;z-index:4;touch-action:none}
+  .split:hover,.split:focus-visible{background:var(--key)}
+  #split-lib{grid-area:2/2/4/3;justify-self:end;width:6px;cursor:col-resize}
+  #split-ins{grid-area:2/4/4/5;justify-self:start;width:6px;cursor:col-resize}
+  #split-tlh{grid-area:4/1/5/-1;align-self:start;height:6px;cursor:row-resize}
+}
+@media (min-width:1024px) and (max-width:1199px){body{--lib:240px}}
+header b{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;min-width:0}
+.projects{width:560px;max-height:85vh;overflow:auto}
+.projects ul{padding:0}
+.projects li{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.projects li span{flex:1 1 100%;overflow-wrap:anywhere}
