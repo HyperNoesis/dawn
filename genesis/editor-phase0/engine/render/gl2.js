@@ -8,7 +8,7 @@ in vec2 p; void main(){ gl_Position = vec4(p, 0.0, 1.0); }`;
 
 function layerFS(chain) {
   const decl = chain.map((e, k) => e.manifest.params.map((p) => `uniform float u_${k}_${p.id};`).join('\n')).join('\n');
-  const fns = chain.map((e, k) => e.glsl.replace(/\bFX\b/g, 'fx_' + k).replace(/\bP_([A-Za-z0-9]+)\b/g, (_, n) => `u_${k}_${n}`)).join('\n');
+  const fns = chain.map((e, k) => e.glsl.replace(/\bFX\b/g, 'fx_' + k).replace(/\bSRC\(/g, 'texture(u_src, ').replace(/\bASPECT\b/g, '(u_rect.x / u_rect.y)').replace(/\bP_([A-Za-z0-9]+)\b/g, (_, n) => `u_${k}_${n}`)).join('\n');
   const calls = chain.map((_, k) => `c = fx_${k}(c, uv);`).join('\n    ');
   return `#version 300 es
 precision highp float;
@@ -63,7 +63,7 @@ export function createGL2Compositor(canvas, plugins = {}) {
     gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     for (const L of desc.layers) {
       const s = sources[L.source.assetId], chain = (L.effects || []).map((e) => plugins[e.pluginId] && { ...plugins[e.pluginId], params: e.params }).filter(Boolean), P = program(chain);
-      const k = Math.min(W / s.w, H / s.h), th = (L.transform.rotation * Math.PI) / 180, nxt = 1 - cur; gl.useProgram(P.pr);
+      const k = (L.fit === 'cover' ? Math.max : Math.min)(W / s.w, H / s.h), th = (L.transform.rotation * Math.PI) / 180, nxt = 1 - cur; gl.useProgram(P.pr);
       gl.bindFramebuffer(gl.FRAMEBUFFER, targets[nxt].f);
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, targets[cur].t); gl.uniform1i(P.loc('u_dst'), 0);
       gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, sourceTexture(L.source.assetId, s)); gl.uniform1i(P.loc('u_src'), 1);

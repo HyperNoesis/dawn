@@ -25,6 +25,21 @@ export const commands = {
   'project.setFps': { label: 'Change frame rate', apply(p, c) { if (!(c.fps && c.fps.num > 0 && c.fps.den > 0)) fail('fps must be {num,den}'); p.fps = { num: c.fps.num, den: c.fps.den }; } },
   'project.setCanvas': { label: 'Change canvas', apply(p, c) { if (!(c.w > 0 && c.h > 0)) fail('canvas size required'); p.canvas.w = Math.round(c.w); p.canvas.h = Math.round(c.h); } },
 
+  /** F159 / F160: canvas background. {type:'color',color:'#rrggbb'} | {type:'blur',blur:0..1} | {type:'image',assetId} */
+  'project.setBackground': { label: 'Change background', coalesce: (c) => 'bg:' + (c.background && c.background.type),
+    apply(p, c) {
+      const b = c.background; if (!b || !['color', 'blur', 'image'].includes(b.type)) fail('Unknown background type');
+      if (b.type === 'color' && !/^#[0-9a-fA-F]{6}$/.test(b.color || '')) fail('Colour must look like #1a2b3c');
+      if (b.type === 'blur') { const v = Number(b.blur ?? 0.5); if (!(v >= 0 && v <= 1)) fail('Blur must be between 0 and 1'); }
+      if (b.type === 'image') { const a = p.assets[b.assetId]; if (!a || a.kind !== 'image') fail('Background image must be an image in the project', 'missing'); }
+      p.background = b.type === 'blur' ? { type: 'blur', blur: Number(b.blur ?? 0.5) } : b.type === 'image' ? { type: 'image', assetId: b.assetId } : { type: 'color', color: b.color };
+    } },
+  /** F149: edit text on the canvas. Text content lives in legacy.text until the text model moves over (Phase 3). */
+  'text.set': { label: 'Edit text', coalesce: (c) => 'text:' + c.itemId,
+    apply(p, c) {
+      const { item } = T.need(p, c.itemId); if (item.type !== 'text') fail('Not a text clip', 'incompatible');
+      const str = String(c.text ?? '').slice(0, 2000); item.legacy = item.legacy || {}; item.legacy.text = { ...(item.legacy.text || {}), str};
+    } },
   'asset.add': { label: 'Add media', apply(p, c) { if (!c.id || !c.asset) fail('id and asset required'); if (p.assets[c.id]) fail('Duplicate asset ' + c.id, 'duplicate'); p.assets[c.id] = c.asset; } },
   'asset.remove': { label: 'Remove media', apply(p, c) {
     for (const t of T.tracksOf(p)) for (const it of t.items) if (it.source && it.source.assetId === c.id) fail('Media is still used by ' + it.id, 'in-use');
@@ -48,6 +63,8 @@ export const commands = {
       if (T.isMagnetic(track)) { track.items.push(copy); T.normalize(p); return; }
       let dest = track; if (T.overlaps(dest, at, copy.duration)) { dest = { id: c.laneId, kind: track.kind, flags: { mute: false, solo: false, hide: false, lock: false }, bus: null, items: [], legacy: {} }; T.tracksOf(p).push(dest); }
       dest.items.push(copy); T.normalize(p); } },
+  /** F150: bring forward / send backward / to front / to back (op = forward | backward | front | back) */
+  'layer.order': { label: 'Change layer order', prepare: (c, ctx) => ({ ...c, laneId: c.laneId || ctx.id('t') }), apply(p, c) { T.reorder(p, c.itemId, c.op, c.laneId); } },
   'clip.speed': { label: 'Change speed', coalesce: (c) => 'speed:' + c.itemId, apply(p, c) { T.setSpeed(p, c.itemId, Number(c.speed), { max: c.max }); } },
   'clip.setDuration': { label: 'Set duration', apply(p, c) { const { item } = T.need(p, c.itemId); T.trim(p, c.itemId, 'end', item.start + int(c.duration, 'duration')); } },
   'clip.disable': { label: 'Disable clip', apply(p, c) { const { item } = T.need(p, c.itemId); item.disabled = !!c.disabled; } },

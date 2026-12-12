@@ -19,8 +19,27 @@ export function describeFrame(project, tick) {
       transform: { x: ev(tr.x), y: ev(tr.y), scaleX: ev(tr.scaleX), scaleY: ev(tr.scaleY), rotation: ev(tr.rotation), anchorX: ev(tr.anchorX), anchorY: ev(tr.anchorY) },
       opacity: Math.max(0, Math.min(1, ev(tr.opacity))),
       effects: (it.effects || []).filter((e) => e.enabled !== false).map((e) => ({ pluginId: e.pluginId, version: e.version, params: Object.fromEntries(Object.entries(e.params || {}).map(([k, v]) => [k, evaluate(v, lt)])) })),
-      masks: it.masks || [], adjustment: it.type === 'adjustment'
+      masks: it.masks || [], adjustment: it.type === 'adjustment', fit: 'contain'
     });
   }
-  return { tick, canvas: { w: project.canvas.w, h: project.canvas.h }, background: project.bg || null, layers };
+  const bg = backgroundFor(project.background, layers);
+  const all = bg.layers.concat(layers).map((l, z) => ({ ...l, z }));
+  return { tick, canvas: { w: project.canvas.w, h: project.canvas.h }, background: bg.fill, layers: all };
+}
+
+const IDENT = { x: 0, y: 0, scaleX: 1, scaleY: 1, rotation: 0, anchorX: 0.5, anchorY: 0.5 };
+export const BLUR_MAX = 0.1; // background blur 1.0 = disc radius of 10% of the layer width
+function hexRgb(h) { const m = /^#?([0-9a-f]{6})$/i.exec(h || ''); return m ? [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16) / 255) : [0, 0, 0]; }
+/** F159 / F160: what sits behind every clip. type: 'color' | 'blur' (the bottom picture, blown up to fill and blurred) | 'image' (an asset, cover-fitted). */
+export function backgroundFor(bg, layers) {
+  const none = { fill: { rgb: [0, 0, 0] }, layers: [] };
+  if (!bg || !bg.type || bg.type === 'color') return { fill: { rgb: hexRgb(bg && bg.color) }, layers: [] };
+  const mk = (source, effects) => ({ itemId: 'bg:' + bg.type, trackId: null, type: 'background', blend: 'source-over', source, transform: { ...IDENT }, opacity: 1, effects, masks: [], adjustment: false, fit: 'cover' });
+  if (bg.type === 'image') return bg.assetId ? { fill: { rgb: hexRgb(bg.color) }, layers: [mk({ assetId: bg.assetId, tick: 0 }, [])] } : none;
+  if (bg.type === 'blur') {
+    const base = layers.find((l) => (l.type === 'video' || l.type === 'image') && l.source); if (!base) return none;
+    const amount = Math.min(1, Math.max(0, Number(bg.blur ?? 0.5)));
+    return { fill: { rgb: [0, 0, 0] }, layers: [mk({ ...base.source }, amount > 0 ? [{ pluginId: 'fx.blur', version: 1, params: { radius: amount * BLUR_MAX } }] : [])] };
+  }
+  return none;
 }

@@ -1,0 +1,3 @@
+{ "id": "fx.blur", "version": 1, "type": "effect", "name": "Blur",
+  "params": [ { "id": "radius", "type": "float", "min": 0, "max": 0.5, "default": 0.02, "animatable": true } ],
+  "passes": [ { "glsl": "blur.glsl" } ], "cost": "medium", "licence": "own" }

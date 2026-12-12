@@ -195,3 +195,33 @@ export function sequenceDuration(p) { let d = 0; for (const t of tracksOf(p)) fo
 export function cutPoints(p) { const s = new Set([0]); for (const t of tracksOf(p)) for (const it of t.items) { s.add(it.start); s.add(itemEnd(it)); } return [...s].sort((a, b) => a - b); }
 export const nextCut = (p, t) => cutPoints(p).find((c) => c > t) ?? null;
 export const prevCut = (p, t) => { let r = null; for (const c of cutPoints(p)) if (c < t) r = c; return r; };
+
+/* ---------- F150 layer order ---------- */
+const freeLane = (track, it, ignore) => !track.items.some((c) => c.id !== ignore && c.start < itemEnd(it) && itemEnd(c) > it.start);
+/** Stacking order = lane order within a kind (later lane = in front). op: 'front' | 'back' | 'forward' | 'backward'.
+ *  Only clips that overlap in time matter; the clip hops over the nearest overlapping one (or all of them), into a free lane or a new lane. */
+export function reorder(p, id, op, laneId) {
+  const f = need(p, id), item = f.item, tracks = tracksOf(p);
+  if (f.track.kind === 'main' || f.track.kind === 'audio' || f.track.kind === 'fx') fail('Only overlay and text clips have a layer order', 'incompatible');
+  if (f.track.flags.lock) fail('Track is locked', 'locked');
+  const lanes = tracks.filter((t) => t.kind === f.track.kind), me = lanes.indexOf(f.track);
+  const overlapping = (j) => lanes[j].items.some((c) => c.id !== id && c.start < itemEnd(item) && itemEnd(c) > item.start);
+  const up = op === 'front' || op === 'forward';
+  if (!up && op !== 'back' && op !== 'backward') fail('Unknown order ' + op);
+  // lanes (in the direction of travel) that hold something overlapping
+  const hits = []; for (let j = 0; j < lanes.length; j++) if (j !== me && (up ? j > me : j < me) && overlapping(j)) hits.push(j);
+  if (!hits.length) fail(up ? 'Already in front' : 'Already at the back', 'noop');
+  const edge = op === 'front' ? Math.max(...hits) : op === 'back' ? Math.min(...hits) : up ? Math.min(...hits) : Math.max(...hits);
+  // first free lane beyond `edge`
+  let dest = null;
+  if (up) { for (let j = edge + 1; j < lanes.length; j++) if (freeLane(lanes[j], item, id)) { dest = lanes[j]; break; } }
+  else { for (let j = edge - 1; j >= 0; j--) if (freeLane(lanes[j], item, id)) { dest = lanes[j]; break; } }
+  f.track.items.splice(f.index, 1);
+  if (!dest) {
+    if (!laneId) { f.track.items.splice(f.index, 0, item); fail('A new lane id is required', 'invalid'); }
+    dest = { id: laneId, kind: f.track.kind, flags: { mute: false, solo: false, hide: false, lock: false }, bus: null, items: [], legacy: {} };
+    const at = tracks.indexOf(lanes[edge]); tracks.splice(up ? at + 1 : at, 0, dest);
+  }
+  dest.items.push(item); normalize(p); pruneEmptyLanes(p);
+  return dest.id;
+}
