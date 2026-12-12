@@ -154,7 +154,7 @@
     const dup = ['dup', 'Duplicate', 'copy', () => edit(() => { S.sel = M.dupClip(S.p, c.id); })];
     const del = ['del', 'Delete', 'trash', () => buzz(24) || edit(() => { M.removeClip(S.p, c.id); S.sel = null; })];
     if (c.type === 'video' || c.type === 'image') {
-      out.push(split); if (c.type === 'image') out.push(['speed', 'Length', 'gauge']); if (c.type === 'video') out.push(['speed', 'Speed', 'gauge'], ['reverse', c.rev ? 'Reversed' : 'Reverse', 'rewind', () => edit(() => { M.toggleReverse(c); })], ['volume', 'Volume', 'volume']);
+      out.push(split); if (c.type === 'image') out.push(['speed', 'Length', 'gauge'], ['motion', 'Auto motion', 'sparkles', () => edit(() => { M.autoMotion(S.p, c); })]); if (c.type === 'video') out.push(['speed', 'Speed', 'gauge'], ['reverse', c.rev ? 'Reversed' : 'Reverse', 'rewind', () => edit(() => { M.toggleReverse(c); })], ['volume', 'Volume', 'volume']);
       out.push(['crop', 'Crop & mask', 'crop'], ['key', 'Cutout', 'cutout']); if (c.type === 'video') out.push(['captions', 'Captions', 'caption']);
       out.push(['transform', 'Animation', 'diamond'], ['filters', 'Filters', 'wand'], ['adjust', 'Adjust', 'sliders']);
       if (f.tr.kind === 'main' && f.tr.clips[0] !== c) out.push(['transition', 'Transition', 'trans']);
@@ -353,8 +353,20 @@
     el.onpointerup = () => { el.onpointermove = el.onpointerup = el.onpointercancel = null; if (d.moved) { M.tidy(S.p); S.hist.push(d.snap); changed(); } };
     el.onpointercancel = () => { el.onpointermove = el.onpointerup = el.onpointercancel = null; M.restore(S.p, d.snap); changed(); };
   }
+  /* F251: drag a keyframe diamond along its clip */
+  function startKfMove(e, km) {
+    const cl = km.closest('.clip'), f = cl && M.findClip(S.p, cl.dataset.id); if (!f || f.tr.locked) return;
+    e.preventDefault(); if (S.eng.playing) { S.eng.pause(); updPlay(); }
+    const c = f.c, from = +km.dataset.t, x0 = e.clientX, snap = M.snap(S.p); let to = from, moved = false;
+    const at = (ev) => clamp(from + (ev.clientX - x0) / S.pps, 0, c.dur);
+    const mv = (ev) => { if (!moved && Math.abs(ev.clientX - x0) < 4) return; moved = true; to = at(ev); km.style.left = (to * S.pps) + 'px'; };
+    const end = (ev) => { window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', end); window.removeEventListener('pointercancel', end);
+      if (!moved) return; if (ev.type === 'pointercancel') { renderTimeline(); return; }
+      M.moveKf(c, from, to); S.hist.push(snap); changed(); seekTo(c.start + to); };
+    window.addEventListener('pointermove', mv); window.addEventListener('pointerup', end); window.addEventListener('pointercancel', end);
+  }
   function onTlDown(e) {
-    if (e.target.closest('.kfm')) return;
+    const km = e.target.closest('.kfm'); if (km) { startKfMove(e, km); return; }
     const el = e.target.closest('.clip'); if (!el) return; if (S.eng.playing) { S.eng.pause(); updPlay(); }
     const f = M.findClip(S.p, el.dataset.id); if (!f) return; const hd = e.target.closest('.hd');
     if (S.multi) return; if (f.tr.locked) return; if (hd) { e.preventDefault(); startTrim(e, hd.dataset.h, f, el); } else if (S.sel === f.c.id && !e.target.closest('.trb')) startMove(e, f, el);
@@ -537,5 +549,5 @@
     try { const q = new URLSearchParams(location.search), rid = q.get('rec'), pid = q.get('project'); if (rid || pid) history.replaceState(null, '', location.pathname); if (rid) openFromRecording(rid); else if (pid) openById(pid); } catch (_) { /* ignore */ }
   }
 
-  root.EdUI = { S, M, Store, $, h, I, ic, PANELS, toast, modal, askText, confirmBox, busy, edit, live, liveStruct, beginLive, endLive, changed, renderSheet, renderTimeline, renderTools, openTool, closeTool, selClip, selectClip, importBlobs, openFromRecording, openProject, renderHome, updUndo, fitStage, panelTick, queueSave, updPlay, boot, openExport: null };
+  root.EdUI = { seekTo, S, M, Store, $, h, I, ic, PANELS, toast, modal, askText, confirmBox, busy, edit, live, liveStruct, beginLive, endLive, changed, renderSheet, renderTimeline, renderTools, openTool, closeTool, selClip, selectClip, importBlobs, openFromRecording, openProject, renderHome, updUndo, fitStage, panelTick, queueSave, updPlay, boot, openExport: null };
 })(window);

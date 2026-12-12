@@ -107,7 +107,7 @@
   P.setProxy = function (on) { on = !!on; if (this.useProxy === on) return; this.useProxy = on; this.pool.forEach((e, id) => { const c = M.findClip(this.p, id); if (c && this.assets[c.c ? c.c.assetId : c.assetId] && this.assets[c.c ? c.c.assetId : c.assetId].purl) this._drop(id, e); }); };
   P.setProxyUrl = function (aid, url) { const a = this.assets[aid]; if (!a) return; a.purl = url; this.pool.forEach((e, id) => { const f = M.findClip(this.p, id); const cc = f && (f.c || f); if (cc && cc.assetId === aid) this._drop(id, e); }); };
   P._gain = function (c, t) {
-    const lt = t - c.start; let g = c.muted ? 0 : c.vol;
+    const lt = t - c.start; let g = c.muted ? 0 : M.propAt(c, 'v', lt);
     if (c.fadeIn > 0) g *= clamp(lt / c.fadeIn, 0, 1);
     if (c.fadeOut > 0) g *= clamp((c.dur - lt) / c.fadeOut, 0, 1);
     if (c.duck > 0) g *= M.duckGain(this.p, c, t);
@@ -250,7 +250,7 @@
     const x = L.x, w = this.w, h = this.h; x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; x.filter = 'none'; x.clearRect(0, 0, w, h);
     let s = this._src(c, t); if (!s) return false; let sw = s.videoWidth || s.naturalWidth || s.width, sh = s.videoHeight || s.naturalHeight || s.height; if (!sw || !sh) return false;
     const lt = t - c.start, pre = this._prep(c, lt, s, sw, sh); s = pre.s; sw = pre.sw; sh = pre.sh;
-    const px = M.propAt(c, 'x', lt), py = M.propAt(c, 'y', lt), ps = M.propAt(c, 's', lt), pr = M.propAt(c, 'r', lt);
+    const an = this._anim(c, lt), px = M.propAt(c, 'x', lt) + an.dx, py = M.propAt(c, 'y', lt) + an.dy, ps = M.propAt(c, 's', lt) * an.s, pr = M.propAt(c, 'r', lt) + an.rot;
     const cr = M.cropOf(c), ms = M.maskOf(c), cw = sw * (1 - cr.l - cr.r), ch = sh * (1 - cr.t - cr.b); if (cw < 2 || ch < 2) return false;
     const k = c.fit === 'fill' ? Math.max(w / cw, h / ch) : Math.min(w / cw, h / ch), dw = cw * k * ps, dh = ch * k * ps, a = M.effAdj(c), src = [cr.l * sw, cr.t * sh, cw, ch];
     const place = (cx) => { cx.translate(w / 2 + px * w, h / 2 + py * h); cx.rotate(pr * Math.PI / 180); cx.scale(c.tf.fx ? -1 : 1, c.tf.fy ? -1 : 1); };
@@ -297,7 +297,7 @@
     x.restore();
   };
   P._comp = function (L, c, t) {
-    const x = this.x; x.save(); x.globalAlpha = clamp(M.propAt(c, 'o', t - c.start), 0, 1); x.globalCompositeOperation = c.blend || 'source-over'; x.drawImage(L.cv, 0, 0); x.restore();
+    const x = this.x; x.save(); x.globalAlpha = clamp(M.propAt(c, 'o', t - c.start) * this._anim(c, t - c.start).a, 0, 1); x.globalCompositeOperation = c.blend || 'source-over'; x.drawImage(L.cv, 0, 0); x.restore();
   };
 
   /* ---------- transitions ---------- */
@@ -385,12 +385,28 @@
       case 'bounce': r.dy -= (1 - pin) * 0.14 * Math.abs(Math.cos(pin * Math.PI * 3)); r.a *= clamp(pin * 3, 0, 1); break;
       case 'rise': case 'cascade': case 'words': r.stag = c.aIn; r.pin = pin; break;
       case 'glitch': if (pin < 1) { r.glitch = true; r.dx += (Math.random() - 0.5) * 0.05 * (1 - pin); } break;
+      case 'zoom': r.s *= 1.6 - 0.6 * e(pin); r.a *= e(pin); break;
+      case 'left': r.dx -= 1 - e(pin); break;
+      case 'right': r.dx += 1 - e(pin); break;
+      case 'spin': r.rot -= (1 - e(pin)) * 180; r.s *= 0.3 + 0.7 * e(pin); r.a *= e(pin); break;
       default: break;
     }
     switch (c.aOut) {
       case 'fade': r.a *= e(pout); break;
       case 'pop': r.s *= 0.5 + 0.5 * e(pout); r.a *= e(pout); break;
       case 'slide': r.dy += (1 - e(pout)) * 0.08; r.a *= e(pout); break;
+      case 'zoom': r.s *= 1.6 - 0.6 * e(pout); r.a *= e(pout); break;
+      case 'left': r.dx -= 1 - e(pout); break;
+      case 'right': r.dx += 1 - e(pout); break;
+      case 'spin': r.rot += (1 - e(pout)) * 180; r.s *= 0.3 + 0.7 * e(pout); r.a *= e(pout); break;
+      default: break;
+    }
+    switch (c.aCombo) { /* one move over the whole clip */
+      case 'breathe': r.s *= 1 + 0.08 * (1 - Math.cos(lt * 2.4)) / 2; break;
+      case 'rock': r.rot += 4 * Math.sin(lt * 3); r.s *= 1.08; break;
+      case 'float': r.dy += 0.025 * Math.sin(lt * 2); r.s *= 1.06; break;
+      case 'fly': r.dx += (1 - e(pin)) - (1 - e(pout)); break;
+      case 'twirl': r.rot += (1 - e(pout)) * 120 - (1 - e(pin)) * 120; r.s *= (0.4 + 0.6 * e(pin)) * (0.4 + 0.6 * e(pout)); r.a *= e(pin) * e(pout); break;
       default: break;
     }
     switch (c.aLoop) {

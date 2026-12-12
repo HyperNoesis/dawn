@@ -85,3 +85,16 @@ Not done / limits
 ## 2026-12-12: imported Phase 0 to step 1.8 bundles into `genesis/editor-phase0/`
 
 A second engine for the same plan (Phase 0, steps 1.7 and 1.8), with its history. It sits beside `genesis/editor/` because both use the same file names with different APIs. Nothing in the app loads it yet. Which engine to keep, or how to merge them, is still to be decided. Its own status files: `genesis/editor-phase0/PHASE*_STATUS.md`.
+
+## 2026-12-12: Step 1.11 Animation and keyframes (current editor, `js/ed/`)
+
+(Asked for as "0.11"; Phase 0 ends at 0.10, so read as 1.11.)
+- F244 volume keyframes, in preview and export. F251 drag keyframe diamonds on the timeline. F252 previous / next keyframe buttons.
+- F253 to F255 In, Out and Combo animations for video, photos and stickers. F263 Auto motion for one photo or all photos.
+
+Checked: `tools/unit/s111-animation.test.js`, all unit tests, and a headless Chromium run at phone width (volume keys, exported loudness, dragging a diamond, fade in, combo, auto motion).
+
+Not done / limits
+- Not checked on a real phone or desktop, so the step stays unticked.
+- The Mix page ignores volume keyframes (its slider sets the clip's base volume).
+- The plan's "every numeric property is animatable" goal is not met: transform and volume are; text style, filters and effects are not.

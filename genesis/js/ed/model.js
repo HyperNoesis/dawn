@@ -74,6 +74,12 @@
     flashIn: [[0, 3], [.35, .6], [1, .6]], flashOut: [[0, .6], [.65, .6], [1, 3]], jump: [[0, .5], [.3, .5], [.36, 3], [.64, 3], [.7, .5], [1, .5]]
   };
   const KF_PROPS = ['x', 'y', 's', 'r', 'o'];
+  const KF_TRACKS = KF_PROPS.concat('v'); /* 'v' = volume keyframes (F244); the rest are the transform */
+  /* whole-clip animations for video, photos and stickers (F253 to F255); drawn by the engine */
+  const CLIP_IN = [['none', 'None'], ['fade', 'Fade'], ['pop', 'Pop'], ['zoom', 'Zoom'], ['slide', 'Slide up'], ['left', 'From left'], ['right', 'From right'], ['spin', 'Spin'], ['bounce', 'Bounce']];
+  const CLIP_OUT = [['none', 'None'], ['fade', 'Fade'], ['pop', 'Shrink'], ['zoom', 'Zoom'], ['slide', 'Slide down'], ['left', 'To left'], ['right', 'To right'], ['spin', 'Spin']];
+  const COMBOS = [['none', 'None'], ['breathe', 'Breathe'], ['rock', 'Rock'], ['float', 'Float'], ['fly', 'Fly through'], ['twirl', 'Twirl in and out']];
+  const AUTO_MOTION = ['zoomIn', 'panL', 'zoomOut', 'panR', 'drift'];
   const KF_PRESETS = {
     zoomIn: { s: [[0, 1], [1, 1.3]] }, zoomOut: { s: [[0, 1.3], [1, 1]] },
     panL: { s: [[0, 1.2], [1, 1.2]], x: [[0, .06], [1, -.06]] }, panR: { s: [[0, 1.2], [1, 1.2]], x: [[0, -.06], [1, .06]] },
@@ -186,6 +192,7 @@
     const f = findClip(p, id); if (!f) return null; const c = f.c, lt = t - c.start;
     if (lt < 0.1 || lt > c.dur - 0.1) return null;
     const b = clone(c); b.id = uid('c'); b.tr = null; b.fadeIn = 0; c.fadeOut = 0;
+    if (c.type === 'video' || c.type === 'image') { b.aIn = 'none'; c.aOut = 'none'; }
     cut(b, lt, c.dur, true); b.start = t; cut(c, 0, lt, false);
     f.tr.clips.push(b); tidy(p); return b.id;
   }
@@ -201,7 +208,7 @@
   }
   function trimR(p, c0, nd) {
     const n = clone(c0), media = c0.type === 'video' || c0.type === 'audio'; nd = Math.max(0.1, nd);
-    if (!media) { n.dur = Math.min(nd, 600); return n; }
+    if (!media) { n.dur = Math.min(nd, 600); refitMotion(n); return n; }
     if (nd <= c0.dur + 1e-9) { cut(n, 0, nd, false); return n; }
     if (hasCurve(c0)) return n;
     if (c0.rev) { const e = Math.min(nd - c0.dur, c0.in / c0.speed); n.dur = c0.dur + e; n.in = c0.in - e * c0.speed; } else n.dur = Math.min(nd, maxDur(p, c0));
@@ -264,7 +271,7 @@
   function setLength(p, c, sec) {
     if (!isFinite(sec) || sec <= 0) return;
     if (c.type === 'video' || c.type === 'audio') { setSpeed(p, c, (c.dur * c.speed) / Math.max(0.1, sec)); return; }
-    c.dur = clamp(sec, 0.1, 600);
+    c.dur = clamp(sec, 0.1, 600); refitMotion(c);
     const f = findClip(p, c.id); if (f && f.tr.kind !== 'main' && overlaps(f.tr, c.start, c.dur, c.id)) { f.tr.clips = f.tr.clips.filter((x) => x !== f.c); laneFor(p, f.tr.kind, c.start, c.dur, c.id).clips.push(c); }
     tidy(p);
   }
@@ -320,7 +327,7 @@
   }
   function propAt(c, prop, lt) {
     const k = c.kf && c.kf[prop];
-    if (!k || !k.length) return c.tf[prop];
+    if (!k || !k.length) return prop === 'v' ? c.vol : c.tf[prop];
     if (lt <= k[0].t) return k[0].v;
     const L = k[k.length - 1]; if (lt >= L.t) return L.v;
     for (let i = 1; i < k.length; i++) if (lt <= k[i].t) { const a = k[i - 1], b = k[i]; return a.v + (b.v - a.v) * easeFn(a.e, (lt - a.t) / (b.t - a.t)); }
@@ -331,20 +338,44 @@
     if (e) e.v = v; else { a.push({ t: lt, v }); a.sort((p, q) => p.t - q.t); }
   }
   /* set the easing of every keyframe at local time lt (all = every keyframe of the clip) */
-  function setEase(c, lt, name, all) { KF_PROPS.forEach((p) => (c.kf[p] || []).forEach((k) => { if (all || Math.abs(k.t - lt) < 0.04) { if (name === 'smooth') delete k.e; else k.e = name; } })); }
-  const easeAt = (c, lt) => { for (const p of KF_PROPS) { const k = (c.kf[p] || []).find((q) => Math.abs(q.t - lt) < 0.04); if (k) return k.e || 'smooth'; } return null; };
-  const kfTimes = (c) => { const o = []; KF_PROPS.forEach((p) => (c.kf[p] || []).forEach((k) => { if (!o.some((t) => Math.abs(t - k.t) < 0.04)) o.push(k.t); })); return o.sort((a, b) => a - b); };
-  const hasKf = (c) => KF_PROPS.some((p) => (c.kf[p] || []).length > 0);
+  function setEase(c, lt, name, all) { KF_TRACKS.forEach((p) => (c.kf[p] || []).forEach((k) => { if (all || Math.abs(k.t - lt) < 0.04) { if (name === 'smooth') delete k.e; else k.e = name; } })); }
+  const easeAt = (c, lt) => { for (const p of KF_TRACKS) { const k = (c.kf[p] || []).find((q) => Math.abs(q.t - lt) < 0.04); if (k) return k.e || 'smooth'; } return null; };
+  const kfTimes = (c) => { const o = []; KF_TRACKS.forEach((p) => (c.kf[p] || []).forEach((k) => { if (!o.some((t) => Math.abs(t - k.t) < 0.04)) o.push(k.t); })); return o.sort((a, b) => a - b); };
+  const hasKf = (c) => KF_TRACKS.some((p) => (c.kf[p] || []).length > 0);
   const hasKfAt = (c, lt) => KF_PROPS.some((p) => (c.kf[p] || []).some((k) => Math.abs(k.t - lt) < 0.04));
-  function setProp(c, prop, v, lt) { if (c.kf[prop] && c.kf[prop].length) upsertKf(c, prop, lt, v); else c.tf[prop] = v; }
+  function setProp(c, prop, v, lt) { if (prop !== 'v') delete c.motion; if (c.kf[prop] && c.kf[prop].length) upsertKf(c, prop, lt, v); else if (prop === 'v') c.vol = v; else c.tf[prop] = v; }
+  function toggleVolKf(c, lt) {
+    const k = c.kf.v || [];
+    if (k.some((q) => Math.abs(q.t - lt) < 0.04)) { const left = k.filter((q) => Math.abs(q.t - lt) >= 0.04); if (!left.length) c.vol = propAt(c, 'v', lt); c.kf.v = left; }
+    else upsertKf(c, 'v', lt, propAt(c, 'v', lt));
+  }
+  /* F251: move every keyframe at local time `from` to `to`; one already sitting there is replaced */
+  function moveKf(c, from, to) {
+    to = clamp(to, 0, c.dur); delete c.motion;
+    KF_TRACKS.forEach((p) => { const a = c.kf[p] || [], m = a.filter((k) => Math.abs(k.t - from) < 0.04); if (!m.length) return;
+      c.kf[p] = a.filter((k) => !m.includes(k) && Math.abs(k.t - to) >= 0.04).concat(Object.assign({}, m[0], { t: to })).sort((x, y) => x.t - y.t); });
+    return to;
+  }
+  /* F252: the previous (dir -1) or next (dir 1) keyframe time, or null */
+  const kfNear = (c, lt, dir) => { const t = kfTimes(c).filter((x) => x >= -0.001 && x <= c.dur + 0.001 && (dir < 0 ? x < lt - 0.04 : x > lt + 0.04)); return t.length ? (dir < 0 ? t[t.length - 1] : t[0]) : null; };
+  const clearMotion = (c) => { delete c.motion; c.kf = c.kf.v ? { v: c.kf.v } : {}; };
   function toggleKf(c, lt) {
+    delete c.motion;
     if (hasKfAt(c, lt)) KF_PROPS.forEach((p) => { if (c.kf[p]) c.kf[p] = c.kf[p].filter((k) => Math.abs(k.t - lt) >= 0.04); });
     else KF_PROPS.forEach((p) => upsertKf(c, p, lt, propAt(c, p, lt)));
   }
   function applyKfPreset(c, name) {
-    const pr = KF_PRESETS[name]; if (!pr) return; c.kf = {};
+    const pr = KF_PRESETS[name]; if (!pr) return; clearMotion(c);
     Object.keys(pr).forEach((p) => { c.kf[p] = pr[p].map((q) => ({ t: q[0] * c.dur, v: q[1] })); });
   }
+  /* F263: Ken Burns for photos. Neighbouring photos get different moves; `motion` lets the move follow a change of length. */
+  function autoMotion(p, c) {
+    const photos = []; p.tracks.forEach((tr) => tr.clips.forEach((x) => { if (x.type === 'image') photos.push(x); }));
+    photos.sort((a, b) => a.start - b.start);
+    const name = AUTO_MOTION[Math.max(0, photos.indexOf(c)) % AUTO_MOTION.length]; applyKfPreset(c, name); c.motion = name;
+  }
+  const autoMotionAll = (p) => { let n = 0; p.tracks.forEach((tr) => tr.clips.forEach((c) => { if (c.type === 'image' && !c.freeze && !tr.locked) { autoMotion(p, c); n++; } })); return n; };
+  const refitMotion = (c) => { const m = c.motion; if (m) { applyKfPreset(c, m); c.motion = m; } };
 
   /* ---------- grading ---------- */
   function effAdj(c) {
@@ -387,7 +418,7 @@
     return items;
   }
   /* Auto-ducking: a clip with c.duck (0..0.9 = how much quieter) dips while any OTHER clip with sound is playing; 0.25 s ramps either side. Returns a gain multiplier 0.1..1. */
-  const soundAt = (p, c, t) => { for (const tr of p.tracks) { if (tr.hidden) continue; for (const o of tr.clips) { if (o === c || o.id === c.id || o.duck > 0 || (o.type !== 'video' && o.type !== 'audio') || o.muted || !(o.vol > 0.05)) continue; if (t >= o.start && t < o.start + o.dur) return true; } } return false; };
+  const soundAt = (p, c, t) => { for (const tr of p.tracks) { if (tr.hidden) continue; for (const o of tr.clips) { if (o === c || o.id === c.id || o.duck > 0 || (o.type !== 'video' && o.type !== 'audio') || o.muted || !(propAt(o, 'v', t - o.start) > 0.05)) continue; if (t >= o.start && t < o.start + o.dur) return true; } } return false; };
   function duckGain(p, c, t) {
     const amt = Math.max(0, Math.min(0.9, c && c.duck || 0)); if (!amt || !p) return 1;
     return Duck.clipGain(amt, Duck.level((x) => soundAt(p, c, x), t, { attack: 0.25, hold: 0, release: 0.25 }));
@@ -470,7 +501,7 @@
 
   const fmt = (s) => { s = Math.max(0, s || 0); const m = Math.floor(s / 60), r = s - m * 60; return m + ':' + (r < 10 ? '0' : '') + r.toFixed(1); };
 
-  root.EdModel = { uid, clamp, clone, RATIOS, ratioOf, FILTERS, ADJ, ADJ_KEYS, FX, TRANSITIONS, pickCuts, cutAt, findSilences, findHighlights, cutRanges, reframeOffset, TEXT_PRESETS, TEXT_TEMPLATES, templateClip, FONTS, ANIM_IN, ANIM_OUT, ANIM_LOOP, STICKERS, BLENDS, MASKS, CK_COLORS, ckOf, cutoutOn, CROP_RATIOS, SPEED_CURVES, KF_PROPS, KF_PRESETS,
+  root.EdModel = { uid, clamp, clone, RATIOS, ratioOf, FILTERS, ADJ, ADJ_KEYS, FX, TRANSITIONS, pickCuts, cutAt, findSilences, findHighlights, cutRanges, reframeOffset, TEXT_PRESETS, TEXT_TEMPLATES, templateClip, FONTS, ANIM_IN, ANIM_OUT, ANIM_LOOP, STICKERS, BLENDS, MASKS, CK_COLORS, ckOf, cutoutOn, CROP_RATIOS, SPEED_CURVES, KF_PROPS, KF_PRESETS, KF_TRACKS, CLIP_IN, CLIP_OUT, COMBOS, toggleVolKf, moveKf, kfNear, clearMotion, autoMotion, autoMotionAll,
     hasCurve, mAt, srcAt, rateAt, ltAt, cut, trimL, trimR, toggleReverse, setCurve, pasteClip, duckGain, eqOf, VOICES, voiceOf, DENOISE, denoiseOf, EQ_BANDS, cropOf, maskOf, parseSRT, toSRT, cropToRatio,
     newProject, baseClip, textClip, stickerClip, fxClip, kindOfClip, findClip, duration, mainTrack, repack, overlaps, laneFor, tidy, displayLanes, addClip, removeClip, dupClip, splitAt, moveClip,
     srcLimit, setSpeed, setLength, stretch, MIN_SPEED, MAX_SPEED, MAX_PLAY_RATE, maxDur, ease, propAt, EASINGS, parseBz, bezier, easeFn, setEase, easeAt, kfTimes, upsertKf, hasKf, hasKfAt, setProp, toggleKf, applyKfPreset, effAdj, cssFilter, plan, activeOf, detectBeats, snap, History, restore, fmt };

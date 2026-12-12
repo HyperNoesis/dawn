@@ -302,11 +302,16 @@
         h('div', { class: 'chips' }, h('button', { class: 'chip' + (ms.inv ? ' on' : ''), onclick: () => edit(() => setMask({ inv: !ms.inv })) }, 'Invert mask')));
     }
   };
+  /* F252: jump to the previous or next keyframe of this clip */
+  const kfNav = (c) => h('div', { class: 'chips' }, [[-1, '‹ Previous keyframe'], [1, 'Next keyframe ›']].map((d) => h('button', { class: 'chip', onclick: () => { const t = M.kfNear(c, S.eng.t - c.start, d[0]); if (t == null) toast(d[0] < 0 ? 'No earlier keyframe' : 'No later keyframe'); else U.seekTo(c.start + t); } }, d[1])));
   PANELS.volume = {
     title: 'Volume', keep: true, needsSel: true,
     build(body) {
       const f = sc(); if (!f || f.c.type === 'image') { body.append(h('p', { class: 'empty' }, 'Select a video or audio clip.')); return; } const c = f.c;
-      body.append(slider('Volume', 0, 2, 0.01, () => c.vol, (v) => { c.vol = v; }, (v) => Math.round(v * 100) + '%'),
+      const lt = () => clamp(S.eng.t - c.start, 0, c.dur), vol = slider('Volume', 0, 2, 0.01, () => M.propAt(c, 'v', lt()), (v) => { M.setProp(c, 'v', v, lt()); }, (v) => Math.round(v * 100) + '%');
+      const kf = h('button', { class: 'btn kfbtn', onclick: () => edit(() => { M.toggleVolKf(c, lt()); }) }, I('diamond', 16), 'Volume keyframe at playhead');
+      S.refresh = () => { kf.classList.toggle('on', (c.kf.v || []).some((k) => Math.abs(k.t - lt()) < 0.04)); vol.sync(); }; S.refresh();
+      body.append(vol, kf, kfNav(c),
         slider('Fade in', 0, Math.max(0.5, Math.min(6, c.dur / 2)), 0.1, () => c.fadeIn, (v) => { c.fadeIn = v; }, (v) => v.toFixed(1) + 's'),
         slider('Fade out', 0, Math.max(0.5, Math.min(6, c.dur / 2)), 0.1, () => c.fadeOut, (v) => { c.fadeOut = v; }, (v) => v.toFixed(1) + 's'),
         slider('Auto-lower for other sound', 0, 0.9, 0.05, () => c.duck || 0, (v) => { c.duck = v; }, (v) => v ? Math.round(v * 100) + '% quieter' : 'Off'),
@@ -348,13 +353,21 @@
       const kf = h('button', { class: 'btn kfbtn', onclick: () => edit(() => { M.toggleKf(c, lt()); }) }, I('diamond', 16), 'Keyframe at playhead');
       const sl = (label, prop, min, max, step, fmt) => { const r = slider(label, min, max, step, () => M.propAt(c, prop, lt()), (v) => { M.setProp(c, prop, v, lt()); }, fmt); rows.push(r); return r; };
       const ez = h('div'); const drawEase = () => { ez.innerHTML = ''; const cur = M.easeAt(c, lt()); if (!cur) return; ez.append(sect('Easing into next keyframe'), h('div', { class: 'chips' }, M.EASINGS.map((e) => h('button', { class: 'chip' + (cur === e[0] ? ' on' : ''), onclick: () => edit(() => M.setEase(c, lt(), e[0], false)) }, e[1])).concat(h('button', { class: 'chip', onclick: () => edit(() => M.setEase(c, 0, cur, true)) }, 'Use for all'))), easeEditor(cur)); };
-      body.append(kf, ez, sect('Motion presets'), h('div', { class: 'chips' }, [['zoomIn', 'Zoom in'], ['zoomOut', 'Zoom out'], ['panL', 'Pan left'], ['panR', 'Pan right'], ['drift', 'Drift'], ['spin', 'Spin'], ['pop', 'Pop'], ['fadeIn', 'Fade in']].map((p) => h('button', { class: 'chip', onclick: () => { edit(() => M.applyKfPreset(c, p[0])); previewAt(c.start, Math.min(3000, c.dur * 1000)); } }, p[1])).concat(M.hasKf(c) ? [h('button', { class: 'chip warn', onclick: () => edit(() => { c.kf = {}; }) }, 'Clear')] : [])),
+      body.append(kf, kfNav(c), ez);
+      if (media || c.type === 'sticker') {
+        const pickAnim = (key, v) => { edit(() => { c[key] = v; if (key === 'aCombo') { c.aIn = c.aOut = 'none'; } else c.aCombo = 'none'; }); previewAt(key === 'aOut' ? c.start + c.dur - 0.9 : c.start, key === 'aCombo' ? 2500 : 1200); };
+        body.append(sect('In'), chips(M.CLIP_IN, c.aIn || 'none', (v) => pickAnim('aIn', v)), sect('Out'), chips(M.CLIP_OUT, c.aOut || 'none', (v) => pickAnim('aOut', v)),
+          sect('Combo'), chips(M.COMBOS, c.aCombo || 'none', (v) => pickAnim('aCombo', v)), slider('In / out time', 0.15, 1.5, 0.05, () => c.aDur || 0.45, (v) => { c.aDur = v; }, (v) => v.toFixed(2) + 's'));
+      }
+      if (c.type === 'image') body.append(sect('Photo auto motion'), h('div', { class: 'chips' }, h('button', { class: 'chip' + (c.motion ? ' on' : ''), onclick: () => { edit(() => M.autoMotion(S.p, c)); previewAt(c.start, Math.min(3000, c.dur * 1000)); } }, 'This photo'),
+        h('button', { class: 'chip', onclick: () => { let n = 0; edit(() => { n = M.autoMotionAll(S.p); }); toast(n + (n === 1 ? ' photo' : ' photos') + ' now moving'); } }, 'All photos')));
+      body.append(sect('Motion presets'), h('div', { class: 'chips' }, [['zoomIn', 'Zoom in'], ['zoomOut', 'Zoom out'], ['panL', 'Pan left'], ['panR', 'Pan right'], ['drift', 'Drift'], ['spin', 'Spin'], ['pop', 'Pop'], ['fadeIn', 'Fade in']].map((p) => h('button', { class: 'chip', onclick: () => { edit(() => M.applyKfPreset(c, p[0])); previewAt(c.start, Math.min(3000, c.dur * 1000)); } }, p[1])).concat(M.hasKf(c) ? [h('button', { class: 'chip warn', onclick: () => edit(() => { M.clearMotion(c); }) }, 'Clear')] : [])),
         sect('Transform'), sl('Scale', 's', 0.1, 4, 0.01, (v) => Math.round(v * 100) + '%'), sl('Rotation', 'r', -360, 360, 1, (v) => Math.round(v) + '°'),
         sl('Position X', 'x', -1, 1, 0.005, (v) => Math.round(v * 100) + '%'), sl('Position Y', 'y', -1, 1, 0.005, (v) => Math.round(v * 100) + '%'), sl('Opacity', 'o', 0, 1, 0.01, (v) => Math.round(v * 100) + '%'));
       if (media) body.append(h('div', { class: 'chips' }, h('button', { class: 'chip' + (c.fit === 'fill' ? ' on' : ''), onclick: () => edit(() => { c.fit = c.fit === 'fill' ? 'fit' : 'fill'; }) }, c.fit === 'fill' ? 'Fill frame' : 'Fit in frame'),
         h('button', { class: 'chip' + (c.tf.fx ? ' on' : ''), onclick: () => edit(() => { c.tf.fx = !c.tf.fx; }) }, 'Flip H'), h('button', { class: 'chip' + (c.tf.fy ? ' on' : ''), onclick: () => edit(() => { c.tf.fy = !c.tf.fy; }) }, 'Flip V'),
         h('button', { class: 'chip', onclick: () => edit(() => { M.setProp(c, 'r', M.propAt(c, 'r', lt()) + 90, lt()); }) }, 'Rotate 90°')), sect('Blend'), chips(M.BLENDS, c.blend, (v) => edit(() => { c.blend = v; })));
-      S.refresh = () => { kf.classList.toggle('on', M.hasKfAt(c, lt())); rows.forEach((r) => r.sync()); drawEase(); }; S.refresh();
+      S.refresh = () => { kf.classList.toggle('on', M.KF_PROPS.some((q) => (c.kf[q] || []).some((k) => Math.abs(k.t - lt()) < 0.04))); rows.forEach((r) => r.sync()); drawEase(); }; S.refresh();
     }
   };
 
