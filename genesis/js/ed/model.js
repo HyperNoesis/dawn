@@ -32,9 +32,9 @@
   ];
   const ADJ = [
     { k: 'br', n: 'Brightness' }, { k: 'co', n: 'Contrast' }, { k: 'sa', n: 'Saturation' }, { k: 'hu', n: 'Hue' },
-    { k: 'ex', n: 'Exposure' }, { k: 'te', n: 'Temperature' }, { k: 'ti', n: 'Tint' }, { k: 'fa', n: 'Fade' }, { k: 'vi', n: 'Vignette' }, { k: 'gr', n: 'Grain' }, { k: 'bl', n: 'Blur' }
+    { k: 'ex', n: 'Exposure' }, { k: 'hl', n: 'Highlights' }, { k: 'sh', n: 'Shadows' }, { k: 'wh', n: 'Whites' }, { k: 'bk', n: 'Blacks' }, { k: 'vb', n: 'Vibrance' }, { k: 'shp', n: 'Sharpen' }, { k: 'te', n: 'Temperature' }, { k: 'ti', n: 'Tint' }, { k: 'fa', n: 'Fade' }, { k: 'vi', n: 'Vignette' }, { k: 'gr', n: 'Grain' }, { k: 'bl', n: 'Blur' }
   ];
-  const ADJ_KEYS = ['br', 'co', 'sa', 'hu', 'te', 'ex', 'ti', 'bl', 'vi', 'gr', 'fa', 'sep', 'gray'];
+  const ADJ_KEYS = ['br', 'co', 'sa', 'hu', 'te', 'ex', 'ti', 'bl', 'vi', 'gr', 'fa', 'sep', 'gray', 'hl', 'sh', 'wh', 'bk', 'vb', 'shp'];
   const FX = [
     { id: 'zigzag', n: 'Zigzag' }, { id: 'wave', n: 'Wave' }, { id: 'glitch', n: 'Glitch' }, { id: 'rgb', n: 'RGB Split' },
     { id: 'shake', n: 'Shake' }, { id: 'pulse', n: 'Beat Pulse' }, { id: 'vhs', n: 'VHS' }, { id: 'glow', n: 'Glow' },
@@ -378,6 +378,9 @@
   const refitMotion = (c) => { const m = c.motion; if (m) { applyKfPreset(c, m); c.motion = m; } };
 
   /* ---------- grading ---------- */
+  function copyGrade(p, src) {
+    let n = 0; p.tracks.forEach((tr) => { if (!tr.locked) tr.clips.forEach((c) => { if (c.id !== src.id && (c.type === 'video' || c.type === 'image')) { c.adj = clone(src.adj || {}); c.filter = clone(src.filter); if (src.lut) c.lut = clone(src.lut); else delete c.lut; n++; } }); }); return n;
+  }
   function effAdj(c) {
     const f = FILTERS.find((x) => x.id === c.filter.id), k = (c.filter.k == null ? 100 : c.filter.k) / 100, o = {};
     ADJ_KEYS.forEach((key) => { o[key] = ((f && f.a[key]) || 0) * k + ((c.adj && c.adj[key]) || 0); });
@@ -513,7 +516,7 @@
   const fmt = (s) => { s = Math.max(0, s || 0); const m = Math.floor(s / 60), r = s - m * 60; return m + ':' + (r < 10 ? '0' : '') + r.toFixed(1); };
 
   root.EdModel = { uid, clamp, clone, RATIOS, ratioOf, FILTERS, ADJ, ADJ_KEYS, FX, TRANSITIONS, pickCuts, cutAt, findSilences, findHighlights, cutRanges, reframeOffset, TEXT_PRESETS, TEXT_TEMPLATES, templateClip, FONTS, ANIM_IN, ANIM_OUT, ANIM_LOOP, STICKERS, BLENDS, MASKS, CK_COLORS, ckOf, cutoutOn, CROP_RATIOS, SPEED_CURVES, KF_PROPS, KF_PRESETS, KF_TRACKS, CLIP_IN, CLIP_OUT, COMBOS, toggleVolKf, moveKf, kfNear, clearMotion, autoMotion, autoMotionAll,
-    hasCurve, mAt, srcAt, rateAt, ltAt, cut, trimL, trimR, toggleReverse, setCurve, pasteClip, duckGain, COMPS, masterOf, lufsOf, toggleMarker, detachAudio, reattachAudio, eqOf, VOICES, voiceOf, DENOISE, denoiseOf, EQ_BANDS, cropOf, maskOf, parseSRT, toSRT, cropToRatio,
+    hasCurve, mAt, srcAt, rateAt, ltAt, cut, trimL, trimR, toggleReverse, setCurve, pasteClip, duckGain, copyGrade, COMPS, masterOf, lufsOf, toggleMarker, detachAudio, reattachAudio, eqOf, VOICES, voiceOf, DENOISE, denoiseOf, EQ_BANDS, cropOf, maskOf, parseSRT, toSRT, cropToRatio,
     newProject, baseClip, textClip, stickerClip, fxClip, kindOfClip, findClip, duration, mainTrack, repack, overlaps, laneFor, tidy, displayLanes, addClip, removeClip, dupClip, splitAt, moveClip,
     srcLimit, setSpeed, setLength, stretch, MIN_SPEED, MAX_SPEED, MAX_PLAY_RATE, maxDur, ease, propAt, EASINGS, parseBz, bezier, easeFn, setEase, easeAt, kfTimes, upsertKf, hasKf, hasKfAt, setProp, toggleKf, applyKfPreset, effAdj, cssFilter, plan, activeOf, detectBeats, snap, History, restore, fmt };
   if (typeof module !== 'undefined') module.exports = root.EdModel;

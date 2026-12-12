@@ -147,6 +147,36 @@
     } catch (e) { return false; }
   }
 
-  root.EdGpu = { parseCube, pack, unpack, LOOKS, builtin, identity, applyCPU, applyToContext, gradeGL, available, keyToContext };
+  /* ---------- tone (highlights, shadows, whites, blacks, vibrance) as a small LUT ---------- */
+  function toneLut(a) {
+    const f = (k) => clamp((a[k] || 0) / 100, -1, 1), hl = f('hl'), sh = f('sh'), wh = f('wh'), bk = f('bk'), vb = f('vb');
+    return bake({ n: 'Tone', f: (r, g, b) => {
+      const l = lum(r, g, b), d = 0.35 * sh * (1 - l) * (1 - l) * Math.min(1, l * 4) + 0.35 * hl * l * l * Math.min(1, (1 - l) * 4) + 0.25 * bk * Math.pow(1 - l, 4) + 0.25 * wh * Math.pow(l, 4);
+      let c = [r + d, g + d, b + d];
+      if (vb) { const mx = Math.max(r, g, b), mn = Math.min(r, g, b); c = sat(c[0], c[1], c[2], 1 + vb * (1 - (mx - mn))); } /* vibrance favours muted colours */
+      return c.map((v) => clamp(v, 0, 1));
+    } }, 17);
+  }
+  const FSS = 'precision highp float;varying vec2 v;uniform sampler2D img;uniform vec2 px;uniform float k;' +
+    'void main(){vec4 s=texture2D(img,v);vec3 n=texture2D(img,v+vec2(px.x,0.0)).rgb+texture2D(img,v-vec2(px.x,0.0)).rgb+texture2D(img,v+vec2(0.0,px.y)).rgb+texture2D(img,v-vec2(0.0,px.y)).rgb;' +
+    'vec3 o=clamp(s.rgb+(4.0*s.rgb-n)*k,0.0,1.0);gl_FragColor=vec4(o*s.a,s.a);}';
+  function sharpenPixels(d, w, h, k) {
+    const s = new Uint8ClampedArray(d);
+    for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) for (let c = 0; c < 3; c++) { const i = (y * w + x) * 4 + c; d[i] = s[i] + (4 * s[i] - s[i - 4] - s[i + 4] - s[i - w * 4] - s[i + w * 4]) * k; }
+  }
+  function sharpenContext(x, amount) {
+    const cv = x.canvas, w = cv.width, h = cv.height, k = clamp(amount / 100, 0, 1) * 0.6; if (k <= 0) return;
+    const g = init();
+    if (g && !g.lost && !g.gl.isContextLost()) {
+      const gl = g.gl, mk = (t, src) => { const o = gl.createShader(t); gl.shaderSource(o, src); gl.compileShader(o); return o; };
+      if (!g.shp) { const pr = gl.createProgram(); gl.attachShader(pr, mk(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, mk(gl.FRAGMENT_SHADER, FSS)); gl.linkProgram(pr); g.shp = { pr, img: gl.getUniformLocation(pr, 'img'), px: gl.getUniformLocation(pr, 'px'), k: gl.getUniformLocation(pr, 'k') }; }
+      usePr(g, g.shp.pr); if (g.cv.width !== w || g.cv.height !== h) { g.cv.width = w; g.cv.height = h; } gl.viewport(0, 0, w, h);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, g.imgTex); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cv);
+      gl.uniform1i(g.shp.img, 0); gl.uniform2f(g.shp.px, 1 / w, 1 / h); gl.uniform1f(g.shp.k, k); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.filter = 'none'; x.globalCompositeOperation = 'copy'; x.drawImage(g.cv, 0, 0); x.restore(); return;
+    }
+    const im = x.getImageData(0, 0, w, h); sharpenPixels(im.data, w, h, k); x.putImageData(im, 0, 0);
+  }
+  root.EdGpu = { toneLut, sharpenPixels, sharpenContext, parseCube, pack, unpack, LOOKS, builtin, identity, applyCPU, applyToContext, gradeGL, available, keyToContext };
   if (typeof module !== 'undefined') module.exports = root.EdGpu;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -272,6 +272,7 @@
     }
     x.filter = 'none';
     if (c.lut && c.lut.id && root.EdGpu) this._lut(x, c);
+    this._tone(x, a);
     this._grade(x, a, w, h);
     this.boxes[c.id] = { cx: w / 2 + px * w, cy: h / 2 + py * h, w: dw, h: dh, r: pr };
     return true;
@@ -285,6 +286,14 @@
   P._lut = function (x, c) {
     const lut = this._lutOf(c.lut.id), k = (c.lut.k == null ? 100 : c.lut.k) / 100; if (!lut || k <= 0) return;
     try { this.lutPath = root.EdGpu.applyToContext(x, lut, k); } catch (e) { this.lutPath = 'error'; }
+  };
+  P._tone = function (x, a) {
+    const G = root.EdGpu; if (!G) return;
+    try {
+      const key = [a.hl, a.sh, a.wh, a.bk, a.vb].map((v) => v || 0).join(',');
+      if (key !== '0,0,0,0,0') { if (!this._toneCache || this._toneCache.key !== key) this._toneCache = { key, lut: G.toneLut(a) }; G.applyToContext(x, this._toneCache.lut, 1); }
+      if (a.shp > 0) G.sharpenContext(x, a.shp);
+    } catch (_) { /* keep the frame ungraded */ }
   };
   P._grade = function (x, a, w, h) {
     if (!(a.te || a.ti || a.fa > 0 || a.vi > 0 || a.gr > 0)) return;

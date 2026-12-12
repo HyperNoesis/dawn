@@ -120,3 +120,7 @@ Not done / limits
 ## Step 1.14: audio (partly done, device check pending)
 - Done: master volume (F342), mute button (F345), detach and re-attach (F347), manual beat markers (F358), per-clip compressor (F365), export loudness choice (F375).
 - Not done: neural noise reduction in Editor (F371). Compressor and master volume not yet checked by ear.
+
+## Step 1.15: filters and colour (code done, device check pending)
+- F414-F418, F420 (highlights, shadows, whites, blacks, sharpen, vibrance) and F434 copy colour to all clips.
+- 8-bit LUT and shader pass, not the 16-bit float pipeline the plan names. Phone speed not measured.

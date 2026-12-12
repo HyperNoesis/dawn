@@ -227,8 +227,8 @@
     title: 'Adjust', keep: true, needsSel: true,
     build(body) {
       const f = sc(); if (!f || !(f.c.type === 'video' || f.c.type === 'image')) { body.append(h('p', { class: 'empty' }, 'Select a video or photo clip to adjust it.')); return; }
-      const c = f.c; const rows = M.ADJ.map((a) => slider(a.n, ['bl', 'vi', 'gr', 'fa'].includes(a.k) ? 0 : -100, 100, 1, () => c.adj[a.k] || 0, (v) => { c.adj[a.k] = v; }, (v) => Math.round(v)));
-      rows.forEach((r) => body.append(r)); body.append(h('button', { class: 'btn', onclick: () => edit(() => { c.adj = {}; }) }, 'Reset'));
+      const c = f.c; const rows = M.ADJ.map((a) => slider(a.n, ['bl', 'vi', 'gr', 'fa', 'shp'].includes(a.k) ? 0 : -100, 100, 1, () => c.adj[a.k] || 0, (v) => { c.adj[a.k] = v; }, (v) => Math.round(v)));
+      rows.forEach((r) => body.append(r)); body.append(h('button', { class: 'btn', 'data-act': 'copy-grade', onclick: () => { let k = 0; edit(() => { k = M.copyGrade(S.p, c); }); toast(k ? 'Colour copied to ' + k + ' clips' : 'No other clips'); } }, 'Copy colour to all clips'), h('button', { class: 'btn', onclick: () => edit(() => { c.adj = {}; }) }, 'Reset'));
     }
   };
 
