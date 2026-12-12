@@ -1,0 +1,1 @@
+{ "name": "genesis-editor-core", "private": true, "type": "module", "description": "Genesis Editor engine core. ES modules, no DOM, runs in Node tests." }

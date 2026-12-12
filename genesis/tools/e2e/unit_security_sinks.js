@@ -13,8 +13,9 @@ const editor = read('js/editor.js');
 
 assert.match(call, /displayName\.textContent = String\(name/);
 assert(call.includes('function stopCallMedia()'), 'Live Call exposes one media cleanup path');
-assert(call.includes("ws.addEventListener('close', () => {\n      stopCallMedia();"),
-  'Live Call disconnect stops all camera and microphone tracks');
+/* Reconnect contract: a dropped socket keeps the camera on only while an auto-rejoin is pending; every other close stops all tracks. */
+assert(/ws\.addEventListener\('close', \(\) => \{\n\s+if \(!leaving && joinedOnce && localStream\) \{ scheduleRejoin\(\); return; \}\n\s+stopCallMedia\(\);/.test(call),
+  'Live Call disconnect stops all camera and microphone tracks unless an auto-rejoin is pending');
 assert.doesNotMatch(call, /<div class="call-tile-label"><span>\$\{name\}<\/span>/);
 assert.match(errors, /text\.textContent = 'Something went wrong:/);
 assert.doesNotMatch(errors, /toast\.innerHTML/);

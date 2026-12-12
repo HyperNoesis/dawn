@@ -1,0 +1,326 @@
+{
+ "v": 2,
+ "id": "fx3",
+ "name": "Promo",
+ "ratio": "1:1",
+ "fps": 30,
+ "bg": {
+  "type": "blur",
+  "color": "#000000"
+ },
+ "assets": {
+  "a1": {
+   "id": "a1",
+   "kind": "video",
+   "dur": 30,
+   "w": 1080,
+   "h": 1080,
+   "name": "main.mp4"
+  },
+  "a2": {
+   "id": "a2",
+   "kind": "image",
+   "dur": 5,
+   "w": 800,
+   "h": 800,
+   "name": "logo.png"
+  },
+  "a3": {
+   "id": "a3",
+   "kind": "audio",
+   "dur": 90,
+   "name": "music.mp3"
+  }
+ },
+ "tracks": [
+  {
+   "id": "t_ke0k0ggjh",
+   "kind": "main",
+   "clips": [
+    {
+     "id": "x1",
+     "type": "video",
+     "start": 0,
+     "dur": 12,
+     "in": 3,
+     "speed": 1,
+     "vol": 1,
+     "fadeIn": 0,
+     "fadeOut": 0,
+     "muted": false,
+     "tf": {
+      "x": 0,
+      "y": 0,
+      "s": 1,
+      "r": 0,
+      "o": 1,
+      "fx": false,
+      "fy": false
+     },
+     "kf": {},
+     "adj": {},
+     "filter": {
+      "id": "none",
+      "k": 100
+     },
+     "tr": null,
+     "fit": "fit",
+     "blend": "source-over",
+     "assetId": "a1"
+    },
+    {
+     "id": "x2",
+     "type": "video",
+     "start": 12,
+     "dur": 8,
+     "in": 18,
+     "speed": 1,
+     "vol": 1,
+     "fadeIn": 0,
+     "fadeOut": 0,
+     "muted": false,
+     "tf": {
+      "x": 0,
+      "y": 0,
+      "s": 1,
+      "r": 0,
+      "o": 1,
+      "fx": false,
+      "fy": false
+     },
+     "kf": {},
+     "adj": {},
+     "filter": {
+      "id": "none",
+      "k": 100
+     },
+     "tr": {
+      "type": "zoom",
+      "dur": 0.6
+     },
+     "fit": "fit",
+     "blend": "source-over",
+     "assetId": "a1"
+    }
+   ]
+  },
+  {
+   "id": "t_r1fj4qgjh",
+   "kind": "overlay",
+   "clips": [
+    {
+     "id": "x3",
+     "type": "image",
+     "start": 2,
+     "dur": 4,
+     "in": 0,
+     "speed": 1,
+     "vol": 1,
+     "fadeIn": 0,
+     "fadeOut": 0,
+     "muted": false,
+     "tf": {
+      "x": 0,
+      "y": 0,
+      "s": 1,
+      "r": 0,
+      "o": 1,
+      "fx": false,
+      "fy": false
+     },
+     "kf": {},
+     "adj": {},
+     "filter": {
+      "id": "none",
+      "k": 100
+     },
+     "tr": null,
+     "fit": "fit",
+     "blend": "source-over",
+     "assetId": "a2"
+    }
+   ]
+  },
+  {
+   "id": "t_g54tljgjh",
+   "kind": "text",
+   "clips": [
+    {
+     "id": "x4",
+     "type": "text",
+     "start": 1,
+     "dur": 3,
+     "in": 0,
+     "speed": 1,
+     "vol": 1,
+     "fadeIn": 0,
+     "fadeOut": 0,
+     "muted": false,
+     "tf": {
+      "x": 0,
+      "y": 0.34,
+      "s": 1,
+      "r": 0,
+      "o": 1,
+      "fx": false,
+      "fy": false
+     },
+     "kf": {},
+     "adj": {},
+     "filter": {
+      "id": "none",
+      "k": 100
+     },
+     "tr": null,
+     "fit": "fit",
+     "blend": "source-over",
+     "text": {
+      "str": "Name Surname",
+      "font": "system-ui, -apple-system, Segoe UI, Roboto, sans-serif",
+      "size": 22,
+      "color": "#111111",
+      "stroke": "",
+      "strokeW": 3,
+      "bg": "#D6AD70",
+      "bgOp": 1,
+      "align": "left",
+      "bold": true,
+      "italic": false,
+      "glow": "",
+      "spacing": 0
+     },
+     "aIn": "slide",
+     "aOut": "fade",
+     "aLoop": "none",
+     "aDur": 0.5
+    },
+    {
+     "id": "x5",
+     "type": "sticker",
+     "start": 6,
+     "dur": 3,
+     "in": 0,
+     "speed": 1,
+     "vol": 1,
+     "fadeIn": 0,
+     "fadeOut": 0,
+     "muted": false,
+     "tf": {
+      "x": 0,
+      "y": -0.1,
+      "s": 1,
+      "r": 0,
+      "o": 1,
+      "fx": false,
+      "fy": false
+     },
+     "kf": {},
+     "adj": {},
+     "filter": {
+      "id": "none",
+      "k": 100
+     },
+     "tr": null,
+     "fit": "fit",
+     "blend": "source-over",
+     "sticker": "🔥",
+     "aIn": "pop",
+     "aOut": "none",
+     "aLoop": "none",
+     "aDur": 0.4
+    }
+   ]
+  },
+  {
+   "id": "t_e3574ngjh",
+   "kind": "fx",
+   "clips": [
+    {
+     "id": "x6",
+     "type": "fx",
+     "start": 8,
+     "dur": 3,
+     "in": 0,
+     "speed": 1,
+     "vol": 1,
+     "fadeIn": 0,
+     "fadeOut": 0,
+     "muted": false,
+     "tf": {
+      "x": 0,
+      "y": 0,
+      "s": 1,
+      "r": 0,
+      "o": 1,
+      "fx": false,
+      "fy": false
+     },
+     "kf": {},
+     "adj": {},
+     "filter": {
+      "id": "none",
+      "k": 100
+     },
+     "tr": null,
+     "fit": "fit",
+     "blend": "source-over",
+     "fx": "glitch",
+     "fxi": 40
+    }
+   ]
+  },
+  {
+   "id": "t_r110kxgjh",
+   "kind": "audio",
+   "clips": [
+    {
+     "id": "x7",
+     "type": "audio",
+     "start": 0,
+     "dur": 20,
+     "in": 0,
+     "speed": 1,
+     "vol": 0.6,
+     "fadeIn": 1,
+     "fadeOut": 2,
+     "muted": false,
+     "tf": {
+      "x": 0,
+      "y": 0,
+      "s": 1,
+      "r": 0,
+      "o": 1,
+      "fx": false,
+      "fy": false
+     },
+     "kf": {},
+     "adj": {},
+     "filter": {
+      "id": "none",
+      "k": 100
+     },
+     "tr": null,
+     "fit": "fit",
+     "blend": "source-over",
+     "assetId": "a3",
+     "denoise": "light",
+     "eq": {
+      "lc": true,
+      "lo": 2,
+      "mid": 0,
+      "hi": -1
+     },
+     "duck": 0.4
+    }
+   ],
+   "hidden": false
+  }
+ ],
+ "markers": [
+  1.5,
+  4.25,
+  9.123
+ ],
+ "created": 1700000200000,
+ "updated": 1700000200000
+}

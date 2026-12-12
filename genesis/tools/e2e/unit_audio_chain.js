@@ -1,6 +1,6 @@
 const fs=require('fs'),vm=require('vm'),path=require('path');
 const ctx={window:{},document:{}};ctx.window=ctx;vm.createContext(ctx);
-vm.runInContext(fs.readFileSync(path.join(__dirname,'../../js/audio-chain.js'),'utf8'),ctx);
+['js/audio/duck.js','js/audio/chain.js','js/audio-chain.js'].forEach(f=>vm.runInContext(fs.readFileSync(path.join(__dirname,'../..',f),'utf8'),ctx)); /* audio-chain.js now wraps the shared engine (W5), so load it first */
 const P=ctx.VS.AudioPresets;let bad=0;const t=(n,c)=>{if(!c)bad++;console.log((c?'PASS ':'FAIL ')+n)};
 t('3 presets',Object.keys(P.PRESETS).length===3);
 ['voice','podcast'].forEach(k=>{const p=P.PRESETS[k];t(k+': 3 EQ bands',p.eq.length===3);t(k+': hpf sane',p.hpf>=40&&p.hpf<=150);t(k+': comp ratio 2-6, threshold < 0',p.comp.ratio>=2&&p.comp.ratio<=6&&p.comp.threshold<0);t(k+': makeup 0-9 dB',p.makeup>=0&&p.makeup<=9);t(k+': eq gains within +-6 dB',p.eq.every(b=>Math.abs(b[2])<=6))});

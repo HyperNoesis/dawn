@@ -1,0 +1,91 @@
+{
+ "v": 3,
+ "id": "fx4",
+ "name": "Studio take",
+ "ratio": "9:16",
+ "fps": 30,
+ "bg": {
+  "type": "blur",
+  "color": "#000000"
+ },
+ "assets": {
+  "s1": {
+   "id": "s1",
+   "kind": "video",
+   "dur": 41.7,
+   "w": 1080,
+   "h": 1920,
+   "name": "studio.webm",
+   "duration": 41.7
+  }
+ },
+ "tracks": [
+  {
+   "clips": [
+    {
+     "id": "x1",
+     "type": "video",
+     "start": 0,
+     "dur": 41.7,
+     "in": 0,
+     "speed": 1,
+     "vol": 1,
+     "fadeIn": 0,
+     "fadeOut": 0,
+     "muted": false,
+     "tf": {
+      "x": 0,
+      "y": 0,
+      "s": 1,
+      "r": 0,
+      "o": 1,
+      "fx": false,
+      "fy": false
+     },
+     "kf": {},
+     "adj": {},
+     "filter": {
+      "id": "none",
+      "k": 100
+     },
+     "tr": null,
+     "fit": "fit",
+     "blend": "source-over",
+     "assetId": "s1",
+     "sceneId": "sc1",
+     "cutout": {
+      "on": true
+     },
+     "ck": {
+      "on": false,
+      "color": "#1fd04a",
+      "tol": 0.35,
+      "soft": 0.2,
+      "spill": 0.5
+     }
+    }
+   ],
+   "id": "t_799zfxgji",
+   "kind": "main",
+   "bus": {
+    "gain": 0.8,
+    "pan": 0,
+    "chain": []
+   },
+   "hidden": true
+  }
+ ],
+ "markers": [],
+ "created": 1700000300000,
+ "updated": 1700000300000,
+ "scenes": {
+  "sc1": {
+   "id": "sc1",
+   "name": "Loft"
+  }
+ },
+ "master": {
+  "targetLufs": -14,
+  "limiter": true
+ }
+}

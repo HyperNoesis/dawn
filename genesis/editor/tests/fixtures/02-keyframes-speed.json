@@ -1,0 +1,205 @@
+{
+ "v": 2,
+ "id": "fx2",
+ "name": "Motion",
+ "ratio": "16:9",
+ "fps": 29.97,
+ "bg": {
+  "type": "blur",
+  "color": "#000000"
+ },
+ "assets": {
+  "a1": {
+   "id": "a1",
+   "kind": "video",
+   "dur": 60,
+   "w": 1920,
+   "h": 1080,
+   "name": "drone.mp4"
+  }
+ },
+ "tracks": [
+  {
+   "id": "t_tjzq05gjh",
+   "kind": "main",
+   "clips": [
+    {
+     "id": "x1",
+     "type": "video",
+     "start": 0,
+     "dur": 10,
+     "in": 5,
+     "speed": 1.5,
+     "vol": 1,
+     "fadeIn": 0,
+     "fadeOut": 0,
+     "muted": false,
+     "tf": {
+      "x": 0,
+      "y": 0,
+      "s": 1,
+      "r": 12.5,
+      "o": 1,
+      "fx": true,
+      "fy": false
+     },
+     "kf": {
+      "s": [
+       {
+        "t": 0,
+        "v": 1,
+        "e": "back"
+       },
+       {
+        "t": 3.333,
+        "v": 1.4,
+        "e": "bz:0.2,0.9,0.4,1.2"
+       },
+       {
+        "t": 6.01,
+        "v": 1.1
+       }
+      ],
+      "x": [
+       {
+        "t": 0,
+        "v": 0.05,
+        "e": "back"
+       },
+       {
+        "t": 6,
+        "v": -0.05
+       }
+      ]
+     },
+     "adj": {},
+     "filter": {
+      "id": "none",
+      "k": 100
+     },
+     "tr": null,
+     "fit": "fit",
+     "blend": "source-over",
+     "assetId": "a1"
+    },
+    {
+     "id": "x2",
+     "type": "video",
+     "start": 10,
+     "dur": 6,
+     "in": 30,
+     "speed": 1,
+     "vol": 1,
+     "fadeIn": 0,
+     "fadeOut": 0,
+     "muted": false,
+     "tf": {
+      "x": 0,
+      "y": 0,
+      "s": 1,
+      "r": 0,
+      "o": 1,
+      "fx": false,
+      "fy": false
+     },
+     "kf": {},
+     "adj": {},
+     "filter": {
+      "id": "none",
+      "k": 100
+     },
+     "tr": null,
+     "fit": "fit",
+     "blend": "source-over",
+     "assetId": "a1",
+     "sc": [
+      [
+       0,
+       1.5
+      ],
+      [
+       0.3,
+       0.25
+      ],
+      [
+       0.7,
+       0.25
+      ],
+      [
+       1,
+       1.5
+      ]
+     ]
+    },
+    {
+     "id": "x3",
+     "type": "video",
+     "start": 16,
+     "dur": 4,
+     "in": 20,
+     "speed": 1,
+     "vol": 1,
+     "fadeIn": 0,
+     "fadeOut": 0,
+     "muted": false,
+     "tf": {
+      "x": 0,
+      "y": 0,
+      "s": 1,
+      "r": 0,
+      "o": 1,
+      "fx": false,
+      "fy": false
+     },
+     "kf": {},
+     "adj": {},
+     "filter": {
+      "id": "none",
+      "k": 100
+     },
+     "tr": null,
+     "fit": "fit",
+     "blend": "source-over",
+     "assetId": "a1",
+     "rev": true
+    },
+    {
+     "id": "x4",
+     "type": "video",
+     "start": 20,
+     "dur": 3,
+     "in": 1,
+     "speed": 1,
+     "vol": 1,
+     "fadeIn": 0,
+     "fadeOut": 0,
+     "muted": false,
+     "tf": {
+      "x": 0,
+      "y": 0,
+      "s": 1,
+      "r": 0,
+      "o": 1,
+      "fx": false,
+      "fy": false
+     },
+     "kf": {
+      "o": []
+     },
+     "adj": {},
+     "filter": {
+      "id": "none",
+      "k": 100
+     },
+     "tr": null,
+     "fit": "fit",
+     "blend": "source-over",
+     "assetId": "a1"
+    }
+   ]
+  }
+ ],
+ "markers": [],
+ "created": 1700000100000,
+ "updated": 1700000100000
+}

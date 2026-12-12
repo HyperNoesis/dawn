@@ -1,0 +1,222 @@
+{
+ "v": 2,
+ "id": "fx1",
+ "name": "Vlog",
+ "ratio": "9:16",
+ "fps": 30,
+ "bg": {
+  "type": "blur",
+  "color": "#000000"
+ },
+ "assets": {
+  "a1": {
+   "id": "a1",
+   "kind": "video",
+   "dur": 24.5,
+   "w": 1080,
+   "h": 1920,
+   "name": "IMG_0001.mp4"
+  },
+  "a2": {
+   "id": "a2",
+   "kind": "video",
+   "dur": 9.2,
+   "w": 1080,
+   "h": 1920,
+   "name": "IMG_0002.mp4"
+  }
+ },
+ "tracks": [
+  {
+   "id": "t_zgwwyvgjg",
+   "kind": "main",
+   "clips": [
+    {
+     "id": "x1",
+     "type": "video",
+     "start": 0,
+     "dur": 3.5,
+     "in": 2,
+     "speed": 1,
+     "vol": 1,
+     "fadeIn": 0,
+     "fadeOut": 0,
+     "muted": false,
+     "tf": {
+      "x": 0,
+      "y": 0,
+      "s": 1,
+      "r": 0,
+      "o": 1,
+      "fx": false,
+      "fy": false
+     },
+     "kf": {},
+     "adj": {},
+     "filter": {
+      "id": "none",
+      "k": 100
+     },
+     "tr": null,
+     "fit": "fit",
+     "blend": "source-over",
+     "assetId": "a1"
+    },
+    {
+     "id": "c_vyuqfbgjg",
+     "type": "video",
+     "start": 3.5,
+     "dur": 4.5,
+     "in": 5.5,
+     "speed": 1,
+     "vol": 1,
+     "fadeIn": 0,
+     "fadeOut": 0,
+     "muted": false,
+     "tf": {
+      "x": 0,
+      "y": 0,
+      "s": 1,
+      "r": 0,
+      "o": 1,
+      "fx": false,
+      "fy": false
+     },
+     "kf": {},
+     "adj": {},
+     "filter": {
+      "id": "none",
+      "k": 100
+     },
+     "tr": null,
+     "fit": "fit",
+     "blend": "source-over",
+     "assetId": "a1"
+    },
+    {
+     "id": "x2",
+     "type": "video",
+     "start": 8,
+     "dur": 5,
+     "in": 0,
+     "speed": 1,
+     "vol": 1,
+     "fadeIn": 0,
+     "fadeOut": 0,
+     "muted": false,
+     "tf": {
+      "x": 0,
+      "y": 0,
+      "s": 1,
+      "r": 0,
+      "o": 1,
+      "fx": false,
+      "fy": false
+     },
+     "kf": {},
+     "adj": {},
+     "filter": {
+      "id": "none",
+      "k": 100
+     },
+     "tr": null,
+     "fit": "fit",
+     "blend": "source-over",
+     "assetId": "a2"
+    },
+    {
+     "id": "x3",
+     "type": "video",
+     "start": 13,
+     "dur": 6.4,
+     "in": 12.1,
+     "speed": 1,
+     "vol": 1,
+     "fadeIn": 0,
+     "fadeOut": 0,
+     "muted": false,
+     "tf": {
+      "x": 0,
+      "y": 0,
+      "s": 1,
+      "r": 0,
+      "o": 1,
+      "fx": false,
+      "fy": false
+     },
+     "kf": {},
+     "adj": {
+      "co": 10,
+      "sa": 20
+     },
+     "filter": {
+      "id": "warm",
+      "k": 80
+     },
+     "tr": null,
+     "fit": "fit",
+     "blend": "source-over",
+     "assetId": "a1"
+    }
+   ]
+  },
+  {
+   "id": "t_41su1kgjh",
+   "kind": "text",
+   "clips": [
+    {
+     "id": "x4",
+     "type": "text",
+     "start": 1,
+     "dur": 3,
+     "in": 0,
+     "speed": 1,
+     "vol": 1,
+     "fadeIn": 0,
+     "fadeOut": 0,
+     "muted": false,
+     "tf": {
+      "x": 0,
+      "y": 0,
+      "s": 1,
+      "r": 0,
+      "o": 1,
+      "fx": false,
+      "fy": false
+     },
+     "kf": {},
+     "adj": {},
+     "filter": {
+      "id": "none",
+      "k": 100
+     },
+     "tr": null,
+     "fit": "fit",
+     "blend": "source-over",
+     "text": {
+      "str": "Day one",
+      "font": "system-ui, -apple-system, Segoe UI, Roboto, sans-serif",
+      "size": 28,
+      "color": "#ffffff",
+      "stroke": "",
+      "strokeW": 3,
+      "bg": "",
+      "bgOp": 0.8,
+      "align": "center",
+      "bold": true,
+      "italic": false,
+      "glow": "",
+      "spacing": 0
+     },
+     "aIn": "pop",
+     "aOut": "none",
+     "aLoop": "none",
+     "aDur": 0.45
+    }
+   ]
+  }
+ ],
+ "markers": [],
+ "created": 1700000000000,
+ "updated": 1700000000000
+}

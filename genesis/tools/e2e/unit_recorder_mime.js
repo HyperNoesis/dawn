@@ -1,5 +1,5 @@
 const fs=require('fs'),vm=require('vm'),path=require('path');
-const ctx={window:{},document:{},indexedDB:{},localStorage:{}};ctx.window=ctx;vm.createContext(ctx);
+const ctx={window:{},document:{getElementById:()=>null},indexedDB:{},localStorage:{}};ctx.window=ctx;vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(path.join(__dirname,'../../js/storage.js'),'utf8').replace("const cfg = window.VS && window.VS.config;","const cfg = null;").replace(/new window\.VS\.LocalStorageProvider\(openDB\)/,"{}"),ctx);
 const pick=ctx.VS.pickRecorderMime;let bad=0;const t=(n,g,w)=>{const ok=g===w;if(!ok)bad++;console.log((ok?'PASS ':'FAIL ')+n+' -> '+JSON.stringify(g))};
 const MR=(ok)=>({isTypeSupported:(m)=>ok.includes(m)});
