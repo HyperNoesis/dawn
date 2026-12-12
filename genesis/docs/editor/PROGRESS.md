@@ -81,3 +81,7 @@ Not done / limits
 - Not checked on a real phone or on desktop, so the step stays unticked.
 - A reversed clip's sound still changes pitch in preview (export keeps it).
 - The plan's `core/time` time-remap function and optical-flow interpolation are not part of these four features and were not built.
+
+## 2026-12-12: imported Phase 0 to step 1.8 bundles into `genesis/editor-phase0/`
+
+A second engine for the same plan (Phase 0, steps 1.7 and 1.8), with its history. It sits beside `genesis/editor/` because both use the same file names with different APIs. Nothing in the app loads it yet. Which engine to keep, or how to merge them, is still to be decided. Its own status files: `genesis/editor-phase0/PHASE*_STATUS.md`.
