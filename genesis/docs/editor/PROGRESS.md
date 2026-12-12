@@ -98,3 +98,15 @@ Not done / limits
 - Not checked on a real phone or desktop, so the step stays unticked.
 - The Mix page ignores volume keyframes (its slider sets the clip's base volume).
 - The plan's "every numeric property is animatable" goal is not met: transform and volume are; text style, filters and effects are not.
+
+## 2026-12-12: Step 1.12 Text and titles (current editor, `js/ed/text.js`)
+- F267 multi-line, F268 box width and wrapping (long words break), F270 114 bundled open-licence fonts loaded on use, F275 colour picker + hex, F280 underline, F281 left / center / right / justify, F282 letter spacing, F283 line spacing, F284 case, F288 box radius and padding, F289 shadow, F295 right-to-left and joined scripts, F300 saved styles, F301 apply to all.
+
+Checked: `tools/unit/s112-text.test.js`, all unit tests, and a headless Chromium run (font load, controls, saved style, justify, Arabic/Hebrew, MP4 export).
+
+Not done / limits
+- Not checked on a real phone or desktop, so the step stays unticked.
+- Shaping is the browser's own, not the HarfBuzz + SDF engine the plan names.
+- Letter spacing needs canvas `letterSpacing`, which some browsers (Safari) lack. It is off for joined scripts.
+- Box width is a slider; there are no drag handles on the canvas.
+- Saved styles stay on the device.

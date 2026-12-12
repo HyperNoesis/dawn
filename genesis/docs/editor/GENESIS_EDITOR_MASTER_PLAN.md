@@ -230,7 +230,7 @@ Rail, library, preview, inspector, full-width timeline, shortcuts and command pa
 
 **Done when:** all 7 items meet the definition of done in Part 1
 
-### [ ] Step 1.12: Text and titles
+### [~] Step 1.12: Text and titles (2026-12-12: built and checked in headless Chromium; phone and desktop checks still to do, see PROGRESS.md)
 
 *Build with:* Text layout engine on HarfBuzz-shaped glyphs to SDF atlas; bundled open-licence fonts
 

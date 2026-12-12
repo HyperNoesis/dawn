@@ -177,7 +177,7 @@
 
   /* ---------- transport ---------- */
   P.renderAt = async function (t) {
-    this.t = t; const tok = ++this.tok; const pl = M.plan(this.p, t);
+    this.t = t; const tok = ++this.tok; await root.EdText.ready(this.p); if (tok !== this.tok) return; const pl = M.plan(this.p, t);
     const ents = this._sync(t, false, pl); this._draw(pl, t);
     const vids = ents.filter((e) => e.video); if (!vids.length) return;
     const ok = await this._ready(vids, tok); if (!ok || tok !== this.tok || this.playing) return;
@@ -417,40 +417,10 @@
     }
     return r;
   };
-  function wrap(x, str, maxW) {
-    const out = [];
-    String(str || '').split('\n').forEach((para) => {
-      let line = ''; para.split(' ').forEach((wd) => { const test = line ? line + ' ' + wd : wd; if (x.measureText(test).width > maxW && line) { out.push(line); line = wd; } else line = test; });
-      out.push(line);
-    });
-    return out;
-  }
   P._text = function (c, t) {
-    const x = this.x, w = this.w, h = this.h, T = c.text, lt = t - c.start, an = this._anim(c, lt);
-    const px = M.propAt(c, 'x', lt), py = M.propAt(c, 'y', lt), ps = M.propAt(c, 's', lt) * an.s, pr = M.propAt(c, 'r', lt), po = M.propAt(c, 'o', lt) * an.a;
-    const fs = T.size * w / 360, cx = w / 2 + px * w + an.dx * w, cy = h / 2 + py * h + an.dy * h;
-    x.save(); x.translate(cx, cy); x.rotate((pr + an.rot) * Math.PI / 180); x.scale(ps, ps); x.globalAlpha = clamp(po, 0, 1);
-    x.font = (T.italic ? 'italic ' : '') + (T.bold ? '700 ' : '500 ') + fs + 'px ' + T.font; x.textBaseline = 'alphabetic'; x.textAlign = 'left';
-    if (T.spacing && 'letterSpacing' in x) x.letterSpacing = T.spacing + 'px';
-    const lines = wrap(x, T.str, w * 0.86), lh = fs * 1.25, th = lines.length * lh, widths = lines.map((l) => x.measureText(l).width), mw = Math.max(1, ...widths), pad = fs * 0.4;
-    if (T.bg) { x.save(); x.globalAlpha = clamp(po, 0, 1) * (T.bgOp == null ? 1 : T.bgOp); x.fillStyle = T.bg; const rx = -mw / 2 - pad, ry = -th / 2 - pad * 0.6, rw = mw + pad * 2, rh = th + pad * 1.2, rr = fs * 0.3; x.beginPath(); x.moveTo(rx + rr, ry); x.arcTo(rx + rw, ry, rx + rw, ry + rh, rr); x.arcTo(rx + rw, ry + rh, rx, ry + rh, rr); x.arcTo(rx, ry + rh, rx, ry, rr); x.arcTo(rx, ry, rx + rw, ry, rr); x.fill(); x.restore(); }
-    if (T.glow) { x.shadowColor = T.glow; x.shadowBlur = fs * 0.6; }
-    const total = lines.reduce((s, l) => s + l.length, 0), vis = Math.ceil(an.chars * total), per = an.chars < 1 || c.aLoop === 'wave' || c.aLoop === 'zigzag' || c.aLoop === 'rainbow' || an.glitch || (an.stag && an.pin < 1); let gi = 0, wi = 0; const nWords = Math.max(1, String(T.str || '').split(/\s+/).filter(Boolean).length);
-    const put = (s, xx, yy) => { if (T.stroke) { x.lineWidth = (T.strokeW || 3) * w / 360; x.lineJoin = 'round'; x.strokeStyle = T.stroke; x.strokeText(s, xx, yy); } x.fillStyle = T.color; x.fillText(s, xx, yy); };
-    lines.forEach((ln, li) => {
-      const y = -th / 2 + li * lh + fs * 0.95, sx = T.align === 'left' ? -mw / 2 : T.align === 'right' ? mw / 2 - widths[li] : -widths[li] / 2;
-      if (!per) { put(ln, sx, y); gi += ln.length; return; }
-      for (let k = 0; k < ln.length; k++, gi++) {
-        if (gi >= vis) break; let dy = 0, dx = 0, qa = 1, col = null;
-        if (an.stag && an.pin < 1) { const SP = 1.2, idx = an.stag === 'words' ? wi / Math.max(1, nWords - 0.5) : gi / Math.max(1, total - 1), q = clamp(an.pin * (1 + SP) - idx * SP, 0, 1); qa = clamp(q * 1.6, 0, 1); dy += an.stag === 'rise' ? (1 - M.ease(q)) * fs * 0.7 : an.stag === 'cascade' ? -(1 - back(q)) * fs * 0.35 : (1 - M.ease(q)) * fs * 0.3; }
-        if (c.aLoop === 'rainbow') col = 'hsl(' + Math.round((lt * 120 + gi * 28) % 360) + ',90%,62%)';
-        if (c.aLoop === 'wave') dy = Math.sin(lt * 6 + gi * 0.6) * fs * 0.18; else if (c.aLoop === 'zigzag') dy = tri(lt * 1.6 + gi * 0.25) * fs * 0.2;
-        if (an.glitch) dx = (Math.random() - 0.5) * fs * 0.3;
-        if (ln[k] === ' ') wi++;
-        const ga = x.globalAlpha, fc = T.color; x.globalAlpha = ga * qa; if (col) T.color = col; put(ln[k], sx + x.measureText(ln.slice(0, k)).width + dx, y + dy); T.color = fc; x.globalAlpha = ga;
-      }
-    });
-    x.restore(); this.boxes[c.id] = { cx, cy, w: (mw + pad * 2) * ps, h: (th + pad * 1.2) * ps, r: pr + an.rot };
+    const lt = t - c.start, an = this._anim(c, lt), T = root.EdText;
+    if (!T.isLoaded(c.text.font)) T.load(T.bundledName(c.text.font)).then((ok) => { if (ok && !this.playing) this._draw(M.plan(this.p, this.t), this.t); });
+    this.boxes[c.id] = T.draw(this.x, c, { w: this.w, h: this.h, an, lt, ease: M.ease, back, tri, px: M.propAt(c, 'x', lt), py: M.propAt(c, 'y', lt), rot: M.propAt(c, 'r', lt), scale: M.propAt(c, 's', lt) * an.s, alpha: M.propAt(c, 'o', lt) * an.a });
   };
   P._sticker = function (c, t) {
     const x = this.x, w = this.w, h = this.h, lt = t - c.start, an = this._anim(c, lt);

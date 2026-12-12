@@ -175,3 +175,8 @@ input[type=range]{width:100%;accent-color:var(--key);height:28px;touch-action:pa
 /* D11: tiles show the real effect (js/ed/previews.js). Flat fallback only. */
 .fxd,.trd{width:46px;height:46px;border-radius:6px;background:var(--wb-3);display:block}
 .fxd.live,.trd.live{width:96px;height:54px;max-width:100%;height:auto;aspect-ratio:16/9;background:var(--wb-0);border:1px solid var(--wb-line-strong)}
+
+/* step 1.12: font list, colour picker row */
+.fontgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-height:220px;overflow:auto;margin:8px 0}
+.fontgrid .chip{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:16px}
+.row.clr{gap:8px;align-items:center}.row.clr input[type=color]{width:48px;height:40px;padding:0;border:0;background:none}.row.clr .hex{max-width:140px}

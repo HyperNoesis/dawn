@@ -74,3 +74,6 @@ models/modnet.onnx (Apache-2.0) and models/rvm_mobilenetv3_fp32.onnx (GPL-3.0) a
 - **BiRefNet:** code/weight licence labels do not settle every training dataset's terms. Obtain dataset-rights review before training or commercial deployment.
 - **RVM:** GPL-3.0 browser files remain in the public repository and site distribution even though the adaptive default route no longer probes RVM automatically. Review/replace them before a closed-source paid release.
 - **Website models:** `models/rvm_mobilenetv3_fp32.onnx` is RVM (GPL-3.0) and is served publicly with the site. Replace it before commercial use.
+
+## Text fonts (editor step 1.12)
+114 font families in `assets/textfonts/`, taken from the @fontsource npm packages: 107 SIL OFL 1.1, 6 Apache-2.0, 1 Ubuntu Font Licence 1.0. Each family's licence text is in `assets/textfonts/licenses/`. They may be bundled and used in exported videos, including commercially; keep the licence files when redistributing.

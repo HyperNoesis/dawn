@@ -14,7 +14,14 @@
     inp.addEventListener('change', U.endLive); sync(); row.sync = sync; return row;
   }
   const chips = (items, cur, on) => h('div', { class: 'chips' }, items.map((it) => h('button', { class: 'chip' + (cur === it[0] ? ' on' : ''), onclick: () => on(it[0]) }, it[1])));
-  const swatches = (cur, on, none) => h('div', { class: 'sw' }, (none ? [''] : []).concat(((window.GenesisBrandKit && window.GenesisBrandKit.colors()) || []).filter((c) => COLORS.indexOf(c) < 0), COLORS).map((c) => h('button', { class: 'swc' + (cur === c ? ' on' : '') + (c ? '' : ' none'), style: c ? 'background:' + c : '', onclick: () => on(c), 'aria-label': c || 'none' })));
+  const swatchRow = (cur, on, none) => h('div', { class: 'sw' }, (none ? [''] : []).concat(((window.GenesisBrandKit && window.GenesisBrandKit.colors()) || []).filter((c) => COLORS.indexOf(c) < 0), COLORS).map((c) => h('button', { class: 'swc' + (cur === c ? ' on' : '') + (c ? '' : ' none'), style: c ? 'background:' + c : '', onclick: () => on(c), 'aria-label': c || 'none' })));
+  /* F275: the preset swatches plus a full colour picker and a hex field */
+  const swatches = (cur, on, none) => {
+    const T = root.EdText, wheel = h('input', { type: 'color', value: T.parseHex(cur) || COLORS[1], 'aria-label': 'Pick any colour' }), hex = h('input', { class: 'txt hex', type: 'text', value: cur || '', placeholder: '#RRGGBB', maxlength: 7, 'aria-label': 'Colour as hex' });
+    wheel.addEventListener('change', () => on(wheel.value));
+    hex.addEventListener('change', () => { const v = T.parseHex(hex.value); if (v) on(v); else { toast('Type a six-digit colour code'); hex.value = cur || ''; } });
+    return h('div', null, swatchRow(cur, on, none), h('div', { class: 'row clr' }, wheel, hex));
+  };
   const tabs = (list, cur, on) => h('div', { class: 'seg' }, list.map((t) => h('button', { class: cur === t[0] ? 'on' : '', onclick: () => on(t[0]) }, t[1])));
   const sect = (t) => h('div', { class: 'sect' }, t);
   const pick = (accept, multiple, cb) => { const inp = h('input', { type: 'file', accept, multiple: !!multiple, hidden: true, onchange: () => { const f = Array.from(inp.files); inp.remove(); if (f.length) cb(f); } }); document.body.append(inp); inp.click(); };
@@ -115,6 +122,20 @@
   };
 
   /* ---------- text ---------- */
+  /* F270: search the bundled fonts; each name is drawn in its own font once it scrolls into view */
+  function fontPicker(T) {
+    const X = root.EdText, grid = h('div', { class: 'fontgrid' }), q = h('input', { class: 'txt', type: 'search', placeholder: 'Search ' + X.list().length + ' fonts', 'aria-label': 'Search fonts', value: S.fontQ || '' });
+    const cats = h('div', { class: 'chips' }), CATS = [['', 'All'], ['sans', 'Sans'], ['serif', 'Serif'], ['display', 'Display'], ['script', 'Script'], ['mono', 'Mono'], ['world', 'Arabic, Hebrew, Indic, Thai']];
+    const see = root.IntersectionObserver ? new IntersectionObserver((es) => es.forEach((en) => { if (!en.isIntersecting) return; see.unobserve(en.target); const n = en.target.dataset.font; X.load(n).then(() => { en.target.style.fontFamily = X.cssFor(n); }); }), { root: grid }) : null;
+    const draw = () => {
+      grid.innerHTML = ''; const s = q.value.trim().toLowerCase();
+      cats.querySelectorAll('.chip').forEach((el) => el.classList.toggle('on', el.dataset.cat === (S.fontCat || '')));
+      X.list().filter((f) => (!S.fontCat || f[1] === S.fontCat) && f[0].toLowerCase().includes(s)).forEach((f) => { const b = h('button', { class: 'chip' + (T.font === X.cssFor(f[0]) ? ' on' : ''), 'data-font': f[0], onclick: () => { S.fontScroll = grid.scrollTop; edit(() => { T.font = X.cssFor(f[0]); }); } }, f[0]); grid.append(b); if (see) see.observe(b); });
+    };
+    CATS.forEach((c2) => cats.append(h('button', { class: 'chip', 'data-cat': c2[0], onclick: () => { S.fontCat = c2[0]; S.fontScroll = 0; draw(); } }, c2[1])));
+    q.addEventListener('input', () => { S.fontQ = q.value; draw(); }); draw(); requestAnimationFrame(() => { grid.scrollTop = S.fontScroll || 0; });
+    return h('div', null, q, cats, grid);
+  }
   PANELS.text = {
     title: () => { const f = sc(); return f && f.c.type === 'text' ? 'Edit text' : 'Add text'; }, keep: true,
     build(body) {
@@ -135,14 +156,28 @@
         const ta = h('textarea', { class: 'txt area', rows: 3 }); ta.value = T.str; let snap = null;
         ta.addEventListener('focus', () => { snap = M.snap(S.p); }); ta.addEventListener('input', () => live(() => { T.str = ta.value || ' '; }));
         ta.addEventListener('change', () => { if (snap) { S.hist.push(snap); snap = null; } U.renderTimeline(); U.updUndo(); }); body.append(ta);
-        body.append(h('div', { class: 'row' }, h('label', null, 'Align'), chips([['left', 'Left'], ['center', 'Center'], ['right', 'Right']], T.align, (v) => edit(() => { T.align = v; }))));
+        body.append(h('div', { class: 'row' }, h('label', null, 'Align'), chips([['left', 'Left'], ['center', 'Center'], ['right', 'Right'], ['justify', 'Justify']], T.align, (v) => edit(() => { T.align = v; }))));
       } else if (sub === 'style') {
-        body.append(sect('Font'), chips(M.FONTS.map((f2) => [f2[1], f2[0]]), T.font, (v) => edit(() => { T.font = v; })),
+        const X = root.EdText, sh = T.shadow ? Object.assign({}, X.SHADOW, T.shadow) : null, pct = (v) => Math.round(v * 100) + '%';
+        const toggle = (label, on, fn) => h('button', { class: 'chip' + (on ? ' on' : ''), 'aria-pressed': String(!!on), onclick: () => edit(fn) }, label);
+        const shv = (k, label, min, max, step, fmt) => slider(label, min, max, step, () => Object.assign({}, X.SHADOW, T.shadow)[k], (v) => { T.shadow = Object.assign({}, X.SHADOW, T.shadow, { [k]: v }); }, fmt);
+        const mine = X.saved();
+        body.append(sect('My styles'), h('div', { class: 'chips' }, mine.map((st) => h('button', { class: 'chip', onclick: () => edit(() => X.applyStyle(c, st)) }, st.name)).concat(
+          h('button', { class: 'chip', onclick: () => { const name = 'Style ' + (mine.reduce((m, s) => Math.max(m, +(/^Style (\d+)$/.exec(s.name) || [0, 0])[1]), 0) + 1); if (X.saveStyle(c, name)) { toast(name + ' saved on this device'); U.renderSheet(); } else toast('Could not save the style'); } }, 'Save this style'),
+          h('button', { class: 'chip', onclick: () => { let n = 0; edit(() => { n = X.applyToAll(S.p, c); }); toast(n ? 'Style applied to ' + n + ' more' : 'No other text to change'); } }, 'Apply to all text'),
+          mine.length ? h('button', { class: 'chip warn', onclick: () => { X.removeStyle(mine[mine.length - 1].name); U.renderSheet(); } }, 'Remove ' + mine[mine.length - 1].name) : '')),
+          sect('Font'), chips(M.FONTS.map((f2) => [f2[1], f2[0]]), T.font, (v) => edit(() => { T.font = v; })), fontPicker(T),
           slider('Size', 10, 90, 1, () => T.size, (v) => { T.size = v; }, (v) => Math.round(v)),
-          sect('Color'), swatches(T.color, (v) => edit(() => { T.color = v; })),
-          sect('Outline'), swatches(T.stroke, (v) => edit(() => { T.stroke = v; }), true), slider('Outline width', 0, 12, 0.5, () => T.strokeW || 3, (v) => { T.strokeW = v; }),
-          sect('Background'), swatches(T.bg, (v) => edit(() => { T.bg = v; }), true), slider('Background opacity', 0, 1, 0.05, () => (T.bgOp == null ? 1 : T.bgOp), (v) => { T.bgOp = v; }, (v) => Math.round(v * 100) + '%'),
-          h('div', { class: 'chips' }, h('button', { class: 'chip' + (T.bold ? ' on' : ''), onclick: () => edit(() => { T.bold = !T.bold; }) }, 'Bold'), h('button', { class: 'chip' + (T.italic ? ' on' : ''), onclick: () => edit(() => { T.italic = !T.italic; }) }, 'Italic'), h('button', { class: 'chip' + (T.glow ? ' on' : ''), onclick: () => edit(() => { T.glow = T.glow ? '' : T.color; }) }, 'Glow')));
+          slider('Box width', 0.2, 1, 0.01, () => T.boxW || 0.86, (v) => { T.boxW = v; }, pct),
+          slider('Letter spacing', -2, 20, 0.5, () => T.spacing || 0, (v) => { T.spacing = v; }, (v) => v.toFixed(1)),
+          slider('Line spacing', 0.8, 2.5, 0.05, () => T.lineH || 1.25, (v) => { T.lineH = v; }, (v) => v.toFixed(2)),
+          sect('Letter case'), chips(X.CASES, T.case || 'none', (v) => edit(() => { T.case = v; })),
+          h('div', { class: 'chips' }, toggle('Bold', T.bold, () => { T.bold = !T.bold; }), toggle('Italic', T.italic, () => { T.italic = !T.italic; }), toggle('Underline', T.underline, () => { T.underline = !T.underline; }), toggle('Glow', T.glow, () => { T.glow = T.glow ? '' : T.color; }), toggle('Shadow', sh, () => { T.shadow = sh ? null : Object.assign({}, X.SHADOW); })),
+          sect('Color'), swatches(T.color, (v) => edit(() => { T.color = v; })));
+        if (sh) body.append(sect('Shadow color'), swatches(sh.color, (v) => edit(() => { T.shadow = Object.assign(sh, { color: v }); })), shv('op', 'Shadow opacity', 0, 1, 0.05, pct), shv('blur', 'Shadow blur', 0, 30, 1, (v) => Math.round(v)), shv('dx', 'Shadow across', -20, 20, 1, (v) => Math.round(v)), shv('dy', 'Shadow down', -20, 20, 1, (v) => Math.round(v)));
+        body.append(sect('Outline'), swatches(T.stroke, (v) => edit(() => { T.stroke = v; }), true), slider('Outline width', 0, 12, 0.5, () => T.strokeW || 3, (v) => { T.strokeW = v; }),
+          sect('Background'), swatches(T.bg, (v) => edit(() => { T.bg = v; }), true), slider('Background opacity', 0, 1, 0.05, () => (T.bgOp == null ? 1 : T.bgOp), (v) => { T.bgOp = v; }, pct),
+          slider('Corner radius', 0, 1, 0.02, () => (T.bgR == null ? 0.25 : T.bgR), (v) => { T.bgR = v; }, pct), slider('Padding', 0, 1.5, 0.05, () => (T.bgPad == null ? 0.4 : T.bgPad), (v) => { T.bgPad = v; }, (v) => v.toFixed(2)));
       } else {
         body.append(sect('Enter'), chips(M.ANIM_IN, c.aIn, (v) => { edit(() => { c.aIn = v; }); previewAt(c.start - 0.1, 1200); }),
           sect('Exit'), chips(M.ANIM_OUT, c.aOut, (v) => { edit(() => { c.aOut = v; }); previewAt(c.start + c.dur - 0.9, 1100); }),
