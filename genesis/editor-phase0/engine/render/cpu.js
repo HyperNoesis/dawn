@@ -19,9 +19,9 @@ export function applyAdjust(c, p) {
   return [clamp01(r), clamp01(g), clamp01(b), c[3]];
 }
 /** fx.blur: same 24-tap golden-angle disc as plugins/effects/blur/blur.glsl */
-function applyBlur(c, p, src, u, v, rect) {
+function applyBlur(c, p, S, u, v, rect) {
   if (p.radius <= 0) return c; const acc = c.slice(), asp = rect.w / rect.h;
-  for (let i = 1; i <= 24; i++) { const f = i / 24, a = i * 2.39996323, s = sample(src, u + Math.cos(a) * Math.sqrt(f) * p.radius, v + Math.sin(a) * asp * Math.sqrt(f) * p.radius); for (let k = 0; k < 4; k++) acc[k] += s[k]; }
+  for (let i = 1; i <= 24; i++) { const f = i / 24, a = i * 2.39996323, s = S(u + Math.cos(a) * Math.sqrt(f) * p.radius, v + Math.sin(a) * asp * Math.sqrt(f) * p.radius); for (let k = 0; k < 4; k++) acc[k] += s[k]; }
   return acc.map((x) => x / 25);
 }
 const BLEND = { 'source-over': (d, s) => s, multiply: (d, s) => d * s, screen: (d, s) => 1 - (1 - d) * (1 - s) };
@@ -31,14 +31,23 @@ export function renderCPU(desc, sources, fxParams = {}) {
   const { w, h } = desc.canvas, out = new Uint8ClampedArray(w * h * 4), bg = (desc.background && desc.background.rgb) || [0, 0, 0];
   const buf = new Float32Array(w * h * 3); for (let i = 0; i < w * h; i++) { buf[i * 3] = bg[0]; buf[i * 3 + 1] = bg[1]; buf[i * 3 + 2] = bg[2]; }
   for (const L of desc.layers) {
-    const src = sources[L.source.assetId], rect = layerRect(desc.canvas, src, L.fit), t = L.transform, th = (t.rotation * Math.PI) / 180, cs = Math.cos(th), sn = Math.sin(th);
+    const src = sources[L.source.assetId], cr = L.crop || { l: 0, t: 0, r: 0, b: 0 }, kw = 1 - cr.l - cr.r, kh = 1 - cr.t - cr.b, st = L.style || { radius: 0, borderWidth: 0, borderColor: [1, 1, 1] }, shaped = st.radius > 0 || st.borderWidth > 0,
+      rect = layerRect(desc.canvas, { w: src.w * kw, h: src.h * kh }, L.fit), S = (uu, vv) => sample(src, cr.l + uu * kw, cr.t + vv * kh), t = L.transform, th = (t.rotation * Math.PI) / 180, cs = Math.cos(th), sn = Math.sin(th);
     const cx = w / 2 + t.x * w, cy = h / 2 + t.y * h, blend = BLEND[L.blend] || BLEND['source-over'];
     const fx = (L.effects || []).filter((e) => e.pluginId === 'fx.adjust' || e.pluginId === 'fx.blur');
     for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
       const dx = i + 0.5 - cx, dy = j + 0.5 - cy, lx = (cs * dx + sn * dy) / t.scaleX, ly = (-sn * dx + cs * dy) / t.scaleY, u = lx / rect.w + 0.5, v = ly / rect.h + 0.5;
-      if (u < 0 || u > 1 || v < 0 || v > 1) continue;
-      let c = sample(src, u, v); for (const e of fx) c = e.pluginId === 'fx.blur' ? applyBlur(c, e.params, src, u, v, rect) : applyAdjust(c, fxParams[L.itemId + ':' + e.pluginId] || e.params);
-      const a = c[3] * L.opacity, o = (j * w + i) * 3;
+      let cover = 1, bmix = 0;
+      if (shaped) {
+        const msc = (Math.abs(t.scaleX) + Math.abs(t.scaleY)) / 2, hx = rect.w / 2, hy = rect.h / 2, rad = st.radius * Math.min(hx, hy), qx = Math.abs(lx) - (hx - rad), qy = Math.abs(ly) - (hy - rad);
+        const sd = (Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - rad) * msc;
+        cover = clamp01(0.5 - sd); if (cover <= 0) continue;
+        const inner = clamp01(0.5 - (sd + st.borderWidth)); bmix = st.borderWidth > 0 ? (cover - inner) / Math.max(cover, 1e-4) : 0;
+      } else if (u < 0 || u > 1 || v < 0 || v > 1) continue;
+      const uc = shaped ? Math.min(1, Math.max(0, u)) : u, vc = shaped ? Math.min(1, Math.max(0, v)) : v;
+      let c = S(uc, vc); for (const e of fx) c = e.pluginId === 'fx.blur' ? applyBlur(c, e.params, S, uc, vc, rect) : applyAdjust(c, fxParams[L.itemId + ':' + e.pluginId] || e.params);
+      if (bmix > 0) c = [c[0] + (st.borderColor[0] - c[0]) * bmix, c[1] + (st.borderColor[1] - c[1]) * bmix, c[2] + (st.borderColor[2] - c[2]) * bmix, c[3]];
+      const a = c[3] * L.opacity * cover, o = (j * w + i) * 3;
       for (let k = 0; k < 3; k++) buf[o + k] = buf[o + k] * (1 - a) + blend(buf[o + k], c[k]) * a;
     }
   }

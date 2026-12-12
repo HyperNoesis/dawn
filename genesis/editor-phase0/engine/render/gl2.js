@@ -8,11 +8,12 @@ in vec2 p; void main(){ gl_Position = vec4(p, 0.0, 1.0); }`;
 
 function layerFS(chain) {
   const decl = chain.map((e, k) => e.manifest.params.map((p) => `uniform float u_${k}_${p.id};`).join('\n')).join('\n');
-  const fns = chain.map((e, k) => e.glsl.replace(/\bFX\b/g, 'fx_' + k).replace(/\bSRC\(/g, 'texture(u_src, ').replace(/\bASPECT\b/g, '(u_rect.x / u_rect.y)').replace(/\bP_([A-Za-z0-9]+)\b/g, (_, n) => `u_${k}_${n}`)).join('\n');
+  const fns = chain.map((e, k) => e.glsl.replace(/\bFX\b/g, 'fx_' + k).replace(/\bSRC\(/g, 'srcAt(').replace(/\bASPECT\b/g, '(u_rect.x / u_rect.y)').replace(/\bP_([A-Za-z0-9]+)\b/g, (_, n) => `u_${k}_${n}`)).join('\n');
   const calls = chain.map((_, k) => `c = fx_${k}(c, uv);`).join('\n    ');
   return `#version 300 es
 precision highp float;
-uniform sampler2D u_dst, u_src; uniform vec2 u_canvas, u_center, u_rect, u_scale; uniform float u_cos, u_sin, u_opacity; uniform int u_blend;
+uniform sampler2D u_dst, u_src; uniform vec2 u_canvas, u_center, u_rect, u_scale; uniform float u_cos, u_sin, u_opacity, u_radius, u_bw; uniform int u_blend, u_shape; uniform vec4 u_crop; uniform vec3 u_bcol;
+vec4 srcAt(vec2 uv) { return texture(u_src, u_crop.xy + uv * (1.0 - u_crop.xy - u_crop.zw)); }
 ${decl}
 ${fns}
 out vec4 o;
@@ -22,10 +23,18 @@ void main(){
   vec2 dd = frag - u_center;
   vec2 l = vec2(u_cos * dd.x + u_sin * dd.y, -u_sin * dd.x + u_cos * dd.y) / u_scale;
   vec2 uv = l / u_rect + 0.5;
-  if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) { o = d; return; }
-  vec4 c = texture(u_src, uv);
+  float cover = 1.0, bmix = 0.0;
+  if (u_shape == 1) {
+    float msc = (abs(u_scale.x) + abs(u_scale.y)) * 0.5; vec2 h = u_rect * 0.5; float rad = u_radius * min(h.x, h.y); vec2 q = abs(l) - (h - rad);
+    float sd = (length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - rad) * msc;
+    cover = clamp(0.5 - sd, 0.0, 1.0); if (cover <= 0.0) { o = d; return; }
+    float inner = clamp(0.5 - (sd + u_bw), 0.0, 1.0); bmix = u_bw > 0.0 ? (cover - inner) / max(cover, 1e-4) : 0.0;
+    uv = clamp(uv, 0.0, 1.0);
+  } else if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) { o = d; return; }
+  vec4 c = srcAt(uv);
     ${calls}
-  float a = c.a * u_opacity;
+  c.rgb = mix(c.rgb, u_bcol, bmix);
+  float a = c.a * u_opacity * cover;
   vec3 b = c.rgb;
   if (u_blend == 1) b = d.rgb * c.rgb; else if (u_blend == 2) b = 1.0 - (1.0 - d.rgb) * (1.0 - c.rgb);
   o = vec4(mix(d.rgb, b, a), 1.0);
@@ -63,11 +72,11 @@ export function createGL2Compositor(canvas, plugins = {}) {
     gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     for (const L of desc.layers) {
       const s = sources[L.source.assetId], chain = (L.effects || []).map((e) => plugins[e.pluginId] && { ...plugins[e.pluginId], params: e.params }).filter(Boolean), P = program(chain);
-      const k = (L.fit === 'cover' ? Math.max : Math.min)(W / s.w, H / s.h), th = (L.transform.rotation * Math.PI) / 180, nxt = 1 - cur; gl.useProgram(P.pr);
+      const cr = L.crop || { l: 0, t: 0, r: 0, b: 0 }, st = L.style || { radius: 0, borderWidth: 0, borderColor: [1, 1, 1] }, sw = s.w * (1 - cr.l - cr.r), sh = s.h * (1 - cr.t - cr.b), k = (L.fit === 'cover' ? Math.max : Math.min)(W / sw, H / sh), th = (L.transform.rotation * Math.PI) / 180, nxt = 1 - cur; gl.useProgram(P.pr);
       gl.bindFramebuffer(gl.FRAMEBUFFER, targets[nxt].f);
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, targets[cur].t); gl.uniform1i(P.loc('u_dst'), 0);
       gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, sourceTexture(L.source.assetId, s)); gl.uniform1i(P.loc('u_src'), 1);
-      gl.uniform2f(P.loc('u_canvas'), W, H); gl.uniform2f(P.loc('u_center'), W / 2 + L.transform.x * W, H / 2 + L.transform.y * H); gl.uniform2f(P.loc('u_rect'), s.w * k, s.h * k);
+      gl.uniform2f(P.loc('u_canvas'), W, H); gl.uniform2f(P.loc('u_center'), W / 2 + L.transform.x * W, H / 2 + L.transform.y * H); gl.uniform2f(P.loc('u_rect'), sw * k, sh * k); gl.uniform4f(P.loc('u_crop'), cr.l, cr.t, cr.r, cr.b); gl.uniform1i(P.loc('u_shape'), st.radius > 0 || st.borderWidth > 0 ? 1 : 0); gl.uniform1f(P.loc('u_radius'), st.radius); gl.uniform1f(P.loc('u_bw'), st.borderWidth); gl.uniform3f(P.loc('u_bcol'), st.borderColor[0], st.borderColor[1], st.borderColor[2]);
       gl.uniform2f(P.loc('u_scale'), L.transform.scaleX, L.transform.scaleY); gl.uniform1f(P.loc('u_cos'), Math.cos(th)); gl.uniform1f(P.loc('u_sin'), Math.sin(th));
       gl.uniform1f(P.loc('u_opacity'), L.opacity); gl.uniform1i(P.loc('u_blend'), BLEND_ID[L.blend] || 0);
       chain.forEach((e, i) => { for (const p of e.manifest.params) gl.uniform1f(P.loc(`u_${i}_${p.id}`), Number(e.params[p.id])); });

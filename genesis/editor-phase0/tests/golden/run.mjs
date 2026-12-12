@@ -16,7 +16,7 @@ const grad = new Uint8ClampedArray(32 * 32 * 4); for (let y = 0; y < 32; y++) fo
 const sources = { red: { kind: 'solid', color: [0.9, 0.1, 0.1, 1], w: 80, h: 80 }, tex: { kind: 'rgba', w: 32, h: 32, data: grad }, grn: { kind: 'solid', color: [0.1, 0.7, 0.3, 1], w: 100, h: 60 } };
 const T = (o = {}) => ({ x: 0, y: 0, scaleX: 1, scaleY: 1, rotation: 0, anchorX: 0.5, anchorY: 0.5, ...o });
 const adj = (v) => [{ pluginId: 'fx.adjust', version: 1, params: resolveParams(manifest, v) }];
-const L = (assetId, o) => ({ itemId: assetId + Math.random(), source: { assetId }, transform: T(o.t), opacity: o.op ?? 1, blend: o.blend || 'source-over', effects: o.fx || [], fit: o.fit || 'contain' });
+const L = (assetId, o) => ({ itemId: assetId + Math.random(), source: { assetId }, transform: T(o.t), opacity: o.op ?? 1, blend: o.blend || 'source-over', effects: o.fx || [], fit: o.fit || 'contain', crop: o.crop || { l: 0, t: 0, r: 0, b: 0 }, style: o.style || { radius: 0, borderWidth: 0, borderColor: [1, 1, 1] } });
 const blur = (r) => [{ pluginId: 'fx.blur', version: 1, params: resolveParams(blurM, { radius: r }) }];
 const cases = {
   'single quad, fit + centre': [L('red', {})],
@@ -28,6 +28,11 @@ const cases = {
   'background blur (cover + fx.blur) behind a contained clip': [L('tex', { fit: 'cover', fx: blur(0.08) }), L('tex', { t: { scaleX: 0.9, scaleY: 0.9 } })],
   'background image (cover) behind a clip': [L('grn', { fit: 'cover' }), L('red', { t: { scaleX: 0.6, scaleY: 0.6, rotation: 15 } })],
   'blur with zero radius equals plain': [L('tex', { fx: blur(0) })],
+  'crop: left 25%, top 10%, right 5%': [L('tex', { crop: { l: 0.25, t: 0.1, r: 0.05, b: 0 } })],
+  'rounded corners (radius 0.4)': [L('tex', { style: { radius: 0.4, borderWidth: 0, borderColor: [1, 1, 1] } })],
+  'border 6px, square corners': [L('grn', { style: { radius: 0, borderWidth: 6, borderColor: [1, 0.8, 0.1] } })],
+  'crop + rounded + border + rotate + scale': [L('grn', { fit: 'cover' }), L('tex', { crop: { l: 0.1, t: 0.2, r: 0.3, b: 0.1 }, t: { rotation: 20, scaleX: 0.8, scaleY: 0.8, x: 0.05 }, style: { radius: 0.25, borderWidth: 5, borderColor: [0.95, 0.2, 0.4] } })],
+  'fully round (radius 1) with blur effect and crop': [L('tex', { crop: { l: 0.2, t: 0, r: 0.2, b: 0 }, style: { radius: 1, borderWidth: 3, borderColor: [1, 1, 1] }, fx: blur(0.05), t: { scaleX: 0.7, scaleY: 0.7 } })],
   'ten stacked layers': Array.from({ length: 10 }, (_, i) => L(i % 2 ? 'tex' : 'grn', { t: { x: i * 0.03 - 0.15, rotation: i * 9, scaleX: 0.6, scaleY: 0.6 }, op: 0.6 }))
 };
 const browser = await chromium.launch(); const page = await browser.newPage();

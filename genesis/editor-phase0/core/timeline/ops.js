@@ -50,6 +50,7 @@ const sourceLimit = (p, item) => { const a = item.source && p.assets[item.source
 function mapAnimatables(item, fn) {
   const t = item.transform; for (const k of Object.keys(t)) t[k] = fn(t[k]);
   for (const e of item.effects || []) for (const k of Object.keys(e.params || {})) e.params[k] = fn(e.params[k]);
+  for (const g of [item.crop, item.style]) if (g) for (const k of Object.keys(g)) g[k] = fn(g[k]);
   if (item.audio && Anim.isAnimated(item.audio.gain)) item.audio.gain = fn(item.audio.gain);
 }
 

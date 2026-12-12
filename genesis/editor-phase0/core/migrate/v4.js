@@ -14,7 +14,7 @@ const ratioIdFor = (cv) => { const g = (a, b) => (b ? g(b, a % b) : a), d = g(cv
 
 const KF_MAP = { x: 'x', y: 'y', r: 'rotation', o: 'opacity' }; // 's' fans out to scaleX + scaleY
 const KF_BACK = { x: 'x', y: 'y', rotation: 'r', opacity: 'o' };
-const OWNED = new Set(['id', 'type', 'start', 'dur', 'in', 'speed', 'vol', 'fadeIn', 'fadeOut', 'muted', 'tf', 'kf', 'assetId', 'blend', 'linkId', 'groupId', 'curve', 'sc', 'rev']);
+const OWNED = new Set(['id', 'type', 'start', 'dur', 'in', 'speed', 'vol', 'fadeIn', 'fadeOut', 'muted', 'tf', 'kf', 'assetId', 'blend', 'linkId', 'groupId', 'curve', 'sc', 'rev', 'crop']);
 const TYPE_OUT = { fx: 'adjustment' };
 const TYPE_BACK = { adjustment: 'fx' };
 
@@ -52,6 +52,7 @@ function migrateItem(c, nextId) {
     if (k === 's') { item.transform.scaleX = convertKeys(frames, durTicks); item.transform.scaleY = convertKeys(frames, durTicks); item.legacy.kfScaleLinked = true; item.legacy.flip = { fx: flipX, fy: flipY, s: sx }; }
     else if (KF_MAP[k]) item.transform[KF_MAP[k]] = convertKeys(frames, durTicks);
   }
+  if (c.crop && typeof c.crop === 'object') item.crop = { l: num(c.crop.l, 0), t: num(c.crop.t, 0), r: num(c.crop.r, 0), b: num(c.crop.b, 0) };
   if (!c.assetId) { if ('in' in c) item.legacy.in = c.in; if ('speed' in c) item.legacy.speed = c.speed; }
   for (const k of Object.keys(c)) if (!OWNED.has(k)) item.legacy[k] = JSON.parse(JSON.stringify(c[k]));
   if (c.tf) item.legacy.tfExtra = Object.fromEntries(Object.entries(c.tf).filter(([k]) => !['x', 'y', 's', 'r', 'o', 'fx', 'fy'].includes(k)));
@@ -118,6 +119,7 @@ export function legacyView(p4) {
       c.kf = {};
       for (const [k, v4k] of Object.entries(KF_BACK)) if (typeof tf[v4k] === 'object') c.kf[k] = backKeys(tf[v4k], durS);
       if (typeof tf.scaleX === 'object') c.kf.s = backKeys(tf.scaleX, durS);
+      if (it.crop) { const cv = (v) => (typeof v === 'number' ? v : 0); c.crop = { l: cv(it.crop.l), t: cv(it.crop.t), r: cv(it.crop.r), b: cv(it.crop.b) }; }
       if (it.linkId) c.linkId = it.linkId; if (it.groupId) c.groupId = it.groupId;
       tr.clips.push(c);
     }
@@ -141,6 +143,9 @@ export function validateV4(p) {
     if (ids.has(it.id)) bad.push('duplicate id ' + it.id); ids.add(it.id);
     if (!Number.isInteger(it.start) || !Number.isInteger(it.duration)) bad.push(`item ${it.id}: start/duration must be integer ticks`);
     if (it.source && !p.assets[it.source.assetId]) bad.push(`item ${it.id}: unknown asset ${it.source.assetId}`);
+    if (it.crop) { for (const k of ['l', 't', 'r', 'b']) { const v = it.crop[k]; if (typeof v === 'number' && !(v >= 0 && v <= 0.95)) bad.push(`item ${it.id}: crop.${k} out of range`); }
+      const c = it.crop; if ([c.l, c.r, c.t, c.b].every((v) => typeof v === 'number' || v === undefined)) { if ((c.l || 0) + (c.r || 0) > 0.95 || (c.t || 0) + (c.b || 0) > 0.95) bad.push(`item ${it.id}: crop leaves less than 5% visible`); } }
+    if (it.style) { const r = it.style.radius, w = it.style.borderWidth; if (typeof r === 'number' && !(r >= 0 && r <= 1)) bad.push(`item ${it.id}: style.radius out of range`); if (typeof w === 'number' && !(w >= 0 && w <= 200)) bad.push(`item ${it.id}: style.borderWidth out of range`); }
   }
   return bad;
 }

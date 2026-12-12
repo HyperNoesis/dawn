@@ -65,6 +65,26 @@ export const commands = {
       dest.items.push(copy); T.normalize(p); } },
   /** F150: bring forward / send backward / to front / to back (op = forward | backward | front | back) */
   'layer.order': { label: 'Change layer order', prepare: (c, ctx) => ({ ...c, laneId: c.laneId || ctx.id('t') }), apply(p, c) { T.reorder(p, c.itemId, c.op, c.laneId); } },
+  /** F175: crop as fractions removed from each side of the SOURCE: {l,t,r,b}, at least 5% must stay visible. */
+  'crop.set': { label: 'Crop', coalesce: (c) => 'crop:' + c.itemId, apply(p, c) {
+    const { item } = T.need(p, c.itemId), n = { l: 0, t: 0, r: 0, b: 0 }, k = c.crop || {};
+    for (const s of ['l', 't', 'r', 'b']) { const v = k[s] ?? 0; if (!(v >= 0 && v <= 0.95)) fail('Crop values must be between 0 and 0.95'); n[s] = Math.round(v * 1e6) / 1e6; }
+    if (n.l + n.r > 0.95 || n.t + n.b > 0.95) fail('Crop must leave at least 5% of the picture', 'range');
+    if (item.type !== 'video' && item.type !== 'image') fail('Only pictures can be cropped', 'incompatible'); item.crop = n; } },
+  'crop.reset': { label: 'Reset crop', apply(p, c) { const { item } = T.need(p, c.itemId); delete item.crop; } },
+  'crop.aspect': { label: 'Crop to ratio', apply(p, c) {
+    const { item } = T.need(p, c.itemId), a = item.source && p.assets[item.source.assetId]; if (!a || !(a.w > 0 && a.h > 0)) fail('Unknown picture size');
+    const [rw, rh] = c.ratio || []; if (!(rw > 0 && rh > 0)) fail('ratio must be [w,h]');
+    const tr = rw / rh, sr = a.w / a.h; let n = { l: 0, t: 0, r: 0, b: 0 };
+    if (Math.abs(tr - sr) >= 1e-3) { if (tr < sr) { const k = (1 - tr / sr) / 2; n = { l: k, t: 0, r: k, b: 0 }; } else { const k = (1 - sr / tr) / 2; n = { l: 0, t: k, r: 0, b: k }; } }
+    if (n.l + n.r > 0.95 || n.t + n.b > 0.95) fail('That ratio would crop too much', 'range'); item.crop = n; } },
+  /** F184: rounded corners and border. radius 0..1 (1 = fully round, of half the shorter side), borderWidth in canvas pixels, borderColor '#rrggbb'. */
+  'style.set': { label: 'Border and corners', coalesce: (c) => 'style:' + c.itemId, apply(p, c) {
+    const { item } = T.need(p, c.itemId), n = { ...(item.style || {}) };
+    if (c.radius !== undefined) { if (!(c.radius >= 0 && c.radius <= 1)) fail('Radius must be between 0 and 1'); n.radius = c.radius; }
+    if (c.borderWidth !== undefined) { if (!(c.borderWidth >= 0 && c.borderWidth <= 200)) fail('Border width must be between 0 and 200'); n.borderWidth = c.borderWidth; }
+    if (c.borderColor !== undefined) { if (!/^#[0-9a-fA-F]{6}$/.test(c.borderColor)) fail('Colour must look like #1a2b3c'); n.borderColor = c.borderColor; }
+    if (!['video', 'image', 'text', 'sticker', 'shape'].includes(item.type)) fail('This clip type has no border', 'incompatible'); item.style = n; } },
   'clip.speed': { label: 'Change speed', coalesce: (c) => 'speed:' + c.itemId, apply(p, c) { T.setSpeed(p, c.itemId, Number(c.speed), { max: c.max }); } },
   'clip.setDuration': { label: 'Set duration', apply(p, c) { const { item } = T.need(p, c.itemId); T.trim(p, c.itemId, 'end', item.start + int(c.duration, 'duration')); } },
   'clip.disable': { label: 'Disable clip', apply(p, c) { const { item } = T.need(p, c.itemId); item.disabled = !!c.disabled; } },
@@ -76,9 +96,9 @@ export const commands = {
       const { item } = T.need(p, c.itemId); setPath(item, c.path, c.value); } },
   'keyframe.set': { label: 'Set keyframe', coalesce: (c) => 'kf:' + c.itemId + ':' + c.path + ':' + c.t,
     apply(p, c) {
-      if (!/^transform\.[A-Za-z]+$/.test(c.path)) fail('Not animatable: ' + c.path, 'forbidden');
+      if (!/^(transform|crop|style)\.(?!borderColor)[A-Za-z]+$/.test(c.path)) fail('Not animatable: ' + c.path, 'forbidden');
       const { item } = T.need(p, c.itemId), t = int(c.t, 't'); if (t < 0 || t > item.duration) fail('Keyframe outside the clip', 'range');
-      const cur = getPath(item, c.path); if (cur === undefined) fail('Unknown property ' + c.path);
+      const cur = getPath(item, c.path) ?? (/^(crop|style)\./.test(c.path) ? 0 : undefined); if (cur === undefined) fail('Unknown property ' + c.path);
       const keys = Anim.isAnimated(cur) ? cur.keys.slice() : [{ t: 0, value: cur, ease: [0.25, 0.1, 0.25, 1] }];
       const i = keys.findIndex((k) => k.t === t), key = { t, value: Number(c.value), ease: c.ease || (i >= 0 ? keys[i].ease : [0.25, 0.1, 0.25, 1]) };
       if (i >= 0) keys[i] = key; else keys.push(key);
