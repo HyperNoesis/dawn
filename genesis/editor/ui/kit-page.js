@@ -1,3 +1,4 @@
+import * as adv from './components/kit-advanced.js';
 import * as k from './components/kit.js';
 import { ICONS, icon } from './components/icons.js';
 const add = (title, nodes, cls = 'row') => {
@@ -14,3 +15,12 @@ add('Clips', ['video', 'image', 'audio', 'text', 'effect', 'sticker', 'adjustmen
 add('Transition', [k.transitionChip(), k.transitionChip(true)]);
 add('Track header', [k.trackHeader('Main')]);
 add('Icons', Object.keys(ICONS).map(n => { const s = document.createElement('span'); s.title = n; s.innerHTML = icon(n); return s; }));
+const cmds = [{ label: 'Split clip', keys: 'Ctrl+B' }, { label: 'Delete clip', keys: 'Del' }, { label: 'Paste', disabled: true }];
+const pal = adv.commandPalette(cmds), target = k.button('Right click or long press'), menu = adv.contextMenu(target, cmds), open = k.button('Command palette (Ctrl+K)');
+open.onclick = pal.open_;
+addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); if (!pal.open) pal.open_(); } });
+document.body.append(pal, menu);
+add('Menus', [target, open]);
+add('Curve editor', [adv.curveEditor()]);
+add('Colour wheel', [adv.colourWheel('Lift')]);
+add('Colour picker', [adv.colourPicker(['#FFFFFF', '#000000', '#D6AD70', '#FF6B5E', '#4CC38A', '#6FA8FF'])]);

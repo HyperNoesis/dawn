@@ -15,6 +15,12 @@ export const ICONS = {
   duplicate:'M8 8h12v12H8zM16 8V4H4v12h4', freeze:'M12 3v18M4 7l16 10M20 7L4 17', reverse:'M11 6l-7 6 7 6zM20 6l-7 6 7 6z',
   fade:'M4 19L20 5v14z', mute:'M4 10h4l5-4v12l-5-4H4zM16 9l5 6M21 9l-5 6', solo:'M5 14v-2a7 7 0 0 1 14 0v2M5 14h3v6H5zM16 14h3v6h-3z',
   eye:'M3 12s3-6 9-6 9 6 9 6-3 6-9 6-9-6-9-6M12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4', lock:'M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3',
+  plus:'M12 5v14M5 12h14', minus:'M5 12h14', more:'M5 12h.1M12 12h.1M19 12h.1', search:'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14M16 16l4 4',
+  export:'M12 15V4M8 8l4-4 4 4M5 14v6h14v-6', import:'M12 4v11M8 11l4 4 4-4M5 14v6h14v-6', record:'M12 6a6 6 0 1 0 0 12 6 6 0 0 0 0-12',
+  stabilise:'M7 8h10v8H7zM3 7v10M21 7v10', enhance:'M5 19L16 8M14 5l5 5M6 5v4M4 7h4', retouch:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M8 14q4 4 8 0M9 9h.1M15 9h.1',
+  voice:'M9 7a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0zM6 11a6 6 0 0 0 12 0M12 17v4', denoise:'M3 12h3l2-6 3 12 2-9 2 3h6', beats:'M5 20v-6M10 20V4M15 20v-9M20 20V8',
+  mix:'M6 4v16M12 4v16M18 4v16M4 9h4M10 15h4M16 7h4', track:'M12 4v4M12 16v4M4 12h4M16 12h4M12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4', readaloud:'M4 6h9M4 11h7M4 16h5M16 9a5 5 0 0 1 0 8',
+  style:'M6 18L12 5l6 13M8.5 13h7', change:'M4 8h15l-3-3M20 16H5l3 3', settings:'M4 6h16M4 12h16M4 18h16M9 4v4M15 10v4M9 16v4', transition:'M4 6l8 6-8 6zM20 6l-8 6 8 6z', duration:'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16M12 8v4l3 2',
 };
 export const icon = (name, filled = false) => {
   if (!ICONS[name]) throw new Error('Unknown icon: ' + name);

@@ -1,3 +1,4 @@
+import { filterCommands, wheelValue } from '../../ui/components/kit-advanced.js';
 import { test, done } from './_t.js';
 import assert from 'node:assert';
 import { readFileSync } from 'node:fs';
@@ -24,4 +25,8 @@ test('control contrast is at least 3:1', () => {
 });
 test('kit CSS has no raw colours', () => assert.doesNotMatch(css('../../ui/components/kit.css'), /#[0-9a-f]{3,8}\b|rgba?\(/i));
 test('every icon renders', () => { for (const n of Object.keys(ICONS)) assert.match(icon(n), /<path d="M/); });
+test('command search and wheel maths', () => {
+  assert.deepEqual(filterCommands([{ label: 'Split clip' }, { label: 'Paste' }], 'clip sp'), [{ label: 'Split clip' }]);
+  assert.deepEqual(wheelValue(0, -60, 60), { hue: 90, amount: 1 });
+});
 done('ui kit');
