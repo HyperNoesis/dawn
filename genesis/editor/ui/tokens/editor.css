@@ -1,0 +1,6 @@
+/* Editor tokens (plan Part 4). Extends css/tokens.css; load after it. */
+:root[data-surface="workbench"]{
+  --playhead:#FFFFFF; --snap:#F2F0EB; --wave:rgba(255,255,255,.62); --wave-clip:#F2A93B;
+  --kf:#F2F0EB; --kf-on:#D6AD70; --beat:#D6AD70; --range:rgba(214,173,112,.16);
+  --guide:#D6AD70; --safe:rgba(255,255,255,.35); --scrim:rgba(0,0,0,.6);
+}
