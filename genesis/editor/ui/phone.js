@@ -1,6 +1,7 @@
 import { createBus, timelineCommands, formatTimecode, snapToFrame, secToTicks, ticksToSec } from '../core/index.js';
 import { itemAt, sourceSec, projectFromClips, shellCommands, appendCommand } from './shell-logic.js';
 import * as store from './shell-store.js';
+import { exportProject } from './shell-export.js';
 import * as k from './components/kit.js';
 import { icon } from './components/icons.js';
 const $ = id => document.getElementById(id), ZOOM = [8, 400];
@@ -30,6 +31,8 @@ const tools = [
   ['split', 'Split', s => run({ type: 'clip.split', itemId: s.id, at: at(), newId: `s${Date.now()}-${n++}` })],
   ['back', 'Trim start', s => trim(s.id, 'start', at() - s.start)],
   ['duration', 'Trim end', s => trim(s.id, 'end', at() - s.start - s.duration)],
+  ['undo', 'Move left', s => run({ type: 'main.move', itemId: s.id, to: items().indexOf(s) - 1 })],
+  ['redo', 'Move right', s => run({ type: 'main.move', itemId: s.id, to: items().indexOf(s) + 1 })],
   ['volume', 'Volume', s => openVolume(s)],
   ['delete', 'Delete', s => { selected = null; run({ type: 'clip.delete', itemIds: [s.id], ripple: true }); }],
 ].map(([ic, label, fn]) => { const b = k.tool(ic, label); b.onclick = () => { const s = items().find(i => i.id === selected); if (s) fn(s); }; return b; });
@@ -62,12 +65,27 @@ function render() {
   track.replaceChildren(...items().map(i => {
     const c = k.clip('video', bus.state.assets[i.source.assetId].name, { selected: i.id === selected });
     Object.assign(c.style, { left: ticksToSec(i.start) * PX + 'px', width: ticksToSec(i.duration) * PX - 2 + 'px' });
+    movable(c, i);
     c.onclick = () => { selected = i.id; $('sheet').hidden = true; render(); };
     return c;
   }));
   const sel = items().find(i => i.id === selected);
   if (sel) for (const edge of ['start', 'end']) track.append(handle(sel, edge));
   t = Math.min(t, end()); shown = null; update();
+}
+let dragging = false;
+tl.addEventListener('touchmove', e => { if (dragging) e.preventDefault(); }, { passive: false });
+function movable(c, item) {
+  let timer = null, from = 0;
+  const cancel = () => { clearTimeout(timer); dragging = false; c.style.transform = ''; };
+  c.onpointerdown = e => { from = e.clientX; timer = setTimeout(() => { dragging = true; c.setPointerCapture(e.pointerId); c.style.zIndex = 3; c.style.transform = 'scale(1.05)'; navigator.vibrate?.(15); }, 350); };
+  c.onpointermove = e => { if (dragging) c.style.transform = `translateX(${e.clientX - from}px)`; else if (Math.abs(e.clientX - from) > 8) clearTimeout(timer); };
+  c.onpointerup = e => {
+    const moved = dragging; cancel(); if (!moved) return;
+    const centre = item.start + item.duration / 2 + secToTicks((e.clientX - from) / PX);
+    run({ type: 'main.move', itemId: item.id, to: items().filter(i => i.id !== item.id && i.start + i.duration / 2 < centre).length });
+  };
+  c.onpointercancel = cancel;
 }
 function handle(item, edge) {
   const h = document.createElement('button'), x = ticksToSec(edge === 'start' ? item.start : item.start + item.duration) * PX;
@@ -109,6 +127,16 @@ const probe = file => new Promise((res, rej) => {
   v.preload = 'metadata'; v.onloadedmetadata = () => res({ url, name: file.name, dur: v.duration, w: v.videoWidth, h: v.videoHeight });
   v.onerror = () => rej(new Error(`Cannot read ${file.name}. Try an MP4 (H.264) file.`)); v.src = url;
 });
+$('export').onclick = async () => {
+  if (!end()) return say('Import a video first.');
+  const btn = $('export'); btn.disabled = true; setPlaying(false); video.pause();
+  try {
+    const blob = await exportProject(bus.state, urls, v => say(`Exporting ${Math.round(v * 100)}%. Keep this screen open.`));
+    const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: 'genesis-edit.mp4', textContent: 'Save video', className: 'k-btn primary' });
+    $('msg').replaceChildren(a);
+  } catch (e) { say(e.message); }
+  btn.disabled = false;
+};
 const start = state => { bus = createBus({ state, commands: { ...timelineCommands, ...shellCommands } }); };
 $('file').onchange = async e => {
   try {

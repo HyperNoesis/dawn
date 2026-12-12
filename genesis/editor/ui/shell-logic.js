@@ -19,6 +19,13 @@ export const shellCommands = {
     const items = p.sequences.main.tracks[0].items;
     Object.assign(p.assets, cmd.assets); items.push(...structuredClone(cmd.items)); pack(items); return 'Import clips';
   },
+  // { itemId, to } new position in the clip order.
+  'main.move'(p, cmd) {
+    const items = p.sequences.main.tracks[0].items, from = items.findIndex(i => i.id === cmd.itemId);
+    const to = Math.max(0, Math.min(items.length - 1, cmd.to));
+    if (from < 0 || from === to) return 'Move clip';
+    items.splice(to, 0, ...items.splice(from, 1).map(i => JSON.parse(JSON.stringify(i)))); pack(items); return 'Move clip';
+  },
   // { itemId, edge, delta } in ticks; clamped to what the source allows.
   'main.trim'(p, cmd) {
     const items = p.sequences.main.tracks[0].items, n = items.findIndex(i => i.id === cmd.itemId), item = items[n];

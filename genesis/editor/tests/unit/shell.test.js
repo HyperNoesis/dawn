@@ -20,4 +20,10 @@ test('magnet trim closes gaps, can extend back, and append is undoable', () => {
   trim(9e9); assert.deepEqual(spans(), [[0, 480000], [480000, 720000]]);
   bus.undo(); bus.undo(); bus.undo(); assert.deepEqual(spans(), []);
 });
+test('reorder keeps clips end to end', () => {
+  const bus = createBus({ state: projectFromClips([]), commands: { ...timelineCommands, ...shellCommands } });
+  bus.dispatch(appendCommand([{ name: 'a', dur: 2, w: 9, h: 16 }, { name: 'b', dur: 3, w: 9, h: 16 }], 'm'));
+  bus.dispatch({ type: 'main.move', itemId: 'cm-1', to: 0 });
+  assert.deepEqual(bus.state.sequences.main.tracks[0].items.map(i => [i.id, i.start]), [['cm-1', 0], ['cm-0', 720000]]);
+});
 done('phone shell');
