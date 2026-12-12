@@ -1,8 +1,10 @@
 import { createBus, timelineCommands, formatTimecode, snapToFrame, secToTicks, ticksToSec } from '../core/index.js';
-import { itemAt, sourceSec, projectFromClips } from './shell-logic.js';
+import { itemAt, sourceSec, projectFromClips, shellCommands, appendCommand } from './shell-logic.js';
+import * as store from './shell-store.js';
 import * as k from './components/kit.js';
 import { icon } from './components/icons.js';
-const $ = id => document.getElementById(id), PX = 48; // pixels per second
+const $ = id => document.getElementById(id), ZOOM = [8, 400];
+let PX = 48; // pixels per second
 const video = $('video'), tl = $('timeline'), track = $('track'), urls = {};
 let bus = null, t = 0, selected = null, playing = false, shown = null, n = 0;
 const items = () => bus ? bus.state.sequences.main.tracks[0].items : [];
@@ -12,16 +14,22 @@ $('back').innerHTML = icon('back');
 
 const iconButton = (name, label, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'k-icon'; b.setAttribute('aria-label', label); b.innerHTML = icon(name); b.onclick = fn; return b; };
 const playBtn = iconButton('play', 'Play', () => setPlaying(!playing));
-const undoBtn = iconButton('undo', 'Undo', () => { bus?.undo(); render(); });
-const redoBtn = iconButton('redo', 'Redo', () => { bus?.redo(); render(); });
+const undoBtn = iconButton('undo', 'Undo', () => { bus?.undo(); render(); save(); });
+const redoBtn = iconButton('redo', 'Redo', () => { bus?.redo(); render(); save(); });
 $('transport').querySelector('span').append(undoBtn, playBtn, redoBtn);
 
-function run(cmd) { const r = bus.dispatch(cmd); say(r.ok ? '' : r.error.message); render(); }
+function run(cmd) { const r = bus.dispatch(cmd); say(r.ok ? '' : r.error.message); render(); if (r.ok) save(); }
+let saving = Promise.resolve();
+function save() {
+  const copy = structuredClone(bus.state);
+  saving = saving.then(() => store.saveProject(copy)).catch(() => say('Could not save. Free some storage on this device.'));
+}
+const trim = (id, edge, delta) => run({ type: 'main.trim', itemId: id, edge, delta: Math.round(delta) });
 const at = () => snapToFrame(t, bus.state.fps);
 const tools = [
   ['split', 'Split', s => run({ type: 'clip.split', itemId: s.id, at: at(), newId: `s${Date.now()}-${n++}` })],
-  ['back', 'Trim start', s => run({ type: 'clip.trim', itemId: s.id, edge: 'start', to: at() })],
-  ['duration', 'Trim end', s => run({ type: 'clip.trim', itemId: s.id, edge: 'end', to: at() })],
+  ['back', 'Trim start', s => trim(s.id, 'start', at() - s.start)],
+  ['duration', 'Trim end', s => trim(s.id, 'end', at() - s.start - s.duration)],
   ['volume', 'Volume', s => openVolume(s)],
   ['delete', 'Delete', s => { selected = null; run({ type: 'clip.delete', itemIds: [s.id], ripple: true }); }],
 ].map(([ic, label, fn]) => { const b = k.tool(ic, label); b.onclick = () => { const s = items().find(i => i.id === selected); if (s) fn(s); }; return b; });
@@ -57,8 +65,28 @@ function render() {
     c.onclick = () => { selected = i.id; $('sheet').hidden = true; render(); };
     return c;
   }));
+  const sel = items().find(i => i.id === selected);
+  if (sel) for (const edge of ['start', 'end']) track.append(handle(sel, edge));
   t = Math.min(t, end()); shown = null; update();
 }
+function handle(item, edge) {
+  const h = document.createElement('button'), x = ticksToSec(edge === 'start' ? item.start : item.start + item.duration) * PX;
+  h.type = 'button'; h.className = 'k-handle-trim'; h.style.left = x - 22 + 'px';
+  h.setAttribute('aria-label', edge === 'start' ? 'Drag to trim start' : 'Drag to trim end');
+  let from = null;
+  h.onpointerdown = e => { e.stopPropagation(); setPlaying(false); from = e.clientX; h.setPointerCapture(e.pointerId); };
+  h.onpointermove = e => { if (from !== null) h.style.left = x - 22 + e.clientX - from + 'px'; };
+  h.onpointerup = e => { if (from === null) return; const delta = secToTicks((e.clientX - from) / PX); from = null; if (delta) trim(item.id, edge, snapToFrame(delta, bus.state.fps)); else render(); };
+  h.onpointercancel = () => { from = null; render(); };
+  return h;
+}
+function zoom(px) { if (!bus) return; PX = Math.min(ZOOM[1], Math.max(ZOOM[0], px)); const keep = t; render(); tl.scrollLeft = ticksToSec(keep) * PX; }
+const touches = new Map(); let pinch = null;
+const spread = () => { const [a, b] = [...touches.values()]; return Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); };
+tl.addEventListener('pointerdown', e => { touches.set(e.pointerId, e); if (touches.size === 2) pinch = { d: spread(), px: PX }; }, true);
+tl.addEventListener('pointermove', e => { if (!touches.has(e.pointerId)) return; touches.set(e.pointerId, e); if (pinch && touches.size === 2) zoom(pinch.px * spread() / pinch.d); });
+for (const type of ['pointerup', 'pointercancel']) addEventListener(type, e => { touches.delete(e.pointerId); if (touches.size < 2) pinch = null; }, true);
+tl.addEventListener('wheel', e => { if (e.ctrlKey) { e.preventDefault(); zoom(PX * (e.deltaY < 0 ? 1.2 : 1 / 1.2)); } }, { passive: false });
 function setPlaying(v) {
   playing = v; playBtn.innerHTML = icon(v ? 'pause' : 'play'); playBtn.setAttribute('aria-label', v ? 'Pause' : 'Play');
   if (!v) { video.pause(); return; }
@@ -81,12 +109,22 @@ const probe = file => new Promise((res, rej) => {
   v.preload = 'metadata'; v.onloadedmetadata = () => res({ url, name: file.name, dur: v.duration, w: v.videoWidth, h: v.videoHeight });
   v.onerror = () => rej(new Error(`Cannot read ${file.name}. Try an MP4 (H.264) file.`)); v.src = url;
 });
+const start = state => { bus = createBus({ state, commands: { ...timelineCommands, ...shellCommands } }); };
 $('file').onchange = async e => {
   try {
-    const files = await Promise.all([...e.target.files].map(probe)); if (!files.length) return;
-    files.forEach((f, i) => { urls['a' + i] = f.url; });
-    bus = createBus({ state: projectFromClips(files), commands: timelineCommands });
-    t = 0; selected = null; say(''); render(); tl.scrollLeft = 0;
+    const picked = [...e.target.files], files = await Promise.all(picked.map(probe)); if (!files.length) return;
+    const cmd = appendCommand(files, Date.now().toString(36)), ids = Object.keys(cmd.assets);
+    ids.forEach((id, i) => { urls[id] = files[i].url; });
+    await Promise.all(ids.map((id, i) => store.saveMedia(id, picked[i]))).catch(() => say('Imported, but not enough storage to save these videos.'));
+    if (!bus) start(projectFromClips([]));
+    run(cmd); e.target.value = '';
   } catch (err) { say(err.message); }
 };
+async function restore() {
+  const p = await store.loadProject(); if (!p || bus) return;
+  let missing = 0;
+  await Promise.all(Object.keys(p.assets).map(async id => { const blob = await store.loadMedia(id); if (blob) urls[id] = URL.createObjectURL(blob); else missing++; }));
+  start(p); render(); say(missing ? `${missing} video file(s) could not be restored.` : '');
+}
+restore().catch(() => say('Saved project could not be opened.'));
 placeHead(); update();
