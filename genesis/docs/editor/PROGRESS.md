@@ -116,3 +116,7 @@ Not done / limits
 - F319-F321 split, merge, caption list, find and replace; F323 position all; F326 VTT; F336 silence controls.
 - Logic in `js/ed/caption-ops.js`, test `tools/unit/s113-captions.test.js`.
 - Note: cutting or fixing words in "Edit by words" rebuilds that clip's captions and drops list edits.
+
+## Step 1.14: audio (partly done, device check pending)
+- Done: master volume (F342), mute button (F345), detach and re-attach (F347), manual beat markers (F358), per-clip compressor (F365), export loudness choice (F375).
+- Not done: neural noise reduction in Editor (F371). Compressor and master volume not yet checked by ear.

@@ -428,6 +428,17 @@
   const VOICES = [['none', 'None', {}], ['phone', 'Telephone', { hp: 400, lp: 3200 }], ['mega', 'Megaphone', { hp: 500, lp: 4000, delay: 0.05, fb: 0.25, wet: 0.25 }], ['robot', 'Robot', { ring: 48 }], ['echo', 'Echo', { delay: 0.22, fb: 0.42, wet: 0.5 }], ['cave', 'Cave', { delay: 0.09, fb: 0.62, wet: 0.55, lp: 5000 }]];
   /* noise gate presets: thr = open threshold (linear peak), floor = gain while closed */
   const DENOISE = [['off', 'Off', {}], ['light', 'Light', { thr: 0.01, floor: 0.35 }], ['strong', 'Strong', { thr: 0.03, floor: 0.05 }]];
+  const COMPS = { off: null, light: { threshold: -20, ratio: 2 }, medium: { threshold: -26, ratio: 3.5 }, strong: { threshold: -32, ratio: 6 } };
+  const masterOf = (p) => clamp(p.master == null ? 1 : +p.master, 0, 2);
+  const lufsOf = (p) => (p.lufs === 'off' ? null : +p.lufs || -16);
+  function toggleMarker(p, t, tol) { const l = p.markers || [], i = l.findIndex((m) => Math.abs(m - t) <= (tol || 0.1)); p.markers = i < 0 ? l.concat(Math.round(t * 100) / 100).sort((a, b) => a - b) : l.filter((_, k) => k !== i); return i < 0; }
+  function detachAudio(p, v) { v.muted = true; const a = baseClip({ type: 'audio', assetId: v.assetId, start: v.start, dur: v.dur, in: v.in, speed: v.speed, keepPitch: v.keepPitch }); a.from = v.id; addClip(p, a); return a; }
+  function reattachAudio(p, id) {
+    let v = null; const gone = (x) => x.type === 'audio' && (x.id === id || x.from === id);
+    p.tracks.forEach((t) => t.clips.forEach((x) => { if (x.id === id) v = x; }));
+    if (v && v.type === 'audio') { const src = v.from; v = null; p.tracks.forEach((t) => t.clips.forEach((x) => { if (x.id === src) v = x; })); }
+    if (!v) return false; p.tracks.forEach((t) => { t.clips = t.clips.filter((x) => !(gone(x) && (x.id === id || x.from === v.id))); }); v.muted = false; return true;
+  }
   const denoiseOf = (c) => (DENOISE.find((v) => v[0] === c.denoise) || DENOISE[0])[2];
   const voiceOf = (c) => (VOICES.find((v) => v[0] === c.voice) || VOICES[0])[2];
   const eqOf = (c) => Object.assign({ lc: false, lo: 0, mid: 0, hi: 0 }, c.eq || {});
@@ -492,17 +503,17 @@
   }
 
   /* ---------- history ---------- */
-  const snap = (p) => JSON.stringify({ tracks: p.tracks, markers: p.markers, ratio: p.ratio, bg: p.bg, name: p.name });
+  const snap = (p) => JSON.stringify({ tracks: p.tracks, markers: p.markers, ratio: p.ratio, bg: p.bg, name: p.name, master: p.master, lufs: p.lufs });
   function History(limit) { this.u = []; this.r = []; this.l = limit || 80; }
   History.prototype.push = function (s) { if (this.u[this.u.length - 1] === s) return; this.u.push(s); if (this.u.length > this.l) this.u.shift(); this.r.length = 0; };
   History.prototype.undo = function (cur) { if (!this.u.length) return null; this.r.push(cur); return this.u.pop(); };
   History.prototype.redo = function (cur) { if (!this.r.length) return null; this.u.push(cur); return this.r.pop(); };
-  function restore(p, s) { const o = JSON.parse(s); p.tracks = o.tracks; p.markers = o.markers; p.ratio = o.ratio; p.bg = o.bg; p.name = o.name; tidy(p); }
+  function restore(p, s) { const o = JSON.parse(s); p.tracks = o.tracks; p.markers = o.markers; p.ratio = o.ratio; p.bg = o.bg; p.master = o.master; p.lufs = o.lufs; p.name = o.name; tidy(p); }
 
   const fmt = (s) => { s = Math.max(0, s || 0); const m = Math.floor(s / 60), r = s - m * 60; return m + ':' + (r < 10 ? '0' : '') + r.toFixed(1); };
 
   root.EdModel = { uid, clamp, clone, RATIOS, ratioOf, FILTERS, ADJ, ADJ_KEYS, FX, TRANSITIONS, pickCuts, cutAt, findSilences, findHighlights, cutRanges, reframeOffset, TEXT_PRESETS, TEXT_TEMPLATES, templateClip, FONTS, ANIM_IN, ANIM_OUT, ANIM_LOOP, STICKERS, BLENDS, MASKS, CK_COLORS, ckOf, cutoutOn, CROP_RATIOS, SPEED_CURVES, KF_PROPS, KF_PRESETS, KF_TRACKS, CLIP_IN, CLIP_OUT, COMBOS, toggleVolKf, moveKf, kfNear, clearMotion, autoMotion, autoMotionAll,
-    hasCurve, mAt, srcAt, rateAt, ltAt, cut, trimL, trimR, toggleReverse, setCurve, pasteClip, duckGain, eqOf, VOICES, voiceOf, DENOISE, denoiseOf, EQ_BANDS, cropOf, maskOf, parseSRT, toSRT, cropToRatio,
+    hasCurve, mAt, srcAt, rateAt, ltAt, cut, trimL, trimR, toggleReverse, setCurve, pasteClip, duckGain, COMPS, masterOf, lufsOf, toggleMarker, detachAudio, reattachAudio, eqOf, VOICES, voiceOf, DENOISE, denoiseOf, EQ_BANDS, cropOf, maskOf, parseSRT, toSRT, cropToRatio,
     newProject, baseClip, textClip, stickerClip, fxClip, kindOfClip, findClip, duration, mainTrack, repack, overlaps, laneFor, tidy, displayLanes, addClip, removeClip, dupClip, splitAt, moveClip,
     srcLimit, setSpeed, setLength, stretch, MIN_SPEED, MAX_SPEED, MAX_PLAY_RATE, maxDur, ease, propAt, EASINGS, parseBz, bezier, easeFn, setEase, easeAt, kfTimes, upsertKf, hasKf, hasKfAt, setProp, toggleKf, applyKfPreset, effAdj, cssFilter, plan, activeOf, detectBeats, snap, History, restore, fmt };
   if (typeof module !== 'undefined') module.exports = root.EdModel;

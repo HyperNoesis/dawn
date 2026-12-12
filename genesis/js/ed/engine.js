@@ -85,10 +85,13 @@
     const ring = ac.createGain(); ring.gain.value = 1; const osc = ac.createOscillator(); osc.frequency.value = 48; const depth = ac.createGain(); depth.gain.value = 0; osc.connect(depth); depth.connect(ring.gain); osc.start();
     const dl = ac.createDelay(1); dl.delayTime.value = 0.1; const fb = ac.createGain(); fb.gain.value = 0; const wet = ac.createGain(); wet.gain.value = 0; const mix = ac.createGain();
     const gpre = ac.createGain(), gpost = ac.createGain(); src.connect(gpre); gpre.connect(gpost);
-    let n = gpost; n.connect(lc); n = lc; bands.forEach((f) => { n.connect(f); n = f; }); n.connect(hp); hp.connect(lp); lp.connect(ring); ring.connect(mix); ring.connect(dl); dl.connect(fb); fb.connect(dl); dl.connect(wet); wet.connect(mix); mix.connect(dst);
-    const ch = { lc, bands, hp, lp, ring, depth, osc, dl, fb, wet, gpre, gpost, gate: null }; (ac._chains = ac._chains || []).push(ch); this._gateAttach(ac, ch); return ch;
+    const comp = ac.createDynamicsCompressor(); comp.threshold.value = 0; comp.knee.value = 6; comp.ratio.value = 1; comp.attack.value = 0.008; comp.release.value = 0.2; gpost.connect(comp);
+    let n = comp; n.connect(lc); n = lc; bands.forEach((f) => { n.connect(f); n = f; }); n.connect(hp); hp.connect(lp); lp.connect(ring); ring.connect(mix); ring.connect(dl); dl.connect(fb); fb.connect(dl); dl.connect(wet); wet.connect(mix); mix.connect(dst);
+    const ch = { comp, lc, bands, hp, lp, ring, depth, osc, dl, fb, wet, gpre, gpost, gate: null }; (ac._chains = ac._chains || []).push(ch); this._gateAttach(ac, ch); return ch;
   };
   P._eqApply = function (eq, c) {
+    if (this.bus && this.p) this.bus.gain.value = M.masterOf(this.p);
+    const k = M.COMPS[c.comp]; eq.comp.threshold.value = k ? k.threshold : 0; eq.comp.ratio.value = k ? k.ratio : 1;
     const q = M.eqOf(c); eq.lc.frequency.value = q.lc ? 90 : 1; M.EQ_BANDS.forEach((b, i) => { eq.bands[i].gain.value = q[b[3]] || 0; });
     if (eq.gate) { const d = M.denoiseOf(c); eq.gate.parameters.get('thr').value = d.thr || 0; eq.gate.parameters.get('floor').value = d.floor || 1; }
     const v = M.voiceOf(c); eq.hp.frequency.value = v.hp || 1; eq.lp.frequency.value = v.lp || 20000; eq.ring.gain.value = v.ring ? 0 : 1; eq.depth.gain.value = v.ring ? 1 : 0; if (v.ring) eq.osc.frequency.value = v.ring; eq.dl.delayTime.value = v.delay || 0.1; eq.fb.gain.value = v.fb || 0; eq.wet.gain.value = v.wet || 0;

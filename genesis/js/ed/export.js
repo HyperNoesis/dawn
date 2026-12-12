@@ -80,19 +80,24 @@
       g.gain.setValueCurveAtTime(gain, c.start, Math.max(STEP * 2, c.dur));
       src.start(c.start, off); src.stop(c.start + c.dur); any = true;
     }
-    return any ? normalise(await oc.startRendering()) : null;
+    return any ? normalise(await oc.startRendering(), M.lufsOf(p), M.masterOf(p)) : null;
   }
 
   /* Loudness normalisation on export (spec P1): bring the mix to -16 LUFS, at most +9 dB up, never past -0.2 dBFS. Quiet-only mixes are raised, loud ones lowered. */
-  const TARGET_LUFS = -16;
-  function normalise(buf) {
+  function normalise(buf, target, master) {
+    normaliseTo(buf, target);
+    if (buf && master !== 1) for (let c = 0; c < buf.numberOfChannels; c++) { const d = buf.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] = Math.max(-0.977, Math.min(0.977, d[i] * master)); }
+    return buf;
+  }
+  function normaliseTo(buf, target) {
+    if (target == null) return buf;
     try {
       const L = root.GenesisLoudness; if (!L || !buf) return buf;
       const ch = []; for (let i = 0; i < buf.numberOfChannels; i++) ch.push(buf.getChannelData(i));
       const r = L.measure(ch, buf.sampleRate), lufs = typeof r === 'number' ? r : r && (r.lufs != null ? r.lufs : r.integrated);
       if (!isFinite(lufs)) return buf;
       let peak = 0; ch.forEach((d) => { for (let i = 0; i < d.length; i++) { const v = Math.abs(d[i]); if (v > peak) peak = v; } });
-      let g = Math.pow(10, Math.min(9, TARGET_LUFS - lufs) / 20); if (peak > 0) g = Math.min(g, 0.977 / peak);
+      let g = Math.pow(10, Math.min(9, target - lufs) / 20); if (peak > 0) g = Math.min(g, 0.977 / peak);
       if (Math.abs(g - 1) > 0.01) ch.forEach((d) => { for (let i = 0; i < d.length; i++) d[i] *= g; });
       buf.normalisedFrom = lufs; buf.normalisedGainDb = 20 * Math.log10(g);
     } catch (_) { /* keep the mix as is */ }
