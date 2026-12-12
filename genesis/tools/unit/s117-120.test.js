@@ -1,0 +1,14 @@
+const assert=require('assert');const p='../../js/ed/';
+const T=require(p+'s117-transition.js'),G=require(p+'s118-graphics.js'),X=require(p+'s119-export-opts.js'),A=require(p+'s120-access.js');
+const calls=[];T.slideDown({drawImage:(...a)=>calls.push(a)},'A','B',0.25,100);
+assert.deepStrictEqual(calls,[['A',0,25],['B',0,-75]]);
+const ctx=new Proxy({},{get:(o,k)=>k in o?o[k]:()=>{},set:(o,k,v)=>(o[k]=v,true)});
+G.SHAPES.forEach(s=>G.drawShape(ctx,s,100,60));
+assert.throws(()=>G.drawShape(ctx,'blob',1,1));
+assert.strictEqual(G.frameIndex([0.1,0.2],0.35),0);assert.strictEqual(G.frameIndex([0.1,0.2],0.15),1);
+const r=G.watermarkRect(1080,1920,200,100);assert(r.x+r.w<=1080&&r.y+r.h<=1920);
+assert.strictEqual(X.estimateBytes(8e6,0,10),10200000);
+assert.deepStrictEqual(X.clampRange(8,2,10),{start:2,end:8,duration:6});
+assert.strictEqual(X.frameTimes(X.clampRange(1,3,10),25).length,50);
+assert.strictEqual(A.clean({textScale:9}).textScale,1.3);
+console.log('s117-120 ok');
