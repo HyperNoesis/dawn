@@ -15,3 +15,4 @@ Bundle tests: node tests/editor_bundle.test.js ; python3 tests/editor_bundle_e2e
 Reversed-audio test media: ffmpeg -y -f lavfi -i testsrc2=size=640x360:rate=30:duration=2 -f lavfi -i sine=frequency=880:duration=1 -f lavfi -i anullsrc=r=44100:cl=mono:d=1 -filter_complex "[1][2]concat=n=2:v=0:a=1[a]" -map 0:v -map "[a]" -c:v libvpx -c:a libvorbis /tmp/media/loud_then_quiet.webm
 
 W3 export cutout: python3 tests/editor_exportcutout_e2e.py ; node tests/editor_exportmatte.test.js
+Steps 1.17 to 1.20: python3 tests/editor_s117_120_e2e.py [screenshot_dir]  (needs a server on :8765; uses /tmp/media/{a,b}.webm plus wm.png and stk.png, see tools/make-test-media.sh)

@@ -324,6 +324,21 @@
    "preview": "live:EdPreviews.transition(slideU)",
    "sizeKB": 0,
    "builtin": true
+  },  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "tr.slideD",
+   "type": "transition",
+   "name": "Slide Down",
+   "license": "own",
+   "tags": [
+    "transition"
+   ],
+   "preview": "live:EdPreviews.transition(slideD)",
+   "sizeKB": 0,
+   "builtin": true
   },
   {
    "author": "Genesis",

@@ -190,9 +190,47 @@
 
   /* ---------- stickers ---------- */
   PANELS.sticker = {
-    title: 'Stickers',
-    build(body) { body.append(h('div', { class: 'grid em' }, M.STICKERS.map((ch) => h('button', { class: 'tile e', onclick: () => edit(() => { const c = M.stickerClip(S.eng.t, ch); M.addClip(S.p, c); S.sel = c.id; }) }, ch)))); }
+    title: () => { const f = sc(); return f && f.c.shape ? 'Edit shape' : 'Stickers'; }, keep: true,
+    build(body) {
+      const f = sc(), again = () => U.renderSheet();
+      if (f && f.c.shape) { /* editing the selected shape */
+        const c = f.c, sh = () => c.shape;
+        body.append(sect('Shape'), chips(['rectangle', 'circle', 'line', 'arrow', 'star'].map((k) => [k, k[0].toUpperCase() + k.slice(1)]), sh().kind, (v) => { edit(() => { sh().kind = v; c.sticker = M.SHAPE_GLYPH[v] || c.sticker; }); again(); }),
+          sect('Fill'), swatches(sh().fill, (v) => { edit(() => { sh().fill = v; }); again(); }),
+          sect('Outline'), swatches(sh().stroke, (v) => { edit(() => { sh().stroke = v; if (v && !sh().strokeW) sh().strokeW = 4; }); again(); }, true),
+          slider('Outline width', 0, 20, 1, () => sh().strokeW || 0, (v) => { sh().strokeW = v; }, (v) => Math.round(v) + ''),
+          slider('Width', 0.05, 1, 0.01, () => sh().w, (v) => { sh().w = v; }, (v) => Math.round(v * 100) + '%'),
+          slider('Height', 0.01, 1, 0.01, () => sh().h, (v) => { sh().h = v; }, (v) => Math.round(v * 100) + '%'));
+        return;
+      }
+      body.append(sect('Shapes'), h('div', { class: 'chips', role: 'group', 'aria-label': 'Shapes' }, ['rectangle', 'circle', 'line', 'arrow', 'star'].map((k) => h('button', { class: 'chip', 'data-shape': k, onclick: () => { edit(() => { const c = M.shapeClip(S.eng.t, k); M.addClip(S.p, c); S.sel = c.id; }); again(); } }, M.SHAPE_GLYPH[k] + ' ' + k[0].toUpperCase() + k.slice(1)))),
+        sect('Your own'), h('div', { class: 'chips' }, h('button', { class: 'chip', 'data-act': 'own-sticker', onclick: () => pick('image/png,image/gif', false, (fl) => {
+          const file = fl[0]; if (!/^image\/(png|gif)$/.test(file.type)) { toast('Choose a PNG or GIF file.'); return; }
+          U.importBlobs([{ blob: file, name: file.name }], { overlay: true });
+        }) }, 'Add PNG or GIF sticker')),
+        sect('Emoji'), h('div', { class: 'grid em' }, M.STICKERS.map((ch) => h('button', { class: 'tile e', onclick: () => edit(() => { const c = M.stickerClip(S.eng.t, ch); M.addClip(S.p, c); S.sel = c.id; }) }, ch))),
+        sect('Watermark'), watermarkBox());
+    }
   };
+  /* F508: a watermark you choose. Off until you add one; a project setting, drawn last in preview and export. */
+  function watermarkBox() {
+    const box = h('div', { class: 'wmbox' }), wm = () => S.p.watermark;
+    const set = (patch) => { edit(() => { S.p.watermark = Object.assign({ enabled: true, position: 'br', scale: 0.18, opacity: 0.8, assetId: null }, S.p.watermark || {}, patch); }); draw(); };
+    const draw = () => {
+      box.innerHTML = ''; const w = wm(), a = w && w.assetId && S.p.assets[w.assetId];
+      box.append(h('div', { class: 'chips' }, h('button', { class: 'chip', 'data-act': 'wm-choose', onclick: () => pick('image/png,image/jpeg,image/webp', false, async (fl) => {
+        const file = fl[0], done = U.busy('Adding watermark…');
+        try { const info = await Store.probe(file, file.name), id = M.uid('a'); await Store.putMedia(id, file, { name: file.name }); S.blobs[id] = file;
+          S.eng.addAsset(id, { url: info.url, kind: 'image', img: info.img, dur: 0, w: info.w, h: info.h }); S.p.assets[id] = { id, kind: 'image', name: file.name, dur: 0, w: info.w, h: info.h, wm: true };
+          set({ assetId: id, enabled: true }); } catch (e) { toast(e.message || 'Could not add that picture'); } finally { done(); }
+      }) }, a ? 'Change picture' : 'Choose picture'), a ? h('button', { class: 'chip' + (w.enabled ? ' on' : ''), 'aria-pressed': String(!!w.enabled), 'data-act': 'wm-toggle', onclick: () => set({ enabled: !w.enabled }) }, w.enabled ? 'On' : 'Off') : '',
+        a ? h('button', { class: 'chip', 'data-act': 'wm-remove', onclick: () => { edit(() => { delete S.p.watermark; }); draw(); } }, 'Remove') : ''));
+      if (!a) { box.append(h('p', { class: 'mut' }, 'Nothing is added to your video unless you choose a picture here.')); return; }
+      box.append(chips([['tl', 'Top left'], ['tr', 'Top right'], ['bl', 'Bottom left'], ['br', 'Bottom right']], w.position, (v) => set({ position: v })),
+        slider('Size', 0.05, 0.5, 0.01, () => wm().scale, (v) => { wm().scale = v; }, (v) => Math.round(v * 100) + '%'), slider('Opacity', 0.1, 1, 0.05, () => wm().opacity, (v) => { wm().opacity = v; }, (v) => Math.round(v * 100) + '%'));
+    };
+    draw(); return box;
+  }
 
   /* ---------- effects ---------- */
   PANELS.effects = {
@@ -428,7 +466,7 @@
     if (!caps.mp4 && !rec) { U.modal([h('h3', null, 'Export not supported here'), h('p', { class: 'mut' }, 'This browser cannot record or encode video from the editor. Open Genesis in Chrome on Android or desktop to export.'), h('button', { class: 'btn key', onclick: (e) => e.target.closest('.modal').remove() }, 'OK')]); return; }
     const pj = E && E.pendingJob ? await E.pendingJob(S.p).catch(() => null) : null, banner = h('div');
     const low = (navigator.deviceMemory || 8) <= 4, top = caps.mp4 ? caps.maxRes : 1080;
-    const o = { res: low ? 720 : Math.min(1080, top || 1080), fps: 30, q: 0.16, fmt: caps.mp4 ? 'mp4' : 'webm', preset: 'custom' }, box = h('div'), pre = h('div', { class: 'preflight' }); let m, free = null, loud = null;
+    const o = { res: low ? 720 : Math.min(1080, top || 1080), fps: 30, q: 0.16, fmt: caps.mp4 ? 'mp4' : 'webm', preset: 'custom', inT: null, outT: null }, box = h('div'), pre = h('div', { class: 'preflight' }); let m, free = null, loud = null;
     if (pj && caps.mp4) {
       const pct = Math.round(pj.pct * 100), gone = () => banner.remove();
       banner.className = 'resume'; banner.append(h('b', null, 'Unfinished export · ' + pct + '%'),
@@ -447,13 +485,22 @@
     };
     const size = (b) => b >= 1e9 ? (b / 1e9).toFixed(1) + ' GB' : b >= 1e6 ? Math.round(b / 1e6) + ' MB' : Math.max(1, Math.round(b / 1e3)) + ' KB';
     const draw = () => {
-      box.innerHTML = ''; const r = M.ratioOf(S.p.ratio), dur = M.duration(S.p), mp4 = o.fmt === 'mp4', maxRes = mp4 ? caps.maxRes : 1080;
+      box.innerHTML = ''; const r = M.ratioOf(S.p.ratio), full = M.duration(S.p), mp4 = o.fmt === 'mp4', OPT = root.EdExportOpts, rg = mp4 && OPT && (o.inT != null || o.outT != null) ? OPT.clampRange(o.inT, o.outT, full) : null, dur = rg ? rg.duration : full, maxRes = mp4 ? caps.maxRes : 1080;
       if (o.res > maxRes) o.res = maxRes;
       const can60 = !mp4 || !caps.fps60 || caps.fps60[o.res] !== false; if (o.fps > 30 && !can60) o.fps = 30;
       const resOpts = [[480, '480p'], [540, '540p'], [720, '720p'], [1080, '1080p'], [1440, '2K'], [2160, '4K']].filter((x) => x[0] <= maxRes);
       const fpsOpts = [[24, '24'], [25, '25'], [30, '30'], [50, '50'], [60, '60']].filter((x) => x[0] <= 30 || can60);
       box.append(stops('Resolution', resOpts, o.res, (v) => { o.res = v; o.preset = 'custom'; draw(); }), stops('Frame rate', fpsOpts, o.fps, (v) => { o.fps = v; o.preset = 'custom'; draw(); }),
         sect('Quality'), chips([[0.1, 'Smaller'], [0.16, 'Recommended'], [0.26, 'Higher']], o.q, (v) => { o.q = v; draw(); }));
+      if (mp4 && OPT) {
+        const fld = (label, key, fallback) => { const i = h('input', { type: 'number', class: 'numfld', min: 0, max: full, step: 0.1, 'aria-label': label + ' in seconds', value: (o[key] == null ? fallback : o[key]).toFixed(1) });
+          i.addEventListener('change', () => { const v = parseFloat(i.value); o[key] = isFinite(v) ? Math.max(0, Math.min(full, v)) : null; draw(); }); return h('label', { class: 'rng' }, h('span', null, label), i); };
+        box.append(sect('Range'), h('div', { class: 'chips' }, fld('In', 'inT', 0), fld('Out', 'outT', full),
+          h('button', { class: 'chip', onclick: () => { o.inT = S.eng.t; if (o.outT != null && o.outT <= o.inT) o.outT = null; draw(); } }, 'In = playhead'), h('button', { class: 'chip', onclick: () => { o.outT = S.eng.t; if (o.inT != null && o.inT >= o.outT) o.inT = null; draw(); } }, 'Out = playhead'),
+          rg ? h('button', { class: 'chip', onclick: () => { o.inT = null; o.outT = null; draw(); } }, 'Whole video') : ''));
+        if (rg) box.append(h('p', { class: 'mut' }, 'Exporting ' + rg.start.toFixed(1) + ' s to ' + rg.end.toFixed(1) + ' s (' + rg.duration.toFixed(1) + ' s).'));
+      }
+      box.append(sect('Single frame'), h('div', { class: 'chips' }, h('button', { class: 'chip', 'data-act': 'saveframe', onclick: async () => { try { await S.eng.renderAt(S.eng.t); await root.EdExportOpts.saveFrame(S.eng.cv, (S.p.name || 'frame').replace(/[^\w\- ]+/g, '') + '-' + S.eng.t.toFixed(2) + 's.png'); toast('Frame saved'); } catch (e) { toast(e.message || 'Could not save the frame'); } } }, 'Save frame at playhead')));
       if (low && o.res > 720) box.append(h('p', { class: 'warnline' }, I('warn', 16), ' This phone is on the low tier. ' + o.res + 'p may be slow or run out of memory.'));
       if (E) box.append(sect('For'), h('div', { class: 'chips' }, E.PRESETS.map((p) => h('button', { class: 'chip' + (o.preset === p.id ? ' on' : ''), onclick: () => { o.preset = p.id; o.res = Math.min(p.res, caps.mp4 ? caps.maxRes : 1080); o.fps = p.fps; o.q = 0.16; if (caps.mp4) o.fmt = 'mp4'; draw(); } }, p.label))));
       const pr = E && E.PRESETS.find((p) => p.id === o.preset); if (pr && pr.ratio !== S.p.ratio) box.append(h('p', { class: 'mut' }, 'This project is ' + S.p.ratio + ' and ' + pr.label + ' is usually ' + pr.ratio + '. Change the canvas in Ratio if you want it to fill the screen.'));
@@ -493,7 +540,7 @@
   };
   async function run(o, resumeJob) {
     const r = M.ratioOf(S.p.ratio), E = root.EdExport, long = E ? E.longSide(o.res, r) : Math.round(o.res * Math.max(r.w, r.h) / Math.min(r.w, r.h)), opt = { long, fps: o.fps, bitrate: E ? E.bitrateFor(long, o.res, o.fps, o.q) : Math.round(long * o.res * o.fps * o.q) };
-    if (resumeJob) opt.resume = resumeJob; let paused = false; if (U.beforeExport) { try { U.beforeExport(); } catch (_) { /* optional */ } }
+    if (resumeJob) opt.resume = resumeJob; else if (o.fmt === 'mp4' && (o.inT != null || o.outT != null)) opt.range = { start: o.inT == null ? 0 : o.inT, end: o.outT == null ? M.duration(S.p) : o.outT }; let paused = false; if (U.beforeExport) { try { U.beforeExport(); } catch (_) { /* optional */ } }
     const bar = h('div', { class: 'bar' }, h('i')), pct = h('b', null, '0%'), note = h('p', { class: 'mut' }, 'Keep this screen open until it finishes.'); U.selectClip(null); const t0 = performance.now(), canResume = o.fmt === 'mp4' && !!(E && E.pendingJob);
     const m = U.modal([h('h3', null, resumeJob ? 'Resuming export…' : 'Exporting…'), bar, pct, note,
       h('div', { class: 'mbtns' }, canResume ? h('button', { class: 'btn', 'data-act': 'pause', onclick: () => { paused = true; if (opt.cancel) opt.cancel(true); } }, 'Pause & save') : '', h('button', { class: 'btn', 'data-act': 'cancel', onclick: () => { if (opt.cancel) opt.cancel(false); } }, 'Cancel'))], { lock: true });

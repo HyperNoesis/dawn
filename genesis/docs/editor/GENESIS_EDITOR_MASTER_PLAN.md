@@ -251,7 +251,7 @@ Rail, library, preview, inspector, full-width timeline, shortcuts and command pa
 
 **Done when:** all 14 items meet the definition of done in Part 1
 
-### [ ] Step 1.13: Captions and transcript
+### [~] Step 1.13: Captions and transcript (2026-12-12: code done and unit-tested; device check pending, see PROGRESS.md)
 
 *Build with:* Whisper in a worker (WebGPU); server option for long files
 
@@ -266,7 +266,7 @@ Rail, library, preview, inspector, full-width timeline, shortcuts and command pa
 
 **Done when:** all 8 items meet the definition of done in Part 1
 
-### [ ] Step 1.14: Audio
+### [~] Step 1.14: Audio (2026-12-12: partly done, F371 neural noise reduction not built; device check pending, see PROGRESS.md)
 
 *Build with:* AudioWorklet graph shared by preview and offline render (`audio/chain.js`)
 
@@ -280,7 +280,7 @@ Rail, library, preview, inspector, full-width timeline, shortcuts and command pa
 
 **Done when:** all 7 items meet the definition of done in Part 1
 
-### [ ] Step 1.15: Filters and colour
+### [~] Step 1.15: Filters and colour (2026-12-12: code done; phone speed not measured, see PROGRESS.md)
 
 *Build with:* 16-bit float colour pipeline; 3D LUT and grade shaders
 
@@ -304,7 +304,7 @@ Rail, library, preview, inspector, full-width timeline, shortcuts and command pa
 
 **Done when:** all 3 items meet the definition of done in Part 1
 
-### [ ] Step 1.17: Transitions
+### [~] Step 1.17: Transitions (2026-12-12: Slide Down wired and checked in headless Chromium; phone and desktop checks still to do, see PROGRESS.md)
 
 *Build with:* Two-input shader nodes in the same manifest format
 
@@ -312,7 +312,7 @@ Rail, library, preview, inspector, full-width timeline, shortcuts and command pa
 
 **Done when:** all 1 items meet the definition of done in Part 1
 
-### [ ] Step 1.18: Stickers and graphics
+### [~] Step 1.18: Stickers and graphics (2026-12-12: shapes, own PNG/GIF sticker, watermark wired and checked in headless Chromium; Lottie not built; device checks to do, see PROGRESS.md)
 
 *Build with:* Vector (Lottie) and image layers
 
@@ -322,7 +322,7 @@ Rail, library, preview, inspector, full-width timeline, shortcuts and command pa
 
 **Done when:** all 3 items meet the definition of done in Part 1
 
-### [ ] Step 1.19: Export and publish
+### [~] Step 1.19: Export and publish (2026-12-12: range and single frame added, fps and size estimate already existed; checked in headless Chromium; device checks to do, see PROGRESS.md)
 
 *Build with:* Offline render in a worker, WebCodecs encode, mux; segmented and resumable
 
@@ -333,7 +333,7 @@ Rail, library, preview, inspector, full-width timeline, shortcuts and command pa
 
 **Done when:** all 4 items meet the definition of done in Part 1
 
-### [ ] Step 1.20: Settings, help and access
+### [~] Step 1.20: Settings, help and access (2026-12-12: text size, reduce motion, haptics, model list, labels done; full keyboard timeline check and screen-reader test still to do, see PROGRESS.md)
 
 *Build with:* Shared app shell
 

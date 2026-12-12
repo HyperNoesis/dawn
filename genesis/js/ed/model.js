@@ -43,7 +43,7 @@
   ];
   const TRANSITIONS = [
     { id: 'fade', n: 'Dissolve' }, { id: 'black', n: 'Dip Black' }, { id: 'white', n: 'Flash' }, { id: 'slideL', n: 'Slide Left' },
-    { id: 'slideR', n: 'Slide Right' }, { id: 'slideU', n: 'Slide Up' }, { id: 'zoom', n: 'Zoom In' }, { id: 'zoomout', n: 'Zoom Out' },
+    { id: 'slideR', n: 'Slide Right' }, { id: 'slideU', n: 'Slide Up' }, { id: 'slideD', n: 'Slide Down' }, { id: 'zoom', n: 'Zoom In' }, { id: 'zoomout', n: 'Zoom Out' },
     { id: 'spin', n: 'Spin' }, { id: 'wipe', n: 'Wipe' }, { id: 'zigzag', n: 'Zigzag Wipe' }, { id: 'circle', n: 'Circle' },
     { id: 'glitch', n: 'Glitch' }, { id: 'blur', n: 'Blur' }
   ];
@@ -115,6 +115,10 @@
     const c = textClip(start, tp.str, tp.t); c.aIn = tp.aIn; c.aOut = tp.aOut; c.aLoop = tp.aLoop; c.aDur = tp.aDur; c.tf.y = tp.y || 0; return c;
   }
   const stickerClip = (start, ch) => baseClip({ type: 'sticker', start, dur: 3, sticker: ch, tf: { x: 0, y: -.1, s: 1, r: 0, o: 1, fx: false, fy: false }, aIn: 'pop', aOut: 'none', aLoop: 'none', aDur: .4 });
+  /* shapes (F499) are sticker clips that carry a `shape` block, so layers, animation, keyframes, undo and templates all work unchanged */
+  const SHAPE_GLYPH = { rectangle: '▭', circle: '●', line: '—', arrow: '➜', star: '★' };
+  const shapeClip = (start, kind) => { const line = kind === 'line', c = stickerClip(start, SHAPE_GLYPH[kind] || '■'); c.shape = { kind, fill: '#D6AD70', stroke: '', strokeW: line ? 6 : 0, w: line ? 0.5 : 0.36, h: line ? 0.02 : kind === 'arrow' ? 0.2 : 0.36 }; c.tf.y = 0; return c; };
+  const WM_POS = ['tl', 'tr', 'bl', 'br'];
   const fxClip = (start, fx) => baseClip({ type: 'fx', start, dur: 3, fx, fxi: 65 });
 
   const kindOfClip = (c) => (c.type === 'audio' ? 'audio' : c.type === 'text' || c.type === 'sticker' ? 'text' : c.type === 'fx' ? 'fx' : 'overlay');
@@ -506,18 +510,18 @@
   }
 
   /* ---------- history ---------- */
-  const snap = (p) => JSON.stringify({ tracks: p.tracks, markers: p.markers, ratio: p.ratio, bg: p.bg, name: p.name, master: p.master, lufs: p.lufs });
+  const snap = (p) => JSON.stringify({ tracks: p.tracks, markers: p.markers, ratio: p.ratio, bg: p.bg, name: p.name, master: p.master, lufs: p.lufs, wm: p.watermark || null });
   function History(limit) { this.u = []; this.r = []; this.l = limit || 80; }
   History.prototype.push = function (s) { if (this.u[this.u.length - 1] === s) return; this.u.push(s); if (this.u.length > this.l) this.u.shift(); this.r.length = 0; };
   History.prototype.undo = function (cur) { if (!this.u.length) return null; this.r.push(cur); return this.u.pop(); };
   History.prototype.redo = function (cur) { if (!this.r.length) return null; this.u.push(cur); return this.r.pop(); };
-  function restore(p, s) { const o = JSON.parse(s); p.tracks = o.tracks; p.markers = o.markers; p.ratio = o.ratio; p.bg = o.bg; p.master = o.master; p.lufs = o.lufs; p.name = o.name; tidy(p); }
+  function restore(p, s) { const o = JSON.parse(s); p.tracks = o.tracks; p.markers = o.markers; p.ratio = o.ratio; p.bg = o.bg; p.master = o.master; p.lufs = o.lufs; p.watermark = o.wm || undefined; p.name = o.name; tidy(p); }
 
   const fmt = (s) => { s = Math.max(0, s || 0); const m = Math.floor(s / 60), r = s - m * 60; return m + ':' + (r < 10 ? '0' : '') + r.toFixed(1); };
 
   root.EdModel = { uid, clamp, clone, RATIOS, ratioOf, FILTERS, ADJ, ADJ_KEYS, FX, TRANSITIONS, pickCuts, cutAt, findSilences, findHighlights, cutRanges, reframeOffset, TEXT_PRESETS, TEXT_TEMPLATES, templateClip, FONTS, ANIM_IN, ANIM_OUT, ANIM_LOOP, STICKERS, BLENDS, MASKS, CK_COLORS, ckOf, cutoutOn, CROP_RATIOS, SPEED_CURVES, KF_PROPS, KF_PRESETS, KF_TRACKS, CLIP_IN, CLIP_OUT, COMBOS, toggleVolKf, moveKf, kfNear, clearMotion, autoMotion, autoMotionAll,
     hasCurve, mAt, srcAt, rateAt, ltAt, cut, trimL, trimR, toggleReverse, setCurve, pasteClip, duckGain, copyGrade, COMPS, masterOf, lufsOf, toggleMarker, detachAudio, reattachAudio, eqOf, VOICES, voiceOf, DENOISE, denoiseOf, EQ_BANDS, cropOf, maskOf, parseSRT, toSRT, cropToRatio,
-    newProject, baseClip, textClip, stickerClip, fxClip, kindOfClip, findClip, duration, mainTrack, repack, overlaps, laneFor, tidy, displayLanes, addClip, removeClip, dupClip, splitAt, moveClip,
+    newProject, baseClip, textClip, stickerClip, shapeClip, SHAPE_GLYPH, WM_POS, fxClip, kindOfClip, findClip, duration, mainTrack, repack, overlaps, laneFor, tidy, displayLanes, addClip, removeClip, dupClip, splitAt, moveClip,
     srcLimit, setSpeed, setLength, stretch, MIN_SPEED, MAX_SPEED, MAX_PLAY_RATE, maxDur, ease, propAt, EASINGS, parseBz, bezier, easeFn, setEase, easeAt, kfTimes, upsertKf, hasKf, hasKfAt, setProp, toggleKf, applyKfPreset, effAdj, cssFilter, plan, activeOf, detectBeats, snap, History, restore, fmt };
   if (typeof module !== 'undefined') module.exports = root.EdModel;
 })(typeof window !== 'undefined' ? window : globalThis);

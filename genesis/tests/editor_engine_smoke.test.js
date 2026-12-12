@@ -4,6 +4,7 @@ function fakeCtx(){ const st={}; return new Proxy(st,{get(t,k){ if(k in t) retur
 global.document={createElement:(tag)=>{ if(tag==='canvas'){return {width:0,height:0,getContext:()=>fakeCtx(),toDataURL:()=>''};} return {play:()=>Promise.resolve(),pause(){},load(){},removeAttribute(){},paused:true,currentTime:0,readyState:4,seeking:false,videoWidth:640,videoHeight:360}; }};
 global.window=global;global.requestAnimationFrame=f=>0;global.cancelAnimationFrame=()=>{};
 const M=require(require('path').join(__dirname,'..','js','ed','model.js'));global.EdModel=M;
+const edp=(f)=>require(require('path').join(__dirname,'..','js','ed',f));global.EdSlideDown=edp('s117-transition.js');global.EdGraphics=edp('s118-graphics.js');try{edp('text.js');}catch(e){}
 require(require('path').join(__dirname,'..','js','ed','engine.js'));
 const E=new EdEngine({getContext:()=>fakeCtx(),width:0,height:0});
 const p=M.newProject('t','9:16');p.assets.v={id:'v',kind:'video',dur:10};p.assets.i={id:'i',kind:'image',dur:0};

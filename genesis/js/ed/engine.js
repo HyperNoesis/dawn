@@ -220,6 +220,7 @@
     });
     M.activeOf(this.p, ['fx'], t).forEach((f) => this._fx(f, t));
     M.activeOf(this.p, ['text'], t).forEach((c) => { if (c.type === 'text') this._text(c, t); else this._sticker(c, t); });
+    { const wm = this.p.watermark, wa = wm && wm.enabled && this.assets[wm.assetId]; if (wa && wa.img && root.EdGraphics) root.EdGraphics.drawWatermark(this.x, wa.img, wm, this.w, this.h); } /* F508: always last, so it sits above everything */
     this.onDrew && this.onDrew();
   };
   P._src = function (c, t) {
@@ -320,6 +321,7 @@
       case 'white': if (p < 0.5) { x.drawImage(A.cv, 0, 0); x.fillStyle = '#fff'; x.globalAlpha = p * 2; x.fillRect(0, 0, w, h); } else { x.drawImage(B.cv, 0, 0); x.fillStyle = '#fff'; x.globalAlpha = (1 - p) * 2; x.fillRect(0, 0, w, h); } break;
       case 'slideL': x.drawImage(A.cv, -e * w, 0); x.drawImage(B.cv, (1 - e) * w, 0); break;
       case 'slideR': x.drawImage(A.cv, e * w, 0); x.drawImage(B.cv, -(1 - e) * w, 0); break;
+      case 'slideD': EdSlideDown.slideDown(x, A.cv, B.cv, e, h); break;
       case 'slideU': x.drawImage(A.cv, 0, -e * h); x.drawImage(B.cv, 0, (1 - e) * h); break;
       case 'zoom': { x.drawImage(B.cv, 0, 0); const s = 1 + e * 0.9; x.globalAlpha = 1 - e; x.translate(w / 2, h / 2); x.scale(s, s); x.drawImage(A.cv, -w / 2, -h / 2); break; }
       case 'zoomout': { x.drawImage(A.cv, 0, 0); const s = 1.7 - 0.7 * e; x.globalAlpha = e; x.translate(w / 2, h / 2); x.scale(s, s); x.drawImage(B.cv, -w / 2, -h / 2); break; }
@@ -437,6 +439,12 @@
   P._sticker = function (c, t) {
     const x = this.x, w = this.w, h = this.h, lt = t - c.start, an = this._anim(c, lt);
     const px = M.propAt(c, 'x', lt), py = M.propAt(c, 'y', lt), ps = M.propAt(c, 's', lt) * an.s, pr = M.propAt(c, 'r', lt), po = M.propAt(c, 'o', lt) * an.a;
+    if (c.shape && root.EdGraphics) { /* F499 shapes */
+      const sh = c.shape, sw0 = (sh.w || 0.36) * w, sh0 = (sh.h || 0.36) * w, cx0 = w / 2 + px * w + an.dx * w, cy0 = h / 2 + py * h + an.dy * h;
+      x.save(); x.translate(cx0, cy0); x.rotate((pr + an.rot) * Math.PI / 180); x.scale(ps, ps); x.globalAlpha = clamp(po, 0, 1);
+      try { root.EdGraphics.drawShape(x, sh.kind, sw0, sh0, { fill: sh.fill, stroke: sh.stroke || undefined, strokeWidth: (sh.strokeW || 0) * w / 360 }); } catch (_) { /* unknown shape: draw nothing */ }
+      x.restore(); this.boxes[c.id] = { cx: cx0, cy: cy0, w: Math.max(sw0, 24) * ps, h: Math.max(sh0, 24) * ps, r: pr + an.rot }; return;
+    }
     const fs = 72 * w / 360, cx = w / 2 + px * w + an.dx * w, cy = h / 2 + py * h + an.dy * h;
     x.save(); x.translate(cx, cy); x.rotate((pr + an.rot) * Math.PI / 180); x.scale(ps, ps); x.globalAlpha = clamp(po, 0, 1); x.textAlign = 'center'; x.textBaseline = 'middle';
     x.font = fs + 'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; x.fillText(c.sticker, 0, 0); x.restore();

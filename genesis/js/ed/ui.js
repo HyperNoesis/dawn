@@ -163,7 +163,7 @@
       out.push(copy, del);
     } else if (c.type === 'audio') out.push(split, ['volume', 'Volume', 'volume'], ['mix', 'Mix', 'audio', () => root.EdMixLink && root.EdMixLink.go()], ['denoise', 'Denoise', 'wand', () => root.EdMixLink && root.EdMixLink.go()], ['captions', 'Captions', 'caption'], ['speed', 'Speed', 'gauge'], ['beats', 'Beats', 'beat', () => detectBeats(c)], ['mark', 'Mark beat', 'beat', () => { let on; edit(() => { on = M.toggleMarker(S.p, S.eng.t); }); toast(on ? 'Marker added' : 'Marker removed'); }], ['mute', c.muted ? 'Unmute' : 'Mute', 'volume', () => edit(() => { c.muted = !c.muted; })], ...(c.from ? [['reattach', 'Re-attach', 'audio', () => edit(() => { M.reattachAudio(S.p, c.id); S.sel = c.from; })]] : []), ['cutbeat', 'Cut to beat', 'scissors', () => cutToBeat(c)], dup, copy, del);
     else if (c.type === 'text') out.push(['text', 'Edit', 'text'], ['transform', 'Animate', 'diamond'], split, dup, copy, del);
-    else if (c.type === 'sticker') out.push(['transform', 'Animate', 'diamond'], dup, copy, del);
+    else if (c.type === 'sticker') out.push(...(c.shape ? [['sticker', 'Shape', 'sparkles']] : []), ['transform', 'Animate', 'diamond'], dup, copy, del);
     else if (c.type === 'fx') out.push(['effects', 'Effect', 'sparkles'], split, dup, copy, del);
     if (!f.tr.locked && c.type !== 'sticker') out.push(['delleft', 'Delete left', 'trash', () => deleteSide(c, 'left')], ['delright', 'Delete right', 'trash', () => deleteSide(c, 'right')]);
     out.push(['selafter', 'Select later', 'layers', () => selectSide('later')], ['selbefore', 'Select earlier', 'layers', () => selectSide('earlier')]);
@@ -340,7 +340,7 @@
     if (!cand.length) return Math.max(0, ns); cand.sort((x, y) => Math.abs(x - ns) - Math.abs(y - ns)); return Math.max(0, cand[0]);
   }
   let lastSnap = null;
-  function snapGuide() { const g = $('.tl-snap'); if (!g) return; g.hidden = S.snapAt == null; if (S.snapAt != null && S.snapAt !== lastSnap && root.GenesisHaptics) root.GenesisHaptics.tick(); lastSnap = S.snapAt; if (S.snapAt != null) g.style.left = (S.vw / 2 + S.snapAt * S.pps) + 'px'; }
+  function snapGuide() { const g = $('.tl-snap'); if (!g) return; if (S.snapAt != null && S.snapAt !== S._lastTick && root.GenesisHaptics) root.GenesisHaptics.tick(); S._lastTick = S.snapAt; g.hidden = S.snapAt == null; if (S.snapAt != null && S.snapAt !== lastSnap && root.GenesisHaptics) root.GenesisHaptics.tick(); lastSnap = S.snapAt; if (S.snapAt != null) g.style.left = (S.vw / 2 + S.snapAt * S.pps) + 'px'; }
   const hideSnap = () => { S.snapAt = null; snapGuide(); };
   addEventListener('pointerup', hideSnap); addEventListener('pointercancel', hideSnap);
   function startMove(e, f, el) {

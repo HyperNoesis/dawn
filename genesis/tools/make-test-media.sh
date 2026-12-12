@@ -21,3 +21,6 @@ ff -f lavfi -i testsrc2=size=640x360:rate=30:duration=6 -f lavfi -i "aevalsrc='0
 # big.webm: larger than 1080p, so the Editor builds a preview proxy
 ff -f lavfi -i testsrc2=size=2560x1440:rate=30:duration=2 -f lavfi -i sine=frequency=440:duration=2 -c:v libvpx -b:v 4M -deadline realtime $A big.webm
 echo "test media ready in $out"
+# wm.png / stk.png: a magenta watermark and a cyan sticker
+ff -f lavfi -i "color=c=0xff00ff:s=200x100" -frames:v 1 wm.png
+ff -f lavfi -i "color=c=0x00ffff:s=120x120" -frames:v 1 stk.png

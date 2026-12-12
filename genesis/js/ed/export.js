@@ -46,7 +46,7 @@
   }
 
   /* ---------- offline audio mix ---------- */
-  async function mixAudio(eng, dur, onProgress) {
+  async function mixAudio(eng, dur, onProgress, range) {
     const p = eng.p, SR = 48000, frames = Math.max(1, Math.ceil(dur * SR)), oc = new OfflineAudioContext(2, frames, SR), STEP = 0.02, n = Math.ceil(dur / STEP) + 1;
     const clips = []; p.tracks.forEach((tr) => { if (tr.hidden) return; tr.clips.forEach((c) => { if (c.type === 'video' || c.type === 'audio') clips.push(c); }); });
     if (!clips.length) return null;
@@ -80,7 +80,15 @@
       g.gain.setValueCurveAtTime(gain, c.start, Math.max(STEP * 2, c.dur));
       src.start(c.start, off); src.stop(c.start + c.dur); any = true;
     }
-    return any ? normalise(await oc.startRendering(), M.lufsOf(p), M.masterOf(p)) : null;
+    if (!any) return null;
+    let out = await oc.startRendering();
+    if (range) { /* keep only [start, end): timestamps in the file then start at 0 */
+      const a = Math.max(0, Math.round(range.start * SR)), b = Math.min(out.length, Math.round(range.end * SR)), len = Math.max(1, b - a);
+      const cut = new AudioBuffer({ numberOfChannels: out.numberOfChannels, length: len, sampleRate: SR });
+      for (let ch = 0; ch < out.numberOfChannels; ch++) cut.copyToChannel(out.getChannelData(ch).subarray(a, a + len), ch);
+      out = cut;
+    }
+    return normalise(out, M.lufsOf(p), M.masterOf(p));
   }
 
   /* Loudness normalisation on export (spec P1): bring the mix to -16 LUFS, at most +9 dB up, never past -0.2 dBFS. Quiet-only mixes are raised, loud ones lowered. */
@@ -137,12 +145,14 @@
   const fnv = (str) => { let h = 0x811c9dc5; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(16); };
   /* identity of "what would be rendered": the edit, the imported LUTs and the canvas */
   const projSig = (p) => fnv(M.snap(p) + '|' + JSON.stringify(p.luts || {}) + '|' + (p.fps || 30));
+  const rangeSig = (r) => (r ? '|r' + r.start.toFixed(3) + '-' + r.end.toFixed(3) : '');
+  const sigOf = (p, r) => projSig(p) + rangeSig(r);
   const jobIdOf = (p) => 'job_' + p.id;
   const segFramesOf = (fps) => Math.max(1, Math.round(fps * 2));
   /* the unfinished export of this project, if it still matches the edit */
   async function pendingJob(p) {
     const St = root.EdStore; if (!St || !St.getJob) return null; let j = null; try { j = await St.getJob(jobIdOf(p)); } catch (_) { j = null; }
-    if (!j) return null; return { job: j, valid: j.sig === projSig(p), pct: Math.min(1, j.nextFrame / Math.max(1, j.total)) };
+    if (!j) return null; return { job: j, valid: j.sig === sigOf(p, j.range), pct: Math.min(1, j.nextFrame / Math.max(1, j.total)) };
   }
   const discardJob = (p) => (root.EdStore && root.EdStore.delJob ? root.EdStore.delJob(jobIdOf(p)).catch(() => undefined) : Promise.resolve());
   const abCopy = (b) => { if (!b) return null; const u = b instanceof ArrayBuffer ? new Uint8Array(b) : new Uint8Array(b.buffer, b.byteOffset, b.byteLength); return u.slice().buffer; };
@@ -154,7 +164,8 @@
     if (!root.Mp4Muxer || !root.VideoEncoder) throw new Error('This browser cannot encode MP4.');
     const St = root.EdStore, p = eng.p, jid = jobIdOf(p); let persist = o.persist !== false && !!(St && St.putJob);
     eng.pause(); const prevLong = eng.long, dur = M.duration(p), job0 = o.resume || null;
-    const fps = job0 ? job0.fps : (o.fps || 30), total = Math.max(1, Math.round(dur * fps)), SEG = segFramesOf(fps);
+    const OPT = root.EdExportOpts, rr = job0 ? job0.range : o.range, rng = rr && OPT ? OPT.clampRange(rr.start, rr.end, dur) : null, edur = rng ? rng.duration : dur;
+    const fps = job0 ? job0.fps : (o.fps || 30), total = Math.max(1, Math.round(edur * fps)), SEG = segFramesOf(fps);
     eng.setSize(job0 ? job0.long : o.long); const w = eng.w, h = eng.h, bitrate = job0 ? job0.bitrate : (o.bitrate || bitrateFor(w, h, fps, 0.16));
     let vc = await pickVideoCodec(w, h, fps, bitrate); if (!vc) throw new Error('This device cannot encode ' + w + '×' + h + (fps > 30 ? ' at ' + fps + ' fps' : '') + ' video. Try a lower resolution or frame rate.');
     if (job0 && (job0.codec.codec !== vc.codec || job0.w !== w || job0.h !== h || job0.total !== total)) { await discardJob(p); throw new Error('This export cannot be resumed (the device settings changed). Start it again.'); }
@@ -163,7 +174,7 @@
     const prog = (v) => o.onProgress && o.onProgress(clamp(v, 0, 1));
     const target = new Mp4Muxer.ArrayBufferTarget();
     const muxer = new Mp4Muxer.Muxer({ target, fastStart: 'in-memory', video: { codec: vc.name, width: w, height: h, frameRate: fps }, audio: ac ? { codec: ac.name, numberOfChannels: 2, sampleRate: 48000 } : undefined });
-    let job = job0 ? Object.assign({}, job0) : { id: jid, pid: p.id, name: p.name, sig: projSig(p), long: eng.long, fps, bitrate, w, h, total, codec: vc, nextFrame: 0, segs: 0, meta: null, created: Date.now() };
+    let job = job0 ? Object.assign({}, job0) : { id: jid, pid: p.id, name: p.name, sig: sigOf(p, rng), range: rng ? { start: rng.start, end: rng.end } : null, long: eng.long, fps, bitrate, w, h, total, codec: vc, nextFrame: 0, segs: 0, meta: null, created: Date.now() };
     /* resume: replay what is already encoded */
     let start = 0;
     if (job0) {
@@ -189,10 +200,10 @@
     try {
       /* audio is mixed up front (offline, quick) and encoded after the frames, so a cancel wastes little */
       cut = await openCutouts(eng, o.onStatus);
-      let mix = null; try { mix = ac ? await mixAudio(eng, dur, (v) => prog(v * 0.05)) : null; } catch (_) { mix = null; }
+      let mix = null; try { mix = ac ? await mixAudio(eng, rng ? rng.end : dur, (v) => prog(v * 0.05), rng) : null; } catch (_) { mix = null; }
       for (let i = start; i < total && !cancelled; i++) {
         if (encErr) throw new Error('Video encoder failed: ' + (encErr.message || encErr));
-        const t = Math.min(dur - 1e-3, i / fps); await eng.renderAt(t);
+        const t = Math.min(dur - 1e-3, (rng ? rng.start : 0) + i / fps); await eng.renderAt(t);
         const frame = new VideoFrame(eng.cv, { timestamp: Math.round(i * 1e6 / fps), duration: Math.round(1e6 / fps) });
         venc.encode(frame, { keyFrame: i % SEG === 0 }); frame.close();
         while (venc.encodeQueueSize > 6) await sleep(4);
@@ -213,6 +224,6 @@
     } finally { try { if (cut) cut.close(); } catch (_) { /* ignore */ } try { if (venc.state !== 'closed') venc.close(); } catch (_) { /* ignore */ } eng.setSize(prevLong); await eng.renderAt(0); }
   }
 
-  root.EdExport = { PRESETS, longSide, bitrateFor, avcCodec, capabilities, exportMp4, mixAudio, pickVideoCodec, openCutouts, projSig, pendingJob, discardJob, segFramesOf, fnv };
+  root.EdExport = { PRESETS, longSide, bitrateFor, avcCodec, capabilities, exportMp4, mixAudio, pickVideoCodec, openCutouts, projSig, sigOf, pendingJob, discardJob, segFramesOf, fnv };
   if (typeof module !== 'undefined') module.exports = root.EdExport;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -48,10 +48,34 @@
     };
     draw();
   }
+  /* Accessibility and data (steps F625 to F631): text size, reduced motion, haptics, downloaded models */
+  function accessBox() {
+    const A = root.EdAccess; if (!A) return h('div');
+    const box = h('div', { class: 'gh-access' }), models = h('div', { class: 'gh-models' });
+    const hapOn = () => { try { return localStorage.getItem('genesis.haptics') !== 'off'; } catch (_) { return true; } };
+    const fmt = (b) => b >= 1e6 ? Math.round(b / 1e6) + ' MB' : Math.max(1, Math.round(b / 1e3)) + ' KB';
+    const draw = () => {
+      const s = A.load(); box.innerHTML = '';
+      box.append(h('p', { class: 'mut' }, 'Display and feel'), h('div', { class: 'chips', role: 'group', 'aria-label': 'Text size' },
+        [[1, 'Text 100%'], [1.15, '115%'], [1.3, '130%']].map((x) => h('button', { class: 'chip' + (Math.abs(s.textScale - x[0]) < 0.01 ? ' on' : ''), 'aria-pressed': String(Math.abs(s.textScale - x[0]) < 0.01), 'data-act': 'text-' + x[0], onclick: () => { A.save(Object.assign({}, s, { textScale: x[0] })); draw(); } }, x[1]))),
+        h('div', { class: 'chips' },
+          h('button', { class: 'chip' + (s.reducedMotion ? ' on' : ''), 'aria-pressed': String(!!s.reducedMotion), 'data-act': 'reduce-motion', onclick: () => { A.save(Object.assign({}, s, { reducedMotion: !s.reducedMotion })); draw(); } }, 'Reduce motion'),
+          h('button', { class: 'chip' + (hapOn() ? ' on' : ''), 'aria-pressed': String(hapOn()), 'data-act': 'haptics', onclick: () => { const on = !hapOn(); A.save(Object.assign({}, s, { haptics: on })); if (root.GenesisHaptics) root.GenesisHaptics.setEnabled(on); draw(); } }, 'Haptics')));
+    };
+    draw();
+    const list = async () => {
+      let rows = []; try { rows = (await A.downloads()).filter((r) => /^genesis-models/.test(r.name)); } catch (_) { rows = []; }
+      models.innerHTML = ''; models.append(h('p', { class: 'mut' }, 'Downloaded AI models'));
+      if (!rows.length) { models.append(h('p', null, 'None. Models download only when you ask for a feature that needs one.')); return; }
+      rows.forEach((r) => models.append(h('div', { class: 'gh-model' }, h('span', null, r.name + ' · ' + fmt(r.bytes)),
+        h('button', { class: 'chip', 'data-act': 'remove-model', onclick: async () => { if (await U.confirmBox('Remove ' + r.name + '?', 'The models in it download again when a feature needs them.')) { await A.removeDownload(r.name); list(); } } }, 'Remove'))));
+    };
+    list(); return h('div', null, box, models);
+  }
   function openHelp() {
     if ($('.modal')) return; let m;
     const list = (rows) => h('div', { class: 'gh-keys' }, [].concat.apply([], rows.map((r) => [h('kbd', null, r[0]), h('span', null, r[1])])));
-    m = U.modal([h('h3', null, 'Help'), h('p', { class: 'mut' }, 'Touch'), list(GESTURES), h('p', { class: 'mut' }, 'Keyboard'), list(SHORTCUTS),
+    m = U.modal([h('h3', null, 'Help'), h('p', { class: 'mut' }, 'Touch'), list(GESTURES), h('p', { class: 'mut' }, 'Keyboard'), list(SHORTCUTS), accessBox(),
       h('div', { class: 'mbtns' }, h('button', { class: 'btn', 'data-act': 'replay-tour', onclick: () => { m.close(); openTour(0); } }, 'Replay quick tour'), h('button', { class: 'btn key', onclick: () => m.close() }, 'Done'))]);
   }
   const hn = $('#btnNew');
@@ -105,5 +129,6 @@
 
   /* first visit: show the tour once, only when nothing else is on screen */
   setTimeout(() => { if (!tourDone(localStorage) && !$('.modal') && !$('#home').hidden) openTour(0); }, 900);
+  if (root.EdAccess) root.EdAccess.init();
   root.EdPolishUI = { openTour, openHelp };
 })(typeof window !== 'undefined' ? window : globalThis);

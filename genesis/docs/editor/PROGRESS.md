@@ -124,3 +124,33 @@ Not done / limits
 ## Step 1.15: filters and colour (code done, device check pending)
 - F414-F418, F420 (highlights, shadows, whites, blacks, sharpen, vibrance) and F434 copy colour to all clips.
 - 8-bit LUT and shader pass, not the 16-bit float pipeline the plan names. Phone speed not measured.
+
+## 2026-12-12: Steps 1.17 to 1.20 wired into the editor (not ticked)
+
+Step 1.16 (video effects) is still not built; these four were done out of order.
+
+### 1.17 Slide down (F477)
+- `Slide Down` is in `model.js` TRANSITIONS, drawn in `engine.js` by `EdSlideDown` (so preview and export share it), and in `assets/manifest.json` as `tr.slideD`.
+
+### 1.18 Stickers and graphics (F498, F499, F508)
+- F499 shapes: rectangle, circle, line, arrow, star. A shape is a `sticker` clip carrying a `shape` block, so layers, animation, keyframes, undo, templates and the timeline label all work unchanged. Edit panel: shape, fill, outline, outline width, width, height.
+- F498 own PNG or GIF: reuses the existing import path as an overlay image clip (it already decodes animated GIFs with `EdAnim` and stores the file). The `loadSticker()` helper from the bundle is therefore **not used**; `s118` provides shapes and watermark only.
+- F508 watermark: project setting `watermark {enabled, position, scale, opacity, assetId}`, off until a picture is chosen, drawn last in preview and export, included in undo and in the export job signature. The picture is stored as a media asset flagged `wm`, so it also shows in the media bin.
+- Not built: Lottie and vector stickers.
+
+### 1.19 Export (F594, F598)
+- F583 (24, 25, 50 fps) and F587 (size estimate) already existed in the export sheet. Added: In / Out fields with "= playhead" buttons and "Whole video" (MP4 only), size estimate follows the range, audio is mixed then cut to the same range so timestamps start at 0, a resumed export keeps its range, and "Save frame at playhead" (PNG).
+- WebM (real-time) export ignores the range; the fields are hidden for it.
+
+### 1.20 Access (F624 to F631)
+- `EdAccess.init()` runs once at load. Help has Text 100/115/130%, Reduce motion, Haptics, and a list of downloaded model caches with Remove (model caches only, not the app shell cache; IndexedDB models are not listed). Px font sizes in the editor CSS were converted to rem so text scaling works. Snap now gives a light tick (split already did).
+- Haptics toggle writes both `genesis.access` and the older `genesis.haptics` key, so there is one setting for the person.
+
+### Checked
+`tests/editor_s117_120_e2e.py` (27 checks, headless Chromium at 390x844, zero console errors): Slide Down geometry, shape pixel equals the fill colour, own PNG sticker, watermark pixel on and off, export of a 1 s to 3 s range is 2.02 s at 25 fps with audio and timestamps from 0, saved frame is a PNG, 130% text with no sideways scroll, settings survive a reload. Unit tests all pass. Existing editor suites pass (editor, text, anim, keyframe, bundle, clip tools, multi). `tests/editor_engine_smoke.test.js` was already failing before this work (it did not load `EdText`); fixed.
+
+### Not checked, so nothing is ticked
+- No real phone or desktop browser. No screen-reader run and no full keyboard pass of the timeline (1.20).
+- `editor_export_e2e` still fails its "faster than real time" check, as before (known, see 0.4).
+- Haptics need a real device. Reduced motion only removes CSS animation and transition.
+
