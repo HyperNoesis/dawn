@@ -41,3 +41,28 @@ Still open for 0.3 (so the step stays unticked)
 1. Export 5 real projects and a phone baseline (you).
 2. Step 0.4: media pipeline spike (needs a real low-end phone to measure).
 3. Then 0.5 compositor.
+
+## 2026-12-12 (later): steps 0.4 to 0.6, the parts that can be proven in Node
+
+None of these steps is ticked. Each still needs the real-device checks named below. Everything here is pure and tested (`node genesis/editor/tests/run.js`).
+
+### Step 0.4 Media pipeline: logic done, browser parts not built
+Done: `engine/media/vfr.js` (VFR detection, exact frame lookup, conform to constant rate: **F055 logic**), `seekplan.js` (previous-keyframe decode plans, continue-vs-restart), `framecache.js` (byte-budget ring cache that closes every evicted frame), `backend.js` (WebCodecs vs `<video>` choice with an honest reason, e.g. HEVC).
+Not done: the real demuxer (mp4box.js or Mediabunny, licence spike), the `VideoDecoder` worker, proxy generation, OPFS ingest. "Frame-exact seeking on the test phone" is **unproven** until that spike runs on your lowest-end phone.
+
+### Step 0.5 GPU compositor: contract done, GPU backends not built
+Done: `engine/render/layers.js` (pure project+time to ordered layer list, with speed, reverse, keyframes, fades), `plugins.js` (manifest validation, params, clamping, animation, generated panel schema, registry), first plugin `plugins/effects/rgb-split` (GLSL + WGSL), `cpu.js` (reference CPU compositor and golden-frame diff, the oracle the GPU backends must match).
+Not done: WebGL2 and WebGPU backends, porting the other 13 effects, 14 transitions and 13 filters, HarfBuzz text. "Golden frames match" cannot be claimed until a GPU backend exists to compare.
+
+### Step 0.6 Export on the new engine: planning and streaming sink done, encoder not wired
+Done: `engine/export/segments.js` (2 s segment plan, resume point, block-wise audio plan, preflight with blockers and estimates), `sink.js` (streamed segments, manifest written only after bytes are safe, OPFS writer).
+Tested: killing at 50% then resuming gives output identical to an uninterrupted run (B14).
+Not done: the worker that composes, encodes and muxes; the 10-minute sync test; the old-export flag. Needs a browser.
+
+### F133
+`core/time/timecode.js`: drop-frame and fractional-frame timecode, round-trip tested.
+
+### Next
+1. Spike mp4box.js vs Mediabunny with `VideoDecoder` on your phone (0.4).
+2. WebGL2 backend that passes `cpu.js` golden frames (0.5).
+3. Wire encoder and sink into the export worker (0.6).

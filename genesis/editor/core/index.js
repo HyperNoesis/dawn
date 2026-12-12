@@ -7,3 +7,4 @@ export { timelineCommands, trimBounds } from './commands/timeline.js';
 export { valueAt, withKey, splitAnimatable, shiftAnimatable, isAnimated } from './anim/evaluate.js';
 export { easeFn } from './anim/ease.js';
 export * as timeline from './timeline/ops.js';
+export * from './time/timecode.js';
