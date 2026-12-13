@@ -472,16 +472,15 @@
   /* ---------- project list ---------- */
   async function renderHome() {
     $('#studio').hidden = true; const home = $('#home'); home.hidden = false; document.body.classList.remove('sheet-open');
-    const list = await Store.listProjects(), grid = h('div', { class: 'pgrid' });
-    grid.append(h('button', { class: 'pcard new', onclick: newProjectDialog }, h('div', { class: 'plus' }, I('plus', 34)), h('b', null, 'New project'), h('small', null, 'Start from a Genesis recording or your files')));
-    list.forEach((p) => {
-      const dur = M.duration(p), card = h('div', { class: 'pcard', onclick: () => openProject(p) },
-        h('div', { class: 'thumb', style: p.thumb ? 'background-image:url(' + p.thumb + ')' : '' }, h('span', { class: 'rt' }, p.ratio), h('span', { class: 'dr' }, M.fmt(dur))),
-        h('div', { class: 'pmeta' }, h('b', null, p.name), h('small', null, new Date(p.updated).toLocaleDateString()), h('button', { class: 'dots', onclick: (e) => { e.stopPropagation(); projectMenu(p); }, 'aria-label': 'Project options' }, I('dots', 20))));
-      grid.append(card);
-    });
-    $('#homeBody').innerHTML = ''; $('#homeBody').append(grid);
-    if (!list.length) $('#homeBody').append(h('p', { class: 'empty' }, 'Your edits live here. Everything is saved on this device automatically.'));
+    const list = await Store.listProjects();
+    root.EdHome.render(Object.assign(homeCtx(), { body: $('#homeBody'), card: projectCard, newCard: () => h('button', { class: 'pcard new', onclick: newProjectDialog }, h('div', { class: 'plus' }, I('plus', 34)), h('b', null, 'New project'), h('small', null, 'Start from a Genesis recording or your files')) }), list);
+  }
+  const homeCtx = () => ({ h, Store, modal, askText, confirmBox, toast, removeProject, refresh: renderHome });
+  function projectCard(p) {
+    const pic = p.cover || p.thumb;
+    return h('div', { class: 'pcard', onclick: () => openProject(p) },
+      h('div', { class: 'thumb', style: pic ? 'background-image:url(' + pic + ')' : '' }, h('span', { class: 'rt' }, p.ratio), h('span', { class: 'dr' }, M.fmt(M.duration(p)))),
+      h('div', { class: 'pmeta' }, h('b', null, p.name), h('small', null, new Date(p.updated).toLocaleDateString()), h('button', { class: 'dots', onclick: (e) => { e.stopPropagation(); projectMenu(p); }, 'aria-label': 'Project options' }, I('dots', 20))));
   }
   function newProjectDialog() {
     let ratio = '9:16'; const name = h('input', { class: 'txt', value: 'Project ' + new Date().toLocaleDateString(undefined, { month: 'short', day: 'numeric' }), maxlength: 60 });
@@ -492,6 +491,8 @@
     let m; const item = (label, icon, fn, cls) => h('button', { class: 'mitem ' + (cls || ''), onclick: async () => { m.close(); await fn(); } }, I(icon, 20), label);
     m = modal([h('h3', null, p.name), item('Rename', 'text', async () => { const n = await askText('Rename project', p.name); if (n) { p.name = n; await Store.putProject(p); renderHome(); } }),
       item('Duplicate', 'copy', async () => { const q = M.clone(p); q.id = M.uid('p'); q.name = p.name + ' copy'; q.updated = Date.now(); await Store.putProject(q); renderHome(); }),
+      item('Move to folder', 'copy', async () => { if (await root.EdHome.moveTo(homeCtx(), [p])) renderHome(); }),
+      item('Choose cover', 'text', () => root.EdHome.pickCover(homeCtx(), p)),
       item('Delete', 'trash', async () => { if (!(await confirmBox('Delete “' + p.name + '”?', 'This removes the project from this device. Exported videos you already saved are not affected.'))) return; await removeProject(p); renderHome(); }, 'bad')]);
   }
   async function removeProject(p) {

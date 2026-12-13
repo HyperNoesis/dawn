@@ -1,0 +1,10 @@
+const assert = require('assert'), H = require('../../js/ed/s21-home.js');
+const list = [{ name: 'Café tour', folder: 'Trips' }, { name: 'Intro' }];
+assert.deepStrictEqual(H.folders(list), ['Trips']);
+assert.strictEqual(H.filter(list, 'cafe', null).length, 1);
+assert.strictEqual(H.filter(list, '', 'Trips').length, 1);
+assert.strictEqual(H.filter(list, 'intro', 'Trips').length, 1);
+const assets = [{ id: 'a1', source: 'import' }, { id: 'a1:px', source: 'import' }, { id: 'a2', source: 'import' }, { id: 's1', source: 'studio' }];
+assert.deepStrictEqual(H.orphans(assets, [[{ assets: { a1: {} } }]]).map((a) => a.id), ['a2']);
+assert.deepStrictEqual(H.orphans(assets, [[{ snap: JSON.stringify({ assetId: 'a2' }) }]]).map((a) => a.id), ['a1', 'a1:px']);
+console.log('s21-home ok');

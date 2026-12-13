@@ -177,3 +177,7 @@ Fixed
 - Tests that fake files with `page.route` now block the service worker, which would otherwise bypass the fake.
 
 Suite results: unit tests and editor suites pass (fixtures from `tools/make-test-media.sh`), except `editor_export_e2e` ("faster than real time") and `editor_smart_e2e` (reframe / silence checks). Both also failed on d0620a0, before this step.
+
+## 2026-12-13: Step 2.1 Projects and home (not ticked: no real-device check)
+- F009 search, F010 folders (a folder exists while a project is in it), F012 select, move and delete, F015 storage cleanup (unused imports and leftover export jobs), F028 cover picker. Code: `js/ed/s21-home.js`.
+- Checked: `tools/unit/s21-home.test.js`, all unit tests, `tests/editor_s21_e2e.py` (headless Chromium at 390x844). Cover picking from real video frames and a desktop layout were not checked.
