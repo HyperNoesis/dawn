@@ -6,7 +6,7 @@ def ok(c,m):
     print(("PASS " if c else "FAIL ")+m)
     if not c: errs.append(m)
 with sync_playwright() as p:
-    b=p.chromium.launch(args=["--no-sandbox","--autoplay-policy=no-user-gesture-required"]); pg=b.new_context(viewport={"width":390,"height":844}).new_page()
+    b=p.chromium.launch(args=["--no-sandbox","--autoplay-policy=no-user-gesture-required"]); pg=b.new_context(service_workers="block", viewport={"width":390,"height":844}).new_page()
     pg.route("**/js/config.js", lambda r: r.fulfill(content_type="text/javascript", body="window.VS=window.VS||{};window.VS.config={};"))
     pg.on("pageerror", lambda e: errs.append("PAGEERR "+str(e)))
     pg.on("console", lambda m: errs.append("CONSOLE "+m.text) if m.type=="error" and "404" not in m.text else None)

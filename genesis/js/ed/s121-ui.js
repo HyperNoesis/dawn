@@ -114,7 +114,7 @@
     const wrap = $('#cvWrap'), p = current(); if (!wrap) return;
     if (!guides) {
       guides = h('div', { class: 'safe-guides', 'aria-hidden': 'true' }); wrap.append(guides);
-      warn = h('button', { class: 'safe-warn', 'data-act': 'safe-warn', hidden: true, onclick: openSafe }); $('#stage').append(warn);
+      warn = h('button', { class: 'safe-warn', 'data-act': 'safe-warn', hidden: true, onclick: openSafe }, 'Text may be covered'); $('#stage').append(warn);
     }
     const on = !!p && inStudio() && p.ratio === S.p.ratio;
     guides.hidden = !on; warn.hidden = true; if (!on) return;
@@ -204,7 +204,7 @@
   const declined = () => Object.assign(new Error('Download not started. Nothing was fetched.'), { cancelled: true });
   if (root.EdCaptions) {
     const run = root.EdCaptions.captionClip;
-    root.EdCaptions.captionClip = async function (clip, blob, o) { if (!(await allow('captions-' + ((o && o.model) || 'tiny')))) throw declined(); return run.apply(this, arguments); };
+    root.EdCaptions.captionClip = async function (clip, blob, o) { if (!root.EdCaptions.hasOwnTranscriber() && !(await allow('captions-' + ((o && o.model) || 'tiny')))) throw declined(); return run.apply(this, arguments); };
   }
   if (root.EdCutout) {
     const run = root.EdCutout.run;

@@ -7,7 +7,7 @@ def ok(c, m):
     if not c: errs.append(m)
 with sync_playwright() as p:
     b = p.chromium.launch(args=["--no-sandbox", "--autoplay-policy=no-user-gesture-required"])
-    pg = b.new_context(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True).new_page()
+    pg = b.new_context(service_workers="block", viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True).new_page()
     pg.route("**/js/config.js", lambda r: r.fulfill(content_type="text/javascript", body="window.VS=window.VS||{};window.VS.config={};"))
     pg.on("pageerror", lambda e: errs.append("PAGEERR " + str(e)))
     pg.goto("http://localhost:8765/editor-pro.html"); pg.wait_for_selector(".pcard.new")

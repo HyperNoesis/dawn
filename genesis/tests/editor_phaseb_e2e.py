@@ -11,7 +11,7 @@ for n, hz, d in (("t.webm", 440, 7), ("t2.webm", 330, 5)):
     if not os.path.exists("/tmp/media/" + n):
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", "testsrc2=size=640x360:rate=30:duration=%d" % d, "-f", "lavfi", "-i", "sine=frequency=%d:duration=%d" % (hz, d), "-c:v", "libvpx", "-b:v", "1M", "-c:a", "libvorbis", "/tmp/media/" + n], check=True)
 def start(b):
-    pg = b.new_context(viewport={"width": 390, "height": 844}).new_page()
+    pg = b.new_context(service_workers="block", viewport={"width": 390, "height": 844}).new_page()
     pg.route("**/js/config.js", lambda r: r.fulfill(content_type="text/javascript", body="window.VS=window.VS||{};window.VS.config={};"))
     pg.on("pageerror", lambda e: errs.append("PAGEERR " + str(e)))
     pg.on("console", lambda m: errs.append("CONSOLE " + m.text) if m.type == "error" and "404" not in m.text and "ERR_" not in m.text else None)

@@ -70,9 +70,15 @@ with sync_playwright() as p:
       await S.eng.renderAt(0); return out}""")
     print("decoded MP4 against preview, dB:", [round(x, 1) for x in r])
     check("B21 decoded export is close to the preview (encoder loss included)", min(r) >= 28, round(min(r), 1))
+    # golden frames: what export hands to the encoder, before compression, against the preview at the same moment
+    r = pg.evaluate("""async()=>{const S=EdUI.S,Real=window.VideoFrame,got={};const want=[9,27,51,72];
+      window.VideoFrame=function(src,o){const i=Math.round(o.timestamp*30/1e6);if(want.includes(i)&&src.getContext)got[i]=T.grab(src,360,640);return new Real(src,o)};
+      try{await T.exportBlob()}finally{window.VideoFrame=Real}
+      const out=[];for(const i of want){await S.eng.renderAt(i/30);out.push(got[i]?T.psnr(T.grab(S.eng.cv,360,640),got[i]):0)}await S.eng.renderAt(0);return out}""")
+    check("B21 frames given to the encoder match the preview (40 dB or better)", min(r) >= 40, [round(x, 1) for x in r])
     r = pg.evaluate("""async()=>{const S=EdUI.S,e=S.eng,was=e.long,out=[];for(const t of [0.9,2.4]){e.setSize(1280);await e.renderAt(t);const a=T.grab(e.cv,180,320);e.setSize(1920);await e.renderAt(t);out.push(T.psnr(a,T.grab(e.cv,180,320)));}e.setSize(was);await e.renderAt(0);return out}""")
     check("B21 a 1080p render looks like the 720p preview (sizes scale)", min(r) >= 22, [round(x, 1) for x in r])
-    pg.evaluate("()=>{EdUI.undo()}")
+    pg.evaluate("()=>{(Ed121UI.commands().find(c=>/^undo/i.test(c.label)).run())}")
 
     # ---- B12: palette, remap, every button reachable
     pg.evaluate("()=>{EdUI.selectClip(null);EdUI.closeTool()}")
@@ -113,7 +119,7 @@ with sync_playwright() as p:
     d0 = pg.evaluate("()=>EdUI.M.duration(EdUI.S.p)"); pg.click("[data-act='cut-words']"); pg.wait_for_timeout(300)
     left = pg.evaluate("()=>EdUI.S.p.tracks.find(t=>t.kind==='main').clips.reduce((s,c)=>s+c.dur,0)")
     check("B10 the video is cut to match", left < 3 - 0.9, (d0, left))
-    pg.evaluate("()=>{EdUI.undo();EdUI.closeTool()}")
+    pg.evaluate("()=>{(Ed121UI.commands().find(c=>/^undo/i.test(c.label)).run());EdUI.closeTool()}")
 
     # ---- B30: asking before a download
     before = len(models)
@@ -129,7 +135,7 @@ with sync_playwright() as p:
     pg.click("#btnExport"); pg.wait_for_selector(".exsheet")
     check("B03 export stays available", pg.is_enabled(".exsheet .mbtns .btn.key"))
     check("B04 the export sheet says no watermark", "No watermark and no end card" in pg.inner_text(".exsheet"))
-    pg.click(".exsheet .mbtns .btn:has-text('Cancel')"); pg.evaluate("()=>EdUI.undo()")
+    pg.click(".exsheet .mbtns .btn:has-text('Cancel')"); pg.evaluate("()=>(Ed121UI.commands().find(c=>/^undo/i.test(c.label)).run())")
 
     # ---- B02
     pg.click("#btnClose"); pg.wait_for_selector("#btnContent"); pg.click("#btnContent"); pg.wait_for_selector(".promises")

@@ -106,6 +106,6 @@
     const lines = group(words, o.group); return { clips: place(clip, lines, o.style), list: words, words: words.length, lines: lines.length, device: r.device, segmentsOnly: r.segmentsOnly };
   }
 
-  root.EdCaptions = { group, spreadSegments, fromChunks, STYLES, styleOf, applyStyle, place, decode16k, transcribe, setTranscriber, captionClip, MODELS, LANGS };
+  root.EdCaptions = { group, spreadSegments, fromChunks, STYLES, styleOf, applyStyle, place, decode16k, transcribe, setTranscriber, hasOwnTranscriber: () => !!injected, captionClip, MODELS, LANGS };
   if (typeof module !== 'undefined') module.exports = root.EdCaptions;
 })(typeof window !== 'undefined' ? window : globalThis);

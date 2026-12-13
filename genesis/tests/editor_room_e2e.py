@@ -9,7 +9,7 @@ def ok(c, m):
     if not c: errs.append("ASSERT " + m)
 with sync_playwright() as p:
     b = p.chromium.launch(args=["--no-sandbox", "--autoplay-policy=no-user-gesture-required"])
-    ctx = b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, has_touch=True, is_mobile=True)
+    ctx = b.new_context(service_workers="block", viewport={"width": 390, "height": 844}, device_scale_factor=2, has_touch=True, is_mobile=True)
     pg = ctx.new_page()
     pg.route("**/js/config.js", lambda r: r.fulfill(content_type="text/javascript", body="window.VS=window.VS||{};window.VS.config={};"))
     pg.on("pageerror", lambda e: errs.append("PAGEERR " + str(e)))
@@ -25,9 +25,11 @@ with sync_playwright() as p:
       return {fin,clean,old};}""", data)
     ok(all(ids.values()), "seeded finished take, clean copy and an old take " + json.dumps(ids))
     # stub only the matting model: hand back a ready matte so the structure can be checked
+    def decline():
+        if pg.locator(".mcard h3:has-text('Download about')").count(): pg.click(".mcard .btn:has-text('Cancel')"); pg.wait_for_timeout(300)
     stub = """()=>{const C=EdCutout; C.run=async(o)=>{C.put(o.assetId,{w:2,h:2,frames:[{t:0,a:new Uint8Array(4).fill(255)},{t:9,a:new Uint8Array(4).fill(255)}]});};}"""
     pg.goto("http://localhost:8765/editor-pro.html?rec=" + ids["fin"])
-    pg.wait_for_selector("#studio:not([hidden])", timeout=20000); pg.evaluate(stub); pg.wait_for_timeout(1500)
+    pg.wait_for_selector("#studio:not([hidden])", timeout=20000); pg.evaluate(stub); pg.wait_for_timeout(1500); decline()
     st = pg.evaluate("""()=>{const p=EdUI.S.p, cl=p.tracks.flatMap(t=>t.clips), room=cl.find(c=>c.room), per=cl.find(c=>c.person);
       return {n:cl.length, room:!!room, roomType:room&&room.type, person:!!per, cut:!!(per&&per.cutout&&per.cutout.on), env:GenesisSceneRecipe.currentEnvironment(p), cleanAsset:per&&per.assetId, tracks:p.tracks.map(t=>t.kind)};}""")
     ok(st["n"] == 2 and st["room"] and st["person"], "take opens as room + person " + json.dumps(st))
@@ -43,7 +45,7 @@ with sync_playwright() as p:
     ok("Clean camera" not in names, "Library does not list the clean copy as its own item")
     # change the room through the Room sheet
     pg.goto("http://localhost:8765/editor-pro.html?rec=" + ids["fin"])
-    pg.wait_for_selector("#studio:not([hidden])", timeout=20000); pg.evaluate(stub); pg.wait_for_timeout(1500)
+    pg.wait_for_selector("#studio:not([hidden])", timeout=20000); pg.evaluate(stub); pg.wait_for_timeout(1500); decline()
     pg.wait_for_selector('#btnRoom:not([hidden])', timeout=8000); pg.click('#btnRoom'); pg.wait_for_selector(".roomtile", timeout=8000)
     pg.click(".roomtile:has-text('Corporate Office')"); pg.wait_for_timeout(2000)
     env2 = pg.evaluate("()=>GenesisSceneRecipe.currentEnvironment(EdUI.S.p)")

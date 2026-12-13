@@ -346,20 +346,20 @@ Rail, library, preview, inspector, full-width timeline, shortcuts and command pa
 
 **Done when:** all 6 items meet the definition of done in Part 1
 
-### [ ] Step 1.21: Beat-CapCut items
+### [~] Step 1.21: Beat-CapCut items (2026-12-13: 9 of 14 pass in headless Chromium; B02, B06, B20, B31, B32 open, see PROGRESS.md)
 
-- [ ] B01 Your footage stays on your device by default. *Test:* Core editing and export work in flight mode
+- [x] B01 Your footage stays on your device by default. *Test:* Core editing and export work in flight mode
 - [ ] B02 Plain-language terms: we claim no rights to your content. *Test:* One-page summary, lawyer checked
-- [ ] B03 No surprise paywall: Pro is marked before you apply it. *Test:* No export is ever blocked by something added without a visible badge
-- [ ] B04 No forced watermark or end card. *Test:* Automated export test
+- [x] B03 No surprise paywall: Pro is marked before you apply it. *Test:* No export is ever blocked by something added without a visible badge
+- [x] B04 No forced watermark or end card. *Test:* Automated export test
 - [ ] B06 Works on the web with no install, and as an Android app. *Test:* Same project opens in both
-- [ ] B10 Edit by words (already built): delete text, video is cut. *Test:* Extend with filler and retake removal
-- [ ] B11 Clean room from Studio: swap the background after recording (already built). *Test:* Room swap with no re-shoot
-- [ ] B12 Command palette and fully remappable shortcuts. *Test:* Every command reachable by typing
-- [ ] B16 Safe-area simulator for each platform's buttons and captions. *Test:* Warning when text is covered
+- [x] B10 Edit by words (already built): delete text, video is cut. *Test:* Extend with filler and retake removal
+- [x] B11 Clean room from Studio: swap the background after recording (already built). *Test:* Room swap with no re-shoot
+- [x] B12 Command palette and fully remappable shortcuts. *Test:* Every command reachable by typing
+- [x] B16 Safe-area simulator for each platform's buttons and captions. *Test:* Warning when text is covered
 - [ ] B20 16-bit float compositing, linear-light blends, dithered output. *Test:* No banding on gradient test chart
-- [ ] B21 Frame-exact preview equals export (one render graph). *Test:* Golden-frame comparison, PSNR at or above 40 dB
-- [ ] B30 Low-data mode: models and packs downloaded only on request, size shown first. *Test:* First edit needs no model download
+- [x] B21 Frame-exact preview equals export (one render graph). *Test:* Golden-frame comparison, PSNR at or above 40 dB
+- [x] B30 Low-data mode: models and packs downloaded only on request, size shown first. *Test:* First edit needs no model download
 - [ ] B31 Runs on modest Android phones. *Test:* 1080p, 3 layers, at least 30 fps preview on a 4 GB device
 - [ ] B32 Battery and heat saver that lowers preview quality, never export quality. *Test:* Device test
 

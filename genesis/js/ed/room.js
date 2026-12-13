@@ -25,7 +25,7 @@
     try {
       await C.run({ assetId: c.assetId, url: a.url, from: Math.max(0, c.in - 0.1), to: c.in + c.dur * c.speed + 0.1, onProgress: (p) => { if (onProgress) onProgress(p); } });
       c.cutout = { on: true }; U.changed(); U.toast('Cutout ready'); return true;
-    } catch (e) { U.toast('Cutout failed: ' + (e && e.message || e)); return false; }
+    } catch (e) { U.toast(e && e.cancelled ? e.message : 'Cutout failed: ' + (e && e.message || e)); return false; }
   }
 
   /* Returns true when the take was opened as room + person; false means "open it the normal way". */

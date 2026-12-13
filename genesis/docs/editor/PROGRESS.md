@@ -155,22 +155,25 @@ Step 1.16 (video effects) is still not built; these four were done out of order.
 - Haptics need a real device. Reduced motion only removes CSS animation and transition.
 
 
-## 2026-12-13: Step 1.21 Beat-CapCut items (work in progress, not ticked)
+## 2026-12-13: Step 1.21 Beat-CapCut items (9 of 14 pass; step stays open)
 
-Code is in `js/ed/s121-logic.js` and `js/ed/s121-ui.js`, with small edits to the engine, export, UI, panels and service worker.
+Code is in `js/ed/s121-logic.js` and `js/ed/s121-ui.js`. Browser check: `tests/editor_s121_e2e.py` (27 checks, headless Chromium at 390x844).
 
-Written, unit-tested only (`tools/unit/s121.test.js`)
-- B10 filler and retake picking; B12 command palette and remappable shortcuts; B16 safe areas; B32 saver.
+Passing
+- B01 editor opens, imports, edits and exports in flight mode. B03, B04. B10 (word timings seeded, not from the speech model). B11 (`editor_room_e2e`, matting model stubbed).
+- B12 palette and remap (checked: every toolbar button is also a command). B16. B30 (captions and cutout ask first, with size).
+- B21 frames handed to the encoder match the preview (99 dB). The compressed MP4 is about 32 dB against preview; that is encoder loss.
 
-Written, not yet verified in a browser
-- B01 the editor now registers the offline cache. **The first browser check found no registration; not yet diagnosed.**
-- B02 "Your content" page and terms summary (draft, needs a lawyer).
-- B03/B04 export sheet states that no watermark or end card is added.
-- B21 seeded random effects, sizes scale with resolution, exact seeking for 50/60 fps export.
-- B30 asks before captions and cutout downloads, with approximate sizes.
+Open
+- B02 summary is in the app but no lawyer has checked it.
+- B06 project files round-trip on web (`editor_bundle_e2e`); the Android app was not built or tested.
+- B20 16-bit float, linear-light compositing: the renderer is 8-bit Canvas 2D. Needs the GPU compositor (step 0.5).
+- B31 30 fps at 1080p with 3 layers on a 4 GB phone, and B32 on a device: need a real phone.
 
-Not done
-- B20 16-bit float, linear-light compositing: needs the GPU compositor (step 0.5).
-- B06 web + Android same project, B11 room swap: exist already, not re-tested here.
-- B31 30 fps on a 4 GB phone, B32 on a device: need a real phone.
-- `tests/editor_s121_e2e.py` has not completed a run. The older browser suites have not been re-run cleanly since these edits.
+Fixed
+- The service worker never installed: three files were listed twice and `addAll` rejects the whole list. `main` has the same bug. Guard: `tools/unit/sw-precache.test.js`.
+- Because it installs now, a first visit caches the shell list, about 12 MB. Worth trimming for low-data users. Fonts are cached only once used.
+- Declining the cutout download no longer says "Cutout failed". The hidden safe-area button now has a name.
+- Tests that fake files with `page.route` now block the service worker, which would otherwise bypass the fake.
+
+Suite results: unit tests and editor suites pass (fixtures from `tools/make-test-media.sh`), except `editor_export_e2e` ("faster than real time") and `editor_smart_e2e` (reframe / silence checks). Both also failed on d0620a0, before this step.

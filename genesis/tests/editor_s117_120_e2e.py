@@ -111,6 +111,7 @@ with sync_playwright() as p:
     pg.screenshot(path=SHOT + "/1_20_text130.png")
     check("model list shows its empty state", pg.query_selector("text=Downloaded AI models") is not None)
     unl = pg.evaluate("()=>Array.from(document.querySelectorAll('button,[role=button]')).filter(e=>!e.textContent.trim()&&!e.getAttribute('aria-label')&&!e.title).length")
+    if unl: print(pg.evaluate("()=>Array.from(document.querySelectorAll('button,[role=button]')).filter(e=>!e.textContent.trim()&&!e.getAttribute('aria-label')&&!e.title).map(e=>e.outerHTML.slice(0,300)+' IN '+e.parentElement.className)"))
     check("no icon-only button without a name", unl == 0, unl)
     # reload keeps the settings
     pg.reload(); pg.wait_for_selector(".pcard.new"); fs2 = pg.evaluate("()=>getComputedStyle(document.documentElement).fontSize"); check("text size survives reload", fs2 == "20.8px", fs2)
