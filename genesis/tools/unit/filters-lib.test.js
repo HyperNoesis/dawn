@@ -1,0 +1,16 @@
+'use strict';
+const path = require('path'), assert = require('assert'), root = path.join(__dirname, '..', '..');
+globalThis.window = globalThis; require(path.join(root, 'js/ed/model.js')); require(path.join(root, 'js/ed/filters-lib.js'));
+const M = globalThis.EdModel, F = M.FILTERS;
+assert(F.length >= 400, 'at least 400 filters, got ' + F.length);
+assert.strictEqual(new Set(F.map((f) => f.id)).size, F.length, 'ids are unique');
+assert.strictEqual(new Set(F.map((f) => f.n)).size, F.length, 'names are unique');
+assert(F.every((f) => f.cat && f.n && f.a), 'each has name, category, values');
+const cats = new Set(F.map((f) => f.cat)); assert(cats.size >= 12 && cats.has('Essentials'), 'categories: ' + Array.from(cats).join());
+assert(F.filter((f) => f.id === 'vivid' || f.id === 'none').length === 2 && F[0].id === 'none', 'the original 14 are kept and first');
+F.forEach((f) => Object.keys(f.a).forEach((k) => { assert(M.ADJ_KEYS.includes(k), f.id + ' uses unknown control ' + k); assert(Number.isFinite(f.a[k]) && Math.abs(f.a[k]) <= 100, f.id + ' ' + k + ' out of range'); }));
+const sig = new Set(F.map((f) => JSON.stringify(f.a))); assert(sig.size > F.length * 0.9, 'looks are really different from each other: ' + sig.size);
+const c = { filter: { id: 'f.teal-orange', k: 100 }, adj: { br: 5 } }, a = M.effAdj(c);
+assert(a.te > 0 && a.co > 0 && a.br === 5, 'effAdj reads a library look and adds the clip’s own adjust');
+c.filter.k = 50; assert(Math.abs(M.effAdj(c).te - a.te / 2) < 1e-9, 'strength scales a library look');
+console.log('filters-lib ok (' + F.length + ' looks, ' + cats.size + ' categories)');

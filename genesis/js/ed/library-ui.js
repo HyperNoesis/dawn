@@ -102,5 +102,33 @@
     more.hidden = true; body.prepend(box);
     json('index').then((d) => { index = d; if (!index.some((c) => c.id === view.sCat)) view.sCat = (index.find((c) => c.id.startsWith('smileys')) || index[0]).id; chipsFill(); fill(); }, () => { count.textContent = 'The sticker library could not load. Connect once, then it works offline.'; });
   };
+
+  /* ---------- filters (415 looks): categories, search, favourites; the thumbnail is the real frame through the look ---------- */
+  const FPAGE = 40, fview = { cat: 'All', q: '', n: FPAGE };
+  const baseF = PANELS.filters.build;
+  PANELS.filters.build = function (body) {
+    baseF.call(this, body);
+    const old = body.querySelector('.grid.fl'); if (!old || !M.FILTERS.length) return;
+    const tg = U.ui.mediaTargets(); if (!tg.length) return;
+    const favs = new Set(read('genesis.fav.fl')), cur = tg[0].filter.id, url = old.querySelector('.fthumb') && old.querySelector('.fthumb').style.backgroundImage;
+    const list = h('div', { class: 'grid fl', 'data-lib': 'filters' }), more = h('button', { class: 'btn', onclick: () => { fview.n += FPAGE; fill(); } }, 'Show more'), count = h('p', { class: 'mut' }), cats = h('div', { class: 'libbar', role: 'group', 'aria-label': 'Filter categories' });
+    const full = (f) => { const o = {}; M.ADJ_KEYS.forEach((k) => { o[k] = f.a[k] || 0; }); return o; };
+    function fill() {
+      const all = M.FILTERS.filter((f) => (fview.q ? (f.n + ' ' + f.cat).toLowerCase().includes(fview.q) : fview.cat === 'All' || (fview.cat === 'Favourites' ? favs.has(f.id) : f.cat === fview.cat)));
+      count.textContent = all.length ? all.length + (all.length === 1 ? ' filter' : ' filters') : fview.cat === 'Favourites' && !fview.q ? 'Tap the star on a filter to keep it here.' : 'Nothing matches. Try another word.';
+      list.textContent = '';
+      all.slice(0, fview.n).forEach((f) => {
+        const star = h('button', { class: 'fav' + (favs.has(f.id) ? ' on' : ''), 'aria-label': 'Favourite ' + f.n, 'aria-pressed': String(favs.has(f.id)), onclick: () => { if (favs.has(f.id)) favs.delete(f.id); else favs.add(f.id); write('genesis.fav.fl', Array.from(favs)); fill(); } }, '★');
+        list.append(h('div', { class: 'tilewrap' }, h('button', { class: 'tile ft' + (tg[0].filter.id === f.id ? ' on' : ''), 'data-filter': f.id, onclick: () => edit(() => tg.forEach((c) => { c.filter = { id: f.id, k: 100 }; })) }, h('div', { class: 'fthumb', style: (url ? 'background-image:' + url + ';' : '') + 'filter:' + M.cssFilter(full(f)) }), h('span', null, f.n)), star));
+      });
+      more.hidden = all.length <= fview.n;
+    }
+    function chipsFill() {
+      cats.textContent = '';
+      ['All', 'Favourites'].concat(Array.from(new Set(M.FILTERS.map((f) => f.cat)))).forEach((k) => cats.append(h('button', { class: 'chip' + (fview.cat === k ? ' on' : ''), onclick: () => { fview.cat = k; fview.n = FPAGE; chipsFill(); fill(); } }, k)));
+    }
+    old.replaceWith(h('div', null, search(fview.q, 'Search filters', (q) => { fview.q = q; fview.n = FPAGE; fill(); }), cats, count, list, more));
+    chipsFill(); fill();
+  };
   root.EdLibraryUI = { addSticker, svgOf };
 })(typeof window !== 'undefined' ? window : globalThis);
