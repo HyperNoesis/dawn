@@ -130,5 +130,36 @@
     old.replaceWith(h('div', null, search(fview.q, 'Search filters', (q) => { fview.q = q; fview.n = FPAGE; fill(); }), cats, count, list, more));
     chipsFill(); fill();
   };
+
+  /* ---------- effects (14 classic + the GPU library): categories, search, favourites ---------- */
+  const XPAGE = 36, xview = { cat: 'All', q: '', n: XPAGE };
+  const baseX = PANELS.effects.build;
+  PANELS.effects.build = function (body) {
+    baseX.call(this, body);
+    const old = body.querySelector('.grid.fx'); if (!old || M.FX.length < 20) return;
+    const favs = new Set(read('genesis.fav.fx')), f0 = U.ui.sc(), cur = f0 && f0.c.type === 'fx' ? f0.c : null;
+    const list = h('div', { class: 'grid fx', 'data-lib': 'effects' }), more = h('button', { class: 'btn', onclick: () => { xview.n += XPAGE; fill(); } }, 'Show more'), count = h('p', { class: 'mut' }), cats = h('div', { class: 'libbar', role: 'group', 'aria-label': 'Effect categories' });
+    const pick = (fx) => {
+      const g0 = U.ui.sc(), c0 = g0 && g0.c.type === 'fx' ? g0.c : null;
+      if (c0) edit(() => { c0.fx = fx.id; }); else edit(() => { const c = M.fxClip(S.eng.t, fx.id); M.addClip(S.p, c); S.sel = c.id; });
+      const g = U.ui.sc(); if (g) U.ui.previewAt(g.c.start, 1500);
+    };
+    function fill() {
+      const all = M.FX.filter((f) => (xview.q ? (f.n + ' ' + f.cat).toLowerCase().includes(xview.q) : xview.cat === 'All' || (xview.cat === 'Favourites' ? favs.has(f.id) : f.cat === xview.cat)));
+      count.textContent = all.length ? all.length + (all.length === 1 ? ' effect' : ' effects') : xview.cat === 'Favourites' && !xview.q ? 'Tap the star on an effect to keep it here.' : 'Nothing matches. Try another word.';
+      list.textContent = '';
+      all.slice(0, xview.n).forEach((fx) => {
+        const star = h('button', { class: 'fav' + (favs.has(fx.id) ? ' on' : ''), 'aria-label': 'Favourite ' + fx.n, 'aria-pressed': String(favs.has(fx.id)), onclick: () => { if (favs.has(fx.id)) favs.delete(fx.id); else favs.add(fx.id); write('genesis.fav.fx', Array.from(favs)); fill(); } }, '★');
+        list.append(h('div', { class: 'tilewrap' }, h('button', { class: 'tile fxt' + (cur && cur.fx === fx.id ? ' on' : ''), 'data-fx': fx.id, onclick: () => pick(fx) }, (root.EdPreviews ? root.EdPreviews.tile('fx', fx.id) : h('i', { class: 'fxd' })), h('span', null, fx.n)), star));
+      });
+      more.hidden = all.length <= xview.n;
+    }
+    function chipsFill() {
+      cats.textContent = '';
+      ['All', 'Favourites'].concat(Array.from(new Set(M.FX.map((f) => f.cat)))).forEach((k) => cats.append(h('button', { class: 'chip' + (xview.cat === k ? ' on' : ''), onclick: () => { xview.cat = k; xview.n = XPAGE; chipsFill(); fill(); } }, k)));
+    }
+    old.replaceWith(h('div', null, search(xview.q, 'Search effects', (q) => { xview.q = q; xview.n = XPAGE; fill(); }), cats, count, list, more));
+    chipsFill(); fill();
+  };
   root.EdLibraryUI = { addSticker, svgOf };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -404,7 +404,7 @@
       case 'blur': x.filter = 'blur(' + (i * 12 * pv('radius') * this._u()).toFixed(2) + 'px)'; x.drawImage(T.cv, 0, 0); break;
       case 'flash': x.fillStyle = '#fff'; x.globalAlpha = i * Math.pow(Math.max(0, Math.sin(lt * pv('rate'))), 12); x.fillRect(0, 0, w, h); break;
       case 'bars': { const bh = Math.min(h * 0.45, h * 0.14 * i * pv('height')); x.fillStyle = '#000'; x.fillRect(0, 0, w, bh); x.fillRect(0, h - bh, w, bh); break; }
-      default: break;
+      default: if (root.EdGLFx && root.EdGLFx.has(f.fx)) { this._fxBase(x); if (!root.EdGLFx.draw(x, T.cv, f.fx, { i, t: lt, a: pv('a'), b: pv('b') }, w, h)) x.drawImage(T.cv, 0, 0); } break;
     }
     x.restore();
   };
