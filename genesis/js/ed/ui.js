@@ -96,7 +96,7 @@
   const proxyBusy = new Set();
   async function useProxyBlob(id, pb) { const url = URL.createObjectURL(pb); S.eng.setProxyUrl(id, url); S.eng.refresh && S.eng.refresh(); }
   async function makeProxy(id, blob, info) {
-    const P = root.EdProxy; if (!P || !P.needs(info) || !P.supported() || proxyBusy.has(id)) return; proxyBusy.add(id);
+    const P = root.EdProxy; if (!P || !P.needs(info) || !P.supported() || proxyBusy.has(id) || (root.EdBin && (!root.EdBin.proxyLong() || await root.EdBin.hasAlpha(blob)))) return; proxyBusy.add(id);
     toast('Making a light preview copy so editing stays smooth…');
     try {
       const pb = await P.make(blob, info, null, null); if (!pb || !S.p || !S.p.assets[id]) return;

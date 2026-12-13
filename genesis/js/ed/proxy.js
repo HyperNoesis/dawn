@@ -18,7 +18,7 @@
   async function make(blob, info, onProgress, ctl) {
     if (!supported() || !needs(info)) return null;
     ctl = ctl || {}; let cancelled = false; ctl.cancel = () => { cancelled = true; };
-    const k = Math.min(1, PROXY_LONG / Math.max(info.w, info.h)), w = Math.round(info.w * k) & ~1, h = Math.round(info.h * k) & ~1, bitrate = Math.round(w * h * 30 * 0.08);
+    const k = Math.min(1, ((root.EdBin && root.EdBin.proxyLong()) || PROXY_LONG) / Math.max(info.w, info.h)), w = Math.round(info.w * k) & ~1, h = Math.round(info.h * k) & ~1, bitrate = Math.round(w * h * 30 * 0.08);
     const vc = await pick(w, h, bitrate); if (!vc) return null; const ac = await pickAudio();
     let mix = null;
     if (ac) { try { const oc = new OfflineAudioContext(2, 1, 48000); mix = await oc.decodeAudioData(await blob.arrayBuffer()); } catch (_) { mix = null; } }

@@ -181,3 +181,8 @@ Suite results: unit tests and editor suites pass (fixtures from `tools/make-test
 ## 2026-12-13: Step 2.1 Projects and home (not ticked: no real-device check)
 - F009 search, F010 folders (a folder exists while a project is in it), F012 select, move and delete, F015 storage cleanup (unused imports and leftover export jobs), F028 cover picker. Code: `js/ed/s21-home.js`.
 - Checked: `tools/unit/s21-home.test.js`, all unit tests, `tests/editor_s21_e2e.py` (headless Chromium at 390x844). Cover picking from real video frames and a desktop layout were not checked.
+
+## 2026-12-13: Step 2.2 Import and media bin (not ticked: no real-device check)
+- Code: `js/ed/s22-bin.js`, new "Project" tab in the media panel. F046-F048, F050-F052, F061, F063; F038 paste; F040/F041 screen and camera recorded as two clips; F058 alpha WebM skips the preview copy; F057 already worked through `EdAnim`.
+- Checked: `tools/unit/s22-bin.test.js`, all unit tests, `tests/editor_s22_e2e.py` (headless Chromium, phone width).
+- Not checked: screen/camera recording (needs a desktop browser with permission), paste, alpha in an exported file, desktop layout. Android Chrome cannot record the screen; the app says so.

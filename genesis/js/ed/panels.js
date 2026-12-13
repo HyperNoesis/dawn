@@ -32,7 +32,8 @@
   PANELS.media = {
     title: () => (S.mediaOverlay ? 'Add overlay (picture-in-picture)' : 'Add media'),
     build(body) {
-      body.append(tabs([['lib', 'Library'], ['env', 'Backgrounds'], ['dev', 'This device']], S.mediaTab, (k) => { S.mediaTab = k; S.mediaSel.clear(); U.renderSheet(); }));
+      body.append(tabs([['bin', 'Project'], ['lib', 'Library'], ['env', 'Backgrounds'], ['dev', 'This device']], S.mediaTab, (k) => { S.mediaTab = k; S.mediaSel.clear(); U.renderSheet(); }));
+      if (S.mediaTab === 'bin') { root.EdBin.build(body); return; }
       if (S.mediaTab === 'dev') {
         body.append(h('button', { class: 'btn key big', onclick: () => pick('video/*,image/*,audio/*', true, (f) => U.importBlobs(f.map((x) => ({ blob: x, name: x.name })), { overlay: S.mediaOverlay })) }, I('plus', 20), 'Choose photos, videos or audio'),
           h('p', { class: 'mut' }, 'Files are copied into this project so it keeps working offline.')); return;

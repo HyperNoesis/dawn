@@ -1,0 +1,11 @@
+const assert = require('assert'), B = require('../../js/ed/s22-bin.js');
+const a = [{ name: 'b10', dur: 2, added: 1 }, { name: 'b2', dur: 9, added: 2, fav: true, bin: 'x' }, { name: 'logo', wm: true }];
+assert.deepStrictEqual(B.select(a, { sort: 'name' }).map((x) => x.name), ['b2', 'b10']);
+assert.deepStrictEqual(B.select(a, { sort: 'length' }).map((x) => x.name), ['b2', 'b10']);
+assert.strictEqual(B.select(a, { fav: true }).length, 1);
+assert.strictEqual(B.select(a, { folder: 'x' }).length, 1);
+assert.deepStrictEqual(B.range(10, 2, 5), { in: 2, dur: 3 });
+assert.ok(B.range(10, 8, 1).dur >= 0.09);
+assert.deepStrictEqual(B.codecs('..avc1..mp4a..'), ['H.264', 'AAC']);
+assert.deepStrictEqual(B.usage({ tracks: [{ clips: [{ assetId: 'q' }, { assetId: 'q' }, {}] }] }), { q: 2 });
+console.log('s22-bin ok');
