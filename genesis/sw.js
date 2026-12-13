@@ -6,7 +6,7 @@
 
 // Bump on every deploy that touches js/*, css/*, or SHELL_ASSETS — this is
 // what forces an already-installed client to drop stale cached files.
-const SHELL_CACHE = 'genesis-shell-v283';
+const SHELL_CACHE = 'genesis-shell-v284';
 const RUNTIME_CACHE = 'genesis-runtime-v11';
 
 const SHELL_ASSETS = [
@@ -134,7 +134,7 @@ self.addEventListener('fetch', (event) => {
           if (res && res.ok) { const copy = res.clone(); caches.open(SHELL_CACHE).then((c) => c.put(req, copy)).catch(() => {}); }
           return iso(res);
         })
-        .catch(() => caches.match(req).then(iso))
+        .catch(() => caches.match(req, { ignoreSearch: req.mode === 'navigate' }).then(iso)) // ?next= and ?rec= pages must open offline too
     );
     return;
   }
