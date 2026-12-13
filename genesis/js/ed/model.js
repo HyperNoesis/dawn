@@ -41,6 +41,64 @@
     { id: 'ghost', n: 'Ghost Trail' }, { id: 'mirror', n: 'Mirror' }, { id: 'pixel', n: 'Pixelate' }, { id: 'blur', n: 'Soft Blur' },
     { id: 'flash', n: 'Strobe' }, { id: 'bars', n: 'Cinema Bars' }
   ];
+
+  /* ---------- Step 1.16: effect parameters, stacking, one-layer targets (F454 F455 F457) ----------
+     Every effect has a list of controls. The panel is built from this table, the engine reads the values with fxVal,
+     and a value equal to its default is not stored, so projects saved before this step look exactly as before. */
+  const num = (id, n, min, max, step, def, unit) => ({ id, n, kind: 'num', min, max, step, def, unit: unit || 'x' });
+  const FX_PARAMS = {
+    zigzag: [num('speed', 'Speed', 0, 3, 0.05, 0.8), num('cycles', 'Zigzags', 1, 8, 0.25, 3, '')],
+    wave: [num('speed', 'Speed', 0, 3, 0.05, 0.8), num('cycles', 'Waves', 1, 8, 0.25, 3, '')],
+    glitch: [num('count', 'Amount of slices', 0.2, 3, 0.05, 1), num('slice', 'Slice height', 0.01, 0.2, 0.01, 0.06, ''), num('split', 'Colour split chance', 0, 1, 0.05, 0.6, '')],
+    rgb: [num('spread', 'Spread', 0, 3, 0.05, 1), num('wobble', 'Wobble', 0, 3, 0.05, 1)],
+    shake: [num('zoom', 'Zoom', 1, 1.3, 0.01, 1.07)],
+    pulse: [num('rate', 'Pulses per second', 0.25, 4, 0.05, 1, ''), num('strength', 'Strength', 0, 3, 0.05, 1)],
+    vhs: [num('lines', 'Scan lines', 0, 2, 0.05, 1)],
+    glow: [num('radius', 'Glow size', 0.2, 3, 0.05, 1)],
+    ghost: [num('trail', 'Trail strength', 0.2, 1.6, 0.05, 1)],
+    mirror: [{ id: 'side', n: 'Mirror from', kind: 'enum', def: 'left', options: [['left', 'Left'], ['right', 'Right'], ['top', 'Top'], ['bottom', 'Bottom']] }],
+    pixel: [num('size', 'Block size', 0.25, 3, 0.05, 1)],
+    blur: [num('radius', 'Blur size', 0.2, 3, 0.05, 1)],
+    flash: [num('rate', 'Flashes per second', 2, 30, 1, 10, '')],
+    bars: [num('height', 'Bar height', 0.2, 3, 0.05, 1)]
+  };
+  const fxParams = (id) => FX_PARAMS[id] || [];
+  const fxParam = (id, k) => fxParams(id).find((q) => q.id === k) || null;
+  /* the value an effect clip uses for control k: what was set (kept inside the control's limits), else the default */
+  function fxVal(f, k) {
+    const q = fxParam(f && f.fx, k); if (!q) return undefined;
+    const v = f.fxp ? f.fxp[k] : undefined;
+    if (q.kind === 'enum') return q.options.some((o) => o[0] === v) ? v : q.def;
+    return typeof v === 'number' && isFinite(v) ? clamp(v, q.min, q.max) : q.def;
+  }
+  /* set one control; returns false for an unknown control or a value that is not a number or a listed choice */
+  function setFxParam(f, k, v) {
+    const q = fxParam(f.fx, k); if (!q) return false;
+    if (q.kind === 'enum') { if (!q.options.some((o) => o[0] === v)) return false; }
+    else { if (typeof v !== 'number' || !isFinite(v)) return false; v = clamp(v, q.min, q.max); }
+    f.fxp = f.fxp || {};
+    if (v === q.def) delete f.fxp[k]; else f.fxp[k] = v;
+    if (!Object.keys(f.fxp).length) delete f.fxp;
+    return true;
+  }
+  const resetFxParams = (f) => { delete f.fxp; };
+  /* switching to another effect drops the controls that effect does not have */
+  function setFxKind(f, id) { f.fx = id; if (f.fxp) { Object.keys(f.fxp).forEach((k) => { if (!fxParam(id, k)) delete f.fxp[k]; }); if (!Object.keys(f.fxp).length) delete f.fxp; } }
+  /* F457: the effect clips on screen at time t, in the order they are drawn (bottom of the stack first) */
+  const fxStackAt = (p, t) => { const out = []; p.tracks.forEach((tr) => { if (!tr.hidden && tr.kind === 'fx') tr.clips.forEach((c) => { if (t >= c.start - 1e-6 && t < c.start + c.dur - 1e-6) out.push(c); }); }); return out; };
+  /* picture clips an effect can be pinned to at time t */
+  const fxTargetsAt = (p, t) => { const out = []; p.tracks.forEach((tr) => { if (!tr.hidden && (tr.kind === 'main' || tr.kind === 'overlay')) tr.clips.forEach((c) => { if ((c.type === 'video' || c.type === 'image') && t >= c.start - 1e-6 && t < c.start + c.dur - 1e-6) out.push(c); }); }); return out; };
+  /* an effect pinned to a clip that has since been deleted draws nothing, and the panel offers to free it */
+  const fxOrphan = (p, f) => !!f.target && !findClip(p, f.target);
+  function setFxTarget(p, f, id) {
+    if (id == null) { delete f.target; return true; }
+    const t = findClip(p, id); if (!t || (t.c.type !== 'video' && t.c.type !== 'image')) return false;
+    f.target = id; return true;
+  }
+  /* F455: another effect over the same stretch of time and the same target, on its own lane, drawn after (on top of) the others */
+  function stackFx(p, f, fx) {
+    const c = fxClip(f.start, fx); c.dur = f.dur; if (f.target) c.target = f.target; return addClip(p, c);
+  }
   const TRANSITIONS = [
     { id: 'fade', n: 'Dissolve' }, { id: 'black', n: 'Dip Black' }, { id: 'white', n: 'Flash' }, { id: 'slideL', n: 'Slide Left' },
     { id: 'slideR', n: 'Slide Right' }, { id: 'slideU', n: 'Slide Up' }, { id: 'slideD', n: 'Slide Down' }, { id: 'zoom', n: 'Zoom In' }, { id: 'zoomout', n: 'Zoom Out' },
@@ -519,7 +577,7 @@
 
   const fmt = (s) => { s = Math.max(0, s || 0); const m = Math.floor(s / 60), r = s - m * 60; return m + ':' + (r < 10 ? '0' : '') + r.toFixed(1); };
 
-  root.EdModel = { uid, clamp, clone, RATIOS, ratioOf, FILTERS, ADJ, ADJ_KEYS, FX, TRANSITIONS, pickCuts, cutAt, findSilences, findHighlights, cutRanges, reframeOffset, TEXT_PRESETS, TEXT_TEMPLATES, templateClip, FONTS, ANIM_IN, ANIM_OUT, ANIM_LOOP, STICKERS, BLENDS, MASKS, CK_COLORS, ckOf, cutoutOn, CROP_RATIOS, SPEED_CURVES, KF_PROPS, KF_PRESETS, KF_TRACKS, CLIP_IN, CLIP_OUT, COMBOS, toggleVolKf, moveKf, kfNear, clearMotion, autoMotion, autoMotionAll,
+  root.EdModel = { FX_PARAMS, fxParams, fxParam, fxVal, setFxParam, resetFxParams, setFxKind, fxStackAt, fxTargetsAt, fxOrphan, setFxTarget, stackFx, uid, clamp, clone, RATIOS, ratioOf, FILTERS, ADJ, ADJ_KEYS, FX, TRANSITIONS, pickCuts, cutAt, findSilences, findHighlights, cutRanges, reframeOffset, TEXT_PRESETS, TEXT_TEMPLATES, templateClip, FONTS, ANIM_IN, ANIM_OUT, ANIM_LOOP, STICKERS, BLENDS, MASKS, CK_COLORS, ckOf, cutoutOn, CROP_RATIOS, SPEED_CURVES, KF_PROPS, KF_PRESETS, KF_TRACKS, CLIP_IN, CLIP_OUT, COMBOS, toggleVolKf, moveKf, kfNear, clearMotion, autoMotion, autoMotionAll,
     hasCurve, mAt, srcAt, rateAt, ltAt, cut, trimL, trimR, toggleReverse, setCurve, pasteClip, duckGain, copyGrade, COMPS, masterOf, lufsOf, toggleMarker, detachAudio, reattachAudio, eqOf, VOICES, voiceOf, DENOISE, denoiseOf, EQ_BANDS, cropOf, maskOf, parseSRT, toSRT, cropToRatio,
     newProject, baseClip, textClip, stickerClip, shapeClip, SHAPE_GLYPH, WM_POS, fxClip, kindOfClip, findClip, duration, mainTrack, repack, overlaps, laneFor, tidy, displayLanes, addClip, removeClip, dupClip, splitAt, moveClip,
     srcLimit, setSpeed, setLength, stretch, MIN_SPEED, MAX_SPEED, MAX_PLAY_RATE, maxDur, ease, propAt, EASINGS, parseBz, bezier, easeFn, setEase, easeAt, kfTimes, upsertKf, hasKf, hasKfAt, setProp, toggleKf, applyKfPreset, effAdj, cssFilter, plan, activeOf, detectBeats, snap, History, restore, fmt };

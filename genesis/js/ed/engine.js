@@ -211,14 +211,15 @@
     pl.forEach((it) => {
       if (it.c) {
         if (it.main && this.p.bg.type === 'blur') this._blurBg(it.c);
-        if (this._layer(it.c, t, this.L[0])) this._comp(this.L[0], it.c, t);
+        if (this._layer(it.c, t, this.L[0])) { this._tfx(it.c, t, this.L[0]); this._comp(this.L[0], it.c, t); }
       } else {
         if (this.p.bg.type === 'blur') this._blurBg(it.p < 0.5 ? it.a : it.b);
         const okA = this._layer(it.a, t, this.L[0]), okB = this._layer(it.b, t, this.L[1]);
+        if (okA) this._tfx(it.a, t, this.L[0]); if (okB) this._tfx(it.b, t, this.L[1]);
         if (okA && okB) this._trans(it.type, it.p, this.L[0], this.L[1]); else if (okA) this._comp(this.L[0], it.a, t); else if (okB) this._comp(this.L[1], it.b, t);
       }
     });
-    M.activeOf(this.p, ['fx'], t).forEach((f) => this._fx(f, t));
+    M.activeOf(this.p, ['fx'], t).forEach((f) => { if (!f.target) this._fx(f, t); }); /* an effect pinned to one clip is drawn on that clip's layer above */
     M.activeOf(this.p, ['text'], t).forEach((c) => { if (c.type === 'text') this._text(c, t); else this._sticker(c, t); });
     { const wm = this.p.watermark, wa = wm && wm.enabled && this.assets[wm.assetId]; if (wa && wa.img && root.EdGraphics) root.EdGraphics.drawWatermark(this.x, wa.img, wm, this.w, this.h); } /* F508: always last, so it sits above everything */
     this.onDrew && this.onDrew();
@@ -346,43 +347,58 @@
 
   /* ---------- global effects ---------- */
   P._rgb = function (src, off) {
-    const x = this.x, S = this.S, w = this.w, h = this.h; x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-over'; x.fillStyle = '#000'; x.fillRect(0, 0, w, h); x.globalCompositeOperation = 'lighter';
+    const x = this.x, S = this.S, w = this.w, h = this.h; x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-over'; if (this._tgt) x.clearRect(0, 0, w, h); else { x.fillStyle = '#000'; x.fillRect(0, 0, w, h); } x.globalCompositeOperation = 'lighter';
     [['#f00', -off], ['#0f0', 0], ['#00f', off]].forEach((q) => {
       S.x.setTransform(1, 0, 0, 1, 0, 0); S.x.globalCompositeOperation = 'source-over'; S.x.clearRect(0, 0, w, h); S.x.drawImage(src, q[1], 0);
       S.x.globalCompositeOperation = 'multiply'; S.x.fillStyle = q[0]; S.x.fillRect(0, 0, w, h); x.drawImage(S.cv, 0, 0);
     });
     x.restore();
   };
+  /* what an effect that needs a plain background paints first: the project colour, or nothing when it runs on one layer (F457) */
+  P._fxBase = function (x) { if (this._tgt) x.clearRect(0, 0, this.w, this.h); else { x.fillStyle = this.p.bg.color || '#000'; x.fillRect(0, 0, this.w, this.h); } };
+  /* F457: run effect f on one layer's canvas instead of the finished picture */
+  P._fxOn = function (L, f, t) {
+    const sx = this.x, sc = this.cv; this.x = L.x; this.cv = L.cv; this._tgt = true;
+    try { this._fx(f, t); } finally { this.x = sx; this.cv = sc; this._tgt = false; }
+  };
+  P._tfx = function (c, t, L) { M.activeOf(this.p, ['fx'], t).forEach((f) => { if (f.target === c.id) this._fxOn(L, f, t); }); };
   P._fx = function (f, t) {
-    const x = this.x, w = this.w, h = this.h, i = clamp((f.fxi == null ? 65 : f.fxi) / 100, 0, 1), T = this.T, lt = t - f.start;
+    const x = this.x, w = this.w, h = this.h, i = clamp((f.fxi == null ? 65 : f.fxi) / 100, 0, 1), T = this.T, lt = t - f.start, pv = (k) => M.fxVal(f, k);
     T.x.setTransform(1, 0, 0, 1, 0, 0); T.x.globalAlpha = 1; T.x.globalCompositeOperation = 'source-over'; T.x.filter = 'none'; T.x.clearRect(0, 0, w, h); T.x.drawImage(this.cv, 0, 0);
     x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over';
     switch (f.fx) {
-      case 'shake': x.fillStyle = this.p.bg.color || '#000'; x.fillRect(0, 0, w, h); x.translate(w / 2, h / 2); x.rotate((Math.random() - 0.5) * 0.03 * i); x.scale(1.07, 1.07); x.drawImage(T.cv, -w / 2 + (Math.random() - 0.5) * w * 0.05 * i, -h / 2 + (Math.random() - 0.5) * h * 0.03 * i); break;
-      case 'pulse': { const k = 1 + 0.14 * i * Math.pow(Math.abs(Math.sin(lt * Math.PI * 2)), 6); x.translate(w / 2, h / 2); x.scale(k, k); x.drawImage(T.cv, -w / 2, -h / 2); break; }
+      case 'shake': this._fxBase(x); x.translate(w / 2, h / 2); x.rotate((Math.random() - 0.5) * 0.03 * i); x.scale(pv('zoom'), pv('zoom')); x.drawImage(T.cv, -w / 2 + (Math.random() - 0.5) * w * 0.05 * i, -h / 2 + (Math.random() - 0.5) * h * 0.03 * i); break;
+      case 'pulse': { const k = 1 + 0.14 * i * pv('strength') * Math.pow(Math.abs(Math.sin(lt * Math.PI * 2 * pv('rate'))), 6); x.translate(w / 2, h / 2); x.scale(k, k); x.drawImage(T.cv, -w / 2, -h / 2); break; }
       case 'wave': case 'zigzag': {
-        x.fillStyle = this.p.bg.color || '#000'; x.fillRect(0, 0, w, h); const n = Math.max(24, Math.round(h / 14)), sh = h / n, amp = w * 0.055 * i;
-        for (let k = 0; k < n; k++) { const ph = k / n * 3 + lt * 0.8, o = f.fx === 'wave' ? Math.sin(ph * TAU) : tri(ph); x.drawImage(T.cv, 0, k * sh, w, sh + 1, o * amp - amp, k * sh, w + amp * 2, sh + 1); }
+        this._fxBase(x); const n = Math.max(24, Math.round(h / 14)), sh = h / n, amp = w * 0.055 * i;
+        for (let k = 0; k < n; k++) { const ph = k / n * pv('cycles') + lt * pv('speed'), o = f.fx === 'wave' ? Math.sin(ph * TAU) : tri(ph); x.drawImage(T.cv, 0, k * sh, w, sh + 1, o * amp - amp, k * sh, w + amp * 2, sh + 1); }
         break;
       }
       case 'glitch': {
-        x.drawImage(T.cv, 0, 0); const n = 5 + Math.round(9 * i);
-        for (let k = 0; k < n; k++) { const y = Math.random() * h, sh = h * (0.01 + Math.random() * 0.06); x.drawImage(T.cv, 0, y, w, sh, (Math.random() - 0.5) * w * 0.28 * i, y, w, sh); }
-        if (Math.random() < 0.6) { T.x.clearRect(0, 0, w, h); T.x.drawImage(this.cv, 0, 0); this._rgb(T.cv, w * 0.012 * i); }
+        x.drawImage(T.cv, 0, 0); const n = Math.round((5 + 9 * i) * pv('count'));
+        for (let k = 0; k < n; k++) { const y = Math.random() * h, sh = h * (0.01 + Math.random() * pv('slice')); x.drawImage(T.cv, 0, y, w, sh, (Math.random() - 0.5) * w * 0.28 * i, y, w, sh); }
+        if (Math.random() < pv('split')) { T.x.clearRect(0, 0, w, h); T.x.drawImage(this.cv, 0, 0); this._rgb(T.cv, w * 0.012 * i); }
         break;
       }
-      case 'rgb': this._rgb(T.cv, w * 0.01 * i + w * 0.008 * i * Math.sin(lt * 18)); break;
-      case 'vhs': { this._rgb(T.cv, w * 0.007 * i + 1); x.fillStyle = 'rgba(0,0,0,' + 0.22 * i + ')'; for (let y = 0; y < h; y += 4) x.fillRect(0, y, w, 1.5); x.fillStyle = 'rgba(255,255,255,' + 0.1 * i + ')'; x.fillRect(0, ((lt * 0.35) % 1) * h, w, h * 0.035); break; }
-      case 'glow': x.globalCompositeOperation = 'lighter'; x.globalAlpha = 0.6 * i; x.filter = 'blur(' + Math.round(w / 50) + 'px) brightness(1.25)'; x.drawImage(T.cv, 0, 0); break;
-      case 'ghost': { if (this.G.has) { x.globalAlpha = 0.18 + 0.5 * i; x.drawImage(this.G.cv, 0, 0); } this.G.x.globalAlpha = 1; this.G.x.drawImage(this.cv, 0, 0); this.G.has = true; break; }
-      case 'mirror': x.translate(w, 0); x.scale(-1, 1); x.drawImage(T.cv, 0, 0, w / 2, h, 0, 0, w / 2, h); break;
+      case 'rgb': this._rgb(T.cv, w * 0.01 * i * pv('spread') + w * 0.008 * i * pv('wobble') * Math.sin(lt * 18)); break;
+      case 'vhs': { this._rgb(T.cv, w * 0.007 * i + 1); x.fillStyle = 'rgba(0,0,0,' + 0.22 * i * pv('lines') + ')'; for (let y = 0; y < h; y += 4) x.fillRect(0, y, w, 1.5); x.fillStyle = 'rgba(255,255,255,' + 0.1 * i + ')'; x.fillRect(0, ((lt * 0.35) % 1) * h, w, h * 0.035); break; }
+      case 'glow': x.globalCompositeOperation = 'lighter'; x.globalAlpha = 0.6 * i; x.filter = 'blur(' + Math.round(w / 50 * pv('radius')) + 'px) brightness(1.25)'; x.drawImage(T.cv, 0, 0); break;
+      case 'ghost': { if (this.G.has) { x.globalAlpha = Math.min(0.95, (0.18 + 0.5 * i) * pv('trail')); x.drawImage(this.G.cv, 0, 0); } this.G.x.globalAlpha = 1; this.G.x.drawImage(this.cv, 0, 0); this.G.has = true; break; }
+      case 'mirror': {
+        const side = pv('side');
+        if (side === 'left') { x.translate(w, 0); x.scale(-1, 1); x.drawImage(T.cv, 0, 0, w / 2, h, 0, 0, w / 2, h); }
+        else if (side === 'right') { x.translate(w, 0); x.scale(-1, 1); x.drawImage(T.cv, w / 2, 0, w / 2, h, w / 2, 0, w / 2, h); }
+        else if (side === 'top') { x.translate(0, h); x.scale(1, -1); x.drawImage(T.cv, 0, 0, w, h / 2, 0, 0, w, h / 2); }
+        else { x.translate(0, h); x.scale(1, -1); x.drawImage(T.cv, 0, h / 2, w, h / 2, 0, h / 2, w, h / 2); }
+        break;
+      }
       case 'pixel': {
-        const ps = Math.max(2, Math.round(4 + 40 * i)), sw = Math.ceil(w / ps), sh = Math.ceil(h / ps); this.S.x.setTransform(1, 0, 0, 1, 0, 0); this.S.x.clearRect(0, 0, w, h); this.S.x.drawImage(T.cv, 0, 0, w, h, 0, 0, sw, sh);
+        const ps = Math.max(2, Math.round((4 + 40 * i) * pv('size'))), sw = Math.ceil(w / ps), sh = Math.ceil(h / ps); this.S.x.setTransform(1, 0, 0, 1, 0, 0); this.S.x.clearRect(0, 0, w, h); this.S.x.drawImage(T.cv, 0, 0, w, h, 0, 0, sw, sh);
         x.imageSmoothingEnabled = false; x.drawImage(this.S.cv, 0, 0, sw, sh, 0, 0, sw * ps, sh * ps); break;
       }
-      case 'blur': x.filter = 'blur(' + (i * 12).toFixed(1) + 'px)'; x.drawImage(T.cv, 0, 0); break;
-      case 'flash': x.fillStyle = '#fff'; x.globalAlpha = i * Math.pow(Math.max(0, Math.sin(lt * 10)), 12); x.fillRect(0, 0, w, h); break;
-      case 'bars': x.fillStyle = '#000'; x.fillRect(0, 0, w, h * 0.14 * i); x.fillRect(0, h - h * 0.14 * i, w, h * 0.14 * i); break;
+      case 'blur': x.filter = 'blur(' + (i * 12 * pv('radius')).toFixed(1) + 'px)'; x.drawImage(T.cv, 0, 0); break;
+      case 'flash': x.fillStyle = '#fff'; x.globalAlpha = i * Math.pow(Math.max(0, Math.sin(lt * pv('rate'))), 12); x.fillRect(0, 0, w, h); break;
+      case 'bars': { const bh = Math.min(h * 0.45, h * 0.14 * i * pv('height')); x.fillStyle = '#000'; x.fillRect(0, 0, w, bh); x.fillRect(0, h - bh, w, bh); break; }
       default: break;
     }
     x.restore();

@@ -232,6 +232,25 @@
     draw(); return box;
   }
 
+  /* Step 1.16: per-effect controls (F454), apply-to-one-clip (F457) and the stack at the playhead (F455) */
+  function fxControls(body, cur) {
+    const ps = M.fxParams(cur.fx);
+    ps.forEach((q) => {
+      if (q.kind === 'enum') {
+        body.append(h('div', { class: 'chips' }, [h('span', { class: 'mut' }, q.n + ': ')].concat(q.options.map((o) => h('button', { class: 'chip' + (M.fxVal(cur, q.id) === o[0] ? ' on' : ''), onclick: () => { edit(() => { M.setFxParam(cur, q.id, o[0]); }); previewAt(cur.start, 1200); } }, o[1])))));
+      } else {
+        body.append(slider(q.n, q.min, q.max, q.step, () => M.fxVal(cur, q.id), (v) => { M.setFxParam(cur, q.id, v); }, (v) => (q.unit === 'x' ? (Math.round(v * 100) / 100) + '×' : String(Math.round(v * 100) / 100))));
+      }
+    });
+    if (cur.fxp) body.append(h('button', { class: 'btn', onclick: () => { edit(() => { M.resetFxParams(cur); }); } }, 'Reset effect settings'));
+    const tg = M.fxTargetsAt(S.p, cur.start), orphan = M.fxOrphan(S.p, cur);
+    body.append(h('div', { class: 'chips' }, [h('span', { class: 'mut' }, 'Apply to: '), h('button', { class: 'chip' + (!cur.target ? ' on' : ''), onclick: () => { edit(() => { M.setFxTarget(S.p, cur, null); }); } }, 'Everything')]
+      .concat(tg.map((c, k) => h('button', { class: 'chip' + (cur.target === c.id ? ' on' : ''), onclick: () => { edit(() => { M.setFxTarget(S.p, cur, c.id); }); } }, (c.name || (c.type === 'image' ? 'Photo ' : 'Clip ')) + (c.name ? '' : (k + 1)))))));
+    if (orphan) body.append(h('p', { class: 'mut' }, 'The clip this effect was pinned to is gone, so it shows nothing. Choose Everything or another clip.'));
+    const st = M.fxStackAt(S.p, S.eng.t);
+    if (st.length > 1) body.append(h('p', { class: 'mut' }, st.length + ' effects are stacked here, drawn bottom to top in the order of the timeline lanes.'));
+    body.append(h('button', { class: 'btn', onclick: () => { edit(() => { const c = M.stackFx(S.p, cur, cur.fx); S.sel = c.id; }); } }, 'Add another effect on top'));
+  }
   /* ---------- effects ---------- */
   PANELS.effects = {
     title: 'Effects', keep: true,
@@ -241,6 +260,7 @@
         if (cur) edit(() => { cur.fx = fx.id; }); else edit(() => { const c = M.fxClip(S.eng.t, fx.id); M.addClip(S.p, c); S.sel = c.id; });
         const g = sc(); if (g) previewAt(g.c.start, 1500);
       } }, (root.EdPreviews ? root.EdPreviews.tile('fx', fx.id) : h('i', { class: 'fxd' })), h('span', null, fx.n)))));
+      if (cur) fxControls(body, cur);
       if (cur) body.append(slider('Intensity', 0, 100, 1, () => (cur.fxi == null ? 65 : cur.fxi), (v) => { cur.fxi = v; }, (v) => Math.round(v) + '%'));
       body.append(h('p', { class: 'mut' }, cur ? 'Drag the effect’s edges on the timeline to choose where it starts and ends.' : 'An effect is added at the playhead and applies to everything beneath it.'));
     }
