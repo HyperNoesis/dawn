@@ -24,3 +24,7 @@
 .tl-add{top:3px;right:8px;width:26px;height:26px;box-shadow:none}
 .tl-add svg{width:16px;height:16px}
 .tl-add::after{content:"";position:absolute;inset:-9px}
+/* 4. desktop toolbar wraps instead of clipping; empty messages span the whole grid */
+@media(min-width:980px){.tools,.sheet-open .tools{flex-wrap:wrap;justify-content:center;overflow:visible}}
+.sh-body .empty{grid-column:1/-1}
+.sh-body:empty::after{content:"Pick a tool below to see its settings"}
