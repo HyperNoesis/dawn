@@ -197,6 +197,7 @@
       try { await St.putJobChunk(jid + ':' + job.segs, seg); job.segs++; job.nextFrame = nextFrame; job.updated = Date.now(); await St.putJob(job); } catch (_) { /* storage full: the export still finishes, it just cannot be resumed */ persist = false; }
       seg = [];
     };
+    eng.exact = true;
     try {
       /* audio is mixed up front (offline, quick) and encoded after the frames, so a cancel wastes little */
       cut = await openCutouts(eng, o.onStatus);
@@ -221,7 +222,7 @@
       }
       venc.close(); muxer.finalize(); prog(1); await discardJob(p);
       return new Blob([target.buffer], { type: 'video/mp4' });
-    } finally { try { if (cut) cut.close(); } catch (_) { /* ignore */ } try { if (venc.state !== 'closed') venc.close(); } catch (_) { /* ignore */ } eng.setSize(prevLong); await eng.renderAt(0); }
+    } finally { eng.exact = false; try { if (cut) cut.close(); } catch (_) { /* ignore */ } try { if (venc.state !== 'closed') venc.close(); } catch (_) { /* ignore */ } eng.setSize(prevLong); await eng.renderAt(0); }
   }
 
   root.EdExport = { PRESETS, longSide, bitrateFor, avcCodec, capabilities, exportMp4, mixAudio, pickVideoCodec, openCutouts, projSig, sigOf, pendingJob, discardJob, segFramesOf, fnv };

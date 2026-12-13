@@ -23,6 +23,9 @@
     this.onTick = null; this.onEnd = null; this.onDrew = null; this.ac = null; this.L = []; this.T = null; this.S = null; this.G = null; this.grainTile = null;
   }
   const P = Engine.prototype;
+  /* B21: "random" effects are seeded by timeline time, so preview and export draw the same pixels. Pixel sizes follow the frame size. */
+  const seeded = (t, k) => (root.Ed121 ? root.Ed121.rng(t, k) : Math.random);
+  P._u = function () { return Math.max(this.w, this.h) / 1280; };
 
   P.setProject = function (p) { this.p = p; this.setSize(this.long); this.refresh(); };
   P.setSize = function (long) {
@@ -156,7 +159,7 @@
           if (Math.abs(el.currentTime - st) > (M.hasCurve(c) ? 0.15 : 0.28)) el.currentTime = st;
           if (el.paused) { if (Math.abs(el.currentTime - st) > 0.05) el.currentTime = st; el.play().catch(() => {}); }
         }
-      } else { if (!el.paused) el.pause(); if (e.rev) this._revStop(e); if (Math.abs(el.currentTime - st) > 0.03) el.currentTime = st; }
+      } else { if (!el.paused) el.pause(); if (e.rev) this._revStop(e); if (Math.abs(el.currentTime - st) > 0.004) el.currentTime = st; } /* B21: within 4 ms, or 50 and 60 fps repeat frames */
     });
     this.pool.forEach((e, id) => { if (!need.has(id)) { if (!e.el.paused) e.el.pause(); if (e.rev) this._revStop(e); } });
     this.p.tracks.forEach((tr) => {
@@ -170,7 +173,7 @@
   };
   P._ready = async function (ents, tok) {
     const t0 = performance.now();
-    while (performance.now() - t0 < 450) {
+    while (performance.now() - t0 < (this.exact ? 5000 : 450)) { /* export waits for the real frame */
       if (tok !== this.tok) return false;
       if (ents.every((e) => !e.el.seeking && e.el.readyState >= 2)) return true;
       await sleep(16);
@@ -193,7 +196,7 @@
       if (!this.playing) return;
       this.t = this._tb + (performance.now() - this._t0) / 1000;
       if (this.t >= this.dur) { this.t = this.dur; this._frame(Math.max(0, this.dur - 0.001), false); this.pause(); this.onTick && this.onTick(this.t, true); this.onEnd && this.onEnd(); return; }
-      this._frame(this.t, true); this.onTick && this.onTick(this.t, false); this.raf = requestAnimationFrame(loop);
+      const now = performance.now(); if (!this.maxFps || now - (this._drawn || 0) >= 1000 / this.maxFps - 4) { this._drawn = now; this._frame(this.t, true); } this.onTick && this.onTick(this.t, false); this.raf = requestAnimationFrame(loop);
     };
     loop();
   };
@@ -205,7 +208,7 @@
 
   /* ---------- drawing ---------- */
   P._draw = function (pl, t) {
-    const x = this.x, w = this.w, h = this.h; this.boxes = {};
+    const x = this.x, w = this.w, h = this.h; this.boxes = {}; this._dt = t;
     x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; x.filter = 'none';
     x.fillStyle = this.p.bg.color || '#000'; x.fillRect(0, 0, w, h);
     pl.forEach((it) => {
@@ -231,7 +234,7 @@
   };
   P._blurBg = function (c) {
     const s = this._src(c); if (!s) return; const sw = s.videoWidth || s.naturalWidth, sh = s.videoHeight || s.naturalHeight; if (!sw) return;
-    const k = Math.max(this.w / sw, this.h / sh) * 1.2, x = this.x; x.save(); x.filter = 'blur(22px) brightness(.55)';
+    const k = Math.max(this.w / sw, this.h / sh) * 1.2, x = this.x; x.save(); x.filter = 'blur(' + (22 * this._u()).toFixed(2) + 'px) brightness(.55)';
     x.drawImage(s, (this.w - sw * k) / 2, (this.h - sh * k) / 2, sw * k, sh * k); x.restore();
   };
   /* chroma key / cutout: work on a (possibly downscaled) copy of the frame so the original element stays untouched */
@@ -305,8 +308,8 @@
     if (a.fa > 0) { x.fillStyle = 'rgba(200,200,206,' + (a.fa / 100 * 0.35) + ')'; x.fillRect(0, 0, w, h); }
     if (a.vi > 0) { const g = x.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.25, w / 2, h / 2, Math.max(w, h) * 0.7); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,' + (a.vi / 100 * 0.85) + ')'); x.fillStyle = g; x.fillRect(0, 0, w, h); }
     if (a.gr > 0) {
-      if (!this.grainTile) { const g = mk(64, 64), d = g.x.createImageData(64, 64); for (let i = 0; i < d.data.length; i += 4) { const v = Math.random() * 255; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 255; } g.x.putImageData(d, 0, 0); this.grainTile = g.cv; }
-      x.globalAlpha = a.gr / 100 * 0.4; x.fillStyle = x.createPattern(this.grainTile, 'repeat'); x.translate(Math.random() * 64, Math.random() * 64); x.fillRect(-64, -64, w + 64, h + 64);
+      if (!this.grainTile) { const G = seeded(0, 'grain'); const g = mk(64, 64), d = g.x.createImageData(64, 64); for (let i = 0; i < d.data.length; i += 4) { const v = G() * 255; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 255; } g.x.putImageData(d, 0, 0); this.grainTile = g.cv; }
+      x.globalAlpha = a.gr / 100 * 0.4; x.fillStyle = x.createPattern(this.grainTile, 'repeat'); const R = seeded(this._dt, 'grainpos'), u = this._u(); x.scale(u, u); x.translate(R() * 64, R() * 64); x.fillRect(-64, -64, w / u + 64, h / u + 64);
     }
     x.restore();
   };
@@ -335,11 +338,11 @@
       }
       case 'circle': x.drawImage(A.cv, 0, 0); x.beginPath(); x.arc(w / 2, h / 2, e * Math.hypot(w, h) / 2, 0, TAU); x.clip(); x.drawImage(B.cv, 0, 0); break;
       case 'glitch': {
-        const base = p < 0.5 ? A : B, other = p < 0.5 ? B : A; x.drawImage(base.cv, 0, 0); const k = Math.sin(p * Math.PI);
-        for (let i = 0; i < 9; i++) { const y = Math.random() * h, sh = h * (0.02 + Math.random() * 0.07), dx = (Math.random() - 0.5) * w * 0.3 * k; x.drawImage(other.cv, 0, y, w, sh, dx, y, w, sh); }
+        const R = seeded(this._dt, 'trglitch'), base = p < 0.5 ? A : B, other = p < 0.5 ? B : A; x.drawImage(base.cv, 0, 0); const k = Math.sin(p * Math.PI);
+        for (let i = 0; i < 9; i++) { const y = R() * h, sh = h * (0.02 + R() * 0.07), dx = (R() - 0.5) * w * 0.3 * k; x.drawImage(other.cv, 0, y, w, sh, dx, y, w, sh); }
         break;
       }
-      case 'blur': x.filter = 'blur(' + (Math.sin(p * Math.PI) * 16).toFixed(1) + 'px)'; x.drawImage(A.cv, 0, 0); x.globalAlpha = e; x.drawImage(B.cv, 0, 0); break;
+      case 'blur': x.filter = 'blur(' + (Math.sin(p * Math.PI) * 16 * this._u()).toFixed(2) + 'px)'; x.drawImage(A.cv, 0, 0); x.globalAlpha = e; x.drawImage(B.cv, 0, 0); break;
       default: x.drawImage(A.cv, 0, 0); x.globalAlpha = e; x.drawImage(B.cv, 0, 0);
     }
     x.restore();
@@ -363,11 +366,11 @@
   };
   P._tfx = function (c, t, L) { M.activeOf(this.p, ['fx'], t).forEach((f) => { if (f.target === c.id) this._fxOn(L, f, t); }); };
   P._fx = function (f, t) {
-    const x = this.x, w = this.w, h = this.h, i = clamp((f.fxi == null ? 65 : f.fxi) / 100, 0, 1), T = this.T, lt = t - f.start, pv = (k) => M.fxVal(f, k);
+    const x = this.x, w = this.w, h = this.h, i = clamp((f.fxi == null ? 65 : f.fxi) / 100, 0, 1), T = this.T, lt = t - f.start, pv = (k) => M.fxVal(f, k), R = seeded(t, f.id);
     T.x.setTransform(1, 0, 0, 1, 0, 0); T.x.globalAlpha = 1; T.x.globalCompositeOperation = 'source-over'; T.x.filter = 'none'; T.x.clearRect(0, 0, w, h); T.x.drawImage(this.cv, 0, 0);
     x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over';
     switch (f.fx) {
-      case 'shake': this._fxBase(x); x.translate(w / 2, h / 2); x.rotate((Math.random() - 0.5) * 0.03 * i); x.scale(pv('zoom'), pv('zoom')); x.drawImage(T.cv, -w / 2 + (Math.random() - 0.5) * w * 0.05 * i, -h / 2 + (Math.random() - 0.5) * h * 0.03 * i); break;
+      case 'shake': this._fxBase(x); x.translate(w / 2, h / 2); x.rotate((R() - 0.5) * 0.03 * i); x.scale(pv('zoom'), pv('zoom')); x.drawImage(T.cv, -w / 2 + (R() - 0.5) * w * 0.05 * i, -h / 2 + (R() - 0.5) * h * 0.03 * i); break;
       case 'pulse': { const k = 1 + 0.14 * i * pv('strength') * Math.pow(Math.abs(Math.sin(lt * Math.PI * 2 * pv('rate'))), 6); x.translate(w / 2, h / 2); x.scale(k, k); x.drawImage(T.cv, -w / 2, -h / 2); break; }
       case 'wave': case 'zigzag': {
         this._fxBase(x); const n = Math.max(24, Math.round(h / 14)), sh = h / n, amp = w * 0.055 * i;
@@ -376,14 +379,14 @@
       }
       case 'glitch': {
         x.drawImage(T.cv, 0, 0); const n = Math.round((5 + 9 * i) * pv('count'));
-        for (let k = 0; k < n; k++) { const y = Math.random() * h, sh = h * (0.01 + Math.random() * pv('slice')); x.drawImage(T.cv, 0, y, w, sh, (Math.random() - 0.5) * w * 0.28 * i, y, w, sh); }
-        if (Math.random() < pv('split')) { T.x.clearRect(0, 0, w, h); T.x.drawImage(this.cv, 0, 0); this._rgb(T.cv, w * 0.012 * i); }
+        for (let k = 0; k < n; k++) { const y = R() * h, sh = h * (0.01 + R() * pv('slice')); x.drawImage(T.cv, 0, y, w, sh, (R() - 0.5) * w * 0.28 * i, y, w, sh); }
+        if (R() < pv('split')) { T.x.clearRect(0, 0, w, h); T.x.drawImage(this.cv, 0, 0); this._rgb(T.cv, w * 0.012 * i); }
         break;
       }
       case 'rgb': this._rgb(T.cv, w * 0.01 * i * pv('spread') + w * 0.008 * i * pv('wobble') * Math.sin(lt * 18)); break;
-      case 'vhs': { this._rgb(T.cv, w * 0.007 * i + 1); x.fillStyle = 'rgba(0,0,0,' + 0.22 * i * pv('lines') + ')'; for (let y = 0; y < h; y += 4) x.fillRect(0, y, w, 1.5); x.fillStyle = 'rgba(255,255,255,' + 0.1 * i + ')'; x.fillRect(0, ((lt * 0.35) % 1) * h, w, h * 0.035); break; }
+      case 'vhs': { this._rgb(T.cv, w * 0.007 * i + 1); x.fillStyle = 'rgba(0,0,0,' + 0.22 * i * pv('lines') + ')'; for (let y = 0, g4 = Math.max(2, 4 * this._u()); y < h; y += g4) x.fillRect(0, y, w, g4 * 0.375); x.fillStyle = 'rgba(255,255,255,' + 0.1 * i + ')'; x.fillRect(0, ((lt * 0.35) % 1) * h, w, h * 0.035); break; }
       case 'glow': x.globalCompositeOperation = 'lighter'; x.globalAlpha = 0.6 * i; x.filter = 'blur(' + Math.round(w / 50 * pv('radius')) + 'px) brightness(1.25)'; x.drawImage(T.cv, 0, 0); break;
-      case 'ghost': { if (this.G.has) { x.globalAlpha = Math.min(0.95, (0.18 + 0.5 * i) * pv('trail')); x.drawImage(this.G.cv, 0, 0); } this.G.x.globalAlpha = 1; this.G.x.drawImage(this.cv, 0, 0); this.G.has = true; break; }
+      case 'ghost': { if (this.G.at == null || t < this.G.at - 0.001 || t - this.G.at > 0.25) this.G.has = false; this.G.at = t; /* a jump must not drag an old trail along */ if (this.G.has) { x.globalAlpha = Math.min(0.95, (0.18 + 0.5 * i) * pv('trail')); x.drawImage(this.G.cv, 0, 0); } this.G.x.globalAlpha = 1; this.G.x.drawImage(this.cv, 0, 0); this.G.has = true; break; }
       case 'mirror': {
         const side = pv('side');
         if (side === 'left') { x.translate(w, 0); x.scale(-1, 1); x.drawImage(T.cv, 0, 0, w / 2, h, 0, 0, w / 2, h); }
@@ -393,10 +396,10 @@
         break;
       }
       case 'pixel': {
-        const ps = Math.max(2, Math.round((4 + 40 * i) * pv('size'))), sw = Math.ceil(w / ps), sh = Math.ceil(h / ps); this.S.x.setTransform(1, 0, 0, 1, 0, 0); this.S.x.clearRect(0, 0, w, h); this.S.x.drawImage(T.cv, 0, 0, w, h, 0, 0, sw, sh);
+        const ps = Math.max(2, Math.round((4 + 40 * i) * pv('size') * this._u())), sw = Math.ceil(w / ps), sh = Math.ceil(h / ps); this.S.x.setTransform(1, 0, 0, 1, 0, 0); this.S.x.clearRect(0, 0, w, h); this.S.x.drawImage(T.cv, 0, 0, w, h, 0, 0, sw, sh);
         x.imageSmoothingEnabled = false; x.drawImage(this.S.cv, 0, 0, sw, sh, 0, 0, sw * ps, sh * ps); break;
       }
-      case 'blur': x.filter = 'blur(' + (i * 12 * pv('radius')).toFixed(1) + 'px)'; x.drawImage(T.cv, 0, 0); break;
+      case 'blur': x.filter = 'blur(' + (i * 12 * pv('radius') * this._u()).toFixed(2) + 'px)'; x.drawImage(T.cv, 0, 0); break;
       case 'flash': x.fillStyle = '#fff'; x.globalAlpha = i * Math.pow(Math.max(0, Math.sin(lt * pv('rate'))), 12); x.fillRect(0, 0, w, h); break;
       case 'bars': { const bh = Math.min(h * 0.45, h * 0.14 * i * pv('height')); x.fillStyle = '#000'; x.fillRect(0, 0, w, bh); x.fillRect(0, h - bh, w, bh); break; }
       default: break;
@@ -406,6 +409,7 @@
 
   /* ---------- text + stickers ---------- */
   P._anim = function (c, lt) {
+    const R = seeded(lt, c.id);
     const d = c.aDur || 0.45, r = { a: 1, s: 1, dx: 0, dy: 0, rot: 0, chars: 1, glitch: false, stag: '', pin: 1 }, pin = clamp(lt / d, 0, 1), pout = clamp((c.dur - lt) / d, 0, 1), e = M.ease;
     switch (c.aIn) {
       case 'fade': r.a *= e(pin); break;
@@ -414,7 +418,7 @@
       case 'type': r.chars = pin; break;
       case 'bounce': r.dy -= (1 - pin) * 0.14 * Math.abs(Math.cos(pin * Math.PI * 3)); r.a *= clamp(pin * 3, 0, 1); break;
       case 'rise': case 'cascade': case 'words': r.stag = c.aIn; r.pin = pin; break;
-      case 'glitch': if (pin < 1) { r.glitch = true; r.dx += (Math.random() - 0.5) * 0.05 * (1 - pin); } break;
+      case 'glitch': if (pin < 1) { r.glitch = true; r.jit = R(); r.dx += (R() - 0.5) * 0.05 * (1 - pin); } break;
       case 'zoom': r.s *= 1.6 - 0.6 * e(pin); r.a *= e(pin); break;
       case 'left': r.dx -= 1 - e(pin); break;
       case 'right': r.dx += 1 - e(pin); break;
@@ -441,7 +445,7 @@
     }
     switch (c.aLoop) {
       case 'pulse': r.s *= 1 + 0.06 * Math.sin(lt * 6); break;
-      case 'shake': r.dx += (Math.random() - 0.5) * 0.012; r.dy += (Math.random() - 0.5) * 0.012; break;
+      case 'shake': r.dx += (R() - 0.5) * 0.012; r.dy += (R() - 0.5) * 0.012; break;
       case 'blink': if (Math.floor(lt * 2.5) % 2) r.a *= 0.25; break;
       default: break;
     }

@@ -525,23 +525,17 @@
   /* ---------- keyboard + boot ---------- */
   function onKey(e) {
     if (!S.p || $('#studio').hidden || document.querySelector('.modal')) return; /* a dialog is open: keys belong to it, not to the clip behind it */ const tg = e.target; if (tg && (tg.tagName === 'INPUT' || tg.tagName === 'TEXTAREA' || tg.tagName === 'SELECT')) return;
-    const mod = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
-    if (mod && k === 'c') { if (selClip() || (S.multi && S.multi.length)) { e.preventDefault(); copyClip(); } return; } if (mod && k === 'v') { if (S.clip) { e.preventDefault(); pasteClip(); } return; }
-    if (mod && k === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); return; } if (mod && k === 'y') { e.preventDefault(); redo(); return; }
-    if (mod && k === 'e') { e.preventDefault(); $('#btnExport').click(); return; } if (mod) return;
-    if (k === 'j') { e.preventDefault(); S.eng.pause(); updPlay(); const t = clamp(S.eng.t - 1, 0, S.eng.dur); S.eng.t = t; setScroll(t); updTime(); throttleSeek(t); return; }
-    if (k === 'k') { e.preventDefault(); S.eng.pause(); updPlay(); return; }
-    if (k === 'l') { e.preventDefault(); if (!S.eng.playing) { S.eng.play(); updPlay(); } return; }
-    if (k === '+' || k === '=') { e.preventDefault(); setZoom(S.pps * 1.35); return; } if (k === '-' || k === '_') { e.preventDefault(); setZoom(S.pps / 1.35); return; }
-    if (k === ' ') { e.preventDefault(); togglePlay(); } else if (k === 's') { const f = selClip(); if (f && f.tr.locked) toast('Track is locked'); else if (f) { const r = edit(() => M.splitAt(S.p, f.c.id, S.eng.t)); if (!r) toast('Move the playhead inside the clip'); else if (root.GenesisHaptics) root.GenesisHaptics.medium(); } }
-    else if (S.multi && (k === 'delete' || k === 'backspace')) multiDelete();
-    else if (k === 'escape' && S.multi) { S.multi = null; renderTimeline(); renderTools(); }
-    else if (k === 'delete' || k === 'backspace') { const f = selClip(); if (f && f.tr.locked) toast('Track is locked'); else if (f) edit(() => { M.removeClip(S.p, f.c.id); S.sel = null; }); }
-    else if (k === 'j') { S.eng.pause(); updPlay(); const t = clamp(S.eng.t - 1, 0, S.eng.dur); S.eng.t = t; setScroll(t); updTime(); throttleSeek(t); }
-    else if (k === 'k') { S.eng.pause(); updPlay(); } else if (k === 'l') { if (!S.eng.playing) togglePlay(); }
-    else if (k === '+' || k === '=') setZoom(S.pps * 1.35); else if (k === '-') setZoom(S.pps / 1.35);
-    else if (k === 'm') addMarker(); else if (k === 'f') zoomFit(); else if (k === 'arrowleft' || k === 'arrowright') { e.preventDefault(); S.eng.pause(); updPlay(); const t = clamp(S.eng.t + (k === 'arrowleft' ? -1 : 1) / 30, 0, S.eng.dur); S.eng.t = t; setScroll(t); updTime(); throttleSeek(t); }
+    if (e.key === 'Escape') { if (S.multi) { S.multi = null; renderTimeline(); renderTools(); } return; }
+    if (root.Ed121UI) root.Ed121UI.onKey(e); /* B12: every shortcut goes through one remappable table (js/ed/s121-logic.js DEFAULT_KEYS) */
   }
+  /* what the shortcuts and the command palette call */
+  const kit = {
+    ROOT, actions, togglePlay, undo, redo, copyClip, pasteClip, addMarker: () => addMarker(), zoomFit, zoomBy: (k) => setZoom(S.pps * k),
+    pause: () => { S.eng.pause(); updPlay(); }, play: () => { if (!S.eng.playing) togglePlay(); },
+    step: (d) => { S.eng.pause(); updPlay(); const t = clamp(S.eng.t + d, 0, S.eng.dur); S.eng.t = t; setScroll(t); updTime(); throttleSeek(t); },
+    splitSelected: () => { const f = selClip(); if (!f) return; if (f.tr.locked) { toast('Track is locked'); return; } const r = edit(() => M.splitAt(S.p, f.c.id, S.eng.t)); if (!r) toast('Move the playhead inside the clip'); else if (root.GenesisHaptics) root.GenesisHaptics.medium(); },
+    deleteSelected: () => { if (S.multi) { multiDelete(); return; } const f = selClip(); if (f && f.tr.locked) toast('Track is locked'); else if (f) edit(() => { M.removeClip(S.p, f.c.id); S.sel = null; }); }
+  };
   function addMarker() {
     edit(() => { const t = Math.round(S.eng.t * 100) / 100, i = (S.p.markers || []).findIndex((m) => Math.abs(m - t) < 0.15); if (i >= 0) S.p.markers.splice(i, 1); else S.p.markers = (S.p.markers || []).concat([t]).sort((a, b) => a - b); });
   }
@@ -563,5 +557,5 @@
     try { const q = new URLSearchParams(location.search), rid = q.get('rec'), pid = q.get('project'); if (rid || pid) history.replaceState(null, '', location.pathname); if (rid) openFromRecording(rid); else if (pid) openById(pid); } catch (_) { /* ignore */ }
   }
 
-  root.EdUI = { seekTo, S, M, Store, $, h, I, ic, PANELS, toast, modal, askText, confirmBox, busy, edit, live, liveStruct, beginLive, endLive, changed, renderSheet, renderTimeline, renderTools, openTool, closeTool, selClip, selectClip, importBlobs, openFromRecording, openProject, renderHome, updUndo, fitStage, panelTick, queueSave, updPlay, boot, openExport: null };
+  root.EdUI = { kit, seekTo, S, M, Store, $, h, I, ic, PANELS, toast, modal, askText, confirmBox, busy, edit, live, liveStruct, beginLive, endLive, changed, renderSheet, renderTimeline, renderTools, openTool, closeTool, selClip, selectClip, importBlobs, openFromRecording, openProject, renderHome, updUndo, fitStage, panelTick, queueSave, updPlay, boot, openExport: null };
 })(window);

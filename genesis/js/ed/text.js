@@ -87,7 +87,7 @@
           const ph = complex ? li : gi;
           if (loop === 'rainbow') color = 'hsl(' + Math.round((lt * 120 + ph * 28) % 360) + ',90%,62%)';
           if (loop === 'wave') dy = Math.sin(lt * 6 + ph * 0.6) * fs * 0.18; else if (loop === 'zigzag') dy = o.tri(lt * 1.6 + ph * 0.25) * fs * 0.2;
-          if (an.glitch) dx = (Math.random() - 0.5) * fs * 0.3;
+          if (an.glitch) dx = ((an.jit == null ? 0.5 : an.jit) - 0.5) * fs * 0.3;
           const ga = x.globalAlpha; x.globalAlpha = ga * qa;
           if (complex) { /* keep the line whole so letters stay joined; typing reveals a prefix from the reading edge */
             const s = graphemes(part).slice(0, vis - gi).join('');

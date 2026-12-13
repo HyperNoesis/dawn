@@ -18,6 +18,17 @@ to use — see the Privacy Policy for exactly what and when.
 
 ## Your content
 
+**In short (draft, not yet checked by a lawyer):**
+
+- Your videos, photos, sound and text are yours. We claim no ownership of them
+  and no licence to use them.
+- Importing, editing and exporting in the Editor happen on your device and do
+  not upload your files.
+- We do not use your files to train AI models.
+- Something leaves your device only when you choose it, for example sharing a
+  video to another app, or saving to your library while signed in to an account,
+  which stores a copy online.
+
 - You own what you record and stream through Genesis.
 - You're responsible for having the rights to any content you overlay,
   stream, or generate (including AI-generated environments).

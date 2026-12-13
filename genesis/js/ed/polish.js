@@ -5,7 +5,7 @@
   const SHORTCUTS = [
     ['Space', 'Play or pause'], ['S', 'Split the selected clip at the playhead'], ['Delete or Backspace', 'Delete the selected clip'], ['M', 'Add or remove a marker'],
     ['F', 'Fit the whole project in the timeline'], ['J', 'Back one second'], ['K', 'Pause'], ['L', 'Play'], ['Left / Right', 'Step one frame'], ['+ and -', 'Zoom the timeline'],
-    ['Ctrl or Cmd + Z', 'Undo'], ['Ctrl or Cmd + Shift + Z (or Y)', 'Redo'], ['Ctrl or Cmd + C / V', 'Copy and paste clips'], ['Ctrl or Cmd + E', 'Export'],
+    ['Ctrl or Cmd + Z', 'Undo'], ['Ctrl or Cmd + Shift + Z (or Y)', 'Redo'], ['Ctrl or Cmd + C / V', 'Copy and paste clips'], ['Ctrl or Cmd + E', 'Export'], ['Ctrl or Cmd + K', 'Search every command'],
     ['Esc', 'Leave select-many, or close a dialog'], ['?', 'Open this help']
   ];
   const GESTURES = [
@@ -75,7 +75,7 @@
   function openHelp() {
     if ($('.modal')) return; let m;
     const list = (rows) => h('div', { class: 'gh-keys' }, [].concat.apply([], rows.map((r) => [h('kbd', null, r[0]), h('span', null, r[1])])));
-    m = U.modal([h('h3', null, 'Help'), h('p', { class: 'mut' }, 'Touch'), list(GESTURES), h('p', { class: 'mut' }, 'Keyboard'), list(SHORTCUTS), accessBox(),
+    m = U.modal([h('h3', null, 'Help'), h('p', { class: 'mut' }, 'Touch'), list(GESTURES), h('p', { class: 'mut' }, 'Keyboard'), list(SHORTCUTS), h('div', { class: 'chips' }, h('button', { class: 'chip', 'data-act': 'change-keys', onclick: () => { m.close(); if (root.Ed121UI) root.Ed121UI.openKeys(); } }, 'Change shortcuts')), accessBox(),
       h('div', { class: 'mbtns' }, h('button', { class: 'btn', 'data-act': 'replay-tour', onclick: () => { m.close(); openTour(0); } }, 'Replay quick tour'), h('button', { class: 'btn key', onclick: () => m.close() }, 'Done'))]);
   }
   const hn = $('#btnNew');
@@ -96,6 +96,7 @@
       r.removedNodes.forEach((nd) => { if (nd.classList && nd.classList.contains('modal')) { const o = openers.get(nd); if (o && document.contains(o) && !topModal()) setTimeout(() => { try { o.focus(); } catch (_) { /* ignore */ } }, 0); } });
     });
   }).observe(document.body, { childList: true });
+  const inEditor = () => !!S.p && !$('#studio').hidden;
   document.addEventListener('keydown', (e) => {
     const t = topModal();
     if (t) {
@@ -104,7 +105,7 @@
       return;
     }
     const tg = e.target; if (tg && (tg.tagName === 'INPUT' || tg.tagName === 'TEXTAREA' || tg.tagName === 'SELECT')) return;
-    if (e.key === '?' && !e.ctrlKey && !e.metaKey) { e.preventDefault(); openHelp(); }
+    if (e.key === '?' && !e.ctrlKey && !e.metaKey && !inEditor()) { e.preventDefault(); openHelp(); } /* inside a project the remappable table handles it */
   });
 
   /* names for the timeline, the preview and the toolbar state */

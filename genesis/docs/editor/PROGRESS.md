@@ -154,3 +154,23 @@ Step 1.16 (video effects) is still not built; these four were done out of order.
 - `editor_export_e2e` still fails its "faster than real time" check, as before (known, see 0.4).
 - Haptics need a real device. Reduced motion only removes CSS animation and transition.
 
+
+## 2026-12-13: Step 1.21 Beat-CapCut items (work in progress, not ticked)
+
+Code is in `js/ed/s121-logic.js` and `js/ed/s121-ui.js`, with small edits to the engine, export, UI, panels and service worker.
+
+Written, unit-tested only (`tools/unit/s121.test.js`)
+- B10 filler and retake picking; B12 command palette and remappable shortcuts; B16 safe areas; B32 saver.
+
+Written, not yet verified in a browser
+- B01 the editor now registers the offline cache. **The first browser check found no registration; not yet diagnosed.**
+- B02 "Your content" page and terms summary (draft, needs a lawyer).
+- B03/B04 export sheet states that no watermark or end card is added.
+- B21 seeded random effects, sizes scale with resolution, exact seeking for 50/60 fps export.
+- B30 asks before captions and cutout downloads, with approximate sizes.
+
+Not done
+- B20 16-bit float, linear-light compositing: needs the GPU compositor (step 0.5).
+- B06 web + Android same project, B11 room swap: exist already, not re-tested here.
+- B31 30 fps on a 4 GB phone, B32 on a device: need a real phone.
+- `tests/editor_s121_e2e.py` has not completed a run. The older browser suites have not been re-run cleanly since these edits.
