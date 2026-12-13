@@ -1,0 +1,109 @@
+# Bundled library credits
+
+## Transitions
+From gl-transitions (https://github.com/gl-transitions/gl-transitions). Each keeps its own licence.
+
+- 0gust1 (MIT): LuminanceMelt, SimpleZoom
+- @Flexi23 (MIT): LeafWipe
+- Adrian Purser (MIT): Bounce
+- Anastasia Dunbar (MIT): FilmBurn
+- Ben Lucas (MIT): StarWipe, StaticFade, StaticWipe
+- Ben Zhang (MIT): Overexposure
+- Boundless (MIT): PowerKaleido
+- Boundless <info@boundless-beta.com> (MIT): LissajousTiles
+- Brandon Anzaldi (MIT): TvStatic
+- Eke Péter <peterekepeter@gmail.com> (MIT): CrossWarp
+- Fabien Benetou (MIT): WindowBlinds
+- Fernando Kuteken (MIT): CircleIris, ClockWipe, FlowerWipe, Hexagonalize, MultiplyBlend, RotateScaleFade
+- Gaëtan Renaudeau (MIT): Directional
+- Gilad Levi (MIT): MicroBrickCascade
+- Gilad Levi, github @Giladx (MIT): Shockwave
+- Gunnar Roth (MIT): GlitchMemories
+- Handk (MIT): ZoomWipeLeft, ZoomWipeRight
+- Hewlett-Packard (BSD 3 Clause): InvertedPageCurl
+- KMojek (MIT): BowTie
+- Mark Craig (MIT): Rolls, RotateScaleVanish, Slides
+- Matt DesLauriers (MIT): GlitchDisplace
+- Max Plotnikov (MIT): DirectionalEased
+- Mr Speaker (MIT): Pinwheel
+- OllyOllyOlly (MIT): SplitSlideInHorizontal, SplitSlideInOutHorizontal, SplitSlideInOutVertical, SplitSlideInVertical, SplitSlideOutHorizontal, SplitSlideOutVertical, ZoomInOut
+- P-Seebauer (MIT): ColorDistance
+- Paweł Płóciennik (MIT): WaterDrop
+- Rich Harris (MIT): PerlinDissolve
+- Sergey Kosarevsky (MIT): DefocusBlur, Swirl
+- Ted Schundler (BSD 2 Clause): StereoViewer
+- Thibaut Foussard (MIT): DirectionalScaled
+- Tianshuo (MIT): SimpleZoomOut
+- TimDonselaar (MIT): GridFlip
+- Woohyun Kim (MIT): EdgeGlow
+- Xaychru (MIT): Mosaic, RadialWipe
+- Yoni Maltsman @friendlyspinach (MIT): ColorWrap, GlitchBands
+- Zeh Fernando (MIT): DoomMelt, DreamyZoom
+- bobylito (MIT): PolkaDotsCurtain
+- bread (MIT): GlitchFlicker, Revolve, StripDatamoshGlitch
+- chenkai (MIT): TangentMotionBlur
+- dycm8009 (MIT): ZoomInCircles
+- gre (MIT): Accordion, AccretionDisk, AirShow, Alike, Anaglyph, Anodize, ApertureWipe, Arcing, ArrowWipe, Ascii, Atom, BadBytes, BandWipe, BeadUp, BentRays, BillowWipe, Bite, BlackLight, Bleach, BlockCover, BlockSlide, BloomDissolve, Blossom, Blueprint, BokehDissolve, Bottleneck, BoxClose, Braid, BrickCollapse, BrushWipe, Buffering, Bullseyes, ButterflyFlight, CameraShake, Captcha, CardDeal, CardStunt, CardSwipe, CellDissolve, Centrifuge, Champagne, CheckerWave, Choppy, Chrysanthemum, CircleBurst, CircleOpen, CirclePacking, Clapperboard, Cleave, Clothesline, CloudBanks, CloudDive, Coalesce, CodeRain, CoinSettle, ColorFields, ColorPanelWipe, ColorPhase, ColorPowder, Comb, ComicPanels, Condensation, CorePunch, CornerPin, Crankshaft, Craze, CrossProcess, Crumple, CryoJets, Cube, CubistSplit, Curdle, CurtainRise, Curtains, CurvedWipe, CylinderRoll, Cymatics, DamBreak, DarkAdapt, Deinterleave, Denoise, DiamondWipe, DiffuseDissolve, DirectionalWipe, DiscCascade, Disintegrate, DitherDissolve, DominoFall, Donut, Doorway, DotMatrix, Downburst, Drape, Drench, DropHop, Dunk, DuotoneFade, EchoSlide, EmptySlot, EqualizerWipe, EuclidSquares, EyeBlink, FacetedGlass, Fade, FadeColor, FadeGrayscale, Faint, FallOver, FalseReflection, FieldReversal, Filament, FilmDissolve, FilmLeader, FilmStrip, Fisheye, FiveTriangles, FlameJets, FlameWipe, FlashFade, FlowDissolve, Flutter, FlyEye, FoilBalloon, FoldedInk, ForceField, FrostWipe, FullHouse, Funnel, FurShake, GalacticYear, Gallery, Gape, GeometricCollage, GlassRelief, Gliders, GlintDissolve, GlitterDissolve, Globe, GoldenAngle, GoldenHour, GoldenSpiral, GooeyWipe, GravityLens, GreaseSpots, Grisaille, Halftone, HandPlane, HandPrints, Headlong, HeartWipe, HeatHaze, HeatShrink, HerringboneFold, Highlighter, HilbertWipe, HingedSquares, Hologram, HoneyDrip, Honeycomb, HoneycombFill, HorizontalHold, HueDepth, HyperbolicMosaic, IceFerns, ImpactFrames, Inchworm, InkBleed, InsetWipe, InsideCube, InterlaceWipe, IrisFold, Jackhammer, JacobsLadder, JacquardWeave, JetStreams, KeyholeWipe, KickSnare, KineticStripes, Kite, Knead, Kolam, Ladle, LaserClean, LavaLamp, LayoutGrid, LedWall, LensFlare, LensPush, LensWipe, Lichen, LichtenbergBurn, LightRays, LightStreaks, LightWipe, LightningFlash, LightningRift, LineFeed, Linkup, LiquidFill, Luminol, MarblingDissolve, MeltedCrayons, Merger, Minesweeper, MoireWipe, MotionDrift, Multitude, NailPolish, Nightfall, OffsetPrint, Oscilloscope, OutlineCrumble, OutlineFill, OutlineTear, PaintBucket, PaintDissolve, PaperFold, PaperLayers, PaperPlane, PaperTear, ParallaxPush, ParallaxSlices, PenroseWipe, Perforate, PetalGust, PhotoDevelop, Photocopy, Physarum, PinchLift, PixelStretch, Pixelize, PlasmaDissolve, PlasmaGlobe, PlusWipe, PointCharges, Pointillism, PopIn, PosterPaste, Pound, PrimaryLights, Primitives, Prisms, ProgressiveLoad, ProjectorThrow, Pupil, Puzzle, PuzzleCube, QuadTurn, QuadtreeBlocks, Quicksilver, RadarSweep, RainPuddle, RandomSquares, Reassemble, Rebound, Recast, ReededGlass, Reflow, Refraction, Resurface, RibbonTwist, RingSpin, RingsWipe, Ripple, RoughToFine, Runway, SandDrift, SandThrough, Sandblast, SawtoothWipe, ScratchOff, ScreenPrintWipe, SequinStroke, ShadowPlay, Shoal, ShoreWash, Shred, ShutterWipe, Simmer, SketchDissolve, SkiTracks, SkyLanterns, SlashSplit, SlideProjector, SlidingGrid, Slipstream, SlitScan, SlitStretch, SlitThread, SlotReels, SmokeDissolve, SnakeBlockWipe, Snap, Snapshot, SnowballFight, Snowflake, Soak, SoapDrop, SoapFilm, Somersault, SourceSink, SparkCurtain, Sparkler, SpectralTrails, Spectrum, SpeedLines, Sphere, SpinningTop, SpiralBlockWipe, SpiralLines, SpiralWipe, SplatterWipe, SplitDiopter, SplitFlap, SpotlightWipe, SquaresWipe, Squeeze, StarTrails, Steamroll, StickySplit, StippleDissolve, StopMotion, Stratify, Streamgraph, StretchSlide, StrobeToss, Subdivide, SunDisc, Supergraphic, Swap, Swell, Swim, Tableau, ThreeInks, TidalBands, TigerEye, TileBlast, TileConveyor, TileRings, TileShuffle, Tinsel, Toggles, TonalHills, ToneBurst, Torsion, Treemap, TriangleFlip, TripleMatch, TruchetWipe, Tumble, Tunnel, TvRoll, TvTurnOff, TwinDragons, Umbrella, Unbox, Undercover, Undulate, Unstack, Unstir, Vaporize, Venn, VhsTracking, Viewfinder, ViscousFingers, Vortex, WarpSpeed, WaterWindow, WatercolorDissolve, WaterfallWipe, WaveTessellate, WaveWipe, WedgeWipe, WhipPan, WhipSpin, WhipTilt, Whirl, Whirlwind, Whittle, Wind, WindowSlices, Woodcut, Wormhole, Wrench, XorSquares, XorWipe
+- haiyoucuv (MIT): ColorCoords
+- hjm1fb (MIT): GlowDissolve
+- hong (MIT): BookFlip
+- huynx (MIT): BowTieHorizontal
+- lbl (MIT): Shatter
+- liubailin2020@gmail.com (MIT): BurnThrough
+- lizhongjian (MIT): SlideAwayRight
+- lql (MIT): Chessboard
+- mandubian (MIT): ButterflyWaveScrawler, CrazyParametricFun
+- martiniti (MIT): HorizontalClose, HorizontalOpen, RectangleCover, RectangleIris, VerticalClose, VerticalOpen
+- mernking (gitlab.com/Godswork) (MIT): TvLostSignal
+- mikolalysenko (MIT): Dreamy
+- numb3r23 (MIT): TilesWave
+- nwoeanhinnogaehr (MIT): Fold, HsvFade, Kaleidoscope, SimpleFlip
+- paniq (MIT): Morph
+- pschroen (MIT): DirectionalWarp
+- pthrasher (MIT): Crosshatch, UndulatingBurnOut
+- rectalogic (MIT): CrossZoom
+- towrabbit (MIT): NoiseDissolve
+- zhmy (MIT): LeftRight, TopBottom
+
+MIT and BSD licence texts require this notice to travel with copies.
+
+```
+MIT License
+
+Copyright (c) 2017-present gl-transitions contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+Note: Individual transitions in the transitions/ directory may have their own
+license specified in their file header comments. When no license is specified,
+the transition is covered by this MIT license.
+```
+
+## Stickers
+Fluent Emoji (flat), Copyright (c) Microsoft Corporation, MIT licence. https://github.com/microsoft/fluentui-emoji
+
+```
+MIT License
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+```

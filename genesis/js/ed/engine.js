@@ -183,7 +183,7 @@
 
   /* ---------- transport ---------- */
   P.renderAt = async function (t) {
-    this.t = t; const tok = ++this.tok; await root.EdText.ready(this.p); if (tok !== this.tok) return; const pl = M.plan(this.p, t);
+    this.t = t; const tok = ++this.tok; await root.EdText.ready(this.p); if (root.EdGL) await root.EdGL.ready(this.p); if (tok !== this.tok) return; const pl = M.plan(this.p, t);
     const ents = this._sync(t, false, pl); this._draw(pl, t);
     const vids = ents.filter((e) => e.video); if (!vids.length) return;
     const ok = await this._ready(vids, tok); if (!ok || tok !== this.tok || this.playing) return;
@@ -343,7 +343,9 @@
         break;
       }
       case 'blur': x.filter = 'blur(' + (Math.sin(p * Math.PI) * 16 * this._u()).toFixed(2) + 'px)'; x.drawImage(A.cv, 0, 0); x.globalAlpha = e; x.drawImage(B.cv, 0, 0); break;
-      default: x.drawImage(A.cv, 0, 0); x.globalAlpha = e; x.drawImage(B.cv, 0, 0);
+      default:
+        if (root.EdGL && String(type).startsWith('gl.') && root.EdGL.draw(x, type, p, A.cv, B.cv, w, h)) break;
+        x.drawImage(A.cv, 0, 0); x.globalAlpha = e; x.drawImage(B.cv, 0, 0);
     }
     x.restore();
   };
