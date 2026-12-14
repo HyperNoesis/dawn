@@ -32,7 +32,11 @@
     add('marker', 'Add or remove a marker', K.addMarker);
     add('fit', 'Fit the whole project in the timeline', K.zoomFit, 'zoom');
     add('zoomin', 'Zoom the timeline in', () => K.zoomBy(1.35)); add('zoomout', 'Zoom the timeline out', () => K.zoomBy(1 / 1.35));
-    add('back1', 'Back one second', () => K.step(-1), 'rewind'); add('pause', 'Pause', K.pause); add('playf', 'Play', K.play);
+    const P = root.EdProTools;
+    add('back1', 'Play backwards (again for faster)', () => (P ? P.shuttle('j') : K.step(-1)), 'rewind shuttle'); add('pause', 'Pause', () => (P ? P.shuttle('k') : K.pause()), 'shuttle'); add('playf', 'Play forwards (again for faster)', () => (P ? P.shuttle('l') : K.play()), 'shuttle');
+    if (P) { const Q = P.cmd;
+      add('splitall', ...Q.splitall); add('cut', ...Q.cut); add('ripple', ...Q.ripple); add('disable', ...Q.disable); add('group', ...Q.group); add('ungroup', ...Q.ungroup); add('link', ...Q.link); add('unlink', ...Q.unlink); add('magnet', ...Q.magnet); add('rangein', ...Q.rangein); add('rangeout', ...Q.rangeout); add('rangeclear', ...Q.rangeclear); add('prevcut', ...Q.prevcut); add('nextcut', ...Q.nextcut);
+    }
     add('prevframe', 'Previous frame', () => K.step(-1 / 30)); add('nextframe', 'Next frame', () => K.step(1 / 30));
     add('palette', 'Search commands', openPalette); add('help', 'Help', click('#btnHelp'), 'shortcuts tour');
     add('keys', 'Change keyboard shortcuts', openKeys, 'remap bindings');

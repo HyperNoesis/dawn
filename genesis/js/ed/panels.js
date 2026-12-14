@@ -486,7 +486,7 @@
     if (!caps.mp4 && !rec) { U.modal([h('h3', null, 'Export not supported here'), h('p', { class: 'mut' }, 'This browser cannot record or encode video from the editor. Open Genesis in Chrome on Android or desktop to export.'), h('button', { class: 'btn key', onclick: (e) => e.target.closest('.modal').remove() }, 'OK')]); return; }
     const pj = E && E.pendingJob ? await E.pendingJob(S.p).catch(() => null) : null, banner = h('div');
     const low = (navigator.deviceMemory || 8) <= 4, top = caps.mp4 ? caps.maxRes : 1080;
-    const o = { res: low ? 720 : Math.min(1080, top || 1080), fps: 30, q: 0.16, fmt: caps.mp4 ? 'mp4' : 'webm', preset: 'custom', inT: null, outT: null }, box = h('div'), pre = h('div', { class: 'preflight' }); let m, free = null, loud = null;
+    const o = { res: low ? 720 : Math.min(1080, top || 1080), fps: 30, q: 0.16, fmt: caps.mp4 ? 'mp4' : 'webm', preset: 'custom', inT: S.p.range ? S.p.range.in : null, outT: S.p.range ? S.p.range.out : null }, box = h('div'), pre = h('div', { class: 'preflight' }); let m, free = null, loud = null;
     if (pj && caps.mp4) {
       const pct = Math.round(pj.pct * 100), gone = () => banner.remove();
       banner.className = 'resume'; banner.append(h('b', null, 'Unfinished export · ' + pct + '%'),

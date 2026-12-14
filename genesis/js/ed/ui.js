@@ -21,7 +21,7 @@
     flip: '<path d="M12 3v18M8 7 3 12l5 5zM16 7l5 5-5 5z"/>', rotate: '<path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5"/>', beat: '<path d="M2 12h3l3-8 4 16 3-8h7"/>',
     share: '<path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M16 6l-4-4-4 4M12 2v13"/>', dots: '<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>',
     audio: '<path d="M3 12h2M7 7v10M11 4v16M15 8v8M19 10v4"/>', fit: '<path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/>',
-    cutout: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/>', magnet: '<path d="M6 3v8a6 6 0 0 0 12 0V3h-4v8a2 2 0 0 1-4 0V3zM6 7h4M14 7h4"/>', eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', eyeoff: '<path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4M6.5 6.6A16 16 0 0 0 2 12s3.6 7 10 7a9.7 9.7 0 0 0 4.4-1"/>',
+    cutout: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/>', mute: '<path d="M11 5 6 9H2v6h4l5 4zM22 9l-6 6M16 9l6 6"/>', solo: '<path d="M4 15v-3a8 8 0 0 1 16 0v3M4 15a2 2 0 0 1 4 0v3a2 2 0 0 1-4 0zM20 15a2 2 0 0 0-4 0v3a2 2 0 0 0 4 0z"/>', mainlock: '<rect x="2" y="7" width="8" height="10" rx="1.5"/><rect x="14" y="7" width="8" height="10" rx="1.5"/><path d="M10 12h4"/>', magnet: '<path d="M6 3v8a6 6 0 0 0 12 0V3h-4v8a2 2 0 0 1-4 0V3zM6 7h4M14 7h4"/>', eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', eyeoff: '<path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4M6.5 6.6A16 16 0 0 0 2 12s3.6 7 10 7a9.7 9.7 0 0 0 4.4-1"/>',
     lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>', unlock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.5-2"/>',
     history: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2"/>', tpl: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/>', caption: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 11h4M13 11h4M7 15h2M11 15h6"/>', lut: '<circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18"/>',
     star:'<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
@@ -36,7 +36,7 @@
     return e;
   }
 
-  const S = { p: null, eng: null, sel: null, tool: null, sub: '', pps: 70, hist: new M.History(), blobs: {}, saveT: 0, mediaTab: 'lib', mediaOverlay: false, mediaSel: new Set(), drag: null, lastSet: 0, vw: 360, sliderSnap: null, refresh: null, rec: null };
+  const S = { headOff: 0, p: null, eng: null, sel: null, tool: null, sub: '', pps: 70, hist: new M.History(), blobs: {}, saveT: 0, mediaTab: 'lib', mediaOverlay: false, mediaSel: new Set(), drag: null, lastSet: 0, vw: 360, sliderSnap: null, refresh: null, rec: null };
   const PANELS = {};
 
   /* ---------- small UI services ---------- */
@@ -129,7 +129,12 @@
 
   /* ---------- toolbar ---------- */
   const ROOT = [['media', 'Media', 'film'], ['text', 'Text', 'text'], ['audio', 'Audio', 'music'], ['effects', 'Effects', 'sparkles'], ['captions', 'Captions', 'caption'], ['canvas', 'Ratio', 'crop'], ['sticker', 'Stickers', 'smile'], ['overlay', 'Overlay', 'layers'], ['filters', 'Filters', 'wand'], ['adjust', 'Adjust', 'sliders']];
-  function toggleTrack(tr, key) { edit(() => { tr[key] = !tr[key]; }); toast(tr[key] ? (key === 'hidden' ? 'Track hidden from preview and export' : 'Track locked') : (key === 'hidden' ? 'Track shown' : 'Track unlocked')); }
+  const TRACK_MSG = { hidden: ['Track hidden from preview and export', 'Track shown'], locked: ['Track locked', 'Track unlocked'], muted: ['Track muted', 'Track sound on'], solo: ['Only soloed tracks are heard', 'Solo off'] };
+  function toggleTrack(tr, key) { edit(() => { tr[key] = !tr[key]; }); toast(TRACK_MSG[key][tr[key] ? 0 : 1]); }
+  /* linked and grouped clips move, split and delete together (js/ed/timeline-ops.js) */
+  const partners = (ids) => (root.EdTimeline ? root.EdTimeline.partners(S.p, ids) : ids);
+  function removeIds(ids) { partners(ids).forEach((id) => { const f = M.findClip(S.p, id); if (f && !f.tr.locked) M.removeClip(S.p, id); }); }
+  function splitOne(c, t) { return c.linkId && root.EdTimeline ? root.EdTimeline.splitLinked(S.p, c.id, t)[0] : M.splitAt(S.p, c.id, t); }
   /* clipboard: { list: [{ c, kind, off }] }, off = seconds after the earliest copied clip */
   function copyClip() {
     const ids = S.multi && S.multi.length ? S.multi : (S.sel ? [S.sel] : []), fs = ids.map((id) => M.findClip(S.p, id)).filter(Boolean); if (!fs.length) return;
@@ -143,16 +148,16 @@
   function multiToggle(id) { if (!S.multi) S.multi = []; const i = S.multi.indexOf(id); if (i >= 0) S.multi.splice(i, 1); else S.multi.push(id); renderTimeline(); renderTools(); }
   function multiDelete() {
     const ids = (S.multi || []).filter((id) => { const f = M.findClip(S.p, id); return f && !f.tr.locked; }); if (!ids.length) { toast('Nothing to delete (locked tracks are skipped)'); return; }
-    edit(() => { ids.forEach((id) => M.removeClip(S.p, id)); S.sel = null; S.multi = null; });
+    edit(() => { removeIds(ids); S.sel = null; S.multi = null; });
   }
   function actions() {
-    if (S.multi) return [['mdone', 'Done', 'check', () => { S.multi = null; renderTimeline(); renderTools(); }], ['mdel', 'Delete (' + S.multi.length + ')', 'trash', multiDelete], ['mcopy', 'Copy (' + S.multi.length + ')', 'paste', () => { copyClip(); S.multi = null; renderTimeline(); renderTools(); }]];
+    if (S.multi) { const mul = [['mdone', 'Done', 'check', () => { S.multi = null; renderTimeline(); renderTools(); }], ['mdel', 'Delete (' + S.multi.length + ')', 'trash', multiDelete], ['mcopy', 'Copy (' + S.multi.length + ')', 'paste', () => { copyClip(); S.multi = null; renderTimeline(); renderTools(); }]]; if (root.EdProTools) root.EdProTools.multiActions(mul); return mul; }
     const f = selClip(); if (!f) return null; const c = f.c, now = S.eng.t, out = [];
     if (f.tr.locked) return [['trkunlock', 'Unlock track', 'unlock', () => toggleTrack(f.tr, 'locked')], ['copy', 'Copy', 'paste', copyClip]];
-    const split = ['split', 'Split', 'scissors', () => { const r = edit(() => M.splitAt(S.p, c.id, now)); if (!r) toast('Move the playhead inside the clip to split'); else if (root.GenesisHaptics) root.GenesisHaptics.medium(); }];
+    const split = ['split', 'Split', 'scissors', () => { const r = edit(() => splitOne(c, now)); if (!r) toast('Move the playhead inside the clip to split'); else if (root.GenesisHaptics) root.GenesisHaptics.medium(); }];
     const copy = ['copy', 'Copy', 'paste', copyClip];
     const dup = ['dup', 'Duplicate', 'copy', () => edit(() => { S.sel = M.dupClip(S.p, c.id); })];
-    const del = ['del', 'Delete', 'trash', () => buzz(24) || edit(() => { M.removeClip(S.p, c.id); S.sel = null; })];
+    const del = ['del', 'Delete', 'trash', () => buzz(24) || edit(() => { removeIds([c.id]); S.sel = null; })];
     if (c.type === 'video' || c.type === 'image') {
       out.push(split); if (c.type === 'image') out.push(['speed', 'Length', 'gauge'], ['motion', 'Auto motion', 'sparkles', () => edit(() => { M.autoMotion(S.p, c); })]); if (c.type === 'video') out.push(['speed', 'Speed', 'gauge'], ['reverse', c.rev ? 'Reversed' : 'Reverse', 'rewind', () => edit(() => { M.toggleReverse(c); })], ['volume', 'Volume', 'volume']);
       out.push(['crop', 'Crop & mask', 'crop'], ['key', 'Cutout', 'cutout']); if (c.type === 'video') out.push(['captions', 'Captions', 'caption']);
@@ -173,6 +178,7 @@
     const FIRST = { video: ['split', 'speed', 'volume', 'key', 'transform', 'adjust', 'del'], image: ['split', 'speed', 'key', 'transform', 'adjust', 'del'], audio: ['split', 'volume', 'denoise', 'mix', 'del'], text: ['text', 'transform', 'del'] }[c.type] || [];
     const rank = (a) => { const i = FIRST.indexOf(a[0]); return i < 0 ? 99 : i; }; out.sort((a, b) => rank(a) - rank(b));
     out.push(['trkhide', f.tr.hidden ? 'Show track' : 'Hide track', f.tr.hidden ? 'eyeoff' : 'eye', () => toggleTrack(f.tr, 'hidden')], ['trklock', 'Lock track', 'lock', () => toggleTrack(f.tr, 'locked')]);
+    if (root.EdProTools) root.EdProTools.actions(out, f);
     return out;
   }
   /* S18a: cut at the playhead and drop one side. Needs the playhead inside the clip, like Split. */
@@ -287,7 +293,8 @@
     (S.p.markers || []).forEach((m) => ru.append(h('i', { class: 'mk', style: 'left:' + (vw / 2 + m * S.pps) + 'px' })));
     inner.append(ru);
     M.displayLanes(S.p).forEach((tr) => { const lane = h('div', { class: 'tl-lane k-' + tr.kind + (tr.hidden ? ' hid' : '') + (tr.locked ? ' lck' : ''), 'data-id': tr.id }); lane.append(laneCtl(tr)); tr.clips.forEach((c, i) => lane.append(clipEl(tr, c, i))); inner.append(lane); });
-    if (S.eng) setScroll(S.eng.t);
+    if (root.EdProTools) root.EdProTools.decorate(inner, ru, vw);
+    if (S.eng) { setScroll(S.eng.t); placeHead(); }
     const has = (k) => S.p.tracks.some((t) => t.kind === k && t.clips.length), empty = !S.p.tracks.some((t) => t.clips.length); $('#tl').classList.toggle('empty', empty);
     const ghost = (tool, label) => h('div', { class: 'tl-ghost' }, h('button', { style: 'margin-left:' + (vw / 2) + 'px', onclick: () => openTool(tool) }, '+ ' + label));
     if (empty) { inner.querySelectorAll('.tl-lane').forEach((l) => l.remove()); inner.append(h('div', { class: 'tl-drop', style: 'width:' + vw + 'px' }, h('button', { class: 'btn key', onclick: () => openTool('media') }, 'Add clips'))); }
@@ -295,19 +302,20 @@
     inner.append(h('i', { class: 'tl-snap', hidden: true }));
   }
   function laneCtl(tr) {
-    const b = (key, on, off) => h('button', { class: 'lnb' + (tr[key] ? ' on' : ''), 'aria-label': tr[key] ? on[1] : off[1], title: tr[key] ? on[1] : off[1], onclick: (e) => { e.stopPropagation(); toggleTrack(tr, key); } }, I(tr[key] ? on[0] : off[0], 13));
-    return h('div', { class: 'ln-ctl' }, b('hidden', ['eyeoff', 'Show track'], ['eye', 'Hide track']), b('locked', ['lock', 'Unlock track'], ['unlock', 'Lock track']));
+    const b = (key, on, off) => h('button', { class: 'lnb' + (tr[key] ? ' on' : ''), 'aria-label': tr[key] ? on[1] : off[1], title: tr[key] ? on[1] : off[1], onclick: (e) => { e.stopPropagation(); toggleTrack(tr, key); }, 'data-k': key }, I(tr[key] ? on[0] : off[0], 13));
+    return h('div', { class: 'ln-ctl' }, b('hidden', ['eyeoff', 'Show track'], ['eye', 'Hide track']), b('locked', ['lock', 'Unlock track'], ['unlock', 'Lock track']),
+      tr.kind === 'main' || tr.kind === 'overlay' || tr.kind === 'audio' ? [b('muted', ['mute', 'Turn track sound on'], ['volume', 'Mute track']), b('solo', ['solo', 'Solo off'], ['solo', 'Solo track'])] : null);
   }
   function clipEl(tr, c, i) {
     const sel = S.sel === c.id, w = Math.max(8, c.dur * S.pps), a = S.p.assets[c.assetId];
-    const el = h('div', { class: 't-' + c.type + ' clip' + (sel ? ' sel' : '') + (S.multi && S.multi.indexOf(c.id) >= 0 ? ' msel' : ''), style: 'left:' + (S.vw / 2 + c.start * S.pps) + 'px;width:' + w + 'px', 'data-id': c.id }), inn = h('div', { class: 'in' });
+    const el = h('div', { class: 't-' + c.type + ' clip' + (sel ? ' sel' : '') + (S.multi && S.multi.indexOf(c.id) >= 0 ? ' msel' : '') + (c.disabled ? ' off' : ''), style: 'left:' + (S.vw / 2 + c.start * S.pps) + 'px;width:' + w + 'px', 'data-id': c.id }), inn = h('div', { class: 'in' });
     if (c.type === 'video' || c.type === 'image') { const strip = h('div', { class: 'strip' }); inn.append(strip); fillThumbs(strip, c, a); }
     else if (c.type === 'audio') { const cv = h('canvas', { class: 'wave', height: 30 }); inn.append(cv); fillWave(cv, c); }
     const label = c.type === 'text' ? c.text.str : c.type === 'sticker' ? c.sticker : c.type === 'fx' ? (M.FX.find((f) => f.id === c.fx) || {}).n : c.type === 'audio' ? (a && a.name) || 'Audio' : '';
     if (label) inn.append(h('span', { class: 'lbl' }, label));
     inn.append(h('span', { class: 'glyph', 'aria-hidden': 'true' }, I({ video: 'film', image: 'image', audio: 'music', text: 'text', sticker: 'smile', fx: 'sparkles' }[c.type] || 'film', 12)));
     if (c.pro) inn.append(root.GenesisPro ? root.GenesisPro.badge('corner') : h('span', { class: 'pro-badge corner', title: 'Pro', 'aria-label': 'Pro' }, 'PRO'));
-    { const bd = []; if (Math.abs(c.speed - 1) > 0.005) bd.push((Math.round(c.speed * 100) / 100) + 'x'); if (c.rev) bd.push('Rev'); if (M.hasCurve(c)) bd.push('Curve'); if (M.maskOf(c).shape !== 'none') bd.push('Mask'); const cr = M.cropOf(c); if (cr.l + cr.t + cr.r + cr.b > 0.001) bd.push('Crop'); if (bd.length) inn.append(h('span', { class: 'bdg' }, bd.join(' · '))); }
+    { const bd = []; if (c.disabled) bd.push('Off'); if (c.linkId) bd.push('Linked'); if (c.groupId) bd.push('Group'); if (Math.abs(c.speed - 1) > 0.005) bd.push((Math.round(c.speed * 100) / 100) + 'x'); if (c.rev) bd.push('Rev'); if (M.hasCurve(c)) bd.push('Curve'); if (M.maskOf(c).shape !== 'none') bd.push('Mask'); const cr = M.cropOf(c); if (cr.l + cr.t + cr.r + cr.b > 0.001) bd.push('Crop'); if (bd.length) inn.append(h('span', { class: 'bdg' }, bd.join(' · '))); }
     if (M.hasKf(c)) inn.append(h('span', { class: 'kfd' }, I('diamond', 10)));
     if (sel && M.hasKf(c)) M.kfTimes(c).forEach((t) => el.append(h('i', { class: 'kfm', 'data-t': t, style: 'left:' + (t * S.pps) + 'px', title: 'Keyframe' })));
     el.append(inn);
@@ -349,7 +357,10 @@
     el.onpointerup = (ev) => {
       el.onpointermove = el.onpointerup = el.onpointercancel = null; el.classList.remove('drag'); if (!d.moved) return;
       el.style.pointerEvents = 'none'; const under = document.elementFromPoint(ev.clientX, ev.clientY); el.style.pointerEvents = ''; const lane = under && under.closest('.tl-lane');
-      const dl = lane && S.p.tracks.find((t) => t.id === lane.dataset.id); M.moveClip(S.p, d.id, dl && !dl.locked ? dl.id : d.trk, d.ns); M.tidy(S.p); S.hist.push(d.snap); changed();
+      const dl = lane && S.p.tracks.find((t) => t.id === lane.dataset.id); M.moveClip(S.p, d.id, dl && !dl.locked ? dl.id : d.trk, d.ns); M.tidy(S.p);
+      const moved = M.findClip(S.p, d.id), by = moved.c.start - d.s0;
+      partners([d.id]).forEach((id) => { const o = id !== d.id && M.findClip(S.p, id); if (o && !o.tr.locked && (o.tr.kind !== 'main' || S.p.magnet === false)) M.moveClip(S.p, id, o.tr.id, o.c.start + by); });
+      S.hist.push(d.snap); changed();
     };
     el.onpointercancel = () => { el.onpointermove = el.onpointerup = el.onpointercancel = null; renderTimeline(); };
   }
@@ -386,18 +397,26 @@
     if (S.multi) return; if (f.tr.locked) return; if (hd) { e.preventDefault(); startTrim(e, hd.dataset.h, f, el); } else if (S.sel === f.c.id && !e.target.closest('.trb')) startMove(e, f, el);
   }
   function seekTo(t) { t = Math.max(0, t); S.eng.t = t; setScroll(t); S.eng.renderAt(t); updTime(); if (S.refresh) S.refresh(); }
-  function setScroll(t) { const sc = $('#tlScroll'); sc.scrollLeft = Math.round(t * S.pps); S.lastSet = sc.scrollLeft; }
+  /* F132: the playhead sits in the middle unless it was placed elsewhere with a click on the ruler (headOff = px from the middle) */
+  function placeHead() { const ph = $('.tl-ph'); if (ph) ph.style.marginLeft = (S.headOff - 1) + 'px'; }
+  function setScroll(t) { const sc = $('#tlScroll'); if (S.headOff > t * S.pps) { S.headOff = t * S.pps; placeHead(); } sc.scrollLeft = Math.round(t * S.pps - S.headOff); S.lastSet = sc.scrollLeft; }
+  function movePlayhead(clientX) {
+    const sc = $('#tlScroll'), x = clientX - sc.getBoundingClientRect().left, t = clamp((sc.scrollLeft + x - S.vw / 2) / S.pps, 0, S.eng.dur);
+    if (S.eng.playing) { S.eng.pause(); updPlay(); }
+    S.headOff = clamp(t * S.pps - sc.scrollLeft, -S.vw / 2 + 8, S.vw / 2 - 8); S.headOff = Math.min(S.headOff, t * S.pps); placeHead(); S.lastSet = sc.scrollLeft; S.eng.t = t; updTime(); throttleSeek(t);
+  }
   let zoomRaf = 0;
   function setZoom(v) { const t = S.eng.t; S.pps = clamp(v, 8, 600); if (zoomRaf) return; zoomRaf = requestAnimationFrame(() => { zoomRaf = 0; renderTimeline(); setScroll(S.eng.t); }); void t; }
   function initTimeline() {
     const sc = $('#tlScroll'), inner = $('#tlInner');
     inner.addEventListener('pointerdown', onTlDown);
     inner.addEventListener('click', (e) => {
+      if (e.target.closest('.tl-ruler')) { movePlayhead(e.clientX); return; }
       const km = e.target.closest('.kfm'); if (km) { const cl = km.closest('.clip'), f = cl && M.findClip(S.p, cl.dataset.id); if (f) seekTo(f.c.start + +km.dataset.t); return; }
       const tb = e.target.closest('.trb'); if (tb) { S.sel = tb.dataset.id; renderTimeline(); renderTools(); openTool('transition'); return; }
       const el = e.target.closest('.clip'); if (S.multi) { if (el) multiToggle(el.dataset.id); return; } if (el) { if (S.sel !== el.dataset.id) selectClip(el.dataset.id); } else if (S.sel) selectClip(null);
     });
-    sc.addEventListener('scroll', () => { if (!S.p || S.eng.playing) return; if (Math.abs(sc.scrollLeft - S.lastSet) < 1.5) return; S.lastSet = sc.scrollLeft; const t = clamp(sc.scrollLeft / S.pps, 0, S.eng.dur); S.eng.t = t; updTime(); throttleSeek(t); });
+    sc.addEventListener('scroll', () => { if (!S.p || S.eng.playing) return; if (Math.abs(sc.scrollLeft - S.lastSet) < 1.5) return; S.lastSet = sc.scrollLeft; const t = clamp((sc.scrollLeft + S.headOff) / S.pps, 0, S.eng.dur); S.eng.t = t; updTime(); throttleSeek(t); });
     sc.addEventListener('pointerdown', () => { if (S.eng && S.eng.playing) { S.eng.pause(); updPlay(); } });
     let pz = null; const dist = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
     sc.addEventListener('touchstart', (e) => { if (e.touches.length === 2) { e.preventDefault(); pz = { d: dist(e.touches), p: S.pps }; } }, { passive: false });
@@ -412,7 +431,7 @@
   function updPlay() { $('#btnPlay').innerHTML = ic(S.eng.playing ? 'pause' : 'play', 24); }
   function onTick(t, done) { updTime(); setScroll(t); if (done) updPlay(); else panelTick(); }
   function panelTick() { if (S.refresh) S.refresh(); }
-  function togglePlay() { if (S.eng.playing) S.eng.pause(); else S.eng.play(); updPlay(); }
+  function togglePlay() { if (root.EdProTools && root.EdProTools.stopShuttle()) { updPlay(); return; } if (S.eng.playing) S.eng.pause(); else S.eng.play(); updPlay(); }
   function fitStage() {
     if (!S.eng) return; const st = $('#stage'), r = M.ratioOf(S.p.ratio), W = st.clientWidth - 16, Hh = st.clientHeight - 16; if (W <= 0 || Hh <= 0) return;
     let w = W, hh = W * r.h / r.w; if (hh > Hh) { hh = Hh; w = Hh * r.w / r.h; } const wr = $('#cvWrap'); wr.style.width = Math.floor(w) + 'px'; wr.style.height = Math.floor(hh) + 'px'; onDrew();
@@ -485,7 +504,7 @@
     const done = busy('Opening…');
     try {
       if (S.eng) { S.eng.pause(); S.eng.pool.forEach((e) => { try { e.el.removeAttribute('src'); } catch (_) { /* ignore */ } }); if (S.eng.ac) { try { S.eng.ac.close(); } catch (_) { /* ignore */ } } }
-      S.p = p; S.sel = null; S.multi = null; S.tool = null; S.hist = new M.History(); S.blobs = {}; S.pps = 70;
+      S.p = p; S.sel = null; S.multi = null; S.tool = null; S.hist = new M.History(); S.blobs = {}; S.pps = 70; S.headOff = 0;
       $('#home').hidden = true; $('#studio').hidden = false; S.eng = new Engine($('#cv')); S.eng.onMatte = () => S.eng.refresh(); let missing = 0;
       for (const id of Object.keys(p.assets)) {
         const rec = await Store.getMedia(id), a = p.assets[id]; if (!rec) { missing++; continue; }
@@ -500,6 +519,7 @@
     } finally { done(); }
   }
   async function closeProject() {
+    if (root.EdProTools) root.EdProTools.stopShuttle();
     if (S.eng) { S.eng.pause(); updPlay(); } clearTimeout(S.saveT);
     if (S.p) { try { S.p.thumb = await Store.snapshotImage(S.eng.cv, 160); await Store.putProject(S.p); } catch (_) { /* ignore */ } }
     renderHome();
@@ -533,8 +553,9 @@
     ROOT, actions, togglePlay, undo, redo, copyClip, pasteClip, addMarker: () => addMarker(), zoomFit, zoomBy: (k) => setZoom(S.pps * k),
     pause: () => { S.eng.pause(); updPlay(); }, play: () => { if (!S.eng.playing) togglePlay(); },
     step: (d) => { S.eng.pause(); updPlay(); const t = clamp(S.eng.t + d, 0, S.eng.dur); S.eng.t = t; setScroll(t); updTime(); throttleSeek(t); },
-    splitSelected: () => { const f = selClip(); if (!f) return; if (f.tr.locked) { toast('Track is locked'); return; } const r = edit(() => M.splitAt(S.p, f.c.id, S.eng.t)); if (!r) toast('Move the playhead inside the clip'); else if (root.GenesisHaptics) root.GenesisHaptics.medium(); },
-    deleteSelected: () => { if (S.multi) { multiDelete(); return; } const f = selClip(); if (f && f.tr.locked) toast('Track is locked'); else if (f) edit(() => { M.removeClip(S.p, f.c.id); S.sel = null; }); }
+    splitSelected: () => { const f = selClip(); if (!f) return; if (f.tr.locked) { toast('Track is locked'); return; } const r = edit(() => splitOne(f.c, S.eng.t)); if (!r) toast('Move the playhead inside the clip'); else if (root.GenesisHaptics) root.GenesisHaptics.medium(); },
+    deleteSelected: () => { if (S.multi) { multiDelete(); return; } const f = selClip(); if (f && f.tr.locked) toast('Track is locked'); else if (f) edit(() => { removeIds([f.c.id]); S.sel = null; }); },
+    multiDelete, toggleTrack, removeIds, splitOne
   };
   function addMarker() {
     edit(() => { const t = Math.round(S.eng.t * 100) / 100, i = (S.p.markers || []).findIndex((m) => Math.abs(m - t) < 0.15); if (i >= 0) S.p.markers.splice(i, 1); else S.p.markers = (S.p.markers || []).concat([t]).sort((a, b) => a - b); });

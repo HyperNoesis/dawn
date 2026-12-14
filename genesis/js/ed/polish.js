@@ -4,7 +4,7 @@
   'use strict';
   const SHORTCUTS = [
     ['Space', 'Play or pause'], ['S', 'Split the selected clip at the playhead'], ['Delete or Backspace', 'Delete the selected clip'], ['M', 'Add or remove a marker'],
-    ['F', 'Fit the whole project in the timeline'], ['J', 'Back one second'], ['K', 'Pause'], ['L', 'Play'], ['Left / Right', 'Step one frame'], ['+ and -', 'Zoom the timeline'],
+    ['F', 'Fit the whole project in the timeline'], ['J', 'Play backwards, again for faster'], ['K', 'Pause'], ['L', 'Play, again for faster'], ['Shift + S', 'Split all tracks'], ['Shift + Delete', 'Ripple delete'], ['I and O', 'Start and end a range'], ['Up / Down', 'Previous and next cut'], ['N', 'Main track magnet'], ['Shift + D', 'Turn a clip off or on'], ['Ctrl or ⌘ + X', 'Cut'], ['Ctrl or ⌘ + G', 'Group'], ['Ctrl or ⌘ + L', 'Link'], ['Left / Right', 'Step one frame'], ['+ and -', 'Zoom the timeline'],
     ['Ctrl or Cmd + Z', 'Undo'], ['Ctrl or Cmd + Shift + Z (or Y)', 'Redo'], ['Ctrl or Cmd + C / V', 'Copy and paste clips'], ['Ctrl or Cmd + E', 'Export'], ['Ctrl or Cmd + K', 'Search every command'],
     ['Esc', 'Leave select-many, or close a dialog'], ['?', 'Open this help']
   ];

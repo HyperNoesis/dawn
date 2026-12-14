@@ -180,3 +180,11 @@ input[type=range]{width:100%;accent-color:var(--key);height:28px;touch-action:pa
 .fontgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-height:220px;overflow:auto;margin:8px 0}
 .fontgrid .chip{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:1rem}
 .row.clr{gap:8px;align-items:center}.row.clr input[type=color]{width:48px;height:40px;padding:0;border:0;background:none}.row.clr .hex{max-width:140px}
+
+/* timeline tools */
+.clip.off{opacity:.38;filter:grayscale(1)}
+.tl-range{position:absolute;top:0;bottom:0;background:var(--key);opacity:.28;border-left:2px solid var(--key);border-right:2px solid var(--key);pointer-events:none}
+.tl-marquee{position:absolute;z-index:8;border:1px solid var(--key);background:rgba(214,178,116,.18);pointer-events:none}
+.tl-rate{position:absolute;right:8px;top:4px;z-index:9;padding:2px 8px;border-radius:10px;background:var(--key);color:var(--ink);font-size:12px;font-weight:600;pointer-events:none}
+.tl-ruler{cursor:pointer}
+@media (max-width:520px){.lnb[data-k="muted"]:not(.on),.lnb[data-k="solo"]:not(.on){display:none}}

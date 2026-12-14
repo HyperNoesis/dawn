@@ -85,9 +85,9 @@
   /* switching to another effect drops the controls that effect does not have */
   function setFxKind(f, id) { f.fx = id; if (f.fxp) { Object.keys(f.fxp).forEach((k) => { if (!fxParam(id, k)) delete f.fxp[k]; }); if (!Object.keys(f.fxp).length) delete f.fxp; } }
   /* F457: the effect clips on screen at time t, in the order they are drawn (bottom of the stack first) */
-  const fxStackAt = (p, t) => { const out = []; p.tracks.forEach((tr) => { if (!tr.hidden && tr.kind === 'fx') tr.clips.forEach((c) => { if (t >= c.start - 1e-6 && t < c.start + c.dur - 1e-6) out.push(c); }); }); return out; };
+  const fxStackAt = (p, t) => { const out = []; p.tracks.forEach((tr) => { if (!tr.hidden && tr.kind === 'fx') tr.clips.forEach((c) => { if (!c.disabled && t >= c.start - 1e-6 && t < c.start + c.dur - 1e-6) out.push(c); }); }); return out; };
   /* picture clips an effect can be pinned to at time t */
-  const fxTargetsAt = (p, t) => { const out = []; p.tracks.forEach((tr) => { if (!tr.hidden && (tr.kind === 'main' || tr.kind === 'overlay')) tr.clips.forEach((c) => { if ((c.type === 'video' || c.type === 'image') && t >= c.start - 1e-6 && t < c.start + c.dur - 1e-6) out.push(c); }); }); return out; };
+  const fxTargetsAt = (p, t) => { const out = []; p.tracks.forEach((tr) => { if (!tr.hidden && (tr.kind === 'main' || tr.kind === 'overlay')) tr.clips.forEach((c) => { if (!c.disabled && (c.type === 'video' || c.type === 'image') && t >= c.start - 1e-6 && t < c.start + c.dur - 1e-6) out.push(c); }); }); return out; };
   /* an effect pinned to a clip that has since been deleted draws nothing, and the panel offers to free it */
   const fxOrphan = (p, f) => !!f.target && !findClip(p, f.target);
   function setFxTarget(p, f, id) {
@@ -183,14 +183,18 @@
   const findClip = (p, id) => { for (const tr of p.tracks) { const c = tr.clips.find((x) => x.id === id); if (c) return { c, tr }; } return null; };
   const duration = (p) => { let d = 0; p.tracks.forEach((tr) => tr.clips.forEach((c) => { d = Math.max(d, c.start + c.dur); })); return d; };
   const mainTrack = (p) => { let m = p.tracks.find((t) => t.kind === 'main'); if (!m) { m = { id: uid('t'), kind: 'main', clips: [] }; p.tracks.unshift(m); } return m; };
-  const repack = (tr) => { tr.clips.sort((a, b) => a.start - b.start); let t = 0; tr.clips.forEach((c) => { c.start = t; t += c.dur; }); };
+  /* free = main-track magnet off (F066): gaps stay, only overlaps are pushed right */
+  const repack = (tr, free) => { tr.clips.sort((a, b) => a.start - b.start); let t = 0; tr.clips.forEach((c) => { c.start = free ? Math.max(t, c.start) : t; t = c.start + c.dur; }); };
+  /* F094 / F095: a track is heard when not hidden or muted and, if any track is soloed, it is one of them */
+  const trackAudible = (p, tr) => !tr.hidden && !tr.muted && (!!tr.solo || !p.tracks.some((x) => x.solo));
+  const audible = (p, c) => { const f = findClip(p, c.id); return !f || trackAudible(p, f.tr); };
   const overlaps = (tr, start, dur, ignore) => tr.clips.some((c) => c.id !== ignore && c.start < start + dur - 1e-6 && c.start + c.dur > start + 1e-6);
   function laneFor(p, kind, start, dur, ignore) {
     for (const t of p.tracks) if (t.kind === kind && !overlaps(t, start, dur, ignore)) return t;
     const t = { id: uid('t'), kind, clips: [] }; p.tracks.push(t); return t;
   }
   function tidy(p) {
-    p.tracks.forEach((t) => { if (t.kind === 'main') repack(t); else t.clips.sort((a, b) => a.start - b.start); });
+    p.tracks.forEach((t) => { if (t.kind === 'main') repack(t, p.magnet === false); else t.clips.sort((a, b) => a.start - b.start); });
     p.tracks = p.tracks.filter((t) => t.kind === 'main' || t.clips.length);
     mainTrack(p);
     const main = mainTrack(p); main.clips.forEach((c, i) => { if (i === 0) c.tr = null; });
@@ -470,20 +474,20 @@
         const cl = tr.clips;
         for (let i = 0; i < cl.length - 1; i++) {
           const a = cl[i], b = cl[i + 1];
-          if (b.tr && Math.abs(b.start - (a.start + a.dur)) < 0.02) {
+          if (b.tr && !a.disabled && !b.disabled && Math.abs(b.start - (a.start + a.dur)) < 0.02) {
             const d = Math.min(b.tr.dur, a.dur, b.dur), a0 = b.start - d / 2;
             if (t >= a0 && t < a0 + d) { items.push({ a, b, type: b.tr.type, p: (t - a0) / d }); return; }
           }
         }
-        const c = cl.find((x) => t >= x.start && t < x.start + x.dur); if (c) items.push({ c, main: true });
+        const c = cl.find((x) => t >= x.start && t < x.start + x.dur); if (c && !c.disabled) items.push({ c, main: true });
       } else if (tr.kind === 'overlay') {
-        tr.clips.forEach((c) => { if (t >= c.start && t < c.start + c.dur) items.push({ c }); });
+        tr.clips.forEach((c) => { if (!c.disabled && t >= c.start && t < c.start + c.dur) items.push({ c }); });
       }
     });
     return items;
   }
   /* Auto-ducking: a clip with c.duck (0..0.9 = how much quieter) dips while any OTHER clip with sound is playing; 0.25 s ramps either side. Returns a gain multiplier 0.1..1. */
-  const soundAt = (p, c, t) => { for (const tr of p.tracks) { if (tr.hidden) continue; for (const o of tr.clips) { if (o === c || o.id === c.id || o.duck > 0 || (o.type !== 'video' && o.type !== 'audio') || o.muted || !(propAt(o, 'v', t - o.start) > 0.05)) continue; if (t >= o.start && t < o.start + o.dur) return true; } } return false; };
+  const soundAt = (p, c, t) => { for (const tr of p.tracks) { if (!trackAudible(p, tr)) continue; for (const o of tr.clips) { if (o === c || o.id === c.id || o.disabled || o.duck > 0 || (o.type !== 'video' && o.type !== 'audio') || o.muted || !(propAt(o, 'v', t - o.start) > 0.05)) continue; if (t >= o.start && t < o.start + o.dur) return true; } } return false; };
   function duckGain(p, c, t) {
     const amt = Math.max(0, Math.min(0.9, c && c.duck || 0)); if (!amt || !p) return 1;
     return Duck.clipGain(amt, Duck.level((x) => soundAt(p, c, x), t, { attack: 0.25, hold: 0, release: 0.25 }));
@@ -508,7 +512,7 @@
   const voiceOf = (c) => (VOICES.find((v) => v[0] === c.voice) || VOICES[0])[2];
   const eqOf = (c) => Object.assign({ lc: false, lo: 0, mid: 0, hi: 0 }, c.eq || {});
   const EQ_BANDS = [['lowshelf', 120, 0.7, 'lo'], ['peaking', 1200, 0.9, 'mid'], ['highshelf', 6000, 0.7, 'hi']];
-  const activeOf = (p, kinds, t) => { const out = []; p.tracks.forEach((tr) => { if (!tr.hidden && kinds.includes(tr.kind)) tr.clips.forEach((c) => { if (t >= c.start - 1e-6 && t < c.start + c.dur - 1e-6) out.push(c); }); }); return out; };
+  const activeOf = (p, kinds, t) => { const out = []; p.tracks.forEach((tr) => { if (!tr.hidden && kinds.includes(tr.kind)) tr.clips.forEach((c) => { if (!c.disabled && t >= c.start - 1e-6 && t < c.start + c.dur - 1e-6) out.push(c); }); }); return out; };
 
   /* ---------- beats from peaks (20/s) ---------- */
   /* ---- smart edits (pure) ---- */
@@ -579,7 +583,7 @@
 
   root.EdModel = { FX_PARAMS, fxParams, fxParam, fxVal, setFxParam, resetFxParams, setFxKind, fxStackAt, fxTargetsAt, fxOrphan, setFxTarget, stackFx, uid, clamp, clone, RATIOS, ratioOf, FILTERS, ADJ, ADJ_KEYS, FX, TRANSITIONS, pickCuts, cutAt, findSilences, findHighlights, cutRanges, reframeOffset, TEXT_PRESETS, TEXT_TEMPLATES, templateClip, FONTS, ANIM_IN, ANIM_OUT, ANIM_LOOP, STICKERS, BLENDS, MASKS, CK_COLORS, ckOf, cutoutOn, CROP_RATIOS, SPEED_CURVES, KF_PROPS, KF_PRESETS, KF_TRACKS, CLIP_IN, CLIP_OUT, COMBOS, toggleVolKf, moveKf, kfNear, clearMotion, autoMotion, autoMotionAll,
     hasCurve, mAt, srcAt, rateAt, ltAt, cut, trimL, trimR, toggleReverse, setCurve, pasteClip, duckGain, copyGrade, COMPS, masterOf, lufsOf, toggleMarker, detachAudio, reattachAudio, eqOf, VOICES, voiceOf, DENOISE, denoiseOf, EQ_BANDS, cropOf, maskOf, parseSRT, toSRT, cropToRatio,
-    newProject, baseClip, textClip, stickerClip, shapeClip, SHAPE_GLYPH, WM_POS, fxClip, kindOfClip, findClip, duration, mainTrack, repack, overlaps, laneFor, tidy, displayLanes, addClip, removeClip, dupClip, splitAt, moveClip,
+    newProject, baseClip, textClip, stickerClip, shapeClip, SHAPE_GLYPH, WM_POS, fxClip, kindOfClip, findClip, duration, trackAudible, audible, mainTrack, repack, overlaps, laneFor, tidy, displayLanes, addClip, removeClip, dupClip, splitAt, moveClip,
     srcLimit, setSpeed, setLength, stretch, MIN_SPEED, MAX_SPEED, MAX_PLAY_RATE, maxDur, ease, propAt, EASINGS, parseBz, bezier, easeFn, setEase, easeAt, kfTimes, upsertKf, hasKf, hasKfAt, setProp, toggleKf, applyKfPreset, effAdj, cssFilter, plan, activeOf, detectBeats, snap, History, restore, fmt };
   if (typeof module !== 'undefined') module.exports = root.EdModel;
 })(typeof window !== 'undefined' ? window : globalThis);

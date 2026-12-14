@@ -60,7 +60,9 @@
   const DEFAULT_KEYS = {
     play: ['space'], split: ['s'], del: ['delete', 'backspace'], marker: ['m'], fit: ['f'], back1: ['j'], pause: ['k'], playf: ['l'],
     prevframe: ['arrowleft'], nextframe: ['arrowright'], zoomin: ['+', '='], zoomout: ['-', '_'],
-    undo: ['mod+z'], redo: ['mod+shift+z', 'mod+y'], copy: ['mod+c'], paste: ['mod+v'], export: ['mod+e'], palette: ['mod+k'], help: ['?']
+    undo: ['mod+z'], redo: ['mod+shift+z', 'mod+y'], copy: ['mod+c'], paste: ['mod+v'], export: ['mod+e'], palette: ['mod+k'], help: ['?'],
+    splitall: ['shift+s'], cut: ['mod+x'], ripple: ['shift+delete', 'shift+backspace'], disable: ['shift+d'], group: ['mod+g'], ungroup: ['mod+shift+g'], link: ['mod+l'],
+    rangein: ['i'], rangeout: ['o'], rangeclear: ['alt+x'], prevcut: ['arrowup'], nextcut: ['arrowdown'], magnet: ['n']
   };
   const RESERVED = new Set(['escape', 'tab', 'enter', 'shift', 'control', 'alt', 'meta']);
   /* One spelling per key press. Shift is only recorded for letters and named keys: "?" and "+" already include it. */

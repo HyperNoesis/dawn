@@ -11,6 +11,8 @@ const need = {
   'J': bound('j'), 'K': bound('k'), 'L': bound('l'), 'Left / Right': bound('arrowleft', 'arrowright'), '+ and -': bound('+', '-'),
   'Ctrl or Cmd + Z': bound('mod+z'), 'Ctrl or Cmd + Shift + Z (or Y)': bound('mod+shift+z', 'mod+y'), 'Ctrl or Cmd + C / V': bound('mod+c', 'mod+v'),
   'Ctrl or Cmd + E': bound('mod+e'), 'Ctrl or Cmd + K': bound('mod+k'), 'Esc': /'Escape'/.test(polish), '?': bound('?'),
+  'Shift + S': bound('shift+s'), 'Shift + Delete': bound('shift+delete'), 'I and O': bound('i', 'o'), 'Up / Down': bound('arrowup', 'arrowdown'), 'N': bound('n'), 'Shift + D': bound('shift+d'),
+  'Ctrl or ⌘ + X': bound('mod+x'), 'Ctrl or ⌘ + G': bound('mod+g'), 'Ctrl or ⌘ + L': bound('mod+l'),
 };
 for (const [label] of EDITOR) { assert(label in need, 'Editor sheet lists "' + label + '" but this test has no handler pattern for it'); assert(need[label], 'Editor key "' + label + '" is on the sheet but nothing handles it'); }
 const STUDIO = eval(sys.match(/const KEYS = (\[\[[\s\S]*?\]\]);/)[1]);

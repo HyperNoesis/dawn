@@ -104,16 +104,16 @@
     this.an.getFloatTimeDomainData(this.anBuf); let s = 0; for (let i = 0; i < this.anBuf.length; i++) s += this.anBuf[i] * this.anBuf[i]; const r = Math.sqrt(s / this.anBuf.length); return r > 1e-5 ? 20 * Math.log10(r) : -Infinity;
   };
   P._el = function (c) {
-    let e = this.pool.get(c.id); if (e) { e.used = performance.now(); return e; }
+    let e = this.pool.get(c.id); if (e && e.aid !== c.assetId) { this._drop(c.id, e); e = null; } /* replaced media */ if (e) { e.used = performance.now(); return e; }
     const a = this.assets[c.assetId]; if (!a || !a.url) return null; this._evict();
     const el = document.createElement(c.type === 'audio' ? 'audio' : 'video'); el.preload = 'auto'; el.playsInline = true; el.src = (this.useProxy !== false && a.purl) || a.url;
-    e = { el, node: null, gain: null, video: c.type !== 'audio', used: performance.now(), shown: false }; this.pool.set(c.id, e); this._wire(e); return e;
+    e = { el, node: null, gain: null, video: c.type !== 'audio', used: performance.now(), shown: false, aid: c.assetId }; this.pool.set(c.id, e); this._wire(e); return e;
   };
   /* Proxy media: preview plays the light copy (a.purl); export switches it off and always reads the original. */
   P.setProxy = function (on) { on = !!on; if (this.useProxy === on) return; this.useProxy = on; this.pool.forEach((e, id) => { const c = M.findClip(this.p, id); if (c && this.assets[c.c ? c.c.assetId : c.assetId] && this.assets[c.c ? c.c.assetId : c.assetId].purl) this._drop(id, e); }); };
   P.setProxyUrl = function (aid, url) { const a = this.assets[aid]; if (!a) return; a.purl = url; this.pool.forEach((e, id) => { const f = M.findClip(this.p, id); const cc = f && (f.c || f); if (cc && cc.assetId === aid) this._drop(id, e); }); };
   P._gain = function (c, t) {
-    const lt = t - c.start; let g = c.muted ? 0 : M.propAt(c, 'v', lt);
+    const lt = t - c.start; let g = c.muted || !M.audible(this.p, c) ? 0 : M.propAt(c, 'v', lt);
     if (c.fadeIn > 0) g *= clamp(lt / c.fadeIn, 0, 1);
     if (c.fadeOut > 0) g *= clamp((c.dur - lt) / c.fadeOut, 0, 1);
     if (c.duck > 0) g *= M.duckGain(this.p, c, t);
