@@ -48,7 +48,7 @@
   /* ---------- offline audio mix ---------- */
   async function mixAudio(eng, dur, onProgress, range) {
     const p = eng.p, SR = 48000, frames = Math.max(1, Math.ceil(dur * SR)), oc = new OfflineAudioContext(2, frames, SR), STEP = 0.02, n = Math.ceil(dur / STEP) + 1;
-    const clips = []; p.tracks.forEach((tr) => { if (!M.trackAudible(p, tr)) return; tr.clips.forEach((c) => { if (!c.disabled && (c.type === 'video' || c.type === 'audio')) clips.push(c); }); });
+    const clips = []; p.tracks.forEach((tr) => { if (!M.trackAudible(p, tr)) return; tr.clips.forEach((c) => { if (!c.disabled && !c.remap && (c.type === 'video' || c.type === 'audio')) clips.push(c); }); });
     if (!clips.length) return null;
     const ML = root.GenesisAudio && root.GenesisAudio.master ? root.GenesisAudio.master(oc) : null; if (ML) ML.connect(oc.destination); /* master safety limiter */
     /* per-clip transition crossfade multipliers on the same 20 ms grid */

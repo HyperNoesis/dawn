@@ -225,6 +225,18 @@
     else { b.start = f.c.start + f.c.dur; const tr = laneFor(p, f.tr.kind, b.start, b.dur); tr.clips.push(b); }
     tidy(p); return b.id;
   }
+  /* F238 boomerang: forwards, then the same range backwards. F239: the clip played `times` times in a row. */
+  function boomerang(p, id) {
+    const nid = dupClip(p, id); if (!nid) return null; const c = findClip(p, nid).c;
+    if (c.remap) c.remap = c.remap.map((q) => ({ t: c.dur - q.t, v: q.v })).reverse(); else c.rev = !c.rev;
+    c.muted = true; return nid;
+  }
+  function loopClip(p, id, times) { let last = id; const ids = []; for (let i = 1; i < clamp(Math.floor(times) || 1, 1, 50) && last; i++) { last = dupClip(p, last); if (last) ids.push(last); } return ids; }
+  function setRemap(c, lt, v) {
+    const k = c.remap || [{ t: 0, v: srcAt(c, 0) }, { t: c.dur, v: srcAt(c, c.dur) }];
+    c.remap = k.filter((q) => Math.abs(q.t - lt) >= 0.04).concat({ t: lt, v }).sort((a, b) => a.t - b.t); delete c.sc;
+  }
+
   /* ---------- source time: speed, reverse, speed curves ---------- */
   const hasCurve = (c) => !!(c.sc && c.sc.length > 1);
   function mAt(sc, u) {
@@ -240,12 +252,18 @@
   const frac = (c, u) => { u = clamp(u, 0, 1); if (!hasCurve(c)) return u; const tot = cum(c.sc, 1); return tot > 1e-9 ? cum(c.sc, u) / tot : u; };
   const spanOf = (c) => c.dur * c.speed;
   /* source time shown at local clip time lt */
-  function srcAt(c, lt) { const S = spanOf(c), f = frac(c, c.dur > 0 ? lt / c.dur : 0); return c.rev ? c.in + S * (1 - f) : c.in + S * f; }
+  /* F237 time remap: c.remap = [{t: clip time, v: source time}], linear between points, held outside them */
+  function remapAt(k, t) {
+    if (t <= k[0].t) return k[0].v;
+    for (let i = 1; i < k.length; i++) if (t <= k[i].t) { const a = k[i - 1], b = k[i]; return a.v + (b.v - a.v) * (t - a.t) / (b.t - a.t); }
+    return k[k.length - 1].v;
+  }
+  function srcAt(c, lt) { if (c.remap) return remapAt(c.remap, lt); const S = spanOf(c), f = frac(c, c.dur > 0 ? lt / c.dur : 0); return c.rev ? c.in + S * (1 - f) : c.in + S * f; }
   /* source seconds consumed per timeline second at local time lt (always positive) */
   function rateAt(c, lt) { if (!hasCurve(c)) return c.speed; const tot = cum(c.sc, 1); return tot > 1e-9 ? c.speed * mAt(c.sc, c.dur > 0 ? lt / c.dur : 0) / tot : c.speed; }
   /* inverse of srcAt: local time where source time ts is shown */
   function ltAt(c, ts) {
-    if (!hasCurve(c) && !c.rev) return (ts - c.in) / c.speed; if (!hasCurve(c)) return (c.in + spanOf(c) - ts) / c.speed;
+    if (!c.remap && !hasCurve(c) && !c.rev) return (ts - c.in) / c.speed; if (!c.remap && !hasCurve(c)) return (c.in + spanOf(c) - ts) / c.speed;
     let lo = 0, hi = c.dur; const inc = srcAt(c, c.dur) >= srcAt(c, 0);
     for (let i = 0; i < 24; i++) { const mid = (lo + hi) / 2; if ((srcAt(c, mid) < ts) === inc) lo = mid; else hi = mid; } return (lo + hi) / 2;
   }
@@ -257,6 +275,7 @@
       const m0 = mAt(c.sc, u0), m1 = mAt(c.sc, u1), du = Math.max(1e-9, u1 - u0);
       c.sc = [[0, m0]].concat(c.sc.filter((q) => q[0] > u0 + 1e-6 && q[0] < u1 - 1e-6).map((q) => [(q[0] - u0) / du, q[1]]), [[1, m1]]);
     }
+    if (shiftKf && a && c.remap) c.remap = c.remap.map((q) => ({ t: q.t - a, v: q.v }));
     c.in = lo; c.dur = nd; c.speed = Math.max(0.02, nd > 0 ? S2 / nd : c.speed);
     if (shiftKf && a && c.kf) Object.keys(c.kf).forEach((k) => { c.kf[k] = c.kf[k].map((q) => Object.assign({}, q, { t: q.t - a })); });
   }
@@ -275,7 +294,7 @@
     let ext;
     if (hasCurve(c0)) ext = 0; else if (c0.rev) { const lim = srcLimit(p, c0); ext = lim === Infinity ? Infinity : Math.max(0, (lim - (c0.in + spanOf(c0))) / c0.speed); } else ext = c0.in / c0.speed;
     dd = clamp(dd, -Math.min(c0.start, ext), c0.dur - 0.1); n.start = c0.start + dd;
-    if (dd >= 0) cut(n, dd, c0.dur, false); else { n.dur = c0.dur - dd; if (!c0.rev) n.in = c0.in + dd * c0.speed; }
+    if (dd >= 0) cut(n, dd, c0.dur, false); else { if (n.remap) n.remap = n.remap.map((q) => ({ t: q.t - dd, v: q.v })); n.dur = c0.dur - dd; if (!c0.rev) n.in = c0.in + dd * c0.speed; }
     return n;
   }
   function trimR(p, c0, nd) {
@@ -587,7 +606,7 @@
 
   const fmt = (s) => { s = Math.max(0, s || 0); const m = Math.floor(s / 60), r = s - m * 60; return m + ':' + (r < 10 ? '0' : '') + r.toFixed(1); };
 
-  root.EdModel = { DECO_COLORS, FX_PARAMS, fxParams, fxParam, fxVal, setFxParam, resetFxParams, setFxKind, fxStackAt, fxTargetsAt, fxOrphan, setFxTarget, stackFx, uid, clamp, clone, RATIOS, ratioOf, customId, FILTERS, ADJ, ADJ_KEYS, FX, TRANSITIONS, pickCuts, cutAt, findSilences, findHighlights, cutRanges, reframeOffset, TEXT_PRESETS, TEXT_TEMPLATES, templateClip, FONTS, ANIM_IN, ANIM_OUT, ANIM_LOOP, STICKERS, BLENDS, MASKS, CK_COLORS, ckOf, cutoutOn, CROP_RATIOS, SPEED_CURVES, KF_PROPS, KF_PRESETS, KF_TRACKS, CLIP_IN, CLIP_OUT, COMBOS, toggleVolKf, moveKf, kfNear, clearMotion, autoMotion, autoMotionAll,
+  root.EdModel = { boomerang, loopClip, setRemap, DECO_COLORS, FX_PARAMS, fxParams, fxParam, fxVal, setFxParam, resetFxParams, setFxKind, fxStackAt, fxTargetsAt, fxOrphan, setFxTarget, stackFx, uid, clamp, clone, RATIOS, ratioOf, customId, FILTERS, ADJ, ADJ_KEYS, FX, TRANSITIONS, pickCuts, cutAt, findSilences, findHighlights, cutRanges, reframeOffset, TEXT_PRESETS, TEXT_TEMPLATES, templateClip, FONTS, ANIM_IN, ANIM_OUT, ANIM_LOOP, STICKERS, BLENDS, MASKS, CK_COLORS, ckOf, cutoutOn, CROP_RATIOS, SPEED_CURVES, KF_PROPS, KF_PRESETS, KF_TRACKS, CLIP_IN, CLIP_OUT, COMBOS, toggleVolKf, moveKf, kfNear, clearMotion, autoMotion, autoMotionAll,
     hasCurve, mAt, srcAt, rateAt, ltAt, cut, trimL, trimR, toggleReverse, setCurve, pasteClip, duckGain, copyGrade, COMPS, masterOf, lufsOf, toggleMarker, detachAudio, reattachAudio, eqOf, VOICES, voiceOf, DENOISE, denoiseOf, EQ_BANDS, cropOf, maskOf, parseSRT, toSRT, cropToRatio,
     newProject, baseClip, textClip, stickerClip, shapeClip, SHAPE_GLYPH, WM_POS, fxClip, kindOfClip, findClip, duration, trackAudible, audible, mainTrack, repack, overlaps, laneFor, tidy, displayLanes, addClip, removeClip, dupClip, splitAt, moveClip,
     srcLimit, setSpeed, setLength, stretch, MIN_SPEED, MAX_SPEED, MAX_PLAY_RATE, maxDur, ease, propAt, EASINGS, parseBz, bezier, easeFn, setEase, easeAt, kfTimes, upsertKf, hasKf, hasKfAt, setProp, toggleKf, applyKfPreset, effAdj, cssFilter, plan, activeOf, detectBeats, snap, History, restore, fmt };
