@@ -127,7 +127,7 @@
   const ANIM_OUT = [['none', 'None'], ['fade', 'Fade'], ['pop', 'Shrink'], ['slide', 'Slide down']];
   const ANIM_LOOP = [['none', 'None'], ['wave', 'Wave'], ['zigzag', 'Zigzag'], ['pulse', 'Pulse'], ['shake', 'Shake'], ['blink', 'Blink'], ['rainbow', 'Rainbow']];
   const STICKERS = '😀 😂 🥹 😍 😎 🤯 🥳 😭 🔥 ✨ 💫 ⭐ 💥 ❤️ 💜 🧡 👍 👏 🙌 🙏 💯 ✅ ❌ ⚡ 🎬 🎵 🎧 🎤 📸 🎥 🚀 🌈 ☀️ 🌙 ⏰ 💡 ● ■ ▲ ◆ ★ ➜ 🎯 🏆 👑 💎 🎁 🎉 🎈 🍿 ☕ 🍕 🌸 🌴 🦋 🐶 🐱 👀 👉 👇 🔔 💬 ➡️ ⬅️ ⬆️ ⬇️'.split(' ');
-  const BLENDS = [['source-over', 'Normal'], ['screen', 'Screen'], ['multiply', 'Multiply'], ['overlay', 'Overlay'], ['lighten', 'Lighten'], ['darken', 'Darken'], ['soft-light', 'Soft light'], ['difference', 'Difference']];
+  const BLENDS = [['source-over', 'Normal'], ['screen', 'Screen'], ['multiply', 'Multiply'], ['overlay', 'Overlay'], ['lighten', 'Lighten'], ['darken', 'Darken'], ['soft-light', 'Soft light'], ['difference', 'Difference'], ['color-dodge', 'Colour dodge'], ['color-burn', 'Colour burn'], ['hard-light', 'Hard light'], ['lighter', 'Linear add']];
   const MASKS = [['none', 'None'], ['rect', 'Rounded'], ['circle', 'Circle'], ['heart', 'Heart'], ['star', 'Star'], ['diamond', 'Diamond']];
   const CROP_RATIOS = [['free', 'Free'], ['1:1', '1:1'], ['4:5', '4:5'], ['9:16', '9:16'], ['16:9', '16:9'], ['3:4', '3:4']];
   /* speed curves: [u, m] points, u = 0..1 along the clip, m = relative speed. Shape only; clip length stays the same. */
@@ -135,7 +135,9 @@
     montage: [[0, .35], [.5, 2.6], [1, .35]], hero: [[0, 1.5], [.3, .25], [.7, .25], [1, 1.5]], bullet: [[0, 1], [.38, 1], [.5, .1], [.62, 1], [1, 1]],
     flashIn: [[0, 3], [.35, .6], [1, .6]], flashOut: [[0, .6], [.65, .6], [1, 3]], jump: [[0, .5], [.3, .5], [.36, 3], [.64, 3], [.7, .5], [1, .5]]
   };
-  const KF_PROPS = ['x', 'y', 's', 'r', 'o'];
+  const DECO_COLORS = [['#ffffff', 'White'], ['#000000', 'Black'], ['#D6AD70', 'Gold'], ['#00E5FF', 'Cyan'], ['#FF2D55', 'Pink']];
+  const KF_PROPS = ['x', 'y', 's', 'r', 'o', 'sx', 'sy', 'ax', 'ay'];
+  const TF_DEF = { sx: 1, sy: 1, ax: 0, ay: 0 }; /* F166, F172: absent in older projects */
   const KF_TRACKS = KF_PROPS.concat('v'); /* 'v' = volume keyframes (F244); the rest are the transform */
   /* whole-clip animations for video, photos and stickers (F253 to F255); drawn by the engine */
   const CLIP_IN = [['none', 'None'], ['fade', 'Fade'], ['pop', 'Pop'], ['zoom', 'Zoom'], ['slide', 'Slide up'], ['left', 'From left'], ['right', 'From right'], ['spin', 'Spin'], ['bounce', 'Bounce']];
@@ -397,7 +399,7 @@
   }
   function propAt(c, prop, lt) {
     const k = c.kf && c.kf[prop];
-    if (!k || !k.length) return prop === 'v' ? c.vol : c.tf[prop];
+    if (!k || !k.length) return prop === 'v' ? c.vol : c.tf[prop] == null ? TF_DEF[prop] : c.tf[prop];
     if (lt <= k[0].t) return k[0].v;
     const L = k[k.length - 1]; if (lt >= L.t) return L.v;
     for (let i = 1; i < k.length; i++) if (lt <= k[i].t) { const a = k[i - 1], b = k[i]; return a.v + (b.v - a.v) * easeFn(a.e, (lt - a.t) / (b.t - a.t)); }
@@ -585,7 +587,7 @@
 
   const fmt = (s) => { s = Math.max(0, s || 0); const m = Math.floor(s / 60), r = s - m * 60; return m + ':' + (r < 10 ? '0' : '') + r.toFixed(1); };
 
-  root.EdModel = { FX_PARAMS, fxParams, fxParam, fxVal, setFxParam, resetFxParams, setFxKind, fxStackAt, fxTargetsAt, fxOrphan, setFxTarget, stackFx, uid, clamp, clone, RATIOS, ratioOf, customId, FILTERS, ADJ, ADJ_KEYS, FX, TRANSITIONS, pickCuts, cutAt, findSilences, findHighlights, cutRanges, reframeOffset, TEXT_PRESETS, TEXT_TEMPLATES, templateClip, FONTS, ANIM_IN, ANIM_OUT, ANIM_LOOP, STICKERS, BLENDS, MASKS, CK_COLORS, ckOf, cutoutOn, CROP_RATIOS, SPEED_CURVES, KF_PROPS, KF_PRESETS, KF_TRACKS, CLIP_IN, CLIP_OUT, COMBOS, toggleVolKf, moveKf, kfNear, clearMotion, autoMotion, autoMotionAll,
+  root.EdModel = { DECO_COLORS, FX_PARAMS, fxParams, fxParam, fxVal, setFxParam, resetFxParams, setFxKind, fxStackAt, fxTargetsAt, fxOrphan, setFxTarget, stackFx, uid, clamp, clone, RATIOS, ratioOf, customId, FILTERS, ADJ, ADJ_KEYS, FX, TRANSITIONS, pickCuts, cutAt, findSilences, findHighlights, cutRanges, reframeOffset, TEXT_PRESETS, TEXT_TEMPLATES, templateClip, FONTS, ANIM_IN, ANIM_OUT, ANIM_LOOP, STICKERS, BLENDS, MASKS, CK_COLORS, ckOf, cutoutOn, CROP_RATIOS, SPEED_CURVES, KF_PROPS, KF_PRESETS, KF_TRACKS, CLIP_IN, CLIP_OUT, COMBOS, toggleVolKf, moveKf, kfNear, clearMotion, autoMotion, autoMotionAll,
     hasCurve, mAt, srcAt, rateAt, ltAt, cut, trimL, trimR, toggleReverse, setCurve, pasteClip, duckGain, copyGrade, COMPS, masterOf, lufsOf, toggleMarker, detachAudio, reattachAudio, eqOf, VOICES, voiceOf, DENOISE, denoiseOf, EQ_BANDS, cropOf, maskOf, parseSRT, toSRT, cropToRatio,
     newProject, baseClip, textClip, stickerClip, shapeClip, SHAPE_GLYPH, WM_POS, fxClip, kindOfClip, findClip, duration, trackAudible, audible, mainTrack, repack, overlaps, laneFor, tidy, displayLanes, addClip, removeClip, dupClip, splitAt, moveClip,
     srcLimit, setSpeed, setLength, stretch, MIN_SPEED, MAX_SPEED, MAX_PLAY_RATE, maxDur, ease, propAt, EASINGS, parseBz, bezier, easeFn, setEase, easeAt, kfTimes, upsertKf, hasKf, hasKfAt, setProp, toggleKf, applyKfPreset, effAdj, cssFilter, plan, activeOf, detectBeats, snap, History, restore, fmt };

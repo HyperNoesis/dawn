@@ -259,9 +259,12 @@
     let s = this._src(c, t); if (!s) return false; let sw = s.videoWidth || s.naturalWidth || s.width, sh = s.videoHeight || s.naturalHeight || s.height; if (!sw || !sh) return false;
     const lt = t - c.start, pre = this._prep(c, lt, s, sw, sh); s = pre.s; sw = pre.sw; sh = pre.sh;
     const an = this._anim(c, lt), px = M.propAt(c, 'x', lt) + an.dx, py = M.propAt(c, 'y', lt) + an.dy, ps = M.propAt(c, 's', lt) * an.s, pr = M.propAt(c, 'r', lt) + an.rot;
+    const qx = M.propAt(c, 'sx', lt), qy = M.propAt(c, 'sy', lt);
     const cr = M.cropOf(c), ms = M.maskOf(c), cw = sw * (1 - cr.l - cr.r), ch = sh * (1 - cr.t - cr.b); if (cw < 2 || ch < 2) return false;
     const k = c.fit === 'fill' ? Math.max(w / cw, h / ch) : Math.min(w / cw, h / ch), dw = cw * k * ps, dh = ch * k * ps, a = M.effAdj(c), src = [cr.l * sw, cr.t * sh, cw, ch];
-    const place = (cx) => { cx.translate(w / 2 + px * w, h / 2 + py * h); cx.rotate(pr * Math.PI / 180); cx.scale(c.tf.fx ? -1 : 1, c.tf.fy ? -1 : 1); };
+    /* anchor (F172): the point that stays put while the clip scales and turns */
+    const ax = M.propAt(c, 'ax', lt) * cw * k, ay = M.propAt(c, 'ay', lt) * ch * k, ox = w / 2 + px * w + ax, oy = h / 2 + py * h + ay;
+    const place = (cx) => { cx.translate(ox, oy); cx.rotate(pr * Math.PI / 180); cx.scale(qx, qy); cx.translate(-ax * ps, -ay * ps); cx.scale(c.tf.fx ? -1 : 1, c.tf.fy ? -1 : 1); };
     if (ms.shape === 'none') { x.save(); place(x); x.filter = M.cssFilter(a); x.drawImage(s, src[0], src[1], src[2], src[3], -dw / 2, -dh / 2, dw, dh); x.restore(); }
     else {
       const hw = dw / 2 * ms.size, hh = dh / 2 * ms.size, fe = ms.feather / 100 * Math.min(hw, hh) * 0.5, big = Math.max(w, h) * 4;
@@ -279,7 +282,9 @@
     if (c.lut && c.lut.id && root.EdGpu) this._lut(x, c);
     this._tone(x, a);
     this._grade(x, a, w, h);
-    this.boxes[c.id] = { cx: w / 2 + px * w, cy: h / 2 + py * h, w: dw, h: dh, r: pr };
+    this._deco(L, c);
+    const rd = pr * Math.PI / 180, vx = -ax * ps * qx, vy = -ay * ps * qy;
+    this.boxes[c.id] = { cx: ox + vx * Math.cos(rd) - vy * Math.sin(rd), cy: oy + vx * Math.sin(rd) + vy * Math.cos(rd), w: dw * qx, h: dh * qy, r: pr };
     return true;
   };
   /* 3D LUT colour look (GPU shader, CPU fallback). Built-in 'b:<id>' or an imported .cube stored in the project as 'u:<id>'. */
@@ -312,6 +317,20 @@
       x.globalAlpha = a.gr / 100 * 0.4; x.fillStyle = x.createPattern(this.grainTile, 'repeat'); const R = seeded(this._dt, 'grainpos'), u = this._u(); x.scale(u, u); x.translate(R() * 64, R() * 64); x.fillRect(-64, -64, w / u + 64, h / u + 64);
     }
     x.restore();
+  };
+  /* F185 drop shadow, F186 outline and glow: all follow the layer's alpha, so on a cutout they hug the person */
+  P._deco = function (L, c) {
+    const d = c.deco; if (!d || !(d.shadow || d.outline || d.glow)) return;
+    const w = this.w, h = this.h, u = w / 360, S = this._decoCv || (this._decoCv = mk(w, h)), s = S.x;
+    if (S.cv.width !== w || S.cv.height !== h) { S.cv.width = w; S.cv.height = h; }
+    s.setTransform(1, 0, 0, 1, 0, 0); s.clearRect(0, 0, w, h);
+    /* draw only the shadow of the layer: the source sits off-canvas and the offset brings its shadow back */
+    const cast = (color, blur, dx, dy) => { s.save(); s.shadowColor = color; s.shadowBlur = blur; s.shadowOffsetX = w * 2 + dx; s.shadowOffsetY = dy; s.drawImage(L.cv, -w * 2, 0); s.restore(); };
+    if (d.shadow) cast('rgba(0,0,0,0.65)', d.shadow * u * 0.6, d.shadow * u * 0.4, d.shadow * u * 0.4);
+    if (d.glow) { cast(d.color || '#ffffff', d.glow * u, 0, 0); cast(d.color || '#ffffff', d.glow * u, 0, 0); }
+    if (d.outline) for (let i = 0; i < 24; i++) { const g = i / 24 * Math.PI * 2; cast(d.color || '#ffffff', 0, Math.cos(g) * d.outline * u, Math.sin(g) * d.outline * u); }
+    s.drawImage(L.cv, 0, 0);
+    L.x.save(); L.x.setTransform(1, 0, 0, 1, 0, 0); L.x.clearRect(0, 0, w, h); L.x.drawImage(S.cv, 0, 0); L.x.restore();
   };
   P._comp = function (L, c, t) {
     const x = this.x; x.save(); x.globalAlpha = clamp(M.propAt(c, 'o', t - c.start) * this._anim(c, t - c.start).a, 0, 1); x.globalCompositeOperation = c.blend || 'source-over'; x.drawImage(L.cv, 0, 0); x.restore();
