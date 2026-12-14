@@ -291,14 +291,29 @@
     }
   };
 
+  /* F151: move the clip's box so its edge or centre meets the canvas (works on rotated clips, keyframes the move if the clip is animated) */
+  function alignRow(c, lt) {
+    const go = (mode) => {
+      const eng = S.eng, b = eng && eng.boxes[c.id]; if (!b) { toast('Move the playhead onto this clip first'); return; }
+      const rad = b.r * Math.PI / 180, cs = Math.abs(Math.cos(rad)), sn = Math.abs(Math.sin(rad)), hw = (b.w * cs + b.h * sn) / 2, hh = (b.w * sn + b.h * cs) / 2;
+      const dx = mode === 'l' ? hw - b.cx : mode === 'r' ? eng.w - hw - b.cx : mode === 'ch' ? eng.w / 2 - b.cx : 0, dy = mode === 't' ? hh - b.cy : mode === 'b' ? eng.h - hh - b.cy : mode === 'cv' ? eng.h / 2 - b.cy : 0;
+      edit(() => { if (dx) M.setProp(c, 'x', M.propAt(c, 'x', lt()) + dx / eng.w, lt()); if (dy) M.setProp(c, 'y', M.propAt(c, 'y', lt()) + dy / eng.h, lt()); });
+    };
+    return h('div', { class: 'chips', role: 'group', 'aria-label': 'Align to canvas' }, [['l', 'Left'], ['ch', 'Centre'], ['r', 'Right'], ['t', 'Top'], ['cv', 'Middle'], ['b', 'Bottom']].map((a) => h('button', { class: 'chip', 'data-align': a[0], onclick: () => go(a[0]) }, a[1])));
+  }
+
   /* ---------- canvas ---------- */
   PANELS.canvas = {
     title: 'Canvas',
     build(body) {
-      const bg = S.p.bg;
+      const bg = S.p.bg, cur = M.ratioOf(S.p.ratio);
+      const wI = h('input', { class: 'txt', type: 'number', inputmode: 'numeric', min: 16, max: 8192, value: cur.custom ? cur.w : 1080, 'aria-label': 'Custom width', style: 'width:5.5rem' }), hI = h('input', { class: 'txt', type: 'number', inputmode: 'numeric', min: 16, max: 8192, value: cur.custom ? cur.h : 1080, 'aria-label': 'Custom height', style: 'width:5.5rem' });
+      const apply = h('button', { class: 'btn', 'data-act': 'custom-size', onclick: () => { const id = M.customId(wI.value, hI.value); if (!id) { toast('Use whole numbers from 16 to 8192'); return; } edit(() => { S.p.ratio = id; }); } }, 'Set');
       body.append(sect('Aspect ratio'), h('div', { class: 'chips' }, M.RATIOS.map((r) => h('button', { class: 'chip' + (S.p.ratio === r.id ? ' on' : ''), onclick: () => edit(() => { S.p.ratio = r.id; }) }, r.id, h('small', null, r.n)))),
-        sect('Background'), chips([['blur', 'Blur'], ['color', 'Solid']], bg.type, (v) => edit(() => { S.p.bg.type = v; })),
-        swatches(bg.color, (v) => edit(() => { S.p.bg.color = v || '#000000'; S.p.bg.type = 'color'; })));
+        sect('Custom size'), h('div', { class: 'row', style: 'display:flex;gap:8px;align-items:center' }, wI, h('span', null, '×'), hI, apply), h('p', { class: 'mut small' }, 'Sets the shape of the canvas. Pick the quality when you export.'),
+        sect('Background'), chips([['blur', 'Blur'], ['color', 'Solid'], ['gradient', 'Gradient']], bg.type, (v) => edit(() => { S.p.bg.type = v; if (v === 'gradient' && !S.p.bg.color2) { S.p.bg.color2 = COLORS[2]; S.p.bg.angle = 180; } })),
+        h('p', { class: 'mut small' }, bg.type === 'gradient' ? 'Start colour' : 'Colour'), swatches(bg.color, (v) => edit(() => { S.p.bg.color = v || '#000000'; if (S.p.bg.type !== 'gradient') S.p.bg.type = 'color'; })));
+      if (bg.type === 'gradient') body.append(h('p', { class: 'mut small' }, 'End colour'), swatches(bg.color2 || COLORS[2], (v) => edit(() => { S.p.bg.color2 = v || COLORS[0]; })), slider('Angle', 0, 360, 5, () => (S.p.bg.angle === undefined ? 180 : S.p.bg.angle), (v) => { S.p.bg.angle = v; }, (v) => Math.round(v) + '°'));
     }
   };
 
@@ -459,6 +474,7 @@
       if (c.type === 'image') body.append(sect('Photo auto motion'), h('div', { class: 'chips' }, h('button', { class: 'chip' + (c.motion ? ' on' : ''), onclick: () => { edit(() => M.autoMotion(S.p, c)); previewAt(c.start, Math.min(3000, c.dur * 1000)); } }, 'This photo'),
         h('button', { class: 'chip', onclick: () => { let n = 0; edit(() => { n = M.autoMotionAll(S.p); }); toast(n + (n === 1 ? ' photo' : ' photos') + ' now moving'); } }, 'All photos')));
       body.append(sect('Motion presets'), h('div', { class: 'chips' }, [['zoomIn', 'Zoom in'], ['zoomOut', 'Zoom out'], ['panL', 'Pan left'], ['panR', 'Pan right'], ['drift', 'Drift'], ['spin', 'Spin'], ['pop', 'Pop'], ['fadeIn', 'Fade in']].map((p) => h('button', { class: 'chip', onclick: () => { edit(() => M.applyKfPreset(c, p[0])); previewAt(c.start, Math.min(3000, c.dur * 1000)); } }, p[1])).concat(M.hasKf(c) ? [h('button', { class: 'chip warn', onclick: () => edit(() => { M.clearMotion(c); }) }, 'Clear')] : [])),
+        sect('Align to canvas'), alignRow(c, lt),
         sect('Transform'), sl('Scale', 's', 0.1, 4, 0.01, (v) => Math.round(v * 100) + '%'), sl('Rotation', 'r', -360, 360, 1, (v) => Math.round(v) + '°'),
         sl('Position X', 'x', -1, 1, 0.005, (v) => Math.round(v * 100) + '%'), sl('Position Y', 'y', -1, 1, 0.005, (v) => Math.round(v * 100) + '%'), sl('Opacity', 'o', 0, 1, 0.01, (v) => Math.round(v * 100) + '%'));
       if (media) body.append(h('div', { class: 'chips' }, h('button', { class: 'chip' + (c.fit === 'fill' ? ' on' : ''), onclick: () => edit(() => { c.fit = c.fit === 'fill' ? 'fit' : 'fill'; }) }, c.fit === 'fill' ? 'Fill frame' : 'Fit in frame'),

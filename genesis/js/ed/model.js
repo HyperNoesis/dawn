@@ -9,9 +9,13 @@
   const RATIOS = [
     { id: '9:16', w: 9, h: 16, n: 'TikTok / Reels' }, { id: '16:9', w: 16, h: 9, n: 'YouTube' },
     { id: '1:1', w: 1, h: 1, n: 'Square' }, { id: '4:5', w: 4, h: 5, n: 'Feed' },
-    { id: '3:4', w: 3, h: 4, n: 'Portrait' }, { id: '4:3', w: 4, h: 3, n: 'Classic' }, { id: '21:9', w: 21, h: 9, n: 'Cinema' }
+    { id: '3:4', w: 3, h: 4, n: 'Portrait' }, { id: '4:3', w: 4, h: 3, n: 'Classic' }, { id: '21:9', w: 21, h: 9, n: 'Cinema' },
+    { id: '2:1', w: 2, h: 1, n: 'Wide 2:1' }, { id: '9:19.5', w: 9, h: 19.5, n: '5.8-inch phone' }, { id: '19.5:9', w: 19.5, h: 9, n: '5.8-inch wide' }
   ];
-  const ratioOf = (id) => RATIOS.find((r) => r.id === id) || RATIOS[0];
+  /* A custom canvas is the id 'c:WIDTHxHEIGHT' (whole numbers, 16 to 8192), so undo, templates and export need no new field. */
+  const CUSTOM = /^c:(\d{2,4})x(\d{2,4})$/;
+  const customId = (w, h) => { w = Math.round(+w); h = Math.round(+h); return w >= 16 && h >= 16 && w <= 8192 && h <= 8192 ? 'c:' + w + 'x' + h : null; };
+  const ratioOf = (id) => { const m = CUSTOM.exec(id || ''); if (m && customId(m[1], m[2])) return { id, w: +m[1], h: +m[2], n: m[1] + ' x ' + m[2], custom: true }; return RATIOS.find((r) => r.id === id) || RATIOS[0]; };
 
   /* ---------- catalogs ---------- */
   const FILTERS = [
@@ -581,7 +585,7 @@
 
   const fmt = (s) => { s = Math.max(0, s || 0); const m = Math.floor(s / 60), r = s - m * 60; return m + ':' + (r < 10 ? '0' : '') + r.toFixed(1); };
 
-  root.EdModel = { FX_PARAMS, fxParams, fxParam, fxVal, setFxParam, resetFxParams, setFxKind, fxStackAt, fxTargetsAt, fxOrphan, setFxTarget, stackFx, uid, clamp, clone, RATIOS, ratioOf, FILTERS, ADJ, ADJ_KEYS, FX, TRANSITIONS, pickCuts, cutAt, findSilences, findHighlights, cutRanges, reframeOffset, TEXT_PRESETS, TEXT_TEMPLATES, templateClip, FONTS, ANIM_IN, ANIM_OUT, ANIM_LOOP, STICKERS, BLENDS, MASKS, CK_COLORS, ckOf, cutoutOn, CROP_RATIOS, SPEED_CURVES, KF_PROPS, KF_PRESETS, KF_TRACKS, CLIP_IN, CLIP_OUT, COMBOS, toggleVolKf, moveKf, kfNear, clearMotion, autoMotion, autoMotionAll,
+  root.EdModel = { FX_PARAMS, fxParams, fxParam, fxVal, setFxParam, resetFxParams, setFxKind, fxStackAt, fxTargetsAt, fxOrphan, setFxTarget, stackFx, uid, clamp, clone, RATIOS, ratioOf, customId, FILTERS, ADJ, ADJ_KEYS, FX, TRANSITIONS, pickCuts, cutAt, findSilences, findHighlights, cutRanges, reframeOffset, TEXT_PRESETS, TEXT_TEMPLATES, templateClip, FONTS, ANIM_IN, ANIM_OUT, ANIM_LOOP, STICKERS, BLENDS, MASKS, CK_COLORS, ckOf, cutoutOn, CROP_RATIOS, SPEED_CURVES, KF_PROPS, KF_PRESETS, KF_TRACKS, CLIP_IN, CLIP_OUT, COMBOS, toggleVolKf, moveKf, kfNear, clearMotion, autoMotion, autoMotionAll,
     hasCurve, mAt, srcAt, rateAt, ltAt, cut, trimL, trimR, toggleReverse, setCurve, pasteClip, duckGain, copyGrade, COMPS, masterOf, lufsOf, toggleMarker, detachAudio, reattachAudio, eqOf, VOICES, voiceOf, DENOISE, denoiseOf, EQ_BANDS, cropOf, maskOf, parseSRT, toSRT, cropToRatio,
     newProject, baseClip, textClip, stickerClip, shapeClip, SHAPE_GLYPH, WM_POS, fxClip, kindOfClip, findClip, duration, trackAudible, audible, mainTrack, repack, overlaps, laneFor, tidy, displayLanes, addClip, removeClip, dupClip, splitAt, moveClip,
     srcLimit, setSpeed, setLength, stretch, MIN_SPEED, MAX_SPEED, MAX_PLAY_RATE, maxDur, ease, propAt, EASINGS, parseBz, bezier, easeFn, setEase, easeAt, kfTimes, upsertKf, hasKf, hasKfAt, setProp, toggleKf, applyKfPreset, effAdj, cssFilter, plan, activeOf, detectBeats, snap, History, restore, fmt };

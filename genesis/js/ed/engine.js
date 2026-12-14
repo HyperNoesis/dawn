@@ -210,7 +210,7 @@
   P._draw = function (pl, t) {
     const x = this.x, w = this.w, h = this.h; this.boxes = {}; this._dt = t;
     x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; x.filter = 'none';
-    x.fillStyle = this.p.bg.color || '#000'; x.fillRect(0, 0, w, h);
+    this._bgFill(x, w, h);
     pl.forEach((it) => {
       if (it.c) {
         if (it.main && this.p.bg.type === 'blur') this._blurBg(it.c);
@@ -360,7 +360,13 @@
     x.restore();
   };
   /* what an effect that needs a plain background paints first: the project colour, or nothing when it runs on one layer (F457) */
-  P._fxBase = function (x) { if (this._tgt) x.clearRect(0, 0, this.w, this.h); else { x.fillStyle = this.p.bg.color || '#000'; x.fillRect(0, 0, this.w, this.h); } };
+  P._fxBase = function (x) { if (this._tgt) x.clearRect(0, 0, this.w, this.h); else this._bgFill(x, this.w, this.h); };
+  /* solid colour, or a two-colour linear gradient at an angle (F161) */
+  P._bgFill = function (x, w, h) {
+    const b = this.p.bg || {}; let f = b.color || '#000';
+    if (b.type === 'gradient') { const a = ((b.angle === undefined ? 180 : b.angle) - 90) * Math.PI / 180, dx = Math.cos(a), dy = Math.sin(a), r = (Math.abs(dx) * w + Math.abs(dy) * h) / 2, cx = w / 2, cy = h / 2, g = x.createLinearGradient(cx - dx * r, cy - dy * r, cx + dx * r, cy + dy * r); g.addColorStop(0, b.color || '#000'); g.addColorStop(1, b.color2 || '#fff'); f = g; }
+    x.fillStyle = f; x.fillRect(0, 0, w, h);
+  };
   /* F457: run effect f on one layer's canvas instead of the finished picture */
   P._fxOn = function (L, f, t) {
     const sx = this.x, sc = this.cv; this.x = L.x; this.cv = L.cv; this._tgt = true;

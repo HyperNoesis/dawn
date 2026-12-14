@@ -434,17 +434,17 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 **Done when:** all 20 items meet the definition of done in Part 1
 
-### [ ] Step 2.4: Preview and canvas
+### [~] Step 2.4: Preview and canvas (2026-12-14: built in the current canvas editor and checked in headless Chromium; GPU compositor not used; phone and desktop checks still to do, see PROGRESS.md)
 
 *Build with:* `engine/compositor` on WebGPU with WebGL2 fallback, in a worker on OffscreenCanvas
 
-- [ ] F143 Safe-area overlays per platform
-- [ ] F144 Grid and thirds overlay
-- [ ] F145 Preview zoom and pan
-- [ ] F151 Align to canvas buttons
-- [ ] F155 2:1 and 5.8-inch ratios
-- [ ] F156 Custom canvas size
-- [ ] F161 Background gradient
+- [~] F143 Safe-area overlays per platform
+- [~] F144 Grid and thirds overlay
+- [~] F145 Preview zoom and pan
+- [~] F151 Align to canvas buttons
+- [~] F155 2:1 and 5.8-inch ratios
+- [~] F156 Custom canvas size
+- [~] F161 Background gradient
 
 **Done when:** all 7 items meet the definition of done in Part 1
 

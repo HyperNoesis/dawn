@@ -186,3 +186,9 @@ Suite results: unit tests and editor suites pass (fixtures from `tools/make-test
 - Code: `js/ed/s22-bin.js`, new "Project" tab in the media panel. F046-F048, F050-F052, F061, F063; F038 paste; F040/F041 screen and camera recorded as two clips; F058 alpha WebM skips the preview copy; F057 already worked through `EdAnim`.
 - Checked: `tools/unit/s22-bin.test.js`, all unit tests, `tests/editor_s22_e2e.py` (headless Chromium, phone width).
 - Not checked: screen/camera recording (needs a desktop browser with permission), paste, alpha in an exported file, desktop layout. Android Chrome cannot record the screen; the app says so.
+
+## 2026-12-14: Step 2.4 Preview and canvas (current editor; not ticked)
+- F143 safe areas already existed (step 1.21, B16). F144 guide lines: off, thirds, grid, centre, diagonals, in View. F145 preview zoom 100 to 600% with hand tool, Ctrl+wheel and Ctrl +/-/0 (page only, never exported). F151 align to canvas (left, centre, right, top, middle, bottom) on the Animate panel, works on rotated clips and writes a keyframe if the clip is animated.
+- F155 ratios 2:1, 9:19.5 (5.8-inch phone) and 19.5:9. F156 custom size: id `c:WIDTHxHEIGHT` (16 to 8192), so undo, templates and export use the existing `ratio` field. It sets the shape; export quality is still picked by resolution, so a custom 1080x1350 exports at the chosen resolution's size, not exactly 1080x1350.
+- F161 gradient background: `bg {type:'gradient', color, color2, angle}`, drawn in preview and export by `_bgFill`.
+- Checked: `tools/unit/s24-canvas.test.js`, `tests/editor_s24_e2e.py` (13 checks, headless Chromium at 390x844). Not checked on a real phone or desktop. Not built on the WebGPU compositor (step 0.5 does not exist yet).
