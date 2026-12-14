@@ -110,3 +110,6 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 Sounds (assets/library/sfx, sfx.json): wyzowl/sfx-kit, 320 sound effects, CC0 1.0 (public domain), https://github.com/wyzowl/sfx-kit
   Re-encoded from 48 kHz 24-bit WAV to 128 kbps MP3 by tools/library/build-sfx.py. No credit required; given here anyway.
+
+Music (assets/library/music, music.json): 113 tracks from FreePD (https://freepd.com), CC0 / public domain, via https://github.com/SoundSafari/CC0-1.0-Music
+  Trimmed to 100 s, levelled and encoded as 72 kbps MP3 by tools/library/build-music.py. No credit required; given here anyway.
