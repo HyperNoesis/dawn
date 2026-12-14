@@ -481,6 +481,7 @@
         h('button', { class: 'chip' + (c.tf.fx ? ' on' : ''), onclick: () => edit(() => { c.tf.fx = !c.tf.fx; }) }, 'Flip H'), h('button', { class: 'chip' + (c.tf.fy ? ' on' : ''), onclick: () => edit(() => { c.tf.fy = !c.tf.fy; }) }, 'Flip V'),
         h('button', { class: 'chip', onclick: () => edit(() => { M.setProp(c, 'r', M.propAt(c, 'r', lt()) + 90, lt()); }) }, 'Rotate 90°')), sect('Blend'), chips(M.BLENDS, c.blend, (v) => edit(() => { c.blend = v; })),
         sect('Shadow and outline'), ...[['Drop shadow', 'shadow', 40], ['Outline', 'outline', 12], ['Glow', 'glow', 40]].map(([label, key, max]) => slider(label, 0, max, 1, () => (c.deco && c.deco[key]) || 0, (v) => { c.deco = Object.assign({}, c.deco, { [key]: v }); }, (v) => String(Math.round(v)))),
+        chips([['solid', 'Solid'], ['double', 'Double'], ['echo', 'Echo']], (c.deco && c.deco.ostyle) || 'solid', (v) => edit(() => { c.deco = Object.assign({}, c.deco, { ostyle: v }); })),
         chips(M.DECO_COLORS, (c.deco && c.deco.color) || M.DECO_COLORS[0][0], (v) => edit(() => { c.deco = Object.assign({}, c.deco, { color: v }); })));
       S.refresh = () => { kf.classList.toggle('on', M.KF_PROPS.some((q) => (c.kf[q] || []).some((k) => Math.abs(k.t - lt()) < 0.04))); rows.forEach((r) => r.sync()); drawEase(); }; S.refresh();
     }

@@ -32,7 +32,7 @@
   }
 
   /* ---------- templates ---------- */
-  const SLOT_KEYS = ['fit', 'tf', 'adj', 'filter', 'mask', 'crop', 'tr', 'lut', 'blend', 'deco', 'speed', 'vol', 'ck', 'eq', 'voice', 'denoise', 'duck', 'kf'];
+  const SLOT_KEYS = ['fit', 'tf', 'adj', 'filter', 'mask', 'crop', 'tr', 'lut', 'blend', 'deco', 'luma', 'tmask', 'textBehind', 'speed', 'vol', 'ck', 'eq', 'voice', 'denoise', 'duck', 'kf'];
   function toTemplate(p, name) {
     const main = M.mainTrack(p), slots = [], layers = []; let skipped = 0;
     main.clips.forEach((c) => {

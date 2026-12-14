@@ -328,7 +328,13 @@
     const cast = (color, blur, dx, dy) => { s.save(); s.shadowColor = color; s.shadowBlur = blur; s.shadowOffsetX = w * 2 + dx; s.shadowOffsetY = dy; s.drawImage(L.cv, -w * 2, 0); s.restore(); };
     if (d.shadow) cast('rgba(0,0,0,0.65)', d.shadow * u * 0.6, d.shadow * u * 0.4, d.shadow * u * 0.4);
     if (d.glow) { cast(d.color || '#ffffff', d.glow * u, 0, 0); cast(d.color || '#ffffff', d.glow * u, 0, 0); }
-    if (d.outline) for (let i = 0; i < 24; i++) { const g = i / 24 * Math.PI * 2; cast(d.color || '#ffffff', 0, Math.cos(g) * d.outline * u, Math.sin(g) * d.outline * u); }
+    const ring = (color, r) => { for (let i = 0; i < 24; i++) { const g = i / 24 * Math.PI * 2; cast(color, 0, Math.cos(g) * r, Math.sin(g) * r); } };
+    if (d.outline) { /* F215 styles */
+      const col = d.color || '#ffffff', r = d.outline * u;
+      if (d.ostyle === 'echo') { cast(col, 0, r * 2, 0); cast(col, 0, -r * 2, 0); }
+      else if (d.ostyle === 'double') { ring(col, r * 1.8); ring('black', r); }
+      else ring(col, r);
+    }
     s.drawImage(L.cv, 0, 0);
     L.x.save(); L.x.setTransform(1, 0, 0, 1, 0, 0); L.x.clearRect(0, 0, w, h); L.x.drawImage(S.cv, 0, 0); L.x.restore();
   };
