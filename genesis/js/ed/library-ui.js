@@ -102,5 +102,17 @@
     more.hidden = true; body.prepend(box);
     json('index').then((d) => { index = d; if (!index.some((c) => c.id === view.sCat)) view.sCat = (index.find((c) => c.id.startsWith('smileys')) || index[0]).id; chipsFill(); fill(); }, () => { count.textContent = 'The sticker library could not load. Connect once, then it works offline.'; });
   };
+  /* ---------- category chips over long grids: effects, colour looks, text templates ---------- */
+  function group(grid, of, key, first) {
+    const tiles = Array.from(grid.children), groups = tiles.map((t) => of(t) || first); if (new Set(groups).size < 2) return;
+    const bar = h('div', { class: 'libbar', role: 'group', 'aria-label': 'Categories' });
+    const show = (g) => { view[key] = g; tiles.forEach((t, i) => { t.style.display = groups[i] === g ? '' : 'none'; }); Array.from(bar.children).forEach((b) => b.classList.toggle('on', b.textContent === g)); };
+    Array.from(new Set(groups)).forEach((g) => bar.append(h('button', { class: 'chip', onclick: () => show(g) }, g)));
+    grid.before(bar); show(groups.includes(view[key]) ? view[key] : groups[0]);
+  }
+  const wrapPanel = (name, fn) => { const b = PANELS[name] && PANELS[name].build; if (b) PANELS[name].build = function (body) { b.call(this, body); fn(body); }; };
+  wrapPanel('effects', (body) => { const g = body.querySelector('.grid.fx'); if (g) group(g, (t) => (M.FX[Array.from(g.children).indexOf(t)] || {}).cat, 'fxCat', 'Basics'); });
+  wrapPanel('filters', (body) => { const g = body.querySelector('[data-lut]'), G = root.EdGpu; if (g && G) group(g.parentNode, (t) => { const l = G.LOOKS.find((x) => 'b:' + x.id === t.dataset.lut); return l && l.group; }, 'lutCat', 'Basics'); });
+  wrapPanel('text', (body) => { const g = body.querySelector('[data-tpl]'); if (g) group(g.parentNode, (t) => (M.TEXT_TEMPLATES.find((x) => x.n === t.dataset.tpl) || {}).group, 'txCat', 'Basics'); });
   root.EdLibraryUI = { addSticker, svgOf };
 })(typeof window !== 'undefined' ? window : globalThis);

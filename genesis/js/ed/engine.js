@@ -371,6 +371,7 @@
     const x = this.x, w = this.w, h = this.h, i = clamp((f.fxi == null ? 65 : f.fxi) / 100, 0, 1), T = this.T, lt = t - f.start, pv = (k) => M.fxVal(f, k), R = seeded(t, f.id);
     T.x.setTransform(1, 0, 0, 1, 0, 0); T.x.globalAlpha = 1; T.x.globalCompositeOperation = 'source-over'; T.x.filter = 'none'; T.x.clearRect(0, 0, w, h); T.x.drawImage(this.cv, 0, 0);
     x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over';
+    if (String(f.fx).startsWith('gl.') && root.EdGL) { root.EdGL.effect(x, f.fx, i, lt, T.cv, w, h); x.restore(); return; }
     switch (f.fx) {
       case 'shake': this._fxBase(x); x.translate(w / 2, h / 2); x.rotate((R() - 0.5) * 0.03 * i); x.scale(pv('zoom'), pv('zoom')); x.drawImage(T.cv, -w / 2 + (R() - 0.5) * w * 0.05 * i, -h / 2 + (R() - 0.5) * h * 0.03 * i); break;
       case 'pulse': { const k = 1 + 0.14 * i * pv('strength') * Math.pow(Math.abs(Math.sin(lt * Math.PI * 2 * pv('rate'))), 6); x.translate(w / 2, h / 2); x.scale(k, k); x.drawImage(T.cv, -w / 2, -h / 2); break; }

@@ -35,6 +35,21 @@ with sync_playwright() as p:
     pg.click("[data-sticker='rocket']"); pg.wait_for_timeout(1500)
     r = pg.evaluate("""()=>{const S=EdUI.S,c=S.p.tracks.flatMap(t=>t.clips).find(x=>x.id===S.sel),a=S.p.assets[c.assetId];return {type:c.type,name:a.name,w:a.w,n:S.p.tracks.reduce((s,t)=>s+t.clips.length,0)}}""")
     check("a sticker becomes a picture clip in the project", r["type"] == "image" and r["w"] == 512 and r["n"] == n + 1, r)
+    # ---- effects, looks, templates, sounds
+    r = pg.evaluate("""()=>{const W=90,H=160,mk=()=>{const c=document.createElement('canvas');c.width=W;c.height=H;return c},src=mk(),out=mk();const x=src.getContext('2d');
+      const g=x.createLinearGradient(0,0,W,H);g.addColorStop(0,'#c02010');g.addColorStop(.5,'#20a0c0');g.addColorStop(1,'#f0e060');x.fillStyle=g;x.fillRect(0,0,W,H);x.fillStyle='#111';x.fillRect(20,30,40,50);x.fillStyle='#fff';x.beginPath();x.arc(50,110,22,0,7);x.fill();
+      const o=out.getContext('2d',{willReadFrequently:true}),a=x.getImageData(0,0,W,H).data,dead=[];for(const id of EdGL.effectIds()){o.clearRect(0,0,W,H);if(!EdGL.effect(o,id,.8,1.3,src,W,H)){dead.push(id+' compile');continue}
+        const d=o.getImageData(0,0,W,H).data;let s=0;for(let i=0;i<d.length;i+=4)s+=Math.abs(d[i]-a[i])+Math.abs(d[i+1]-a[i+1])+Math.abs(d[i+2]-a[i+2]);if(s/(W*H*3)<.4)dead.push(id+' no change')}return {n:EdGL.effectIds().length,dead}}""")
+    check("every GPU effect compiles and changes the picture", r["n"] >= 60 and not r["dead"], r)
+    pg.evaluate("()=>{EdUI.selectClip(null);EdUI.S.tool='effects';EdUI.renderSheet()}"); pg.wait_for_selector(".grid.fx")
+    pg.click(".libbar .chip:has-text('Weather')"); pg.click(".grid.fx button:has-text('Snow')"); pg.wait_for_timeout(1800)
+    check("an effect from the library goes on the timeline", pg.evaluate("()=>EdUI.S.p.tracks.some(t=>t.clips.some(c=>c.fx==='gl.snow'))"))
+    pg.screenshot(path="/tmp/shots/lib_effects.png")
+    n = pg.evaluate("()=>({looks:EdGpu.LOOKS.length,tpl:EdModel.TEXT_TEMPLATES.length,sfx:EdSfx.EFFECTS.length})")
+    check("looks, templates and sounds are loaded in the app", n["looks"] >= 150 and n["tpl"] >= 150 and n["sfx"] >= 70, n)
+    pg.evaluate("()=>{EdUI.S.tool='filters';EdUI.renderSheet()}"); pg.evaluate("()=>{const m=EdUI.M.mainTrack(EdUI.S.p);EdUI.selectClip(m.clips[0].id);EdUI.S.tool='filters';EdUI.renderSheet()}")
+    pg.wait_for_selector("[data-lut]"); pg.click(".libbar .chip:has-text('Cinema')"); pg.click("[data-lut='b:cinema-rich']")
+    check("a library look applies to the clip", pg.evaluate("()=>EdUI.M.mainTrack(EdUI.S.p).clips[0].lut.id") == "b:cinema-rich")
     check("no page errors", not errs, errs)
     b.close()
 print(len(fails), "failed"); sys.exit(1 if fails else 0)
