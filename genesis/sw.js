@@ -112,7 +112,7 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(req.url);
 
-  if (url.origin === self.location.origin && /\/(vendor|models\/longpipe|assets\/textfonts)\//.test(url.pathname)) {
+  if (url.origin === self.location.origin && /\/(vendor|models\/longpipe|assets\/textfonts|assets\/library\/(sfx|stickers|animated))\//.test(url.pathname)) {
     // Self-hosted engine files (MediaPipe wasm + model, ~11 MB): CACHE-FIRST. They are versioned by path and never
     // change in place, so after the first visit Studio starts without downloading anything.
     event.respondWith(
