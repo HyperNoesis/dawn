@@ -20,7 +20,16 @@
     const T = root.EdText, wheel = h('input', { type: 'color', value: T.parseHex(cur) || COLORS[1], 'aria-label': 'Pick any colour' }), hex = h('input', { class: 'txt hex', type: 'text', value: cur || '', placeholder: '#RRGGBB', maxlength: 7, 'aria-label': 'Colour as hex' });
     wheel.addEventListener('change', () => on(wheel.value));
     hex.addEventListener('change', () => { const v = T.parseHex(hex.value); if (v) on(v); else { toast('Type a six-digit colour code'); hex.value = cur || ''; } });
-    return h('div', null, swatchRow(cur, on, none), h('div', { class: 'row clr' }, wheel, hex));
+    const drop = h('button', { class: 'chip', 'data-act': 'eyedrop', 'aria-label': 'Pick a colour from the video', onclick: () => {
+      const cv = U.$('#cv'), area = U.$('#cvWrap'), stop = () => { area.removeEventListener('pointerdown', take, true); };
+      const take = (e) => {
+        e.preventDefault(); e.stopImmediatePropagation(); stop();
+        const r = cv.getBoundingClientRect(), x = Math.max(0, Math.min(cv.width - 1, Math.floor((e.clientX - r.left) / r.width * cv.width))), y = Math.max(0, Math.min(cv.height - 1, Math.floor((e.clientY - r.top) / r.height * cv.height)));
+        const d = cv.getContext('2d').getImageData(x, y, 1, 1).data; on('#' + [d[0], d[1], d[2]].map((v) => v.toString(16).padStart(2, '0')).join(''));
+      };
+      area.addEventListener('pointerdown', take, true); toast('Tap the video to pick a colour');
+    } }, 'Eyedropper');
+    return h('div', null, swatchRow(cur, on, none), h('div', { class: 'row clr' }, wheel, hex, drop));
   };
   const tabs = (list, cur, on) => h('div', { class: 'seg' }, list.map((t) => h('button', { class: cur === t[0] ? 'on' : '', onclick: () => on(t[0]) }, t[1])));
   const sect = (t) => h('div', { class: 'sect' }, t);
@@ -123,15 +132,36 @@
   };
 
   /* ---------- text ---------- */
+  function useFont(T, id, name) { edit(() => { S.p.assets[id] = { id, kind: 'font', name, dur: 0 }; T.font = root.EdText.userCss(id); }); U.renderSheet(); }
+  async function importFont(T, file) {
+    if (!file) return; const X = root.EdText;
+    if (!/\.(ttf|otf|woff2?)$/i.test(file.name) || file.size > 8e6) { toast('Choose a TTF, OTF or WOFF font file under 8 MB'); return; }
+    const id = M.uid('font_'), name = file.name.replace(/\.[^.]+$/, '').slice(0, 32);
+    try { await X.addFontData(id, await file.arrayBuffer()); await Store.putMedia(id, file, { name: file.name }); } catch (_) { toast('That font file could not be read'); return; }
+    S.blobs[id] = file; X.rememberFont(id, name); useFont(T, id, name); toast(name + ' added. Use only fonts you have the right to use');
+  }
   /* F270: search the bundled fonts; each name is drawn in its own font once it scrolls into view */
   function fontPicker(T) {
     const X = root.EdText, grid = h('div', { class: 'fontgrid' }), q = h('input', { class: 'txt', type: 'search', placeholder: 'Search ' + X.list().length + ' fonts', 'aria-label': 'Search fonts', value: S.fontQ || '' });
-    const cats = h('div', { class: 'chips' }), CATS = [['', 'All'], ['sans', 'Sans'], ['serif', 'Serif'], ['display', 'Display'], ['script', 'Script'], ['mono', 'Mono'], ['world', 'Arabic, Hebrew, Indic, Thai']];
+    const cats = h('div', { class: 'chips' }), CATS = [['', 'All'], ['sans', 'Sans'], ['serif', 'Serif'], ['display', 'Display'], ['script', 'Script'], ['mono', 'Mono'], ['world', 'Arabic, Hebrew, Indic, Thai'], ['fav', 'Favourites'], ['mine', 'My fonts']];
+    const favs = () => { try { return JSON.parse(localStorage.getItem('genesis.fav.font') || '[]'); } catch (_) { return []; } };
     const see = root.IntersectionObserver ? new IntersectionObserver((es) => es.forEach((en) => { if (!en.isIntersecting) return; see.unobserve(en.target); const n = en.target.dataset.font; X.load(n).then(() => { en.target.style.fontFamily = X.cssFor(n); }); }), { root: grid }) : null;
     const draw = () => {
       grid.innerHTML = ''; const s = q.value.trim().toLowerCase();
       cats.querySelectorAll('.chip').forEach((el) => el.classList.toggle('on', el.dataset.cat === (S.fontCat || '')));
-      X.list().filter((f) => (!S.fontCat || f[1] === S.fontCat) && f[0].toLowerCase().includes(s)).forEach((f) => { const b = h('button', { class: 'chip' + (T.font === X.cssFor(f[0]) ? ' on' : ''), 'data-font': f[0], onclick: () => { S.fontScroll = grid.scrollTop; edit(() => { T.font = X.cssFor(f[0]); }); } }, f[0]); grid.append(b); if (see) see.observe(b); });
+      const fv = favs();
+      if (S.fontCat === 'mine') { /* F271 */
+        grid.append(h('button', { class: 'chip', 'data-act': 'import-font', onclick: () => pick('.ttf,.otf,.woff,.woff2,font/*', false, (fl) => importFont(T, fl[0])) }, '+ Add font file'));
+        X.userFonts().filter((f) => f.name.toLowerCase().includes(s)).forEach((f) => { grid.append(h('button', { class: 'chip' + (T.font === X.userCss(f.id) ? ' on' : ''), 'data-userfont': f.id, style: 'font-family:' + X.userCss(f.id), onclick: () => useFont(T, f.id, f.name) }, f.name)); X.load('user:' + f.id); });
+        return;
+      }
+      X.list().filter((f) => (!S.fontCat || (S.fontCat === 'fav' ? fv.includes(f[0]) : f[1] === S.fontCat)) && f[0].toLowerCase().includes(s)).forEach((f) => {
+        const on = fv.includes(f[0]), b = h('button', { class: 'chip' + (T.font === X.cssFor(f[0]) ? ' on' : ''), 'data-font': f[0], onclick: () => { S.fontScroll = grid.scrollTop; edit(() => { T.font = X.cssFor(f[0]); }); } }, f[0]);
+        /* F272 */
+        const star = h('button', { class: 'chip', 'data-favfont': f[0], 'aria-pressed': String(on), 'aria-label': 'Favourite ' + f[0], onclick: () => { try { localStorage.setItem('genesis.fav.font', JSON.stringify(on ? fv.filter((n) => n !== f[0]) : fv.concat(f[0]))); } catch (_) { toast('Could not save favourites here'); } draw(); } }, on ? '★' : '☆');
+        grid.append(b, star); if (see) see.observe(b);
+      });
+      if (S.fontCat === 'fav' && !fv.length) grid.append(h('p', { class: 'mut' }, 'Tap the star beside a font to keep it here.'));
     };
     CATS.forEach((c2) => cats.append(h('button', { class: 'chip', 'data-cat': c2[0], onclick: () => { S.fontCat = c2[0]; S.fontScroll = 0; draw(); } }, c2[1])));
     q.addEventListener('input', () => { S.fontQ = q.value; draw(); }); draw(); requestAnimationFrame(() => { grid.scrollTop = S.fontScroll || 0; });

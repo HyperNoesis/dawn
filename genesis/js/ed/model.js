@@ -275,6 +275,7 @@
       const m0 = mAt(c.sc, u0), m1 = mAt(c.sc, u1), du = Math.max(1e-9, u1 - u0);
       c.sc = [[0, m0]].concat(c.sc.filter((q) => q[0] > u0 + 1e-6 && q[0] < u1 - 1e-6).map((q) => [(q[0] - u0) / du, q[1]]), [[1, m1]]);
     }
+    if (shiftKf && a && c.words) c.words = c.words.map((q) => [q[0] - a, q[1] - a]);
     if (shiftKf && a && c.remap) c.remap = c.remap.map((q) => ({ t: q.t - a, v: q.v }));
     c.in = lo; c.dur = nd; c.speed = Math.max(0.02, nd > 0 ? S2 / nd : c.speed);
     if (shiftKf && a && c.kf) Object.keys(c.kf).forEach((k) => { c.kf[k] = c.kf[k].map((q) => Object.assign({}, q, { t: q.t - a })); });
@@ -290,7 +291,7 @@
   /* trim helpers return a modified copy of c0 (so a drag can re-run from the original every move) */
   function trimL(p, c0, dd) {
     const n = clone(c0), media = c0.type === 'video' || c0.type === 'audio';
-    if (!media) { dd = clamp(dd, -c0.start, c0.dur - 0.1); n.start = c0.start + dd; n.dur = c0.dur - dd; return n; }
+    if (!media) { dd = clamp(dd, -c0.start, c0.dur - 0.1); n.start = c0.start + dd; n.dur = c0.dur - dd; if (n.words) n.words = n.words.map((q) => [q[0] - dd, q[1] - dd]); return n; }
     let ext;
     if (hasCurve(c0)) ext = 0; else if (c0.rev) { const lim = srcLimit(p, c0); ext = lim === Infinity ? Infinity : Math.max(0, (lim - (c0.in + spanOf(c0))) / c0.speed); } else ext = c0.in / c0.speed;
     dd = clamp(dd, -Math.min(c0.start, ext), c0.dur - 0.1); n.start = c0.start + dd;

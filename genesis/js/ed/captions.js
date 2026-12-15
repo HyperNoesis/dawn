@@ -49,12 +49,13 @@
     { id: 'classic', n: 'Classic', t: { size: 20, color: '#ffffff', bg: '#000000', bgOp: 0.6, bold: true }, aIn: 'none', aOut: 'none', aLoop: 'none', aDur: 0.2, y: 0.34 },
     { id: 'bold', n: 'Bold', t: { size: 28, color: '#ffffff', stroke: '#000000', strokeW: 5, bold: true, font: 'Impact, Haettenschweiler, sans-serif' }, aIn: 'pop', aOut: 'none', aLoop: 'none', aDur: 0.25, y: 0.3 },
     { id: 'words', n: 'Word by word', t: { size: 24, color: '#ffffff', stroke: '#17130D', strokeW: 4, bold: true }, aIn: 'words', aOut: 'none', aLoop: 'none', aDur: 0.6, y: 0.3 },
+    { id: 'karaoke', n: 'Karaoke', t: { size: 24, color: '#ffffff', stroke: '#17130D', strokeW: 4, bold: true, kara: '#FFD400' }, aIn: 'none', aOut: 'none', aLoop: 'none', aDur: 0.2, y: 0.3 },
     { id: 'gold', n: 'Gold', t: { size: 22, color: '#D6AD70', stroke: '#17130D', strokeW: 4, bold: true }, aIn: 'fade', aOut: 'none', aLoop: 'none', aDur: 0.2, y: 0.34 },
     { id: 'neon', n: 'Neon', t: { size: 24, color: '#ffffff', glow: '#00E5FF', bold: true }, aIn: 'fade', aOut: 'none', aLoop: 'none', aDur: 0.2, y: 0.3 },
     { id: 'minimal', n: 'Minimal', t: { size: 18, color: '#ffffff', bold: false, stroke: '#000000', strokeW: 2 }, aIn: 'none', aOut: 'none', aLoop: 'none', aDur: 0.15, y: 0.38 }
   ];
   const styleOf = (id) => STYLES.find((s) => s.id === id) || STYLES[0];
-  function applyStyle(c, st) { c.text = Object.assign({}, c.text, { stroke: '', bg: '', glow: '' }, st.t); c.aIn = st.aIn; c.aOut = st.aOut; c.aLoop = st.aLoop; c.aDur = st.aDur; c.tf.y = st.y; }
+  function applyStyle(c, st) { c.text = Object.assign({}, c.text, { stroke: '', bg: '', glow: '', kara: '', grad: null, outlines: null, bubble: '', curve: 0 }, st.t); c.aIn = st.aIn; c.aOut = st.aOut; c.aLoop = st.aLoop; c.aDur = st.aDur; c.tf.y = st.y; }
 
   /* ---------- place caption lines on the timeline ----------
      lines are in source time of `clip`; M.ltAt maps source time to the clip's local time (speed, curve and reverse aware).
@@ -64,7 +65,10 @@
     lines.forEach((ln) => {
       let a = M.ltAt(clip, ln.start), b = M.ltAt(clip, ln.end); if (b < a) { const t = a; a = b; b = t; }
       a = Math.max(0, a); b = Math.min(clip.dur, b); if (b - a < 0.15) return;
-      const c = M.textClip(clip.start + a, ln.text, {}); c.dur = b - a; applyStyle(c, st); c.cap = clip.id; out.push(c);
+      const c = M.textClip(clip.start + a, ln.text, {}); c.dur = b - a; applyStyle(c, st); c.cap = clip.id;
+      /* F317: keep when each word is said, measured from the caption's start */
+      if (ln.words && !clip.rev && ln.words.length === ln.text.split(/\s+/).length) c.words = ln.words.map((w) => [clamp(M.ltAt(clip, w.start) - a, 0, c.dur), clamp(M.ltAt(clip, w.end) - a, 0, c.dur)]);
+      out.push(c);
     });
     return out;
   }
@@ -94,7 +98,7 @@
     o = o || {}; if (injected) return injected(audio, o);
     if (typeof Worker === 'undefined') throw new Error('This browser cannot run the caption engine.');
     const id = ++seq, model = (MODELS.find((m) => m[0] === (o.model || 'tiny')) || MODELS[0])[2];
-    const r = await new Promise((res, rej) => { pending.set(id, { res, rej, onProgress: o.onProgress }); getWorker().postMessage({ id, audio, model, lang: o.lang && o.lang !== 'auto' ? o.lang : null }, [audio.buffer]); });
+    const r = await new Promise((res, rej) => { pending.set(id, { res, rej, onProgress: o.onProgress }); getWorker().postMessage({ id, audio, model, lang: o.lang && o.lang !== 'auto' ? o.lang : null, task: o.task || 'transcribe' }, [audio.buffer]); });
     return { words: r.segmentsOnly ? spreadSegments(r.segments) : fromChunks(r.chunks, audio.length / 16000), device: r.device, segmentsOnly: !!r.segmentsOnly };
   }
   const setTranscriber = (fn) => { injected = fn; };

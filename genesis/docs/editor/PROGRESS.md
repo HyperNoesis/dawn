@@ -192,3 +192,8 @@ Suite results: unit tests and editor suites pass (fixtures from `tools/make-test
 - F155 ratios 2:1, 9:19.5 (5.8-inch phone) and 19.5:9. F156 custom size: id `c:WIDTHxHEIGHT` (16 to 8192), so undo, templates and export use the existing `ratio` field. It sets the shape; export quality is still picked by resolution, so a custom 1080x1350 exports at the chosen resolution's size, not exactly 1080x1350.
 - F161 gradient background: `bg {type:'gradient', color, color2, angle}`, drawn in preview and export by `_bgFill`.
 - Checked: `tools/unit/s24-canvas.test.js`, `tests/editor_s24_e2e.py` (13 checks, headless Chromium at 390x844). Not checked on a real phone or desktop. Not built on the WebGPU compositor (step 0.5 does not exist yet).
+
+## Steps 2.9 and 2.10 (2026-12-15)
+Built: own fonts F271, font favourites F272, eyedropper F276, gradient fill F277, extra outlines F286, curved text F291, bubbles F293, word and letter styles F294, countdown, scoreboard and ticker F307; keyword highlight F316, karaoke sweep F317, second-language captions F328.
+Tests: tools/unit/s29-text.test.js, tests/editor_s29_e2e.py (pixels and a real MP4 export). Not yet tried on a phone.
+Open: translation uses Whisper's translate task (English only) and needs the model download, so it is untested here.

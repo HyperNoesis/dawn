@@ -13,7 +13,7 @@
   /* Imported media that no project, version or template mentions. Studio takes are never listed. */
   function orphans(assets, docs) {
     const text = JSON.stringify(docs);
-    return assets.filter((a) => a.source === 'import' && !text.includes(a.id.replace(/:px$/, '')));
+    return assets.filter((a) => a.source === 'import' && !a.id.startsWith('font_') /* your font library */ && !text.includes(a.id.replace(/:px$/, '')));
   }
   const bytes = (n) => (n >= 1e9 ? (n / 1e9).toFixed(1) + ' GB' : n >= 1e6 ? (n / 1e6).toFixed(1) + ' MB' : Math.ceil(n / 1e3) + ' KB');
 

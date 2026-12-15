@@ -37,10 +37,10 @@ async function detect(a, audio) {
 }
 
 self.onmessage = async (e) => {
-  const { id, audio, model, lang } = e.data, post = (progress) => self.postMessage({ id, progress });
+  const { id, audio, model, lang, task } = e.data, post = (progress) => self.postMessage({ id, progress });
   try {
     const a = await engine(model, post); post({ stage: 'listen', pct: 0, text: 'Listening' });
-    const base = { chunk_length_s: 30, stride_length_s: 5, task: 'transcribe' }; const found = lang || await detect(a, audio); if (found) base.language = found;
+    const base = { chunk_length_s: 30, stride_length_s: 5, task: task === 'translate' ? 'translate' : 'transcribe' }; const found = lang || await detect(a, audio); if (found) base.language = found;
     try {
       const r = await a(audio, Object.assign({ return_timestamps: 'word' }, base));
       self.postMessage({ id, chunks: r.chunks || [], device });

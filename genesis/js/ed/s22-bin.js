@@ -64,7 +64,7 @@
     const proxy = h('div', { class: 'chips' });
     const drawProxy = () => { proxy.innerHTML = ''; proxy.append(h('span', { class: 'mut' }, 'Preview copies: '), ...SIZES.map(([v, n]) => h('button', { class: 'chip' + (proxyLong() === Number(v) ? ' on' : ''), onclick: () => { localStorage.setItem('genesis.proxyLong', v); drawProxy(); toast('Applies to preview copies made from now on'); } }, n))); };
     function draw() {
-      const all = Object.values(S.p.assets), folders = Array.from(new Set(all.map((a) => a.bin).filter(Boolean))).sort(), used = usage(S.p);
+      const all = Object.values(S.p.assets).filter((a) => a.kind !== 'font'), folders = Array.from(new Set(all.map((a) => a.bin).filter(Boolean))).sort(), used = usage(S.p);
       if (!folders.includes(view.folder)) view.folder = '';
       chips.innerHTML = '';
       [['date', 'Newest'], ['name', 'Name'], ['length', 'Longest']].forEach(([k, n]) => chips.append(h('button', { class: 'chip' + (view.sort === k ? ' on' : ''), onclick: () => { view.sort = k; draw(); } }, n)));

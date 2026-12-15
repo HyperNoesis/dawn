@@ -497,7 +497,7 @@
   }
   async function removeProject(p) {
     await Store.delProject(p.id); try { await Store.delVersionsOf(p.id); await Store.delJob('job_' + p.id); } catch (_) { /* best effort */ } const others = await Store.listProjects(), used = new Set(); others.forEach((o) => Object.keys(o.assets || {}).forEach((a) => used.add(a)));
-    for (const id of Object.keys(p.assets || {})) if (!used.has(id)) { await Store.delMedia(id); await Store.delMedia(id + ':px'); }
+    for (const id of Object.keys(p.assets || {})) if (!used.has(id) && !id.startsWith('font_')) { await Store.delMedia(id); await Store.delMedia(id + ':px'); }
   }
 
   /* ---------- open / close project ---------- */
@@ -509,6 +509,7 @@
       $('#home').hidden = true; $('#studio').hidden = false; S.eng = new Engine($('#cv')); S.eng.onMatte = () => S.eng.refresh(); let missing = 0;
       for (const id of Object.keys(p.assets)) {
         const rec = await Store.getMedia(id), a = p.assets[id]; if (!rec) { missing++; continue; }
+        if (a.kind === 'font') { S.blobs[id] = rec.blob; root.EdText.rememberFont(id, a.name); continue; }
         const url = URL.createObjectURL(rec.blob); S.blobs[id] = rec.blob; const info = { url, kind: a.kind, dur: a.dur, w: a.w, h: a.h };
         if (a.kind === 'image') { info.img = new Image(); info.img.src = url; try { await info.img.decode(); } catch (_) { /* ignore */ } info.anim = root.EdAnim ? await root.EdAnim.load(rec.blob, (rec.meta && rec.meta.name) || a.name) : null; } S.eng.addAsset(id, info);
         if (a.proxy) { const px = await Store.getMedia(id + ':px'); if (px && px.blob) info.purl = URL.createObjectURL(px.blob); } else if (a.kind === 'video') setTimeout(() => makeProxy(id, rec.blob, a), 1500);
