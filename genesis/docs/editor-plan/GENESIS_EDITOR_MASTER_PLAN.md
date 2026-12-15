@@ -33,19 +33,19 @@ Feature IDs (F001 and so on) are described in Part 6. 🟡 means finish what exi
 
 **Goal:** New engine under the current editor. Nothing users see should break.
 
-### [ ] Step 0.1: Make the ground safe
+### [~] Step 0.1: Make the ground safe (2026-12-12: tests green, fixtures frozen; device baselines still to do, see PROGRESS.md)
 
 Look into the three failing tests (`tools/e2e/unit_audio_chain.js`, `unit_recorder_mime.js`, `unit_security_sinks.js`; the last concerns camera and microphone not stopping). Freeze 5 real projects as migration fixtures. Record the scorecard (Part 3) for Genesis today and for CapCut on the same phone.
 
 **Done when:** All tests pass or each failure is explained; baseline numbers written down
 
-### [ ] Step 0.2: Project schema v4
+### [x] Step 0.2: Project schema v4 (done 2026-12-12)
 
 Write the schema (Part 5, section 4) and a pure v2/v3 to v4 migration.
 
 **Done when:** All 5 fixtures open identically
 
-### [ ] Step 0.3: Command bus and history
+### [~] Step 0.3: Command bus and history (2026-12-12: core done and tested; old UI not yet routed through it, see PROGRESS.md)
 
 Route split, trim, delete and move through commands first, then every other edit (section 5).
 
@@ -205,7 +205,7 @@ Rail, library, preview, inspector, full-width timeline, shortcuts and command pa
 
 **Done when:** all 5 items meet the definition of done in Part 1
 
-### [ ] Step 1.10: Speed and time
+### [~] Step 1.10: Speed and time (2026-12-12: built and checked in headless Chromium; phone and desktop checks still to do, see PROGRESS.md)
 
 *Build with:* Time-remap function in `core/time`; optical flow model for interpolation
 
@@ -216,7 +216,7 @@ Rail, library, preview, inspector, full-width timeline, shortcuts and command pa
 
 **Done when:** all 4 items meet the definition of done in Part 1
 
-### [ ] Step 1.11: Animation and keyframes
+### [~] Step 1.11: Animation and keyframes (2026-12-12: built and checked in headless Chromium; phone and desktop checks still to do, see PROGRESS.md)
 
 *Build with:* Every numeric property is `Animatable`; one evaluator shared by preview and export
 
@@ -230,7 +230,7 @@ Rail, library, preview, inspector, full-width timeline, shortcuts and command pa
 
 **Done when:** all 7 items meet the definition of done in Part 1
 
-### [ ] Step 1.12: Text and titles
+### [~] Step 1.12: Text and titles (2026-12-12: built and checked in headless Chromium; phone and desktop checks still to do, see PROGRESS.md)
 
 *Build with:* Text layout engine on HarfBuzz-shaped glyphs to SDF atlas; bundled open-licence fonts
 
@@ -251,7 +251,7 @@ Rail, library, preview, inspector, full-width timeline, shortcuts and command pa
 
 **Done when:** all 14 items meet the definition of done in Part 1
 
-### [ ] Step 1.13: Captions and transcript
+### [~] Step 1.13: Captions and transcript (2026-12-12: code done and unit-tested; device check pending, see PROGRESS.md)
 
 *Build with:* Whisper in a worker (WebGPU); server option for long files
 
@@ -266,7 +266,7 @@ Rail, library, preview, inspector, full-width timeline, shortcuts and command pa
 
 **Done when:** all 8 items meet the definition of done in Part 1
 
-### [ ] Step 1.14: Audio
+### [~] Step 1.14: Audio (2026-12-12: partly done, F371 neural noise reduction not built; device check pending, see PROGRESS.md)
 
 *Build with:* AudioWorklet graph shared by preview and offline render (`audio/chain.js`)
 
@@ -280,7 +280,7 @@ Rail, library, preview, inspector, full-width timeline, shortcuts and command pa
 
 **Done when:** all 7 items meet the definition of done in Part 1
 
-### [ ] Step 1.15: Filters and colour
+### [~] Step 1.15: Filters and colour (2026-12-12: code done; phone speed not measured, see PROGRESS.md)
 
 *Build with:* 16-bit float colour pipeline; 3D LUT and grade shaders
 
@@ -304,7 +304,7 @@ Rail, library, preview, inspector, full-width timeline, shortcuts and command pa
 
 **Done when:** all 3 items meet the definition of done in Part 1
 
-### [ ] Step 1.17: Transitions
+### [~] Step 1.17: Transitions (2026-12-12: Slide Down wired and checked in headless Chromium; phone and desktop checks still to do, see PROGRESS.md)
 
 *Build with:* Two-input shader nodes in the same manifest format
 
@@ -312,7 +312,7 @@ Rail, library, preview, inspector, full-width timeline, shortcuts and command pa
 
 **Done when:** all 1 items meet the definition of done in Part 1
 
-### [ ] Step 1.18: Stickers and graphics
+### [~] Step 1.18: Stickers and graphics (2026-12-12: shapes, own PNG/GIF sticker, watermark wired and checked in headless Chromium; Lottie not built; device checks to do, see PROGRESS.md)
 
 *Build with:* Vector (Lottie) and image layers
 
@@ -322,7 +322,7 @@ Rail, library, preview, inspector, full-width timeline, shortcuts and command pa
 
 **Done when:** all 3 items meet the definition of done in Part 1
 
-### [ ] Step 1.19: Export and publish
+### [~] Step 1.19: Export and publish (2026-12-12: range and single frame added, fps and size estimate already existed; checked in headless Chromium; device checks to do, see PROGRESS.md)
 
 *Build with:* Offline render in a worker, WebCodecs encode, mux; segmented and resumable
 
@@ -333,7 +333,7 @@ Rail, library, preview, inspector, full-width timeline, shortcuts and command pa
 
 **Done when:** all 4 items meet the definition of done in Part 1
 
-### [ ] Step 1.20: Settings, help and access
+### [~] Step 1.20: Settings, help and access (2026-12-12: text size, reduce motion, haptics, model list, labels done; full keyboard timeline check and screen-reader test still to do, see PROGRESS.md)
 
 *Build with:* Shared app shell
 
@@ -346,20 +346,20 @@ Rail, library, preview, inspector, full-width timeline, shortcuts and command pa
 
 **Done when:** all 6 items meet the definition of done in Part 1
 
-### [ ] Step 1.21: Beat-CapCut items
+### [~] Step 1.21: Beat-CapCut items (2026-12-13: 9 of 14 pass in headless Chromium; B02, B06, B20, B31, B32 open, see PROGRESS.md)
 
-- [ ] B01 Your footage stays on your device by default. *Test:* Core editing and export work in flight mode
+- [x] B01 Your footage stays on your device by default. *Test:* Core editing and export work in flight mode
 - [ ] B02 Plain-language terms: we claim no rights to your content. *Test:* One-page summary, lawyer checked
-- [ ] B03 No surprise paywall: Pro is marked before you apply it. *Test:* No export is ever blocked by something added without a visible badge
-- [ ] B04 No forced watermark or end card. *Test:* Automated export test
+- [x] B03 No surprise paywall: Pro is marked before you apply it. *Test:* No export is ever blocked by something added without a visible badge
+- [x] B04 No forced watermark or end card. *Test:* Automated export test
 - [ ] B06 Works on the web with no install, and as an Android app. *Test:* Same project opens in both
-- [ ] B10 Edit by words (already built): delete text, video is cut. *Test:* Extend with filler and retake removal
-- [ ] B11 Clean room from Studio: swap the background after recording (already built). *Test:* Room swap with no re-shoot
-- [ ] B12 Command palette and fully remappable shortcuts. *Test:* Every command reachable by typing
-- [ ] B16 Safe-area simulator for each platform's buttons and captions. *Test:* Warning when text is covered
+- [x] B10 Edit by words (already built): delete text, video is cut. *Test:* Extend with filler and retake removal
+- [x] B11 Clean room from Studio: swap the background after recording (already built). *Test:* Room swap with no re-shoot
+- [x] B12 Command palette and fully remappable shortcuts. *Test:* Every command reachable by typing
+- [x] B16 Safe-area simulator for each platform's buttons and captions. *Test:* Warning when text is covered
 - [ ] B20 16-bit float compositing, linear-light blends, dithered output. *Test:* No banding on gradient test chart
-- [ ] B21 Frame-exact preview equals export (one render graph). *Test:* Golden-frame comparison, PSNR at or above 40 dB
-- [ ] B30 Low-data mode: models and packs downloaded only on request, size shown first. *Test:* First edit needs no model download
+- [x] B21 Frame-exact preview equals export (one render graph). *Test:* Golden-frame comparison, PSNR at or above 40 dB
+- [x] B30 Low-data mode: models and packs downloaded only on request, size shown first. *Test:* First edit needs no model download
 - [ ] B31 Runs on modest Android phones. *Test:* 1080p, 3 layers, at least 30 fps preview on a 4 GB device
 - [ ] B32 Battery and heat saver that lowers preview quality, never export quality. *Test:* Device test
 
@@ -407,84 +407,84 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 **Done when:** all 13 items meet the definition of done in Part 1
 
-### [ ] Step 2.3: Timeline editing
+### [~] Step 2.3: Timeline editing
 
 *Build with:* `core/commands`, `core/timeline` (pure, Node-tested), canvas timeline renderer
 
-- [ ] F071 Adjustment layer track
-- [ ] F074 Blade tool mode
-- [ ] F076 🟡 Ripple trim
-- [ ] F077 Roll edit
-- [ ] F078 Slip edit
-- [ ] F079 Slide edit
-- [ ] F086 Paste attributes only
-- [ ] F090 Reorder tracks
-- [ ] F091 Rename tracks
-- [ ] F093 Track height control
-- [ ] F103 Compound clips
-- [ ] F104 Open and edit inside a compound
-- [ ] F106 Copy between projects
-- [ ] F108 Visible undo history list
-- [ ] F119 Loop playback of range
-- [ ] F121 Timeline skimming preview (desktop)
-- [ ] F123 Marker colours and notes
-- [ ] F124 Marker list
-- [ ] F127 🟡 Clip labels and colour
-- [ ] F134 Gap clips and close gaps
+- [~] F071 Adjustment layer track
+- [~] F074 Blade tool mode
+- [~] F076 🟡 Ripple trim
+- [~] F077 Roll edit
+- [~] F078 Slip edit
+- [~] F079 Slide edit
+- [~] F086 Paste attributes only
+- [~] F090 Reorder tracks
+- [~] F091 Rename tracks
+- [~] F093 Track height control
+- [~] F103 Compound clips
+- [~] F104 Open and edit inside a compound
+- [~] F106 Copy between projects
+- [~] F108 Visible undo history list
+- [~] F119 Loop playback of range
+- [~] F121 Timeline skimming preview (desktop)
+- [~] F123 Marker colours and notes
+- [~] F124 Marker list
+- [~] F127 🟡 Clip labels and colour
+- [~] F134 Gap clips and close gaps
 
 **Done when:** all 20 items meet the definition of done in Part 1
 
-### [ ] Step 2.4: Preview and canvas
+### [~] Step 2.4: Preview and canvas (2026-12-14: built in the current canvas editor and checked in headless Chromium; GPU compositor not used; phone and desktop checks still to do, see PROGRESS.md)
 
 *Build with:* `engine/compositor` on WebGPU with WebGL2 fallback, in a worker on OffscreenCanvas
 
-- [ ] F143 Safe-area overlays per platform
-- [ ] F144 Grid and thirds overlay
-- [ ] F145 Preview zoom and pan
-- [ ] F151 Align to canvas buttons
-- [ ] F155 2:1 and 5.8-inch ratios
-- [ ] F156 Custom canvas size
-- [ ] F161 Background gradient
+- [~] F143 Safe-area overlays per platform
+- [~] F144 Grid and thirds overlay
+- [~] F145 Preview zoom and pan
+- [~] F151 Align to canvas buttons
+- [~] F155 2:1 and 5.8-inch ratios
+- [~] F156 Custom canvas size
+- [~] F161 Background gradient
 
 **Done when:** all 7 items meet the definition of done in Part 1
 
-### [ ] Step 2.5: Clip transform and compositing
+### [~] Step 2.5: Clip transform and compositing
 
 *Build with:* Compositor layer node; values are animatable properties
 
-- [ ] F166 Separate width and height scale
-- [ ] F172 Anchor point
-- [ ] F180 More blend modes: colour dodge, colour burn, hard light, linear add
+- [~] F166 Separate width and height scale
+- [~] F172 Anchor point
+- [~] F180 More blend modes: colour dodge, colour burn, hard light, linear add
 - [ ] F182 Split-screen layouts
 - [ ] F183 Collage grids
-- [ ] F185 Drop shadow
-- [ ] F186 Outline or glow on cutout subject
+- [~] F185 Drop shadow
+- [~] F186 Outline or glow on cutout subject
 
 **Done when:** all 7 items meet the definition of done in Part 1
 
-### [ ] Step 2.6: Masks, keying and cutout
+### [~] Step 2.6: Masks, keying and cutout
 
 *Build with:* Matting providers (on device first), mask textures in compositor
 
-- [ ] F195 Mask: text shape
+- [~] F195 Mask: text shape
 - [ ] F196 Freeform pen mask
 - [ ] F197 Brush mask
-- [ ] F201 Mask keyframes
-- [ ] F207 Luma key
+- [~] F201 Mask keyframes
+- [~] F207 Luma key
 - [ ] F211 Cutout edge refine brush
-- [ ] F215 Cutout outline styles
-- [ ] F216 Text behind person
+- [~] F215 Cutout outline styles
+- [~] F216 Text behind person
 
 **Done when:** all 8 items meet the definition of done in Part 1
 
-### [ ] Step 2.7: Speed and time
+### [~] Step 2.7: Speed and time
 
 *Build with:* Time-remap function in `core/time`; optical flow model for interpolation
 
-- [ ] F231 Frame blending
-- [ ] F237 Time remap keyframes
-- [ ] F238 Boomerang
-- [ ] F239 Loop clip N times
+- [~] F231 Frame blending
+- [~] F237 Time remap keyframes
+- [~] F238 Boomerang
+- [~] F239 Loop clip N times
 
 **Done when:** all 4 items meet the definition of done in Part 1
 
@@ -503,29 +503,29 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 **Done when:** all 8 items meet the definition of done in Part 1
 
-### [ ] Step 2.9: Text and titles
+### [~] Step 2.9: Text and titles
 
 *Build with:* Text layout engine on HarfBuzz-shaped glyphs to SDF atlas; bundled open-licence fonts
 
-- [ ] F271 Import your own font
-- [ ] F272 Font search and favourites
-- [ ] F276 Eyedropper
-- [ ] F277 Gradient fill
-- [ ] F286 Multiple outlines
-- [ ] F291 Curved text
-- [ ] F293 Bubble and callout shapes
-- [ ] F294 Per-word and per-letter styling
-- [ ] F307 Countdown, scoreboard, ticker graphics
+- [~] F271 Import your own font
+- [~] F272 Font search and favourites
+- [~] F276 Eyedropper
+- [~] F277 Gradient fill
+- [~] F286 Multiple outlines
+- [~] F291 Curved text
+- [~] F293 Bubble and callout shapes
+- [~] F294 Per-word and per-letter styling
+- [~] F307 Countdown, scoreboard, ticker graphics
 
 **Done when:** all 9 items meet the definition of done in Part 1
 
-### [ ] Step 2.10: Captions and transcript
+### [~] Step 2.10: Captions and transcript
 
 *Build with:* Whisper in a worker (WebGPU); server option for long files
 
-- [ ] F316 Keyword highlight auto
-- [ ] F317 Karaoke colour sweep
-- [ ] F328 Bilingual captions
+- [~] F316 Keyword highlight auto
+- [~] F317 Karaoke colour sweep
+- [~] F328 Bilingual captions
 - [ ] F331 Filler-word detection
 - [ ] F333 Remove all filler words
 
@@ -557,15 +557,15 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 - [ ] F397 100+ look pack
 - [ ] F399 Filter favourites
-- [ ] F419 Clarity
-- [ ] F421 Dehaze
+- [~] F419 Clarity
+- [~] F421 Dehaze
 - [ ] F422 HSL per colour (8 bands)
 - [ ] F423 RGB curves
 - [ ] F424 Colour wheels (lift, gamma, gain, offset)
-- [ ] F427 Waveform scope
-- [ ] F428 Vectorscope
-- [ ] F429 Histogram
-- [ ] F431 Auto colour correct
+- [~] F427 Waveform scope
+- [~] F428 Vectorscope
+- [~] F429 Histogram
+- [~] F431 Auto colour correct
 - [ ] F435 Adjustment layers
 
 **Done when:** all 12 items meet the definition of done in Part 1

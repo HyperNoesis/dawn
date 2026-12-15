@@ -62,7 +62,7 @@
     prevframe: ['arrowleft'], nextframe: ['arrowright'], zoomin: ['+', '='], zoomout: ['-', '_'],
     undo: ['mod+z'], redo: ['mod+shift+z', 'mod+y'], copy: ['mod+c'], paste: ['mod+v'], export: ['mod+e'], palette: ['mod+k'], help: ['?'],
     splitall: ['shift+s'], cut: ['mod+x'], ripple: ['shift+delete', 'shift+backspace'], disable: ['shift+d'], group: ['mod+g'], ungroup: ['mod+shift+g'], link: ['mod+l'],
-    rangein: ['i'], rangeout: ['o'], rangeclear: ['alt+x'], prevcut: ['arrowup'], nextcut: ['arrowdown'], magnet: ['n']
+    rangein: ['i'], rangeout: ['o'], rangeclear: ['alt+x'], prevcut: ['arrowup'], nextcut: ['arrowdown'], magnet: ['n'], blade: ['b'], loop: ['mod+shift+l'], history: ['mod+h']
   };
   const RESERVED = new Set(['escape', 'tab', 'enter', 'shift', 'control', 'alt', 'meta']);
   /* One spelling per key press. Shift is only recorded for letters and named keys: "?" and "+" already include it. */

@@ -62,7 +62,7 @@
   function busy(msg) { const m = modal([h('div', { class: 'spin' }), h('p', null, msg)], { lock: true }); return m.close; }
 
   /* ---------- editing core ---------- */
-  function updUndo() { $('#btnUndo').disabled = !S.hist.u.length; $('#btnRedo').disabled = !S.hist.r.length; }
+  function updUndo() { if (root.EdEditUI) root.EdEditUI.sync(); $('#btnUndo').disabled = !S.hist.u.length; $('#btnRedo').disabled = !S.hist.r.length; }
   const buzz = (ms) => { if (navigator.vibrate && !matchMedia('(prefers-reduced-motion: reduce)').matches) navigator.vibrate(ms); };   // K-03
   function edit(fn) { const s = M.snap(S.p); const r = fn(); M.tidy(S.p); S.hist.push(s); changed(); return r; }
   function updProCount() { const n = $('#proCount'); if (n && root.GenesisPro && S.p) root.GenesisPro.setCount(n, S.p); }
@@ -136,13 +136,31 @@
   function removeIds(ids) { partners(ids).forEach((id) => { const f = M.findClip(S.p, id); if (f && !f.tr.locked) M.removeClip(S.p, id); }); }
   function splitOne(c, t) { return c.linkId && root.EdTimeline ? root.EdTimeline.splitLinked(S.p, c.id, t)[0] : M.splitAt(S.p, c.id, t); }
   /* clipboard: { list: [{ c, kind, off }] }, off = seconds after the earliest copied clip */
+  const CLIP_KEY = 'genesis.editor.clip';
+  const clipboard = () => { if (!S.clip) { try { S.clip = JSON.parse(localStorage.getItem(CLIP_KEY) || 'null'); } catch (_) { S.clip = null; } } return S.clip; };
   function copyClip() {
     const ids = S.multi && S.multi.length ? S.multi : (S.sel ? [S.sel] : []), fs = ids.map((id) => M.findClip(S.p, id)).filter(Boolean); if (!fs.length) return;
-    const t0 = Math.min.apply(null, fs.map((f) => f.c.start)); S.clip = { list: fs.sort((a, b) => a.c.start - b.c.start).map((f) => ({ c: M.clone(f.c), kind: f.tr.kind, off: f.c.start - t0 })) };
+    const t0 = Math.min.apply(null, fs.map((f) => f.c.start)), assets = {};
+    const keep = (c) => { if (c.assetId && S.p.assets[c.assetId]) assets[c.assetId] = M.clone(S.p.assets[c.assetId]); if (c.seq) c.seq.tracks.forEach((t) => t.clips.forEach(keep)); }; fs.forEach((f) => keep(f.c));
+    S.clip = { from: S.p.id, assets, list: fs.sort((a, b) => a.c.start - b.c.start).map((f) => ({ c: M.clone(f.c), kind: f.tr.kind, off: f.c.start - t0 })) };
+    try { localStorage.setItem(CLIP_KEY, JSON.stringify(S.clip)); } catch (_) { /* this session only */ }
     toast(fs.length > 1 ? fs.length + ' clips copied. Move the playhead and tap Paste' : 'Copied. Move the playhead and tap Paste'); renderTools();
   }
-  function pasteClip() {
-    if (!S.clip) return; const list = S.clip.list || [{ c: S.clip.c, kind: S.clip.kind, off: 0 }];
+  /* media the current project does not have yet (the clip came from another project) */
+  async function bringAssets(assets) {
+    let missing = 0;
+    for (const id of Object.keys(assets || {})) {
+      if (S.eng.assets[id]) continue;
+      const rec = await Store.getMedia(id), a = assets[id]; if (!rec) { missing++; continue; }
+      const url = URL.createObjectURL(rec.blob), info = { url, kind: a.kind, dur: a.dur, w: a.w, h: a.h, alpha: a.alpha }; S.blobs[id] = rec.blob;
+      if (a.kind === 'image') { info.img = new Image(); info.img.src = url; try { await info.img.decode(); } catch (_) { /* ignore */ } info.anim = root.EdAnim ? await root.EdAnim.load(rec.blob, a.name) : null; }
+      S.eng.addAsset(id, info); S.p.assets[id] = Object.assign({}, a, { proxy: undefined });
+    }
+    return missing;
+  }
+  async function pasteClip() {
+    const clip = clipboard(); if (!clip) return; const list = clip.list || [{ c: clip.c, kind: clip.kind, off: 0 }];
+    if (await bringAssets(clip.assets)) { toast('The media for this clip is no longer on this device'); return; }
     edit(() => { let run = S.eng.t, last = null; list.forEach((it) => { if (it.kind === 'main') { last = M.pasteClip(S.p, it.c, 'main', run); run += it.c.dur; } else last = M.pasteClip(S.p, it.c, it.kind, S.eng.t + it.off); }); S.sel = last; S.multi = null; });
   }
   function multiToggle(id) { if (!S.multi) S.multi = []; const i = S.multi.indexOf(id); if (i >= 0) S.multi.splice(i, 1); else S.multi.push(id); renderTimeline(); renderTools(); }
@@ -151,7 +169,7 @@
     edit(() => { removeIds(ids); S.sel = null; S.multi = null; });
   }
   function actions() {
-    if (S.multi) { const mul = [['mdone', 'Done', 'check', () => { S.multi = null; renderTimeline(); renderTools(); }], ['mdel', 'Delete (' + S.multi.length + ')', 'trash', multiDelete], ['mcopy', 'Copy (' + S.multi.length + ')', 'paste', () => { copyClip(); S.multi = null; renderTimeline(); renderTools(); }]]; if (root.EdProTools) root.EdProTools.multiActions(mul); return mul; }
+    if (S.multi) { const mul = [['mdone', 'Done', 'check', () => { S.multi = null; renderTimeline(); renderTools(); }], ['mdel', 'Delete (' + S.multi.length + ')', 'trash', multiDelete], ['mcopy', 'Copy (' + S.multi.length + ')', 'paste', () => { copyClip(); S.multi = null; renderTimeline(); renderTools(); }]]; if (root.EdProTools) root.EdProTools.multiActions(mul); if (root.EdEditUI) root.EdEditUI.multiActions(mul); return mul; }
     const f = selClip(); if (!f) return null; const c = f.c, now = S.eng.t, out = [];
     if (f.tr.locked) return [['trkunlock', 'Unlock track', 'unlock', () => toggleTrack(f.tr, 'locked')], ['copy', 'Copy', 'paste', copyClip]];
     const split = ['split', 'Split', 'scissors', () => { const r = edit(() => splitOne(c, now)); if (!r) toast('Move the playhead inside the clip to split'); else if (root.GenesisHaptics) root.GenesisHaptics.medium(); }];
@@ -170,15 +188,19 @@
     else if (c.type === 'text') out.push(['text', 'Edit', 'text'], ['transform', 'Animate', 'diamond'], split, dup, copy, del);
     else if (c.type === 'sticker') out.push(...(c.shape ? [['sticker', 'Shape', 'sparkles']] : []), ['transform', 'Animate', 'diamond'], dup, copy, del);
     else if (c.type === 'fx') out.push(['effects', 'Effect', 'sparkles'], split, dup, copy, del);
-    if (!f.tr.locked && c.type !== 'sticker') out.push(['delleft', 'Delete left', 'trash', () => deleteSide(c, 'left')], ['delright', 'Delete right', 'trash', () => deleteSide(c, 'right')]);
+    else if (c.type === 'adjust') out.push(['adjust', 'Adjust', 'sliders'], ['filters', 'Filters', 'wand'], split, dup, copy, del);
+    else if (c.type === 'gap') out.push(split, dup, copy, del);
+    else if (c.type === 'compound') out.push(split, ['volume', 'Volume', 'volume'], ['transform', 'Animation', 'diamond'], ['filters', 'Filters', 'wand'], ['adjust', 'Adjust', 'sliders'], ['crop', 'Crop & mask', 'crop'], ...(f.tr.kind === 'main' && f.tr.clips[0] !== c ? [['transition', 'Transition', 'trans']] : []), dup, copy, del);
+    if (!f.tr.locked && c.type !== 'sticker' && c.type !== 'gap') out.push(['delleft', 'Delete left', 'trash', () => deleteSide(c, 'left')], ['delright', 'Delete right', 'trash', () => deleteSide(c, 'right')]);
     out.push(['selafter', 'Select later', 'layers', () => selectSide('later')], ['selbefore', 'Select earlier', 'layers', () => selectSide('earlier')]);
     out.push(['multi', 'Select many', 'layers', () => { S.multi = [c.id]; renderTimeline(); renderTools(); toast('Tap clips to add or remove them'); }]);
-    if (S.clip) out.push(['paste', 'Paste', 'paste', pasteClip]);
+    if (clipboard()) out.push(['paste', 'Paste', 'paste', pasteClip]);
     /* v3 screen 18: the common tools come first, in one fixed order; everything else follows */
     const FIRST = { video: ['split', 'speed', 'volume', 'key', 'transform', 'adjust', 'del'], image: ['split', 'speed', 'key', 'transform', 'adjust', 'del'], audio: ['split', 'volume', 'denoise', 'mix', 'del'], text: ['text', 'transform', 'del'] }[c.type] || [];
     const rank = (a) => { const i = FIRST.indexOf(a[0]); return i < 0 ? 99 : i; }; out.sort((a, b) => rank(a) - rank(b));
     out.push(['trkhide', f.tr.hidden ? 'Show track' : 'Hide track', f.tr.hidden ? 'eyeoff' : 'eye', () => toggleTrack(f.tr, 'hidden')], ['trklock', 'Lock track', 'lock', () => toggleTrack(f.tr, 'locked')]);
     if (root.EdProTools) root.EdProTools.actions(out, f);
+    if (root.EdEditUI) root.EdEditUI.actions(out, f);
     return out;
   }
   /* S18a: cut at the playhead and drop one side. Needs the playhead inside the clip, like Split. */
@@ -274,7 +296,7 @@
     const bar = $('#tools'); bar.innerHTML = ''; const acts = actions();
     const btn = (id, label, icon, fn) => h('button', { class: 'tool' + (S.tool === id ? ' on' : ''), onclick: () => { if (fn) fn(); else if (id === 'overlay') openTool('media', { overlay: true }); else openTool(id); } }, I(icon, 22), h('span', null, label));
     if (acts) { bar.append(h('button', { class: 'tool', onclick: () => selectClip(null) }, I('back', 22), h('span', null, 'Back'))); acts.forEach((a) => bar.append(btn(a[0], a[1], a[2], a[3]))); }
-    else { ROOT.forEach((r) => bar.append(btn(r[0], r[1], r[2]))); if (S.clip) bar.append(btn('paste', 'Paste', 'paste', pasteClip)); }
+    else { ROOT.forEach((r) => bar.append(btn(r[0], r[1], r[2]))); if (clipboard()) bar.append(btn('paste', 'Paste', 'paste', pasteClip)); }
   }
   function renderSheet() {
     const body = $('#sheetBody'); S.refresh = null; document.body.classList.toggle('sheet-open', !!S.tool); body.innerHTML = '';
@@ -290,9 +312,9 @@
     inner.style.width = (vw + dur * S.pps + vw * 0.5) + 'px'; inner.innerHTML = '';
     const ru = h('div', { class: 'tl-ruler' }), steps = [0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300], step = steps.find((s) => s * S.pps >= 64) || 300;
     for (let t = 0; t <= dur + step; t += step) ru.append(h('span', { class: 'tk', style: 'left:' + (vw / 2 + t * S.pps) + 'px' }, tkf(t)));
-    (S.p.markers || []).forEach((m) => ru.append(h('i', { class: 'mk', style: 'left:' + (vw / 2 + m * S.pps) + 'px' })));
+    root.EdEdit.markers(S.p).forEach((m) => ru.append(h('i', { class: 'mk', 'data-t': m.t, title: m.note || 'Marker', style: 'left:' + (vw / 2 + m.t * S.pps) + 'px' + (m.color ? ';background:' + m.color : '') })));
     inner.append(ru);
-    M.displayLanes(S.p).forEach((tr) => { const lane = h('div', { class: 'tl-lane k-' + tr.kind + (tr.hidden ? ' hid' : '') + (tr.locked ? ' lck' : ''), 'data-id': tr.id }); lane.append(laneCtl(tr)); tr.clips.forEach((c, i) => lane.append(clipEl(tr, c, i))); inner.append(lane); });
+    M.displayLanes(S.p).forEach((tr) => { const lane = h('div', { class: 'tl-lane k-' + tr.kind + (tr.hidden ? ' hid' : '') + (tr.locked ? ' lck' : ''), 'data-id': tr.id }); if (tr.height) lane.style.height = Math.round(({ main: 54, overlay: 40, audio: 36, text: 30, fx: 30, adjust: 30 }[tr.kind] || 30) * root.EdEdit.HEIGHTS[tr.height]) + 'px'; lane.append(laneCtl(tr)); if (tr.name) lane.append(h('span', { class: 'ln-name' }, tr.name)); tr.clips.forEach((c, i) => lane.append(clipEl(tr, c, i))); inner.append(lane); });
     if (root.EdProTools) root.EdProTools.decorate(inner, ru, vw);
     if (S.eng) { setScroll(S.eng.t); placeHead(); }
     const has = (k) => S.p.tracks.some((t) => t.kind === k && t.clips.length), empty = !S.p.tracks.some((t) => t.clips.length); $('#tl').classList.toggle('empty', empty);
@@ -304,16 +326,17 @@
   function laneCtl(tr) {
     const b = (key, on, off) => h('button', { class: 'lnb' + (tr[key] ? ' on' : ''), 'aria-label': tr[key] ? on[1] : off[1], title: tr[key] ? on[1] : off[1], onclick: (e) => { e.stopPropagation(); toggleTrack(tr, key); }, 'data-k': key }, I(tr[key] ? on[0] : off[0], 13));
     return h('div', { class: 'ln-ctl' }, b('hidden', ['eyeoff', 'Show track'], ['eye', 'Hide track']), b('locked', ['lock', 'Unlock track'], ['unlock', 'Lock track']),
-      tr.kind === 'main' || tr.kind === 'overlay' || tr.kind === 'audio' ? [b('muted', ['mute', 'Turn track sound on'], ['volume', 'Mute track']), b('solo', ['solo', 'Solo off'], ['solo', 'Solo track'])] : null);
+      tr.kind === 'main' || tr.kind === 'overlay' || tr.kind === 'audio' ? [b('muted', ['mute', 'Turn track sound on'], ['volume', 'Mute track']), b('solo', ['solo', 'Solo off'], ['solo', 'Solo track'])] : null,
+      h('button', { class: 'lnb', 'data-k': 'more', 'aria-label': 'Track options', title: 'Track options', onclick: (e) => { e.stopPropagation(); if (root.EdEditUI) root.EdEditUI.trackMenu(tr.id); } }, I('dots', 13)));
   }
   function clipEl(tr, c, i) {
     const sel = S.sel === c.id, w = Math.max(8, c.dur * S.pps), a = S.p.assets[c.assetId];
     const el = h('div', { class: 't-' + c.type + ' clip' + (sel ? ' sel' : '') + (S.multi && S.multi.indexOf(c.id) >= 0 ? ' msel' : '') + (c.disabled ? ' off' : ''), style: 'left:' + (S.vw / 2 + c.start * S.pps) + 'px;width:' + w + 'px', 'data-id': c.id }), inn = h('div', { class: 'in' });
     if (c.type === 'video' || c.type === 'image') { const strip = h('div', { class: 'strip' }); inn.append(strip); fillThumbs(strip, c, a); }
     else if (c.type === 'audio') { const cv = h('canvas', { class: 'wave', height: 30 }); inn.append(cv); fillWave(cv, c); }
-    const label = c.type === 'text' ? c.text.str : c.type === 'sticker' ? c.sticker : c.type === 'fx' ? (M.FX.find((f) => f.id === c.fx) || {}).n : c.type === 'audio' ? (a && a.name) || 'Audio' : '';
+    const label = c.label ? c.label : c.type === 'compound' ? c.name : c.type === 'gap' ? 'Gap' : c.type === 'adjust' ? 'Adjustment' : c.type === 'text' ? c.text.str : c.type === 'sticker' ? c.sticker : c.type === 'fx' ? (M.FX.find((f) => f.id === c.fx) || {}).n : c.type === 'audio' ? (a && a.name) || 'Audio' : '';
     if (label) inn.append(h('span', { class: 'lbl' }, label));
-    inn.append(h('span', { class: 'glyph', 'aria-hidden': 'true' }, I({ video: 'film', image: 'image', audio: 'music', text: 'text', sticker: 'smile', fx: 'sparkles' }[c.type] || 'film', 12)));
+    inn.append(h('span', { class: 'glyph', 'aria-hidden': 'true' }, I({ video: 'film', image: 'image', audio: 'music', text: 'text', sticker: 'smile', fx: 'sparkles', adjust: 'sliders', compound: 'layers', gap: 'minus' }[c.type] || 'film', 12)));
     if (c.pro) inn.append(root.GenesisPro ? root.GenesisPro.badge('corner') : h('span', { class: 'pro-badge corner', title: 'Pro', 'aria-label': 'Pro' }, 'PRO'));
     { const bd = []; if (c.disabled) bd.push('Off'); if (c.linkId) bd.push('Linked'); if (c.groupId) bd.push('Group'); if (Math.abs(c.speed - 1) > 0.005) bd.push((Math.round(c.speed * 100) / 100) + 'x'); if (c.rev) bd.push('Rev'); if (M.hasCurve(c)) bd.push('Curve'); if (M.maskOf(c).shape !== 'none') bd.push('Mask'); const cr = M.cropOf(c); if (cr.l + cr.t + cr.r + cr.b > 0.001) bd.push('Crop'); if (bd.length) inn.append(h('span', { class: 'bdg' }, bd.join(' · '))); }
     if (M.hasKf(c)) inn.append(h('span', { class: 'kfd' }, I('diamond', 10)));
@@ -394,7 +417,7 @@
     const km = e.target.closest('.kfm'); if (km) { startKfMove(e, km); return; }
     const el = e.target.closest('.clip'); if (!el) return; if (S.eng.playing) { S.eng.pause(); updPlay(); }
     const f = M.findClip(S.p, el.dataset.id); if (!f) return; const hd = e.target.closest('.hd');
-    if (S.multi) return; if (f.tr.locked) return; if (hd) { e.preventDefault(); startTrim(e, hd.dataset.h, f, el); } else if (S.sel === f.c.id && !e.target.closest('.trb')) startMove(e, f, el);
+    if (S.multi) return; if (f.tr.locked) return; if (root.EdEditUI && root.EdEditUI.drag(e, hd ? hd.dataset.h : null, f, el)) return; if (hd) { e.preventDefault(); startTrim(e, hd.dataset.h, f, el); } else if (S.sel === f.c.id && !e.target.closest('.trb')) startMove(e, f, el);
   }
   function seekTo(t) { t = Math.max(0, t); S.eng.t = t; setScroll(t); S.eng.renderAt(t); updTime(); if (S.refresh) S.refresh(); }
   /* F132: the playhead sits in the middle unless it was placed elsewhere with a click on the ruler (headOff = px from the middle) */
@@ -411,6 +434,7 @@
     const sc = $('#tlScroll'), inner = $('#tlInner');
     inner.addEventListener('pointerdown', onTlDown);
     inner.addEventListener('click', (e) => {
+      if (root.EdEditUI && root.EdEditUI.click(e)) return;
       if (e.target.closest('.tl-ruler')) { movePlayhead(e.clientX); return; }
       const km = e.target.closest('.kfm'); if (km) { const cl = km.closest('.clip'), f = cl && M.findClip(S.p, cl.dataset.id); if (f) seekTo(f.c.start + +km.dataset.t); return; }
       const tb = e.target.closest('.trb'); if (tb) { S.sel = tb.dataset.id; renderTimeline(); renderTools(); openTool('transition'); return; }
@@ -505,7 +529,7 @@
     const done = busy('Opening…');
     try {
       if (S.eng) { S.eng.pause(); S.eng.pool.forEach((e) => { try { e.el.removeAttribute('src'); } catch (_) { /* ignore */ } }); if (S.eng.ac) { try { S.eng.ac.close(); } catch (_) { /* ignore */ } } }
-      S.p = p; S.sel = null; S.multi = null; S.tool = null; S.hist = new M.History(); S.blobs = {}; S.pps = 70; S.headOff = 0;
+      root.EdEdit.exitAll(p); S.p = p; S.sel = null; S.multi = null; S.tool = null; S.hist = new M.History(); S.blobs = {}; S.pps = 70; S.headOff = 0;
       $('#home').hidden = true; $('#studio').hidden = false; S.eng = new Engine($('#cv')); S.eng.onMatte = () => S.eng.refresh(); let missing = 0;
       for (const id of Object.keys(p.assets)) {
         const rec = await Store.getMedia(id), a = p.assets[id]; if (!rec) { missing++; continue; }
@@ -523,7 +547,7 @@
   async function closeProject() {
     if (root.EdProTools) root.EdProTools.stopShuttle();
     if (S.eng) { S.eng.pause(); updPlay(); } clearTimeout(S.saveT);
-    if (S.p) { try { S.p.thumb = await Store.snapshotImage(S.eng.cv, 160); await Store.putProject(S.p); } catch (_) { /* ignore */ } }
+    if (S.p) { root.EdEdit.exitAll(S.p); try { S.p.thumb = await Store.snapshotImage(S.eng.cv, 160); await Store.putProject(S.p); } catch (_) { /* ignore */ } }
     renderHome();
   }
 
@@ -552,7 +576,7 @@
   }
   /* what the shortcuts and the command palette call */
   const kit = {
-    ROOT, actions, togglePlay, undo, redo, copyClip, pasteClip, addMarker: () => addMarker(), zoomFit, zoomBy: (k) => setZoom(S.pps * k),
+    ROOT, actions, clipboard, togglePlay, undo, redo, copyClip, pasteClip, addMarker: () => addMarker(), zoomFit, zoomBy: (k) => setZoom(S.pps * k),
     pause: () => { S.eng.pause(); updPlay(); }, play: () => { if (!S.eng.playing) togglePlay(); },
     step: (d) => { S.eng.pause(); updPlay(); const t = clamp(S.eng.t + d, 0, S.eng.dur); S.eng.t = t; setScroll(t); updTime(); throttleSeek(t); },
     splitSelected: () => { const f = selClip(); if (!f) return; if (f.tr.locked) { toast('Track is locked'); return; } const r = edit(() => splitOne(f.c, S.eng.t)); if (!r) toast('Move the playhead inside the clip'); else if (root.GenesisHaptics) root.GenesisHaptics.medium(); },
@@ -570,7 +594,7 @@
     $('#btnSnap').onclick = () => { S.snapOff = !S.snapOff; const b = $('#btnSnap'); b.classList.toggle('on', !S.snapOff); b.setAttribute('aria-pressed', String(!S.snapOff)); b.setAttribute('aria-label', S.snapOff ? 'Snapping off' : 'Snapping on'); toast(S.snapOff ? 'Snapping off' : 'Snapping on'); };
     $('#btnFit').onclick = zoomFit; $('#btnZoomIn').onclick = () => setZoom(S.pps * 1.35); $('#btnZoomOut').onclick = () => setZoom(S.pps / 1.35);
     $('#btnClose').onclick = closeProject; $('#btnAdd').onclick = () => openTool('media');
-    $('#btnExport').onclick = () => { S.eng.pause(); updPlay(); EdUI.openExport(); }; $('#sheetClose').onclick = closeTool;
+    $('#btnExport').onclick = () => { S.eng.pause(); updPlay(); if (root.EdEdit.exitAll(S.p)) { S.sel = null; S.multi = null; changed(); } EdUI.openExport(); }; $('#sheetClose').onclick = closeTool;
     $('#pname').onclick = async () => { const n = await askText('Project name', S.p.name); if (n) { S.p.name = n; $('#pname').textContent = n; queueSave(); } };
     $('#btnNew').onclick = newProjectDialog; initTimeline(); initStage();
     root.addEventListener('keydown', onKey); root.addEventListener('resize', () => { if (S.p && !$('#studio').hidden) { fitStage(); renderTimeline(); setScroll(S.eng.t); } });

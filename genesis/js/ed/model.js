@@ -185,7 +185,8 @@
   const WM_POS = ['tl', 'tr', 'bl', 'br'];
   const fxClip = (start, fx) => baseClip({ type: 'fx', start, dur: 3, fx, fxi: 65 });
 
-  const kindOfClip = (c) => (c.type === 'audio' ? 'audio' : c.type === 'text' || c.type === 'sticker' ? 'text' : c.type === 'fx' ? 'fx' : 'overlay');
+  const kindOfClip = (c) => (c.type === 'audio' ? 'audio' : c.type === 'text' || c.type === 'sticker' ? 'text' : c.type === 'fx' ? 'fx' : c.type === 'adjust' ? 'adjust' : c.type === 'gap' ? 'main' : 'overlay');
+  const isVisual = (c) => c.type === 'video' || c.type === 'image' || c.type === 'compound' || c.type === 'gap';
   const findClip = (p, id) => { for (const tr of p.tracks) { const c = tr.clips.find((x) => x.id === id); if (c) return { c, tr }; } return null; };
   const duration = (p) => { let d = 0; p.tracks.forEach((tr) => tr.clips.forEach((c) => { d = Math.max(d, c.start + c.dur); })); return d; };
   const mainTrack = (p) => { let m = p.tracks.find((t) => t.kind === 'main'); if (!m) { m = { id: uid('t'), kind: 'main', clips: [] }; p.tracks.unshift(m); } return m; };
@@ -205,14 +206,14 @@
     mainTrack(p);
     const main = mainTrack(p); main.clips.forEach((c, i) => { if (i === 0) c.tr = null; });
   }
-  const RANK = { text: 0, fx: 1, overlay: 2, main: 3, audio: 4 };
+  const RANK = { text: 0, fx: 1, adjust: 2, overlay: 3, main: 4, audio: 5 };
   function displayLanes(p) {
     const idx = new Map(p.tracks.map((t, i) => [t, i]));
     return p.tracks.slice().sort((a, b) => (RANK[a.kind] - RANK[b.kind]) || (a.kind === 'audio' ? idx.get(a) - idx.get(b) : idx.get(b) - idx.get(a)));
   }
   function addClip(p, clip, opt) {
     opt = opt || {};
-    if (clip.type === 'video' || clip.type === 'image') {
+    if (isVisual(clip)) {
       if (opt.overlay) { const tr = laneFor(p, 'overlay', clip.start, clip.dur); tr.clips.push(clip); }
       else { const m = mainTrack(p); clip.start = opt.at != null ? opt.at : duration({ tracks: [m] }); m.clips.push(clip); }
     } else { const tr = laneFor(p, kindOfClip(clip), clip.start, clip.dur); tr.clips.push(clip); }
@@ -290,7 +291,7 @@
   }
   /* trim helpers return a modified copy of c0 (so a drag can re-run from the original every move) */
   function trimL(p, c0, dd) {
-    const n = clone(c0), media = c0.type === 'video' || c0.type === 'audio';
+    const n = clone(c0), media = c0.type === 'video' || c0.type === 'audio' || c0.type === 'compound';
     if (!media) { dd = clamp(dd, -c0.start, c0.dur - 0.1); n.start = c0.start + dd; n.dur = c0.dur - dd; if (n.words) n.words = n.words.map((q) => [q[0] - dd, q[1] - dd]); return n; }
     let ext;
     if (hasCurve(c0)) ext = 0; else if (c0.rev) { const lim = srcLimit(p, c0); ext = lim === Infinity ? Infinity : Math.max(0, (lim - (c0.in + spanOf(c0))) / c0.speed); } else ext = c0.in / c0.speed;
@@ -299,7 +300,7 @@
     return n;
   }
   function trimR(p, c0, nd) {
-    const n = clone(c0), media = c0.type === 'video' || c0.type === 'audio'; nd = Math.max(0.1, nd);
+    const n = clone(c0), media = c0.type === 'video' || c0.type === 'audio' || c0.type === 'compound'; nd = Math.max(0.1, nd);
     if (!media) { n.dur = Math.min(nd, 600); refitMotion(n); return n; }
     if (nd <= c0.dur + 1e-9) { cut(n, 0, nd, false); return n; }
     if (hasCurve(c0)) return n;
@@ -312,7 +313,7 @@
   /* paste a copied clip at time `at` on the same kind of lane */
   function pasteClip(p, src, kind, at) {
     const b = clone(src); b.id = uid('c'); b.tr = null; b.start = Math.max(0, at);
-    if (b.type === 'video' || b.type === 'image') { if (kind === 'overlay') addClip(p, b, { overlay: true }); else { b.start = Math.max(0, at - 0.001); addClip(p, b, { at: b.start }); } }
+    if (isVisual(b)) { if (kind === 'overlay') addClip(p, b, { overlay: true }); else { b.start = Math.max(0, at - 0.001); addClip(p, b, { at: b.start }); } }
     else addClip(p, b);
     return b.id;
   }
@@ -344,7 +345,7 @@
   function moveClip(p, id, trackId, start) {
     const f = findClip(p, id); if (!f) return false; const c = f.c;
     let dest = p.tracks.find((t) => t.id === trackId) || f.tr;
-    const ok = (k) => (c.type === 'video' || c.type === 'image') ? (k === 'main' || k === 'overlay') : k === kindOfClip(c);
+    const ok = (k) => isVisual(c) ? (k === 'main' || k === 'overlay') : k === kindOfClip(c);
     if (!ok(dest.kind)) dest = f.tr;
     f.tr.clips = f.tr.clips.filter((x) => x.id !== id);
     c.start = Math.max(0, start); c.tr = null;
@@ -353,7 +354,7 @@
     tidy(p); return true;
   }
   /* source-bound check for media clips */
-  const srcLimit = (p, c) => { if (c.type === 'image' || !(c.assetId && p.assets[c.assetId])) return Infinity; return p.assets[c.assetId].dur || Infinity; };
+  const srcLimit = (p, c) => { if (c.type === 'compound') return c.seqDur || Infinity; if (c.type === 'image' || !(c.assetId && p.assets[c.assetId])) return Infinity; return p.assets[c.assetId].dur || Infinity; };
   const MIN_SPEED = 0.1, MAX_SPEED = 100, MAX_PLAY_RATE = 16; /* browsers refuse playbackRate above 16: faster clips are seeked and muted */
   function setSpeed(p, c, sp) {
     const span = c.dur * c.speed; sp = clamp(Math.min(sp, span / 0.1), MIN_SPEED, MAX_SPEED); /* a clip is never shorter than 0.1s, and never uses more source than it had */

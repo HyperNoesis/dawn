@@ -188,3 +188,31 @@ input[type=range]{width:100%;accent-color:var(--key);height:28px;touch-action:pa
 .tl-rate{position:absolute;right:8px;top:4px;z-index:9;padding:2px 8px;border-radius:10px;background:var(--key);color:var(--ink);font-size:12px;font-weight:600;pointer-events:none}
 .tl-ruler{cursor:pointer}
 @media (max-width:520px){.lnb[data-k="muted"]:not(.on),.lnb[data-k="solo"]:not(.on){display:none}}
+/* ---- media bin (step 2.2) ---- */
+.bin{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.bitem{display:flex;align-items:center;gap:10px;padding:6px;border-radius:10px;background:var(--raised)}
+.bthumb{flex:none;width:72px;height:48px;border:0;border-radius:6px;background:var(--bg) center/cover no-repeat;color:var(--mut);display:grid;place-items:center;cursor:pointer}
+.binfo{flex:1;min-width:0;display:flex;flex-direction:column}.binfo b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:0.875rem}.binfo small{color:var(--mut);font-size:0.75rem}
+.binfo small.used{color:var(--key)}.bfav.on{color:var(--key)}.bfav.on svg{fill:currentColor}
+.bfolders{margin-top:6px}.binbar{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.binbar>*{flex:none;white-space:nowrap}
+@media(max-width:699px){.sheet-open .sheet.has-bin{max-height:60dvh}}.lsearch select.txt,#binSort{width:auto;flex:none}
+.col{display:flex;flex-direction:column;gap:8px;margin:8px 0}.mbtns.wrap{flex-wrap:wrap}
+dl.meta{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0;font-size:0.875rem}dl.meta dt{color:var(--mut)}dl.meta dd{margin:0;overflow-wrap:anywhere}
+.srcimg{object-fit:contain}
+.checker{background-color:var(--raised);outline:1px dashed var(--mut);outline-offset:-1px}
+.recbar{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:8px;padding:8px 10px 8px 14px;border-radius:999px;background:var(--panel);border:1px solid var(--mut);white-space:nowrap}
+.recbar i{width:10px;height:10px;border-radius:50%;background:var(--key);animation:recpulse 1.2s infinite}@keyframes recpulse{50%{opacity:.25}}
+@media (max-width:520px){.recbar span{display:none}}
+/* ---- timeline editing (step 2.3) ---- */
+.tl-lane.k-adjust{height:30px}.clip.t-adjust{background:var(--c-fx)}.clip.t-compound{background:var(--c-video);border:1px solid var(--key)}
+.clip.t-gap{background:transparent;border:1px dashed var(--mut)}
+.clip .ctag{position:absolute;left:4px;right:4px;top:0;height:3px;border-radius:999px;pointer-events:none;z-index:3}
+.ln-name{position:sticky;left:5px;z-index:5;display:block;width:max-content;height:0;overflow:visible;font-size:0.75rem;color:var(--mut);transform:translateY(20px);pointer-events:none;white-space:nowrap}
+.tl-ruler .mk{cursor:pointer}.tl-ruler .mk::after{content:"";position:absolute;inset:-6px}
+.tl-mode{position:absolute;left:8px;right:60px;bottom:6px;z-index:9;display:flex;align-items:center;gap:8px;padding:4px 6px 4px 12px;border-radius:10px;background:var(--panel);border:1px solid var(--key);font-size:0.75rem}
+.tl-mode span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tl.blade .clip{cursor:crosshair}
+.tl-skim{position:absolute;top:0;bottom:0;width:1px;background:var(--key);z-index:6;pointer-events:none}
+.hist{display:flex;flex-direction:column;gap:4px;max-height:50dvh;overflow:auto}.hist .btn{justify-content:flex-start;text-align:left}.hist .btn.redo{opacity:.55}
+.mkrow{display:flex;gap:6px;align-items:center;margin:6px 0}.mkrow .txt{flex:1;min-width:0}
+.checks label{display:flex;gap:10px;align-items:center;padding:7px 0}

@@ -10,7 +10,7 @@
       .then((d) => { list = d; byId = new Map(d.map((t) => [t.id, t])); return d; })
       .catch((e) => { loading = null; throw e; }));
   }
-  const uses = (p) => !!p && (p.tracks || []).some((t) => (t.clips || []).some((c) => c.tr && String(c.tr.type).startsWith('gl.')));
+  const uses = (p) => { let hit = false; const add = (c) => { if (c.tr && String(c.tr.type).startsWith('gl.')) hit = true; }; if (!p) return false; if (root.EdEdit) root.EdEdit.walk(p, add); else (p.tracks || []).forEach((t) => (t.clips || []).forEach(add)); return hit; };
   /* Await before rendering a frame that must be exact (seek, export). Offline with nothing cached: the crossfade fallback stays. */
   const ready = (p) => (list || !uses(p) ? Promise.resolve() : load().then(() => {}, () => {}));
 

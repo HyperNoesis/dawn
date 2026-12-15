@@ -37,6 +37,7 @@
     if (P) { const Q = P.cmd;
       add('splitall', ...Q.splitall); add('cut', ...Q.cut); add('ripple', ...Q.ripple); add('disable', ...Q.disable); add('group', ...Q.group); add('ungroup', ...Q.ungroup); add('link', ...Q.link); add('unlink', ...Q.unlink); add('magnet', ...Q.magnet); add('rangein', ...Q.rangein); add('rangeout', ...Q.rangeout); add('rangeclear', ...Q.rangeclear); add('prevcut', ...Q.prevcut); add('nextcut', ...Q.nextcut);
     }
+    if (root.EdEditUI) { const X = root.EdEditUI.cmd; add('blade', ...X.blade); add('loop', ...X.loop); add('history', ...X.history); Object.keys(X).forEach((id) => { if (id !== 'blade' && id !== 'loop' && id !== 'history') add(id, ...X[id]); }); }
     add('prevframe', 'Previous frame', () => K.step(-1 / 30)); add('nextframe', 'Next frame', () => K.step(1 / 30));
     add('palette', 'Search commands', openPalette); add('help', 'Help', click('#btnHelp'), 'shortcuts tour');
     add('keys', 'Change keyboard shortcuts', openKeys, 'remap bindings');

@@ -299,7 +299,7 @@
 
   /* ---------- filters + adjust ---------- */
   function mediaTargets() {
-    const f = sc(); if (f && (f.c.type === 'video' || f.c.type === 'image')) return [f.c];
+    const f = sc(); if (f && ['video', 'image', 'compound', 'adjust'].includes(f.c.type)) return [f.c];
     const out = []; S.p.tracks.forEach((t) => { if (t.kind === 'main' || t.kind === 'overlay') t.clips.forEach((c) => out.push(c)); }); return out;
   }
   PANELS.filters = {
@@ -315,7 +315,7 @@
   PANELS.adjust = {
     title: 'Adjust', keep: true, needsSel: true,
     build(body) {
-      const f = sc(); if (!f || !(f.c.type === 'video' || f.c.type === 'image')) { body.append(h('p', { class: 'empty' }, 'Select a video or photo clip to adjust it.')); return; }
+      const f = sc(); if (!f || !['video', 'image', 'compound', 'adjust'].includes(f.c.type)) { body.append(h('p', { class: 'empty' }, 'Select a video, photo or adjustment layer to adjust it.')); return; }
       const c = f.c; const rows = M.ADJ.map((a) => slider(a.n, ['bl', 'vi', 'gr', 'fa', 'shp', 'cl'].includes(a.k) ? 0 : -100, 100, 1, () => c.adj[a.k] || 0, (v) => { c.adj[a.k] = v; }, (v) => Math.round(v)));
       rows.forEach((r) => body.append(r)); body.append(h('button', { class: 'btn', 'data-act': 'copy-grade', onclick: () => { let k = 0; edit(() => { k = M.copyGrade(S.p, c); }); toast(k ? 'Colour copied to ' + k + ' clips' : 'No other clips'); } }, 'Copy colour to all clips'), h('button', { class: 'btn', onclick: () => edit(() => { c.adj = {}; }) }, 'Reset'));
     }
@@ -429,7 +429,7 @@
   PANELS.crop = {
     title: 'Crop & mask', keep: true, needsSel: true,
     build(body) {
-      const f = sc(); if (!f || (f.c.type !== 'video' && f.c.type !== 'image')) { body.append(h('p', { class: 'empty' }, 'Select a video or photo clip.')); return; } const c = f.c, a = S.p.assets[c.assetId] || {}, rows = [];
+      const f = sc(); if (!f || !['video', 'image', 'compound'].includes(f.c.type)) { body.append(h('p', { class: 'empty' }, 'Select a video or photo clip.')); return; } const c = f.c, a = S.p.assets[c.assetId] || {}, rows = [];
       const setCrop = (k, v) => { const cr = M.cropOf(c), other = k === 'l' ? cr.r : k === 'r' ? cr.l : k === 't' ? cr.b : cr.t; cr[k] = clamp(v, 0, Math.max(0, 0.9 - other)); c.crop = cr; };
       const csl = (label, k) => { const r = slider(label, 0, 0.8, 0.005, () => M.cropOf(c)[k], (v) => setCrop(k, v), (v) => Math.round(v * 100) + '%'); rows.push(r); return r; };
       const ratios = M.CROP_RATIOS.map((r) => h('button', { class: 'chip', onclick: () => edit(() => { if (r[0] === 'free') { c.crop = null; return; } const q = r[0].split(':').map(Number); c.crop = M.cropToRatio(a.w || 16, a.h || 9, q[0], q[1]); }) }, r[1]));
@@ -491,7 +491,7 @@
   PANELS.transform = {
     title: 'Animate', keep: true, needsSel: true,
     build(body) {
-      const f = sc(); if (!f) { body.append(h('p', { class: 'empty' }, 'Select a clip to animate.')); return; } const c = f.c, media = c.type === 'video' || c.type === 'image', lt = () => clamp(S.eng.t - c.start, 0, c.dur), rows = [];
+      const f = sc(); if (!f) { body.append(h('p', { class: 'empty' }, 'Select a clip to animate.')); return; } const c = f.c, media = c.type === 'video' || c.type === 'image' || c.type === 'compound', lt = () => clamp(S.eng.t - c.start, 0, c.dur), rows = [];
       const kf = h('button', { class: 'btn kfbtn', onclick: () => edit(() => { M.toggleKf(c, lt()); }) }, I('diamond', 16), 'Keyframe at playhead');
       const sl = (label, prop, min, max, step, fmt) => { const r = slider(label, min, max, step, () => M.propAt(c, prop, lt()), (v) => { M.setProp(c, prop, v, lt()); }, fmt); rows.push(r); return r; };
       const ez = h('div'); const drawEase = () => { ez.innerHTML = ''; const cur = M.easeAt(c, lt()); if (!cur) return; ez.append(sect('Easing into next keyframe'), h('div', { class: 'chips' }, M.EASINGS.map((e) => h('button', { class: 'chip' + (cur === e[0] ? ' on' : ''), onclick: () => edit(() => M.setEase(c, lt(), e[0], false)) }, e[1])).concat(h('button', { class: 'chip', onclick: () => edit(() => M.setEase(c, 0, cur, true)) }, 'Use for all'))), easeEditor(cur)); };

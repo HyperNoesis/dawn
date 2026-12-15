@@ -37,7 +37,7 @@
   P.addAsset = function (id, info) { this.assets[id] = info; };
   P.refresh = function () { if (this._ratio !== this.p.ratio) this.setSize(this.long); this.dur = M.duration(this.p); this.gc(); return this.renderAt(clamp(this.t, 0, Math.max(0, this.dur - 0.001))); };
   P.gc = function () {
-    const ids = new Set(); this.p.tracks.forEach((tr) => tr.clips.forEach((c) => ids.add(c.id)));
+    const ids = new Set(), add = (tracks) => tracks.forEach((tr) => tr.clips.forEach((c) => { ids.add(c.id); if (c.type === 'compound') add(root.EdEdit.inner(c)); })); add(this.p.tracks);
     this.pool.forEach((e, id) => { if (!ids.has(id)) this._drop(id, e); });
   };
   P._drop = function (id, e) {
@@ -117,6 +117,7 @@
     if (c.fadeIn > 0) g *= clamp(lt / c.fadeIn, 0, 1);
     if (c.fadeOut > 0) g *= clamp((c.dur - lt) / c.fadeOut, 0, 1);
     if (c.duck > 0) g *= M.duckGain(this.p, c, t);
+    if (c.par) g *= root.EdEdit.parentGain(c, t);
     return clamp(g, 0, 2.5);
   };
 
@@ -144,9 +145,17 @@
     const need = new Map(), mult = {};
     pl.forEach((it) => { if (it.c) need.set(it.c.id, it.c); else { need.set(it.a.id, it.a); need.set(it.b.id, it.b); mult[it.a.id] = 1 - it.p; mult[it.b.id] = it.p; } });
     M.activeOf(this.p, ['audio'], t).forEach((c) => need.set(c.id, c));
+    /* compounds: their own clips play through media elements of their own (ids are "compound/child") */
+    const open = (c) => {
+      if (c.type !== 'compound') return; const v = root.EdEdit.view(this.p, c);
+      const add = (k, g) => { need.set(k.id, k); mult[k.id] = (mult[c.id] == null ? 1 : mult[c.id]) * g; open(k); };
+      M.plan(v, t).forEach((it) => { if (it.c) add(it.c, 1); else { add(it.a, 1 - it.p); add(it.b, it.p); } });
+      M.activeOf(v, ['audio'], t).forEach((k) => add(k, 1));
+    };
+    Array.from(need.values()).forEach(open);
     this._need = need; const ents = [];
     need.forEach((c) => {
-      if (c.type === 'image') return; const e = this._el(c); if (!e) return; ents.push(e); const el = e.el, a = this.assets[c.assetId];
+      if (c.type !== 'video' && c.type !== 'audio') return; const e = this._el(c); if (!e) return; ents.push(e); const el = e.el, a = this.assets[c.assetId];
       const lt = t - c.start, lim = Math.max(0, ((a && a.dur) || 1e9) - 0.04), st = clamp(M.srcAt(c, clamp(lt, 0, c.dur)), 0, lim);
       const back = (c.rev || !!c.remap) && c.type === 'video'; /* reversed video is driven by seeking each frame; its sound is muted */
       const rate = M.rateAt(c, Math.max(0, lt)), fast = rate > M.MAX_PLAY_RATE; /* too fast to play: seek frame by frame, no sound */
@@ -163,9 +172,9 @@
     });
     this.pool.forEach((e, id) => { if (!need.has(id)) { if (!e.el.paused) e.el.pause(); if (e.rev) this._revStop(e); } });
     this.p.tracks.forEach((tr) => {
-      if (tr.kind === 'text' || tr.kind === 'fx') return;
+      if (tr.kind === 'text' || tr.kind === 'fx' || tr.kind === 'adjust') return;
       tr.clips.forEach((c) => {
-        if (c.type === 'image' || need.has(c.id)) return; const d = c.start - t;
+        if ((c.type !== 'video' && c.type !== 'audio') || need.has(c.id)) return; const d = c.start - t;
         if (d > 0 && d < 1.5) { const e = this._el(c), s0 = M.srcAt(c, 0); if (e && e.el.paused && Math.abs(e.el.currentTime - s0) > 0.05) e.el.currentTime = s0; }
       });
     });
@@ -208,6 +217,7 @@
 
   /* ---------- drawing ---------- */
   P._draw = function (pl, t) {
+    pl.forEach((it) => (it.c ? [it.c] : [it.a, it.b]).forEach((c) => { if (c.type === 'compound') this._nest(c, t); }));
     const x = this.x, w = this.w, h = this.h; this.boxes = {}; this._dt = t;
     x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; x.filter = 'none';
     this._bgFill(x, w, h);
@@ -222,12 +232,30 @@
         if (okA && okB) this._trans(it.type, it.p, this.L[0], this.L[1]); else if (okA) this._comp(this.L[0], it.a, t); else if (okB) this._comp(this.L[1], it.b, t);
       }
     });
+    M.activeOf(this.p, ['adjust'], t).forEach((c) => this._adjust(c, t));
     M.activeOf(this.p, ['fx'], t).forEach((f) => { if (!f.target) this._fx(f, t); }); /* an effect pinned to one clip is drawn on that clip's layer above */
     M.activeOf(this.p, ['text'], t).forEach((c) => { if (c.type === 'text') this._text(c, t); else this._sticker(c, t); });
     { const wm = this.p.watermark, wa = wm && wm.enabled && this.assets[wm.assetId]; if (wa && wa.img && root.EdGraphics) root.EdGraphics.drawWatermark(this.x, wa.img, wm, this.w, this.h); } /* F508: always last, so it sits above everything */
     this.onDrew && this.onDrew();
   };
+  P._nest = function (c, t) {
+    this._nests = this._nests || new Map(); let n = this._nests.get(c.id);
+    if (!n || n.out.cv.width !== this.w || n.out.cv.height !== this.h) { const w = this.w, h = this.h; n = { out: mk(w, h), L: [mk(w, h), mk(w, h)], T: mk(w, h), S: mk(w, h), G: mk(w, h), K: mk(w, h), A: null }; this._nests.set(c.id, n); }
+    const keep = { p: this.p, cv: this.cv, x: this.x, L: this.L, T: this.T, S: this.S, G: this.G, K: this.K, A: this.A, boxes: this.boxes, onDrew: this.onDrew };
+    const v = root.EdEdit.view(this.p, c);
+    Object.assign(this, { p: v, cv: n.out.cv, x: n.out.x, L: n.L, T: n.T, S: n.S, G: n.G, K: n.K, A: n.A, onDrew: null });
+    try { this._draw(M.plan(v, t), t); } finally { n.A = this.A; Object.assign(this, keep); }
+  };
+  /* F071: an adjustment layer re-draws what is already on screen through its own colour settings */
+  P._adjust = function (c, t) {
+    const w = this.w, h = this.h; if (!this.A || this.A.cv.width !== w || this.A.cv.height !== h) this.A = mk(w, h);
+    this.A.x.clearRect(0, 0, w, h); this.A.x.drawImage(this.cv, 0, 0);
+    if (!this._layer(c, t, this.L[0])) return; this._tfx(c, t, this.L[0]); delete this.boxes[c.id];
+    const x = this.x; x.save(); x.globalAlpha = clamp(M.propAt(c, 'o', t - c.start), 0, 1); x.globalCompositeOperation = 'source-atop'; x.drawImage(this.L[0].cv, 0, 0); x.restore();
+  };
   P._src = function (c, t) {
+    if (c.type === 'compound') { const n = this._nests && this._nests.get(c.id); return n ? n.out.cv : null; }
+    if (c.type === 'adjust') return this.A ? this.A.cv : null;
     const a = this.assets[c.assetId]; if (!a) return null;
     if (c.type === 'image') { if (a.anim) return root.EdAnim.frameAt(a.anim, (t == null ? this.t : t) - c.start); return a.img && a.img.complete ? a.img : null; }
     const e = this._el(c); if (!e) return null; if (e.el.readyState >= 2) { e.shown = true; return e.el; } return e.shown && e.el.seeking && e.el.videoWidth ? e.el : null;

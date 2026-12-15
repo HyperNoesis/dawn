@@ -40,7 +40,7 @@
     Object.keys(project.assets || {}).forEach((id) => { if (taken.has(id)) { let n; do { n = M.uid('a'); } while (project.assets[n] || taken.has(n)); map[id] = n; } });
     const olds = Object.keys(map); if (!olds.length) return map;
     olds.forEach((o) => { const a = project.assets[o]; delete project.assets[o]; project.assets[map[o]] = Object.assign({}, a, { id: map[o] }); });
-    project.tracks.forEach((t) => t.clips.forEach((c) => { if (c.assetId && map[c.assetId]) c.assetId = map[c.assetId]; }));
+    const swap = (c) => { if (c.assetId && map[c.assetId]) c.assetId = map[c.assetId]; }; if (root.EdEdit) root.EdEdit.walk(project, swap); else project.tracks.forEach((t) => t.clips.forEach(swap));
     return map;
   }
   /* A new local copy of an imported project: own id, no stale proxy flags, listed first. */

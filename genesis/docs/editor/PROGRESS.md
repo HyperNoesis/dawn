@@ -197,3 +197,9 @@ Suite results: unit tests and editor suites pass (fixtures from `tools/make-test
 Built: own fonts F271, font favourites F272, eyedropper F276, gradient fill F277, extra outlines F286, curved text F291, bubbles F293, word and letter styles F294, countdown, scoreboard and ticker F307; keyword highlight F316, karaoke sweep F317, second-language captions F328.
 Tests: tools/unit/s29-text.test.js, tests/editor_s29_e2e.py (pixels and a real MP4 export). Not yet tried on a phone.
 Open: translation uses Whisper's translate task (English only) and needs the model download, so it is untested here.
+
+## 2026-12-15: Step 2.3 Timeline editing (merged from your zip)
+Code: js/ed/edit-tools.js, js/ed/edit-ui.js, plus hooks in model, engine, export, ui, panels. F071 adjustment layer, F074 blade, F076 ripple, F077 roll, F078 slip, F079 slide, F086 paste attributes, F090 to F093 tracks, F103 and F104 compound clips, F106 copy between projects, F108 history list, F119 loop, F121 skim, F123 marker colours, F124 marker list, F127 labels, F134 gaps.
+Tests: tests/editor_edit.test.js, tests/editor_edit_e2e.py (13 checks). Not tested with a real finger on a phone; compound and adjustment layers in export not compared pixel by pixel.
+The zip was built on an older copy with its own step 2.2; only 2.3 was merged. The zip's 2.2 (bin-logic, bin-ui, media-info) was left out because the branch already has 2.2 in s22-bin.js.
+Plan ticks "[~]" mean built and tested in headless Chromium, not yet on a phone.

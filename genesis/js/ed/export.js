@@ -48,12 +48,12 @@
   /* ---------- offline audio mix ---------- */
   async function mixAudio(eng, dur, onProgress, range) {
     const p = eng.p, SR = 48000, frames = Math.max(1, Math.ceil(dur * SR)), oc = new OfflineAudioContext(2, frames, SR), STEP = 0.02, n = Math.ceil(dur / STEP) + 1;
-    const clips = []; p.tracks.forEach((tr) => { if (!M.trackAudible(p, tr)) return; tr.clips.forEach((c) => { if (!c.disabled && !c.remap && (c.type === 'video' || c.type === 'audio')) clips.push(c); }); });
+    const { clips, views } = root.EdEdit.audible(p);
     if (!clips.length) return null;
     const ML = root.GenesisAudio && root.GenesisAudio.master ? root.GenesisAudio.master(oc) : null; if (ML) ML.connect(oc.destination); /* master safety limiter */
     /* per-clip transition crossfade multipliers on the same 20 ms grid */
     const mult = {}; clips.forEach((c) => { mult[c.id] = null; });
-    for (let i = 0; i < n; i++) { const pl = M.plan(p, Math.min(dur - 1e-4, i * STEP)); pl.forEach((it) => { if (it.a) { [[it.a, 1 - it.p], [it.b, it.p]].forEach(([c, v]) => { if (mult[c.id] === undefined) return; (mult[c.id] = mult[c.id] || new Float32Array(n).fill(1))[i] = v; }); } }); }
+    for (let i = 0; i < n; i++) { const at = Math.min(dur - 1e-4, i * STEP), pl = views.flatMap((v) => M.plan(v, at)); pl.forEach((it) => { if (it.a) { [[it.a, 1 - it.p], [it.b, it.p]].forEach(([c, v]) => { if (mult[c.id] === undefined) return; (mult[c.id] = mult[c.id] || new Float32Array(n).fill(1))[i] = v; }); } }); }
     const bufs = new Map(); let any = false, done = 0; try { await eng._gateInit(oc); } catch (_) { /* no gate */ }
     for (const c of clips) {
       const a = eng.assets[c.assetId]; if (!a || !a.url) continue;
@@ -117,7 +117,7 @@
   /* Opens a MatteBake per cutout asset and installs eng.exportMatte(clip, source) -> alpha canvas. Returns { close(), count }.
      Throws (never swaps in another model) when the engine cannot run; stills are matted once and reused. */
   async function openCutouts(eng, onStatus) {
-    const B = root.VS && root.VS.MatteBake, clips = []; eng.p.tracks.forEach((tr) => { if (!tr.hidden) tr.clips.forEach((c) => { if (c.cutout && c.cutout.on && (c.type === 'video' || c.type === 'image')) clips.push(c); }); });
+    const B = root.VS && root.VS.MatteBake, clips = []; root.EdEdit.walk(eng.p, (c, tr) => { if (!tr.hidden && c.cutout && c.cutout.on && (c.type === 'video' || c.type === 'image')) clips.push(c); });
     if (!clips.length) return { close() { /* nothing */ }, count: 0 };
     if (!B) throw new Error('The high-quality cutout engine is not loaded in this build.');
     const tier = B.qualityPlan('auto', B.deviceTier()).export, open = new Map(), stills = new Map();

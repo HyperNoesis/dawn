@@ -287,7 +287,7 @@
     return job.p;
   }
   const isLoaded = (css) => { const n = bundledName(css); return !n || !!(jobs.get(n) && jobs.get(n).done); };
-  function ready(p) { const names = new Set(); p.tracks.forEach((tr) => tr.clips.forEach((c) => { if (c.type === 'text') { const n = bundledName(c.text.font); if (n) names.add(n); } })); return Promise.all(Array.from(names, load)); }
+  function ready(p) { const names = new Set(); const add = (c) => { if (c.type === 'text') { const n = bundledName(c.text.font); if (n) names.add(n); } }; if (root.EdEdit) root.EdEdit.walk(p, add); else p.tracks.forEach((tr) => tr.clips.forEach(add)); return Promise.all(Array.from(names, load)); }
 
   root.EdText = { CASES, SHADOW, applyCase, wrap, graphemes, isRTL, isComplex, parseHex, draw, styleOf, applyStyle, applyToAll, saved, saveStyle, removeStyle, inkCount, styleAt, wordTimes, gfxText, userCss, userFonts, rememberFont, forgetFont, addFontData, list, cssFor, bundledName, load, isLoaded, ready };
 })(typeof window !== 'undefined' ? window : globalThis);

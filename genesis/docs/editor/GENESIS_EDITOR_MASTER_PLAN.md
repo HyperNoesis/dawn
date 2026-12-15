@@ -407,30 +407,30 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 **Done when:** all 13 items meet the definition of done in Part 1
 
-### [ ] Step 2.3: Timeline editing
+### [~] Step 2.3: Timeline editing
 
 *Build with:* `core/commands`, `core/timeline` (pure, Node-tested), canvas timeline renderer
 
-- [ ] F071 Adjustment layer track
-- [ ] F074 Blade tool mode
-- [ ] F076 🟡 Ripple trim
-- [ ] F077 Roll edit
-- [ ] F078 Slip edit
-- [ ] F079 Slide edit
-- [ ] F086 Paste attributes only
-- [ ] F090 Reorder tracks
-- [ ] F091 Rename tracks
-- [ ] F093 Track height control
-- [ ] F103 Compound clips
-- [ ] F104 Open and edit inside a compound
-- [ ] F106 Copy between projects
-- [ ] F108 Visible undo history list
-- [ ] F119 Loop playback of range
-- [ ] F121 Timeline skimming preview (desktop)
-- [ ] F123 Marker colours and notes
-- [ ] F124 Marker list
-- [ ] F127 🟡 Clip labels and colour
-- [ ] F134 Gap clips and close gaps
+- [~] F071 Adjustment layer track
+- [~] F074 Blade tool mode
+- [~] F076 🟡 Ripple trim
+- [~] F077 Roll edit
+- [~] F078 Slip edit
+- [~] F079 Slide edit
+- [~] F086 Paste attributes only
+- [~] F090 Reorder tracks
+- [~] F091 Rename tracks
+- [~] F093 Track height control
+- [~] F103 Compound clips
+- [~] F104 Open and edit inside a compound
+- [~] F106 Copy between projects
+- [~] F108 Visible undo history list
+- [~] F119 Loop playback of range
+- [~] F121 Timeline skimming preview (desktop)
+- [~] F123 Marker colours and notes
+- [~] F124 Marker list
+- [~] F127 🟡 Clip labels and colour
+- [~] F134 Gap clips and close gaps
 
 **Done when:** all 20 items meet the definition of done in Part 1
 
@@ -448,43 +448,43 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 **Done when:** all 7 items meet the definition of done in Part 1
 
-### [ ] Step 2.5: Clip transform and compositing
+### [~] Step 2.5: Clip transform and compositing
 
 *Build with:* Compositor layer node; values are animatable properties
 
-- [ ] F166 Separate width and height scale
-- [ ] F172 Anchor point
-- [ ] F180 More blend modes: colour dodge, colour burn, hard light, linear add
+- [~] F166 Separate width and height scale
+- [~] F172 Anchor point
+- [~] F180 More blend modes: colour dodge, colour burn, hard light, linear add
 - [ ] F182 Split-screen layouts
 - [ ] F183 Collage grids
-- [ ] F185 Drop shadow
-- [ ] F186 Outline or glow on cutout subject
+- [~] F185 Drop shadow
+- [~] F186 Outline or glow on cutout subject
 
 **Done when:** all 7 items meet the definition of done in Part 1
 
-### [ ] Step 2.6: Masks, keying and cutout
+### [~] Step 2.6: Masks, keying and cutout
 
 *Build with:* Matting providers (on device first), mask textures in compositor
 
-- [ ] F195 Mask: text shape
+- [~] F195 Mask: text shape
 - [ ] F196 Freeform pen mask
 - [ ] F197 Brush mask
-- [ ] F201 Mask keyframes
-- [ ] F207 Luma key
+- [~] F201 Mask keyframes
+- [~] F207 Luma key
 - [ ] F211 Cutout edge refine brush
-- [ ] F215 Cutout outline styles
-- [ ] F216 Text behind person
+- [~] F215 Cutout outline styles
+- [~] F216 Text behind person
 
 **Done when:** all 8 items meet the definition of done in Part 1
 
-### [ ] Step 2.7: Speed and time
+### [~] Step 2.7: Speed and time
 
 *Build with:* Time-remap function in `core/time`; optical flow model for interpolation
 
-- [ ] F231 Frame blending
-- [ ] F237 Time remap keyframes
-- [ ] F238 Boomerang
-- [ ] F239 Loop clip N times
+- [~] F231 Frame blending
+- [~] F237 Time remap keyframes
+- [~] F238 Boomerang
+- [~] F239 Loop clip N times
 
 **Done when:** all 4 items meet the definition of done in Part 1
 
@@ -503,29 +503,29 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 **Done when:** all 8 items meet the definition of done in Part 1
 
-### [ ] Step 2.9: Text and titles
+### [~] Step 2.9: Text and titles
 
 *Build with:* Text layout engine on HarfBuzz-shaped glyphs to SDF atlas; bundled open-licence fonts
 
-- [ ] F271 Import your own font
-- [ ] F272 Font search and favourites
-- [ ] F276 Eyedropper
-- [ ] F277 Gradient fill
-- [ ] F286 Multiple outlines
-- [ ] F291 Curved text
-- [ ] F293 Bubble and callout shapes
-- [ ] F294 Per-word and per-letter styling
-- [ ] F307 Countdown, scoreboard, ticker graphics
+- [~] F271 Import your own font
+- [~] F272 Font search and favourites
+- [~] F276 Eyedropper
+- [~] F277 Gradient fill
+- [~] F286 Multiple outlines
+- [~] F291 Curved text
+- [~] F293 Bubble and callout shapes
+- [~] F294 Per-word and per-letter styling
+- [~] F307 Countdown, scoreboard, ticker graphics
 
 **Done when:** all 9 items meet the definition of done in Part 1
 
-### [ ] Step 2.10: Captions and transcript
+### [~] Step 2.10: Captions and transcript
 
 *Build with:* Whisper in a worker (WebGPU); server option for long files
 
-- [ ] F316 Keyword highlight auto
-- [ ] F317 Karaoke colour sweep
-- [ ] F328 Bilingual captions
+- [~] F316 Keyword highlight auto
+- [~] F317 Karaoke colour sweep
+- [~] F328 Bilingual captions
 - [ ] F331 Filler-word detection
 - [ ] F333 Remove all filler words
 
@@ -557,15 +557,15 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 - [ ] F397 100+ look pack
 - [ ] F399 Filter favourites
-- [ ] F419 Clarity
-- [ ] F421 Dehaze
+- [~] F419 Clarity
+- [~] F421 Dehaze
 - [ ] F422 HSL per colour (8 bands)
 - [ ] F423 RGB curves
 - [ ] F424 Colour wheels (lift, gamma, gain, offset)
-- [ ] F427 Waveform scope
-- [ ] F428 Vectorscope
-- [ ] F429 Histogram
-- [ ] F431 Auto colour correct
+- [~] F427 Waveform scope
+- [~] F428 Vectorscope
+- [~] F429 Histogram
+- [~] F431 Auto colour correct
 - [ ] F435 Adjustment layers
 
 **Done when:** all 12 items meet the definition of done in Part 1
