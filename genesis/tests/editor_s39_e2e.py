@@ -29,7 +29,7 @@ with sync_playwright() as p:
       const f = rows.find(x => x.c.qr && x.c.qr.payload === 'https://example.com/genesis-test');
       if (!f) return null;
       const a = EdUI.S.p.assets[f.c.assetId];
-      const d = EdUI.S.eng.cv.getContext('2d').getImageData(0,0,EdUI.S.eng.w,EdUI.S.eng.h).data;
+      const cv = EdUI.S.eng.cv, d = cv.getContext('2d').getImageData(0,0,cv.width,cv.height).data;
       let dark=0, light=0;
       for(let i=0;i<d.length;i+=28){const y=(d[i]+d[i+1]+d[i+2])/3;if(y<40)dark++;if(y>235)light++;}
       return {type:f.c.type,track:f.track,meta:f.c.qr,asset:a&&[a.w,a.h],dark,light};
@@ -40,10 +40,8 @@ with sync_playwright() as p:
           info)
     check("preview contains both QR dark and light modules",
           bool(info and info["dark"] > 100 and info["light"] > 100), info)
-    page.evaluate("""() => {
-      const U=EdUI, snap=U.S.hist.undo(U.M.snap(U.S.p));
-      if(snap){U.M.restore(U.S.p,snap);U.changed();}
-    }""")
+    page.click("#btnUndo")
+    page.wait_for_timeout(200)
     remains = page.evaluate("""() => EdUI.S.p.tracks.some(t =>
       t.clips.some(c => c.qr && c.qr.payload === 'https://example.com/genesis-test'))""")
     check("one undo removes the imported QR sticker", not remains)
