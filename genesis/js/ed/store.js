@@ -110,6 +110,64 @@
     }
     v.removeAttribute('src'); v.load(); return sw > 0 ? { x: sx / sw, y: sy / sw } : { x: 0.5, y: 0.5 };
   }
+  /* Track a chosen point through sampled frames. Local clip times are preserved for editable transform keyframes. */
+  async function saliencyTrack(url, samples, seed) {
+    if (!Array.isArray(samples) || samples.length < 2) throw new Error('At least two tracking samples are required');
+    const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'auto';
+    await new Promise((resolve, reject) => {
+      let finished = false;
+      const done = (err) => { if (finished) return; finished = true; clearTimeout(timer);
+        v.removeEventListener('loadeddata', loaded); v.removeEventListener('error', failed);
+        if (err) reject(err); else resolve();
+      };
+      const loaded = () => done(); const failed = () => done(new Error('Could not read this video for subject tracking'));
+      const timer = setTimeout(() => done(new Error('Video loading timed out during subject tracking')), 8000);
+      v.addEventListener('loadeddata', loaded); v.addEventListener('error', failed); v.src = url;
+      if (v.readyState >= 2) Promise.resolve().then(loaded);
+    });
+    const W = 48, H = Math.max(8, Math.round(W * (v.videoHeight || 9) / (v.videoWidth || 16)));
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const ctx = cv.getContext('2d', { willReadFrequently: true });
+    let focus = { x: Math.max(0, Math.min(1, Number(seed && seed.x) || 0.5)), y: Math.max(0, Math.min(1, Number(seed && seed.y) || 0.5)) };
+    let previous = null; const output = [];
+    try {
+      for (const sample of samples.slice(0, 24)) {
+        const last = Math.max(0, (Number(v.duration) || 0) - 0.05), target = Math.max(0, Math.min(last, Number(sample.source) || 0));
+        if (Math.abs((v.currentTime || 0) - target) > 0.01) {
+          await new Promise((resolve) => {
+            let finished = false;
+            const done = () => { if (finished) return; finished = true; clearTimeout(timer); v.removeEventListener('seeked', done); resolve(); };
+            const timer = setTimeout(done, 1400); v.addEventListener('seeked', done);
+            try { v.currentTime = target; } catch (_) { done(); }
+          });
+        }
+        try { ctx.drawImage(v, 0, 0, W, H); } catch (_) { continue; }
+        let px; try { px = ctx.getImageData(0, 0, W, H).data; } catch (_) { continue; }
+        const lum = new Float32Array(W * H);
+        for (let k = 0; k < W * H; k++) lum[k] = px[k * 4] * 0.3 + px[k * 4 + 1] * 0.59 + px[k * 4 + 2] * 0.11;
+        let sx = 0, sy = 0, sw = 0;
+        for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+          const k = y * W + x;
+          const edge = Math.abs(lum[k + 1] - lum[k - 1]) + Math.abs(lum[k + W] - lum[k - W]);
+          const motion = previous ? Math.abs(lum[k] - previous[k]) : 0;
+          const nx = (x + 0.5) / W, ny = (y + 0.5) / H, dx = nx - focus.x, dy = ny - focus.y;
+          const prior = Math.exp(-(dx * dx + dy * dy) / (2 * 0.22 * 0.22));
+          const weight = (2 + edge + motion * 2) * (0.18 + prior * 1.5);
+          sx += nx * weight; sy += ny * weight; sw += weight;
+        }
+        if (sw > 0) {
+          let tx = sx / sw, ty = sy / sw, dx = tx - focus.x, dy = ty - focus.y;
+          const distance = Math.hypot(dx, dy), maxStep = 0.2;
+          if (distance > maxStep) { dx *= maxStep / distance; dy *= maxStep / distance; }
+          focus = { x: Math.max(0, Math.min(1, focus.x + dx * 0.7)), y: Math.max(0, Math.min(1, focus.y + dy * 0.7)) };
+        }
+        output.push({ t: Math.max(0, Number(sample.t) || 0), x: focus.x, y: focus.y });
+        previous = lum;
+      }
+    } finally { v.removeAttribute('src'); v.load(); }
+    if (output.length < 2) throw new Error('Could not track a subject in enough frames');
+    return output;
+  }
   const frameCache = new Map();
   function thumbs(id, url, dur, n, h) {
     if (!frameCache.has(id)) {
@@ -149,5 +207,5 @@
     c.getContext('2d').drawImage(canvas, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', 0.7);
   }
 
-  root.EdStore = { open, putProject, getProject, listProjects, delProject, putMedia, getMedia, delMedia, kindOf, probe, thumbs, posterOf, peaks, snapshotImage, saliency, putVersion, listVersions, delVersion, delVersionsOf, putTemplate, listTemplates, delTemplate, putJob, getJob, listJobs, putJobChunk, getJobChunk, delJob, cacheGet, cachePut: cachePut2, cacheDel };
+  root.EdStore = { open, putProject, getProject, listProjects, delProject, putMedia, getMedia, delMedia, kindOf, probe, thumbs, posterOf, peaks, snapshotImage, saliency, saliencyTrack, putVersion, listVersions, delVersion, delVersionsOf, putTemplate, listTemplates, delTemplate, putJob, getJob, listJobs, putJobChunk, getJobChunk, delJob, cacheGet, cachePut: cachePut2, cacheDel };
 })(typeof window !== 'undefined' ? window : globalThis);
