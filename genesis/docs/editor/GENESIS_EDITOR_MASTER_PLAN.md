@@ -559,9 +559,9 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 - [ ] F399 Filter favourites
 - [~] F419 Clarity
 - [~] F421 Dehaze
-- [ ] F422 HSL per colour (8 bands)
-- [ ] F423 RGB curves
-- [ ] F424 Colour wheels (lift, gamma, gain, offset)
+- [~] F422 HSL per colour (8 bands)
+- [~] F423 RGB curves
+- [~] F424 Colour wheels (lift, gamma, gain, offset)
 - [~] F427 Waveform scope
 - [~] F428 Vectorscope
 - [~] F429 Histogram

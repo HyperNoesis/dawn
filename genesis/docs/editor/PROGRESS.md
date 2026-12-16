@@ -221,3 +221,10 @@ Plan ticks "[~]" mean built and tested in headless Chromium, not yet on a phone.
 - Already there: sound effects (F351), music (F352), favourites (F354).
 - Voice enhance is filters, compression and de-essing, not a neural model. Pitch shift is a simple two-tap shifter and can sound grainy at large steps.
 - Checked: unit tests, `tests/editor_s33_e2e.py` (chain rendered offline and measured), panel chips and one MP4 export in headless Chromium. Count-in and monitoring not tested (need a microphone). Not heard by ear or tried on a phone.
+
+## 2026-12-16: Step 2.12 (first part): colour wheels, HSL per colour, RGB curves
+- F424 wheels (lift, gamma, gain, offset; brightness + R/G/B each), F422 HSL for 8 colour bands (hue, saturation, brightness), F423 RGB curves (all/red/green/blue; tap to add a point, drag, double-tap to remove). Code: `js/ed/s34-colour.js`, hook in `engine.js` (`c.grade`), UI under Adjust in `panels.js`.
+- One grade per clip is baked into a 17-point 3D LUT and applied through the existing `EdGpu` path (GPU, CPU fallback), so preview and export share it. Curves use a monotone spline (no overshoot).
+- Checked: `tools/unit/s34-colour.test.js`, all unit tests, `tests/editor_s34_e2e.py` (8 checks, headless Chromium, pixels). Export of a graded clip not compared pixel by pixel; not tried on a phone.
+- Limits: 17-point LUT, 8-bit (not the 16-bit float pipeline); a grade is per clip, not yet on adjustment layers (F435).
+- Not yet built in 2.12: F397 look pack, F399 favourites, F435 adjustment layers. Step 2.11: all 13 items built, still `[~]` pending an ear/phone check; F371 neural noise reduction is not in 2.11 or 2.12.

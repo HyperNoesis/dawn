@@ -467,11 +467,11 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 *Build with:* Matting providers (on device first), mask textures in compositor
 
 - [~] F195 Mask: text shape
-- [ ] F196 Freeform pen mask
-- [ ] F197 Brush mask
+- [~] F196 Freeform pen mask
+- [~] F197 Brush mask
 - [~] F201 Mask keyframes
 - [~] F207 Luma key
-- [ ] F211 Cutout edge refine brush
+- [~] F211 Cutout edge refine brush
 - [~] F215 Cutout outline styles
 - [~] F216 Text behind person
 
@@ -488,18 +488,18 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 **Done when:** all 4 items meet the definition of done in Part 1
 
-### [ ] Step 2.8: Animation and keyframes
+### [~] Step 2.8: Animation and keyframes
 
 *Build with:* Every numeric property is `Animatable`; one evaluator shared by preview and export
 
-- [ ] F242 Keyframe colour adjustments
-- [ ] F243 Keyframe effect parameters
-- [ ] F245 Keyframe mask
-- [ ] F246 Keyframe filter strength
-- [ ] F247 Keyframe text style
-- [ ] F249 Bezier graph editor
-- [ ] F250 Copy and paste keyframes
-- [ ] F256 Loop animations for video and stickers
+- [~] F242 Keyframe colour adjustments
+- [~] F243 Keyframe effect parameters
+- [~] F245 Keyframe mask
+- [~] F246 Keyframe filter strength
+- [~] F247 Keyframe text style
+- [~] F249 Bezier graph editor
+- [~] F250 Copy and paste keyframes
+- [~] F256 Loop animations for video and stickers
 
 **Done when:** all 8 items meet the definition of done in Part 1
 
@@ -531,23 +531,23 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 **Done when:** all 5 items meet the definition of done in Part 1
 
-### [ ] Step 2.11: Audio
+### [~] Step 2.11: Audio
 
 *Build with:* AudioWorklet graph shared by preview and offline render (`audio/chain.js`)
 
-- [ ] F344 Fade curve shapes
-- [ ] F349 Count-in and monitoring
-- [ ] F351 Licensed sound effects library
-- [ ] F352 Licensed music library
-- [ ] F354 Favourite sounds
-- [ ] F363 10-band EQ
-- [ ] F367 De-esser
-- [ ] F368 Reverb
-- [ ] F369 Stereo pan
-- [ ] F373 🟡 Voice enhance
-- [ ] F378 30+ voice effects
-- [ ] F379 Pitch shift
-- [ ] F385 Copyright and licence check for bundled audio
+- [~] F344 Fade curve shapes
+- [~] F349 Count-in and monitoring
+- [~] F351 Licensed sound effects library
+- [~] F352 Licensed music library
+- [~] F354 Favourite sounds
+- [~] F363 10-band EQ
+- [~] F367 De-esser
+- [~] F368 Reverb
+- [~] F369 Stereo pan
+- [~] F373 🟡 Voice enhance
+- [~] F378 30+ voice effects
+- [~] F379 Pitch shift
+- [~] F385 Copyright and licence check for bundled audio
 
 **Done when:** all 13 items meet the definition of done in Part 1
 
@@ -559,9 +559,9 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 - [ ] F399 Filter favourites
 - [~] F419 Clarity
 - [~] F421 Dehaze
-- [ ] F422 HSL per colour (8 bands)
-- [ ] F423 RGB curves
-- [ ] F424 Colour wheels (lift, gamma, gain, offset)
+- [~] F422 HSL per colour (8 bands)
+- [~] F423 RGB curves
+- [~] F424 Colour wheels (lift, gamma, gain, offset)
 - [~] F427 Waveform scope
 - [~] F428 Vectorscope
 - [~] F429 Histogram

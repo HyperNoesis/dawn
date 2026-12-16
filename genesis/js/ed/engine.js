@@ -315,6 +315,7 @@
     x.filter = 'none';
     if (c.lut && c.lut.id && root.EdGpu) this._lut(x, c);
     this._tone(x, a);
+    if (c.grade && root.EdColour) root.EdColour.apply(x, c.grade, root.EdGpu);
     this._grade(x, a, w, h);
     this._deco(L, c);
     const rd = pr * Math.PI / 180, vx = -ax * ps * qx, vy = -ay * ps * qy;
