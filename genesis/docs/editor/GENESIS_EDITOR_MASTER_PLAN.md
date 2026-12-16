@@ -1905,8 +1905,8 @@ Supabase for accounts (already present), object storage for sync with resumable 
 | F179 | Blend modes: normal, screen, multiply, overlay, lighten, darken, soft light, difference | ✅ Have | 1 |
 | F180 | More blend modes: colour dodge, colour burn, hard light, linear add | ⬜ Build | 2 |
 | F181 | Picture-in-picture | ✅ Have | 1 |
-| F182 | Split-screen layouts | ⬜ Build | 2 |
-| F183 | Collage grids | ⬜ Build | 2 |
+| F182 | Split-screen layouts | [~] Partial | 2 |
+| F183 | Collage grids | [~] Partial | 2 |
 | F184 | Borders and rounded corners | ⬜ Build | 1 |
 | F185 | Drop shadow | ⬜ Build | 2 |
 | F186 | Outline or glow on cutout subject | ⬜ Build | 2 |
@@ -2089,9 +2089,9 @@ Supabase for accounts (already present), object storage for sync with resumable 
 | F328 | Bilingual captions | ⬜ Build | 2 |
 | F329 | Translate captions | ⬜ Build | 3 |
 | F330 | Auto emoji | ⬜ Build | 3 |
-| F331 | Filler-word detection | ⬜ Build | 2 |
+| F331 | Filler-word detection | [~] Partial | 2 |
 | F332 | Delete words to cut video | ✅ Have | 1 |
-| F333 | Remove all filler words | ⬜ Build | 2 |
+| F333 | Remove all filler words | [~] Partial | 2 |
 | F334 | Remove repeated takes | ⬜ Build | 3 |
 | F335 | Silence removal | ✅ Have | 1 |
 | F336 | Silence threshold and padding controls | ⬜ Build | 1 |
