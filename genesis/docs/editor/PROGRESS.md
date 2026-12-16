@@ -256,3 +256,9 @@ Plan ticks "[~]" mean built and tested in headless Chromium, not yet on a phone.
 - Checked: existing `tools/unit/s25-layouts.test.js` passed in an isolated Node fixture (`s25 layouts: ok`); no feature rebuilt.
 - Not checked: `tests/editor_s25_e2e.py`, real preview interaction, export bytes/pixels, desktop and physical phone behaviour.
 - Limits: renderer path carries the stored transforms into export, but no export-file pixel proof was available; keep both items `[~]`.
+
+## 2026-12-16: Step 2.10 [~]
+- Built: F331/F333 are already covered by `Ed121.findFillers`, the word-picker UI and `EdTranscript.cut`; no duplicate feature was added.
+- Checked: existing `tools/unit/s121.test.js` passed with upstream logic in an isolated Node fixture: `PASS s121: seeded render, fillers and retakes, shortcuts, safe areas, saver, model sizes`.
+- Not checked: `tests/editor_s121_e2e.py`, real Whisper output, live browser undo, exported media bytes, phone and desktop behaviour.
+- Limits: known-word and pause heuristics only; the UI deliberately marks candidates for review before cutting, and speech recognition may omit fillers. Keep [~].

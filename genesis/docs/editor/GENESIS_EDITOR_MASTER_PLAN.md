@@ -526,8 +526,8 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 - [~] F316 Keyword highlight auto
 - [~] F317 Karaoke colour sweep
 - [~] F328 Bilingual captions
-- [ ] F331 Filler-word detection
-- [ ] F333 Remove all filler words
+- [~] F331 Filler-word detection
+- [~] F333 Remove all filler words
 
 **Done when:** all 5 items meet the definition of done in Part 1
 
