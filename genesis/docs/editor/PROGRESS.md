@@ -282,3 +282,11 @@ Plan ticks "[~]" mean built and tested in headless Chromium, not yet on a phone.
 - Checked: tools/unit/s41-graphics-widgets.test.js passes in an isolated JS fixture (s41 graphics widgets: ok); deterministic timer/progress logic and draw operations checked.
 - Not checked: tests/editor_s41_e2e.py, real canvas rendering at phone width, undo flow, preview/export pixel equivalence, physical device performance.
 - Limits: timer and progress are deterministic against the clip's local timeline time, not wall-clock time. Social cards are simple editable text/CTA graphics; no platform logos, remote fonts or animated call-to-action variants yet. Keep both items [~].
+
+## 2026-12-16: Step 2.15 continued (F501 partial)
+- Built: new `js/ed/s42-lottie.js` for local JSON validation, size/frame/layer limits, no external linked files, and deterministic `goToAndStop` canvas frames.
+- Vendor: pinned local Lottie Web canvas-only player 5.13.0 (MIT), with `vendor/lottie/LICENSE.md` and `README.md`; no CDN/runtime network fetch.
+- Integrated: sticker-panel JSON import saves the JSON blob in the existing local media store, stores a `kind:lottie` project asset and creates a timeline sticker clip. Reopen reconstructs the Lottie renderer from the stored JSON; close/reopen releases old handles. Engine rendering uses project-local time.
+- Checked: s42 unit test and real editor E2E fixture are added; execution status is recorded below after isolated verification.
+- Not checked: complete editor browser E2E, physical Android/desktop operation, exported MP4 pixel comparison, complex image/font Lottie compatibility.
+- Limits: max 2 MB JSON, 60 seconds, 150 layers, 8 MP canvas; rejects external assets/fonts, audio, footage and 3D cameras; expressions disabled. Keep F501 `[~]`.

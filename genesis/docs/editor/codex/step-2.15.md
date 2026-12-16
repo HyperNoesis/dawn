@@ -84,3 +84,13 @@ Status: in progress; F497 and F504 implemented with unit checks, browser behavio
 - Timeline time is authoritative: scrubbing backward/forward recomputes the same progress and timer value. No performance.now() or wall-clock timer is used in the render function.
 - Tests: unit checks progress fraction, countdown formatting, input sanitation and drawing commands. Browser e2e checks project data, visible output and phone-sized layout; browser execution remains pending.
 - Limits: first implementation uses simple vector geometry and system fonts. Social graphics do not yet have platform-specific branding, image avatars or animated CTA effects.
+
+
+## F501 implementation update — local Lottie JSON
+
+- Added the 5.13.0 `lottie_light_canvas.min.js` browser build under `vendor/lottie/`, together with its MIT license and local README. The editor does not call a CDN.
+- New `js/ed/s42-lottie.js` validates JSON before import, disables expressions, and renders frames by local clip time through the Lottie canvas renderer.
+- Sticker-panel import stores the JSON file as a project media asset (`kind: lottie`) in the existing local media store. Project reopening recreates the renderer from that blob; closing or replacing a project releases the previous Lottie instances.
+- Lottie appears as a normal sticker timeline clip. The editor's ordinary renderer is used for preview and frame-by-frame export; no separate wall-clock animation loop is used.
+- Limits: JSON <=2 MB, duration <=60 s, <=150 layers, canvas <=8 MP, no external image/font paths, audio/footage layers or 3D camera layers. Expressions are disabled.
+- `tools/unit/s42-lottie.test.js` covers validation and project-time frame seeking. `tests/editor_s42_e2e.py` covers local import, visible frame, project reopen and no browser errors; browser test is not run in this environment.

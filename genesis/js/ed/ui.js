@@ -530,14 +530,16 @@
   async function openProject(p, fresh) {
     const done = busy('Opening…');
     try {
-      if (S.eng) { S.eng.pause(); S.eng.pool.forEach((e) => { try { e.el.removeAttribute('src'); } catch (_) { /* ignore */ } }); if (S.eng.ac) { try { S.eng.ac.close(); } catch (_) { /* ignore */ } } }
+      if (S.eng) { S.eng.pause(); if (root.EdLottie) root.EdLottie.releaseEngine(S.eng); S.eng.pool.forEach((e) => { try { e.el.removeAttribute('src'); } catch (_) { /* ignore */ } }); if (S.eng.ac) { try { S.eng.ac.close(); } catch (_) { /* ignore */ } } }
       root.EdEdit.exitAll(p); S.p = p; S.sel = null; S.multi = null; S.tool = null; S.hist = new M.History(); S.blobs = {}; S.pps = 70; S.headOff = 0;
       $('#home').hidden = true; $('#studio').hidden = false; S.eng = new Engine($('#cv')); S.eng.onMatte = () => S.eng.refresh(); let missing = 0;
       for (const id of Object.keys(p.assets)) {
         const rec = await Store.getMedia(id), a = p.assets[id]; if (!rec) { missing++; continue; }
         if (a.kind === 'font') { S.blobs[id] = rec.blob; root.EdText.rememberFont(id, a.name); continue; }
-        const url = URL.createObjectURL(rec.blob); S.blobs[id] = rec.blob; const info = { url, kind: a.kind, dur: a.dur, w: a.w, h: a.h };
-        if (a.kind === 'image') { info.img = new Image(); info.img.src = url; try { await info.img.decode(); } catch (_) { /* ignore */ } info.anim = root.EdAnim ? await root.EdAnim.load(rec.blob, (rec.meta && rec.meta.name) || a.name) : null; } S.eng.addAsset(id, info);
+        const url = a.kind === 'lottie' ? '' : URL.createObjectURL(rec.blob); S.blobs[id] = rec.blob; const info = { url, kind: a.kind, dur: a.dur, w: a.w, h: a.h };
+        if (a.kind === 'image') { info.img = new Image(); info.img.src = url; try { await info.img.decode(); } catch (_) { /* ignore */ } info.anim = root.EdAnim ? await root.EdAnim.load(rec.blob, (rec.meta && rec.meta.name) || a.name) : null; }
+        else if (a.kind === 'lottie') { try { info.lottie = await root.EdLottie.prepareBlob(rec.blob); info.dur = info.lottie.info.duration; info.w = info.lottie.info.w; info.h = info.lottie.info.h; } catch (err) { missing++; toast('Could not reopen ' + (a.name || 'Lottie animation') + ': ' + (err.message || 'unsupported file')); continue; } }
+        S.eng.addAsset(id, info);
         if (a.proxy) { const px = await Store.getMedia(id + ':px'); if (px && px.blob) info.purl = URL.createObjectURL(px.blob); } else if (a.kind === 'video') setTimeout(() => makeProxy(id, rec.blob, a), 1500);
       }
       S.eng.onTick = onTick; S.eng.onDrew = onDrew; S.eng.setProject(p); $('#pname').textContent = p.name;
@@ -550,6 +552,7 @@
     if (root.EdProTools) root.EdProTools.stopShuttle();
     if (S.eng) { S.eng.pause(); updPlay(); } clearTimeout(S.saveT);
     if (S.p) { root.EdEdit.exitAll(S.p); try { S.p.thumb = await Store.snapshotImage(S.eng.cv, 160); await Store.putProject(S.p); } catch (_) { /* ignore */ } }
+    if (root.EdLottie && S.eng) root.EdLottie.releaseEngine(S.eng);
     renderHome();
   }
 
