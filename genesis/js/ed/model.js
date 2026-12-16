@@ -189,8 +189,8 @@
   }
   const stickerClip = (start, ch) => baseClip({ type: 'sticker', start, dur: 3, sticker: ch, tf: { x: 0, y: -.1, s: 1, r: 0, o: 1, fx: false, fy: false }, aIn: 'pop', aOut: 'none', aLoop: 'none', aDur: .4 });
   /* shapes (F499) are sticker clips that carry a `shape` block, so layers, animation, keyframes, undo and templates all work unchanged */
-  const SHAPE_GLYPH = { rectangle: '▭', circle: '●', line: '—', arrow: '➜', star: '★', progress: '▰', timer: '⏱', card: '@' };
-  const shapeClip = (start, kind) => { const line = kind === 'line', c = stickerClip(start, SHAPE_GLYPH[kind] || '■'); c.shape = { kind, fill: '#D6AD70', stroke: '', strokeW: line ? 6 : 0, w: line ? 0.5 : 0.36, h: line ? 0.02 : kind === 'arrow' ? 0.2 : 0.36 }; if (kind === 'progress') Object.assign(c.shape, { w: 0.8, h: 0.03 }); if (kind === 'timer') Object.assign(c.shape, { w: 0.4, h: 0.16 }); if (kind === 'card') Object.assign(c.shape, { w: 0.6, h: 0.14, text: '@yourname' }); c.tf.y = 0; return c; };
+  const SHAPE_GLYPH = { rectangle: '▭', circle: '●', line: '—', arrow: '➜', star: '★', progress: '▰', timer: '⏱', card: '@', qr: '▦', doodle: '✎' };
+  const shapeClip = (start, kind) => { const line = kind === 'line', c = stickerClip(start, SHAPE_GLYPH[kind] || '■'); c.shape = { kind, fill: '#D6AD70', stroke: '', strokeW: line ? 6 : 0, w: line ? 0.5 : 0.36, h: line ? 0.02 : kind === 'arrow' ? 0.2 : 0.36 }; if (kind === 'progress') Object.assign(c.shape, { w: 0.8, h: 0.03 }); if (kind === 'timer') Object.assign(c.shape, { w: 0.4, h: 0.16 }); if (kind === 'card') Object.assign(c.shape, { w: 0.6, h: 0.14, text: '@yourname' }); if (kind === 'qr') Object.assign(c.shape, { w: 0.4, h: 0.4, text: 'https://example.com' }); if (kind === 'doodle') Object.assign(c.shape, { w: 0.8, h: 0.8, strokeW: 6, pts: [] }); c.tf.y = 0; return c; };
   const WM_POS = ['tl', 'tr', 'bl', 'br'];
   const fxClip = (start, fx) => baseClip({ type: 'fx', start, dur: 3, fx, fxi: 65 });
 

@@ -226,14 +226,27 @@
   function addText(preset) { edit(() => { const c = M.textClip(S.eng.t, 'Your text', preset ? Object.assign({}, preset) : null); M.addClip(S.p, c); S.sel = c.id; S.sub = 'text'; }); }
 
   /* ---------- stickers ---------- */
+  /* F500: draw with a finger or mouse; each stroke is one undo step */
+  function doodlePad(sh, again) {
+    const cv = h('canvas', { width: 300, height: 300, 'aria-label': 'Drawing pad', style: 'width:100%;max-width:300px;touch-action:none;background:#222;border-radius:8px' }), x = cv.getContext('2d');
+    const paint = (live) => { x.clearRect(0, 0, 300, 300); x.save(); x.translate(150, 150); root.EdGraphics.drawShape(x, 'doodle', 300, 300, { fill: sh().fill, strokeWidth: sh().strokeW, pts: (sh().pts || []).concat(live ? [live] : []) }); x.restore(); };
+    let cur = null;
+    const at = (e) => { const r = cv.getBoundingClientRect(), n = (v) => Math.round(Math.min(1, Math.max(0, v)) * 1000) / 1000; return [n((e.clientX - r.left) / r.width), n((e.clientY - r.top) / r.height)]; };
+    cv.onpointerdown = (e) => { cv.setPointerCapture(e.pointerId); cur = [at(e)]; paint(cur); };
+    cv.onpointermove = (e) => { if (cur) { cur.push(at(e)); paint(cur); } };
+    cv.onpointerup = cv.onpointercancel = () => { if (!cur) return; const s = cur; cur = null; edit(() => { sh().pts = (sh().pts || []).concat([s]); }); paint(); };
+    paint();
+    return h('div', null, cv, h('button', { class: 'chip', onclick: () => { edit(() => { sh().pts = []; }); again(); } }, 'Clear drawing'));
+  }
   PANELS.sticker = {
     title: () => { const f = sc(); return f && f.c.shape ? 'Edit shape' : 'Stickers'; }, keep: true,
     build(body) {
       const f = sc(), again = () => U.renderSheet();
       if (f && f.c.shape) { /* editing the selected shape */
         const c = f.c, sh = () => c.shape;
-        body.append(sect('Shape'), chips(['rectangle', 'circle', 'line', 'arrow', 'star', 'progress', 'timer', 'card'].map((k) => [k, k[0].toUpperCase() + k.slice(1)]), sh().kind, (v) => { edit(() => { sh().kind = v; c.sticker = M.SHAPE_GLYPH[v] || c.sticker; }); again(); }),
-          sh().kind === 'card' ? h('input', { type: 'text', 'aria-label': 'Card text', maxlength: 40, value: sh().text || '@yourname', onchange: (e) => { edit(() => { sh().text = e.target.value; }); } }) : '',
+        body.append(sect('Shape'), chips(['rectangle', 'circle', 'line', 'arrow', 'star', 'progress', 'timer', 'card', 'qr', 'doodle'].map((k) => [k, k[0].toUpperCase() + k.slice(1)]), sh().kind, (v) => { edit(() => { sh().kind = v; c.sticker = M.SHAPE_GLYPH[v] || c.sticker; }); again(); }),
+          sh().kind === 'card' || sh().kind === 'qr' ? h('input', { type: 'text', 'aria-label': sh().kind === 'qr' ? 'QR link or text' : 'Card text', maxlength: sh().kind === 'qr' ? 200 : 40, value: sh().text || '@yourname', onchange: (e) => { edit(() => { sh().text = e.target.value; }); } }) : '',
+          sh().kind === 'doodle' ? doodlePad(sh, again) : '',
           sect('Fill'), swatches(sh().fill, (v) => { edit(() => { sh().fill = v; }); again(); }),
           sect('Outline'), swatches(sh().stroke, (v) => { edit(() => { sh().stroke = v; if (v && !sh().strokeW) sh().strokeW = 4; }); again(); }, true),
           slider('Outline width', 0, 20, 1, () => sh().strokeW || 0, (v) => { sh().strokeW = v; }, (v) => Math.round(v) + ''),
@@ -241,7 +254,7 @@
           slider('Height', 0.01, 1, 0.01, () => sh().h, (v) => { sh().h = v; }, (v) => Math.round(v * 100) + '%'));
         return;
       }
-      body.append(sect('Shapes'), h('div', { class: 'chips', role: 'group', 'aria-label': 'Shapes' }, ['rectangle', 'circle', 'line', 'arrow', 'star', 'progress', 'timer', 'card'].map((k) => h('button', { class: 'chip', 'data-shape': k, onclick: () => { edit(() => { const c = M.shapeClip(S.eng.t, k); M.addClip(S.p, c); S.sel = c.id; }); again(); } }, M.SHAPE_GLYPH[k] + ' ' + k[0].toUpperCase() + k.slice(1)))),
+      body.append(sect('Shapes'), h('div', { class: 'chips', role: 'group', 'aria-label': 'Shapes' }, ['rectangle', 'circle', 'line', 'arrow', 'star', 'progress', 'timer', 'card', 'qr', 'doodle'].map((k) => h('button', { class: 'chip', 'data-shape': k, onclick: () => { edit(() => { const c = M.shapeClip(S.eng.t, k); M.addClip(S.p, c); S.sel = c.id; }); again(); } }, M.SHAPE_GLYPH[k] + ' ' + k[0].toUpperCase() + k.slice(1)))),
         sect('Your own'), h('div', { class: 'chips' }, h('button', { class: 'chip', 'data-act': 'own-sticker', onclick: () => pick('image/png,image/gif', false, (fl) => {
           const file = fl[0]; if (!/^image\/(png|gif)$/.test(file.type)) { toast('Choose a PNG or GIF file.'); return; }
           U.importBlobs([{ blob: file, name: file.name }], { overlay: true });

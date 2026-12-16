@@ -538,7 +538,7 @@
     if (c.shape && root.EdGraphics) { /* F499 shapes */
       const sh = c.shape, sw0 = (sh.w || 0.36) * w, sh0 = (sh.h || 0.36) * w, cx0 = w / 2 + px * w + an.dx * w, cy0 = h / 2 + py * h + an.dy * h;
       x.save(); x.translate(cx0, cy0); x.rotate((pr + an.rot) * Math.PI / 180); x.scale(ps, ps); x.globalAlpha = clamp(po, 0, 1);
-      try { root.EdGraphics.drawShape(x, sh.kind, sw0, sh0, { fill: sh.fill, stroke: sh.stroke || undefined, progress: lt / c.dur, left: c.dur - lt, text: sh.text, strokeWidth: (sh.strokeW || 0) * w / 360 }); } catch (_) { /* unknown shape: draw nothing */ }
+      try { root.EdGraphics.drawShape(x, sh.kind, sw0, sh0, { fill: sh.fill, stroke: sh.stroke || undefined, progress: lt / c.dur, left: c.dur - lt, text: sh.text, pts: sh.pts, strokeWidth: (sh.strokeW || 0) * w / 360 }); } catch (_) { /* unknown shape: draw nothing */ }
       x.restore(); this.boxes[c.id] = { cx: cx0, cy: cy0, w: Math.max(sw0, 24) * ps, h: Math.max(sh0, 24) * ps, r: pr + an.rot }; return;
     }
     const fs = 72 * w / 360, cx = w / 2 + px * w + an.dx * w, cy = h / 2 + py * h + an.dy * h;

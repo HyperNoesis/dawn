@@ -1,9 +1,20 @@
 // F498 stickers, F499 shapes, F508 watermark
 (function(g){
-const SHAPES=['rectangle','circle','line','arrow','star','progress','timer','card'];
+const SHAPES=['rectangle','circle','line','arrow','star','progress','timer','card','qr','doodle'];
 function drawShape(x,kind,w,h,o={}){
   const fill=o.fill||'#D6AD70',sw=o.strokeWidth||0,l=-w/2,t=-h/2;
   x.save();x.beginPath();
+  if(kind==='qr'){ /* F504: black on white with a quiet zone, so it scans */
+    const Q=(o.qr||(g.VS&&g.VS.QR)),q=Q&&Q.encode(String(o.text||'https://example.com'),'M'),d=Math.min(w,h);
+    x.fillStyle='#fff';x.fillRect(-d/2,-d/2,d,d);
+    if(q){const c=d/(q.size+8);x.fillStyle='#000';for(let j=0;j<q.size;j++)for(let i=0;i<q.size;i++)if(q.get(i,j))x.fillRect(-d/2+(i+4)*c,-d/2+(j+4)*c,c+0.3,c+0.3);}
+    x.restore();return;
+  }
+  if(kind==='doodle'){ /* F500: strokes are points in 0..1 of the box */
+    x.strokeStyle=fill;x.lineWidth=sw||4;x.lineCap='round';x.lineJoin='round';
+    for(const s of o.pts||[]){x.beginPath();s.forEach((p,i)=>x[i?'lineTo':'moveTo'](l+p[0]*w,t+p[1]*h));if(s.length===1)x.lineTo(l+s[0][0]*w+0.1,t+s[0][1]*h);x.stroke();}
+    x.restore();return;
+  }
   if(kind==='progress'||kind==='timer'||kind==='card'){ /* F505, F506 */
     const p=Math.min(1,Math.max(0,o.progress||0));
     if(kind!=='timer'){x.fillStyle=kind==='card'?fill:'rgba(255,255,255,.3)';x.fillRect(l,t,w,h);}
