@@ -35,7 +35,7 @@
     const c = U.selClip().c, favs = new Set(read('genesis.fav.tr'));
     const list = h('div', { class: 'grid tr', 'data-lib': 'transitions' }), more = h('button', { class: 'btn', onclick: () => { view.n += PAGE; fill(); } }, 'Show more'), count = h('p', { class: 'mut' }, 'Loading transitions…'), cats = h('div', { class: 'libbar', role: 'group', 'aria-label': 'Transition categories' });
     const apply = (id) => {
-      edit(() => { c.tr = { type: id, dur: c.tr ? c.tr.dur : 0.6 }; });
+      edit(() => { if (root.EdTrans) root.EdTrans.retype(c, id); else c.tr = { type: id, dur: c.tr ? c.tr.dur : 0.6 }; });
       S.eng.t = Math.max(0, c.start - Math.max(0.5, c.tr.dur)); S.eng.play(); U.updPlay(); setTimeout(() => { if (S.eng.playing) { S.eng.pause(); U.updPlay(); } }, 1800);
     };
     function fill() {
@@ -44,7 +44,7 @@
       list.textContent = '';
       all.slice(0, view.n).forEach((t) => {
         const cv = h('canvas', { class: 'trd', width: 96, height: 54 });
-        const star = h('button', { class: 'fav' + (favs.has(t.id) ? ' on' : ''), 'aria-label': 'Favourite ' + t.n, 'aria-pressed': String(favs.has(t.id)), onclick: () => { if (favs.has(t.id)) favs.delete(t.id); else favs.add(t.id); write('genesis.fav.tr', Array.from(favs)); fill(); } }, '★');
+        const star = h('button', { class: 'fav' + (favs.has(t.id) ? ' on' : ''), 'aria-label': 'Favourite ' + t.n, 'aria-pressed': String(favs.has(t.id)), onclick: () => { if (favs.has(t.id)) favs.delete(t.id); else favs.add(t.id); write('genesis.fav.tr', Array.from(favs)); if (root.EdTrans) U.renderSheet(); else fill(); } }, '★');
         list.append(h('div', { class: 'tilewrap' }, h('button', { class: 'tile trt' + (c.tr && c.tr.type === t.id ? ' on' : ''), 'data-tr': t.id, onclick: () => apply(t.id) }, cv, h('span', null, t.n)), star));
         preview(t.id, cv);
       });

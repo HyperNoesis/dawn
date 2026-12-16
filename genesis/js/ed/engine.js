@@ -226,10 +226,10 @@
         if (it.main && this.p.bg.type === 'blur') this._blurBg(it.c);
         if (this._layer(it.c, t, this.L[0])) { this._tfx(it.c, t, this.L[0]); this._comp(this.L[0], it.c, t); }
       } else {
-        if (this.p.bg.type === 'blur') this._blurBg(it.p < 0.5 ? it.a : it.b);
+        if (this.p.bg.type === 'blur' && !it.ov) this._blurBg(it.p < 0.5 ? it.a : it.b);
         const okA = this._layer(it.a, t, this.L[0]), okB = this._layer(it.b, t, this.L[1]);
         if (okA) this._tfx(it.a, t, this.L[0]); if (okB) this._tfx(it.b, t, this.L[1]);
-        if (okA && okB) this._trans(it.type, it.p, this.L[0], this.L[1]); else if (okA) this._comp(this.L[0], it.a, t); else if (okB) this._comp(this.L[1], it.b, t);
+        if (okA && okB) this._trans(it.type, it.p, this.L[0], this.L[1], it.tr, it.ov); else if (okA) this._comp(this.L[0], it.a, t); else if (okB) this._comp(this.L[1], it.b, t);
       }
     });
     M.activeOf(this.p, ['adjust'], t).forEach((c) => this._adjust(c, t));
@@ -378,8 +378,10 @@
   };
 
   /* ---------- transitions ---------- */
-  P._trans = function (type, p, A, B) {
-    const x = this.x, w = this.w, h = this.h, e = p * p * (3 - 2 * p); x.save();
+  /* tr = the clip's transition object (easing, direction); ov = on an overlay track, so the layers are see-through and must cross-fade */
+  P._trans = function (type, p, A, B, tr, ov) {
+    const x = this.x, w = this.w, h = this.h, T = root.EdTrans, sm = p * p * (3 - 2 * p), q = T ? T.prog(tr, p) : { e: sm, ea: sm, pp: p }, e = q.e, ea = q.ea; p = q.pp; x.save();
+    if (T && T.drawDir(x, type, tr, A.cv, B.cv, w, h, e, ea)) { x.restore(); return; }
     switch (type) {
       case 'black': if (p < 0.5) { x.globalAlpha = 1 - p * 2; x.drawImage(A.cv, 0, 0); } else { x.globalAlpha = (p - 0.5) * 2; x.drawImage(B.cv, 0, 0); } break;
       case 'white': if (p < 0.5) { x.drawImage(A.cv, 0, 0); x.fillStyle = '#fff'; x.globalAlpha = p * 2; x.fillRect(0, 0, w, h); } else { x.drawImage(B.cv, 0, 0); x.fillStyle = '#fff'; x.globalAlpha = (1 - p) * 2; x.fillRect(0, 0, w, h); } break;
@@ -387,25 +389,29 @@
       case 'slideR': x.drawImage(A.cv, e * w, 0); x.drawImage(B.cv, -(1 - e) * w, 0); break;
       case 'slideD': EdSlideDown.slideDown(x, A.cv, B.cv, e, h); break;
       case 'slideU': x.drawImage(A.cv, 0, -e * h); x.drawImage(B.cv, 0, (1 - e) * h); break;
-      case 'zoom': { x.drawImage(B.cv, 0, 0); const s = 1 + e * 0.9; x.globalAlpha = 1 - e; x.translate(w / 2, h / 2); x.scale(s, s); x.drawImage(A.cv, -w / 2, -h / 2); break; }
-      case 'zoomout': { x.drawImage(A.cv, 0, 0); const s = 1.7 - 0.7 * e; x.globalAlpha = e; x.translate(w / 2, h / 2); x.scale(s, s); x.drawImage(B.cv, -w / 2, -h / 2); break; }
-      case 'spin': { x.drawImage(B.cv, 0, 0); x.globalAlpha = 1 - e; x.translate(w / 2, h / 2); x.rotate(e * Math.PI); x.scale(1 - e * 0.5, 1 - e * 0.5); x.drawImage(A.cv, -w / 2, -h / 2); break; }
-      case 'wipe': x.drawImage(A.cv, 0, 0); x.beginPath(); x.rect(0, 0, e * w, h); x.clip(); x.drawImage(B.cv, 0, 0); break;
+      case 'zoom': { x.drawImage(B.cv, 0, 0); const s = 1 + e * 0.9; x.globalAlpha = 1 - ea; x.translate(w / 2, h / 2); x.scale(s, s); x.drawImage(A.cv, -w / 2, -h / 2); break; }
+      case 'zoomout': { x.drawImage(A.cv, 0, 0); const s = 1.7 - 0.7 * e; x.globalAlpha = ea; x.translate(w / 2, h / 2); x.scale(s, s); x.drawImage(B.cv, -w / 2, -h / 2); break; }
+      case 'spin': { x.drawImage(B.cv, 0, 0); x.globalAlpha = 1 - ea; x.translate(w / 2, h / 2); x.rotate(e * Math.PI); x.scale(1 - e * 0.5, 1 - e * 0.5); x.drawImage(A.cv, -w / 2, -h / 2); break; }
+      case 'wipe': x.drawImage(A.cv, 0, 0); x.beginPath(); x.rect(0, 0, ea * w, h); x.clip(); x.drawImage(B.cv, 0, 0); break;
       case 'zigzag': {
-        x.drawImage(A.cv, 0, 0); const amp = w * 0.07, n = 12, edge = e * (w + amp * 4) - amp * 2; x.beginPath(); x.moveTo(0, 0);
+        x.drawImage(A.cv, 0, 0); const amp = w * 0.07, n = 12, edge = ea * (w + amp * 4) - amp * 2; x.beginPath(); x.moveTo(0, 0);
         for (let i = 0; i <= n; i++) x.lineTo(edge + (i % 2 ? amp : -amp), i * h / n);
         x.lineTo(0, h); x.closePath(); x.clip(); x.drawImage(B.cv, 0, 0); break;
       }
-      case 'circle': x.drawImage(A.cv, 0, 0); x.beginPath(); x.arc(w / 2, h / 2, e * Math.hypot(w, h) / 2, 0, TAU); x.clip(); x.drawImage(B.cv, 0, 0); break;
+      case 'circle': x.drawImage(A.cv, 0, 0); x.beginPath(); x.arc(w / 2, h / 2, ea * Math.hypot(w, h) / 2, 0, TAU); x.clip(); x.drawImage(B.cv, 0, 0); break;
       case 'glitch': {
         const R = seeded(this._dt, 'trglitch'), base = p < 0.5 ? A : B, other = p < 0.5 ? B : A; x.drawImage(base.cv, 0, 0); const k = Math.sin(p * Math.PI);
         for (let i = 0; i < 9; i++) { const y = R() * h, sh = h * (0.02 + R() * 0.07), dx = (R() - 0.5) * w * 0.3 * k; x.drawImage(other.cv, 0, y, w, sh, dx, y, w, sh); }
         break;
       }
-      case 'blur': x.filter = 'blur(' + (Math.sin(p * Math.PI) * 16 * this._u()).toFixed(2) + 'px)'; x.drawImage(A.cv, 0, 0); x.globalAlpha = e; x.drawImage(B.cv, 0, 0); break;
+      case 'blur': x.filter = 'blur(' + (Math.sin(p * Math.PI) * 16 * this._u()).toFixed(2) + 'px)'; x.drawImage(A.cv, 0, 0); x.globalAlpha = ea; x.drawImage(B.cv, 0, 0); break;
       default:
         if (root.EdGL && String(type).startsWith('gl.') && root.EdGL.draw(x, type, p, A.cv, B.cv, w, h)) break;
-        x.drawImage(A.cv, 0, 0); x.globalAlpha = e; x.drawImage(B.cv, 0, 0);
+        if (ov && this.S) { /* see-through layers: add (1-e)*A and e*B on a scratch layer, then lay that over the picture, so the result does not depend on what is underneath */
+          const Sx = this.S.x; Sx.save(); Sx.setTransform(1, 0, 0, 1, 0, 0); Sx.filter = 'none'; Sx.globalCompositeOperation = 'source-over'; Sx.globalAlpha = 1; Sx.clearRect(0, 0, w, h);
+          Sx.globalAlpha = 1 - ea; Sx.drawImage(A.cv, 0, 0); Sx.globalCompositeOperation = 'lighter'; Sx.globalAlpha = ea; Sx.drawImage(B.cv, 0, 0); Sx.restore(); x.globalAlpha = 1; x.drawImage(this.S.cv, 0, 0); break;
+        }
+        x.drawImage(A.cv, 0, 0); x.globalAlpha = ea; x.drawImage(B.cv, 0, 0);
     }
     x.restore();
   };

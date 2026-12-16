@@ -375,35 +375,35 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 **Goal:** A desktop user can finish a full YouTube video.
 
-### [ ] Step 2.1: Projects and home
+### [~] Step 2.1: Projects and home
 
 *Build with:* `services/store.js`, OPFS media store, service worker
 
-- [ ] F009 Project search
-- [ ] F010 Project folders
-- [ ] F012 Bulk select and delete projects
-- [ ] F015 Storage cleanup assistant
-- [ ] F028 Project cover picker
+- [~] F009 Project search
+- [~] F010 Project folders
+- [~] F012 Bulk select and delete projects
+- [~] F015 Storage cleanup assistant
+- [~] F028 Project cover picker
 
 **Done when:** all 5 items meet the definition of done in Part 1
 
-### [ ] Step 2.2: Import and media bin
+### [~] Step 2.2: Import and media bin
 
 *Build with:* Ingest worker: demux, probe, proxy, thumbnails, waveform; OPFS
 
-- [ ] F038 Paste image from clipboard
-- [ ] F040 Record screen into project
-- [ ] F041 Record screen and camera together
-- [ ] F046 Bin folders
-- [ ] F047 Bin search
-- [ ] F048 Sort by name, date, length
-- [ ] F050 Favourite media
-- [ ] F051 Show which media is used
-- [ ] F052 Source preview with in and out points
-- [ ] F057 Animated GIF and WebP import
-- [ ] F058 Transparent video import (alpha WebM)
-- [ ] F061 Metadata inspector (codec, fps, colour space)
-- [ ] F063 Proxy resolution choice
+- [~] F038 Paste image from clipboard
+- [~] F040 Record screen into project
+- [~] F041 Record screen and camera together
+- [~] F046 Bin folders
+- [~] F047 Bin search
+- [~] F048 Sort by name, date, length
+- [~] F050 Favourite media
+- [~] F051 Show which media is used
+- [~] F052 Source preview with in and out points
+- [~] F057 Animated GIF and WebP import
+- [~] F058 Transparent video import (alpha WebM)
+- [~] F061 Metadata inspector (codec, fps, colour space)
+- [~] F063 Proxy resolution choice
 
 **Done when:** all 13 items meet the definition of done in Part 1
 
@@ -583,15 +583,15 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 **Done when:** all 6 items meet the definition of done in Part 1
 
-### [ ] Step 2.14: Transitions
+### [~] Step 2.14: Transitions
 
 *Build with:* Two-input shader nodes in the same manifest format
 
-- [ ] F488 Easing control
-- [ ] F489 Direction control
-- [ ] F490 Transition with sound
-- [ ] F493 Overlay-track transitions
-- [ ] F494 Favourite transitions
+- [~] F488 Easing control
+- [~] F489 Direction control
+- [~] F490 Transition with sound
+- [~] F493 Overlay-track transitions
+- [~] F494 Favourite transitions
 
 **Done when:** all 5 items meet the definition of done in Part 1
 

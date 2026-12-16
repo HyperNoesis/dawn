@@ -532,11 +532,52 @@
   PANELS.transition = {
     title: 'Transition', keep: true, needsSel: true,
     build(body) {
-      const f = sc(); if (!f || f.tr.kind !== 'main' || f.tr.clips[0] === f.c) { body.append(h('p', { class: 'empty' }, 'Select a clip that follows another clip on the main track, or tap the small icon between two clips.')); return; } const c = f.c;
-      const set = (id) => { edit(() => { c.tr = id ? { type: id, dur: c.tr ? c.tr.dur : 0.6 } : null; }); if (id) previewAt(c.start - Math.max(0.5, (c.tr ? c.tr.dur : 0.6)), 1800); };
-      body.append(h('div', { class: 'grid tr' }, [{ id: '', n: 'None' }].concat(M.TRANSITIONS).map((t) => h('button', { class: 'tile trt' + ((c.tr ? c.tr.type : '') === t.id ? ' on' : ''), onclick: () => set(t.id) }, (t.id && root.EdPreviews ? root.EdPreviews.tile('tr', t.id) : h('i', { class: 'trd none' })), h('span', null, t.n)))));
-      if (c.tr) body.append(slider('Duration', 0.2, 2, 0.05, () => c.tr.dur, (v) => { c.tr.dur = v; }, (v) => v.toFixed(2) + 's'),
-        h('button', { class: 'btn', onclick: () => edit(() => { const m = M.mainTrack(S.p); m.clips.forEach((x, i) => { if (i > 0) x.tr = { type: c.tr.type, dur: c.tr.dur }; }); }) }, 'Apply to all cuts'));
+      const f = sc(), T = root.EdTrans, prev = f && M.trPrev(S.p, f.c);
+      if (!prev) { body.append(h('p', { class: 'empty' }, 'Select a clip that follows another clip on the main track (or touches the one before it on an overlay track), or tap the small icon between two clips.')); return; } const c = f.c;
+      const demo = () => previewAt(c.start - Math.max(0.5, (c.tr ? c.tr.dur : 0.6)), 1800);
+      const set = (id) => { edit(() => { if (!id) { T.dropSound(S.p, c); c.tr = null; } else T.retype(c, id); }); if (id) demo(); };
+      /* F494: favourites (built-in and library) in one strip, starred from either list */
+      const favIds = T.favs(), nameOf = (id) => { const b = M.TRANSITIONS.find((t) => t.id === id); if (b) return b.n; const g = root.EdGL && root.EdGL.all && root.EdGL.all().find((t) => t.id === id); return g ? g.n : String(id).replace(/^gl\./, ''); };
+      body.append(sect('Favourites'));
+      if (!favIds.length) body.append(h('p', { class: 'mut', 'data-fav-empty': '1' }, 'Tap the star on a transition to keep it here.'));
+      else body.append(h('div', { class: 'grid trf', 'data-lib': 'tr-favs' }, favIds.map((id) => h('div', { class: 'tilewrap' },
+        h('button', { class: 'tile trt' + (c.tr && c.tr.type === id ? ' on' : ''), 'data-tr': id, onclick: () => { edit(() => { T.retype(c, id); }); demo(); } }, root.EdPreviews && M.TRANSITIONS.some((t) => t.id === id) ? root.EdPreviews.tile('tr', id) : h('i', { class: 'trd none' }), h('span', null, nameOf(id))),
+        h('button', { class: 'fav on', 'aria-label': 'Remove ' + nameOf(id) + ' from favourites', 'aria-pressed': 'true', onclick: () => { T.toggleFav(id); U.renderSheet(); } }, '★')))));
+      body.append(sect('Built in'));
+      body.append(h('div', { class: 'grid tr' }, [{ id: '', n: 'None' }].concat(M.TRANSITIONS).map((t) => {
+        const tile = h('button', { class: 'tile trt' + ((c.tr ? c.tr.type : '') === t.id ? ' on' : ''), 'data-tr': t.id, onclick: () => set(t.id) }, (t.id && root.EdPreviews ? root.EdPreviews.tile('tr', t.id) : h('i', { class: 'trd none' })), h('span', null, t.n));
+        if (!t.id) return tile; const on = favIds.includes(t.id);
+        return h('div', { class: 'tilewrap' }, tile, h('button', { class: 'fav' + (on ? ' on' : ''), 'aria-label': 'Favourite ' + t.n, 'aria-pressed': String(on), onclick: () => { T.toggleFav(t.id); U.renderSheet(); } }, '★'));
+      })));
+      if (!c.tr) return;
+      body.append(slider('Duration', 0.2, 2, 0.05, () => c.tr.dur, (v) => { c.tr.dur = v; }, (v) => v.toFixed(2) + 's'));
+      /* F489 direction: only the transitions that have one */
+      if (T.hasDir(c.tr.type)) { const sp = T.DIRS[c.tr.type]; body.append(sect('Direction'), h('div', { 'data-ctl': 'dir' }, chips(sp.opts, T.dirOf(c.tr.type, c.tr), (v) => { edit(() => { c.tr.dir = v; }); demo(); }))); }
+      /* F488 easing */
+      body.append(sect('Easing'), h('div', { 'data-ctl': 'ease' }, chips([['', 'Default']].concat(M.EASINGS), c.tr.ease || '', (v) => { edit(() => { if (v) c.tr.ease = v; else delete c.tr.ease; }); demo(); })));
+      /* F490 sound */
+      const snd = h('div', { 'data-ctl': 'sound' }); body.append(sect('Sound'), snd);
+      const hasClip = () => T.linked(S.p, c).length > 0;
+      if (c.tr.snd) snd.append(h('p', { class: 'mut' }, 'Sound: ' + c.tr.snd.n + (hasClip() ? '' : ' (its clip was deleted)')), h('button', { class: 'btn', 'data-act': 'snd-remove', onclick: () => { edit(() => { T.dropSound(S.p, c); }); } }, 'Remove sound'));
+      const list = h('div', { 'data-lib': 'tr-sounds' }), cats = h('div', { class: 'libbar' }), cnt = h('p', { class: 'mut' }, 'Loading sounds…'); let all = [], cat = T.CATS[0], pv = null;
+      const stop = () => { if (pv) { try { pv.pause(); } catch (_) { /* already stopped */ } pv = null; } };
+      const fill = () => {
+        const rows = all.filter((s) => s.cat === cat); cnt.textContent = rows.length ? '' : 'No sounds here. Connect once, then they work offline.'; list.textContent = '';
+        rows.forEach((s) => list.append(h('div', { class: 'sfxrow', 'data-snd': s.id },
+          h('button', { class: 'btn', 'aria-label': 'Play ' + s.n, onclick: async () => { try { stop(); const m = await T.blobOf(s), u = URL.createObjectURL(m.blob); pv = new Audio(u); pv.onended = () => URL.revokeObjectURL(u); pv.play().catch(() => {}); } catch (_) { U.toast('Could not load that sound. Check your connection.'); } } }, '▶'),
+          h('div', { class: 'nm' }, h('b', null, s.n), h('span', { class: 'mut small' }, s.dur.toFixed(1) + 's')),
+          h('button', { class: 'btn', 'data-act': 'snd-use', onclick: async () => {
+            try {
+              const m = await T.blobOf(s); stop();
+              await U.importBlobs([{ blob: m.blob, name: m.name }], { at: T.soundAt(c, s), audio: true, mark: (n) => { T.linked(S.p, c).forEach((x) => M.removeClip(S.p, x.id)); n.trFor = c.id; c.tr.snd = { id: s.id, n: s.n, src: s.src }; } });
+              S.sel = c.id; S.tool = 'transition'; U.renderTimeline(); U.renderTools(); U.renderSheet(); /* importing closes the tool and selects the sound; go back to the transition */
+            } catch (_) { U.toast('Could not load that sound. Check your connection.'); }
+          } }, c.tr.snd && c.tr.snd.id === s.id ? 'Swap' : 'Use'))));
+      };
+      const chipsFill = () => { cats.textContent = ''; T.CATS.concat('Generated').forEach((k) => { if (all.some((s) => s.cat === k)) cats.append(h('button', { class: 'chip' + (cat === k ? ' on' : ''), onclick: () => { cat = k; chipsFill(); fill(); } }, k)); }); };
+      snd.append(cats, cnt, list);
+      T.sounds().then((l) => { all = l; if (!all.some((s) => s.cat === cat) && all.length) cat = all[0].cat; chipsFill(); fill(); }, () => { cnt.textContent = 'Sounds could not load.'; });
+      body.append(h('button', { class: 'btn', onclick: () => edit(() => { const m = M.mainTrack(S.p); m.clips.forEach((x, i) => { if (i > 0) x.tr = T.copyOf(c.tr); }); }) }, 'Apply to all cuts'));
     }
   };
 

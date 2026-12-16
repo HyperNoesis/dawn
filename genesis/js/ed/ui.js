@@ -119,6 +119,7 @@
           if (opt.audio || info.kind === 'audio') c = M.baseClip({ type: 'audio', assetId: id, start: t, dur: info.dur || 3, in: 0 });
           else if (info.kind === 'image') c = M.baseClip({ type: 'image', assetId: id, start: t, dur: anim ? Math.max(1, Math.min(10, anim.total)) : 3 });
           else c = M.baseClip({ type: 'video', assetId: id, start: t, dur: info.dur || 3 });
+          if (opt.mark) opt.mark(c);
           if (opt.overlay && c.type !== 'audio') { c.tf.s = 0.5; c.tf.x = 0.2; c.tf.y = 0.22; M.addClip(S.p, c, { overlay: true }); } else M.addClip(S.p, c);
           if (!firstNew) firstNew = c.id; n++; makeProxy(id, it.blob, info);
         } catch (e) { toast((it.name || 'File') + ': ' + (e.message || 'could not be imported')); }
@@ -180,7 +181,7 @@
       out.push(split); if (c.type === 'image') out.push(['speed', 'Length', 'gauge'], ['motion', 'Auto motion', 'sparkles', () => edit(() => { M.autoMotion(S.p, c); })]); if (c.type === 'video') out.push(['speed', 'Speed', 'gauge'], ['reverse', c.rev ? 'Reversed' : 'Reverse', 'rewind', () => edit(() => { M.toggleReverse(c); })], ['volume', 'Volume', 'volume']);
       out.push(['crop', 'Crop & mask', 'crop'], ['key', 'Cutout', 'cutout']); if (c.type === 'video') out.push(['captions', 'Captions', 'caption']);
       out.push(['transform', 'Animation', 'diamond'], ['filters', 'Filters', 'wand'], ['adjust', 'Adjust', 'sliders']);
-      if (f.tr.kind === 'main' && f.tr.clips[0] !== c) out.push(['transition', 'Transition', 'trans']);
+      if (M.trPrev(S.p, c)) out.push(['transition', 'Transition', 'trans']);
       out.push(['effects', 'Effects', 'sparkles'], dup);
       if (c.type === 'video') out.push(['silence', 'Cut silences', 'scissors', () => removeSilences(c)], ['hlt', 'Highlights', 'sparkles', () => makeHighlights(c)], ['reframe', 'Auto-reframe', 'crop', () => autoReframe(c)], ['freeze', 'Freeze', 'image', () => freezeFrame(c)], ['extract', 'Extract audio', 'audio', () => edit(() => { S.sel = M.detachAudio(S.p, c).id; })], ['mute', c.muted ? 'Unmute' : 'Mute', 'volume', () => edit(() => { c.muted = !c.muted; })]);
       out.push(copy, del);
@@ -190,7 +191,7 @@
     else if (c.type === 'fx') out.push(['effects', 'Effect', 'sparkles'], split, dup, copy, del);
     else if (c.type === 'adjust') out.push(['adjust', 'Adjust', 'sliders'], ['filters', 'Filters', 'wand'], split, dup, copy, del);
     else if (c.type === 'gap') out.push(split, dup, copy, del);
-    else if (c.type === 'compound') out.push(split, ['volume', 'Volume', 'volume'], ['transform', 'Animation', 'diamond'], ['filters', 'Filters', 'wand'], ['adjust', 'Adjust', 'sliders'], ['crop', 'Crop & mask', 'crop'], ...(f.tr.kind === 'main' && f.tr.clips[0] !== c ? [['transition', 'Transition', 'trans']] : []), dup, copy, del);
+    else if (c.type === 'compound') out.push(split, ['volume', 'Volume', 'volume'], ['transform', 'Animation', 'diamond'], ['filters', 'Filters', 'wand'], ['adjust', 'Adjust', 'sliders'], ['crop', 'Crop & mask', 'crop'], ...(M.trPrev(S.p, c) ? [['transition', 'Transition', 'trans']] : []), dup, copy, del);
     if (!f.tr.locked && c.type !== 'sticker' && c.type !== 'gap') out.push(['delleft', 'Delete left', 'trash', () => deleteSide(c, 'left')], ['delright', 'Delete right', 'trash', () => deleteSide(c, 'right')]);
     out.push(['selafter', 'Select later', 'layers', () => selectSide('later')], ['selbefore', 'Select earlier', 'layers', () => selectSide('earlier')]);
     out.push(['multi', 'Select many', 'layers', () => { S.multi = [c.id]; renderTimeline(); renderTools(); toast('Tap clips to add or remove them'); }]);
@@ -343,7 +344,7 @@
     if (sel && M.hasKf(c)) M.kfTimes(c).forEach((t) => el.append(h('i', { class: 'kfm', 'data-t': t, style: 'left:' + (t * S.pps) + 'px', title: 'Keyframe' })));
     el.append(inn);
     if (sel && !tr.locked) el.append(h('i', { class: 'hd l', 'data-h': 'l' }), h('i', { class: 'hd r', 'data-h': 'r' }));
-    if (tr.kind === 'main' && i > 0) el.append(h('b', { class: 'trb' + (c.tr ? ' on' : ''), 'data-id': c.id }, I('trans', 14)));
+    if (M.trPrev(S.p, c)) el.append(h('b', { class: 'trb' + (c.tr ? ' on' : ''), 'data-id': c.id }, I('trans', 14)));
     return el;
   }
   async function fillThumbs(strip, c, a) {

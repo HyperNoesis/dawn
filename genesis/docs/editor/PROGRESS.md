@@ -244,3 +244,10 @@ Plan ticks "[~]" mean built and tested in headless Chromium, not yet on a phone.
 - F459 to F464 families were mostly in the 70-effect GPU library already (Blur: zoom, spin, motion, tilt shift; Lens: fisheye, chromatic shift, lens flare; Light: leak, rays, bokeh; Retro: CRT, film burn, old film; Distort: 14). Added what was missing: Gaussian Blur, Light Sweep, Anamorphic Flare, Film Dust, Super 8 (79 GPU effects now).
 - Checked: `tools/unit/s35-fx.test.js`, `tests/editor_s34_e2e.py` (5 shaders compile, reorder, undo). Looks of the new shaders not judged by eye, no phone, no export compare.
 - Limit: the two shaders with many taps (Gaussian 81, Anamorphic 25) are heavier on a low-end phone; speed not measured.
+
+## 2026-12-16: Step 2.14 Transitions
+- F488 easing (Default + 8 curves, `tr.ease`), F489 direction for slide, wipe, zigzag, spin, circle (`tr.dir`), F490 sound (a linked audio clip tagged `trFor`, 79 sounds), F493 transitions between touching picture clips on an overlay track (`M.plan`, `M.trPrev`), F494 stars on the 15 built-in transitions plus a Favourites strip shared with the library stars. Code: `js/ed/s36-trans.js`, hooks in `model.js`, `engine.js` (`_trans`), `panels.js`, `ui.js`.
+- Checked: `tools/unit/s36-trans.test.js`, `tests/editor_s36_e2e.py` (37 checks, headless Chromium; all 15 built-in transitions pixel-identical to before when no easing or direction is set). Existing editor suites still pass.
+- Limits: on overlay transitions the clips' opacity and blend are ignored and Flash whitens the whole frame; library (`gl.*`) transitions have no direction; no editor for custom curves; the sound does not follow if the cut moves, and Apply to all cuts does not copy it. Export pixels not compared, not tried on a phone, so items stay `[~]`.
+- Plan markers for 2.1 and 2.2 corrected to `[~]` (built 2026-12-13, see above).
+

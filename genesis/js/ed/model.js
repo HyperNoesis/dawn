@@ -501,6 +501,14 @@
     return f.join(' ') || 'none';
   }
 
+  const TR_VIS = { video: 1, image: 1, compound: 1 };
+  /* the clip this clip's transition would start from: the one before it on the main track, or the touching one before it on an overlay track (F493) */
+  function trPrev(p, c) {
+    const f = findClip(p, c.id); if (!f || (f.tr.kind !== 'main' && f.tr.kind !== 'overlay')) return null;
+    const cl = f.tr.clips.slice().sort((x, y) => x.start - y.start), i = cl.indexOf(f.c); if (i < 1) return null; const a = cl[i - 1];
+    if (f.tr.kind === 'overlay' && !(TR_VIS[a.type] && TR_VIS[c.type] && Math.abs(c.start - (a.start + a.dur)) < 0.02)) return null;
+    return a;
+  }
   /* ---------- plan: what is on screen at time t ---------- */
   function plan(p, t) {
     const items = [];
@@ -512,12 +520,21 @@
           const a = cl[i], b = cl[i + 1];
           if (b.tr && !a.disabled && !b.disabled && Math.abs(b.start - (a.start + a.dur)) < 0.02) {
             const d = Math.min(b.tr.dur, a.dur, b.dur), a0 = b.start - d / 2;
-            if (t >= a0 && t < a0 + d) { items.push({ a, b, type: b.tr.type, p: (t - a0) / d }); return; }
+            if (t >= a0 && t < a0 + d) { items.push({ a, b, type: b.tr.type, p: (t - a0) / d, tr: b.tr }); return; }
           }
         }
         const c = cl.find((x) => t >= x.start && t < x.start + x.dur); if (c && !c.disabled) items.push({ c, main: true });
       } else if (tr.kind === 'overlay') {
-        tr.clips.forEach((c) => { if (!c.disabled && t >= c.start && t < c.start + c.dur) items.push({ c }); });
+        /* F493: two touching picture clips on one overlay track can have a transition, same rules as the main track */
+        const cl = tr.clips.slice().sort((x, y) => x.start - y.start), pair = new Set();
+        for (let i = 0; i < cl.length - 1; i++) {
+          const a = cl[i], b = cl[i + 1];
+          if (b.tr && !a.disabled && !b.disabled && TR_VIS[a.type] && TR_VIS[b.type] && Math.abs(b.start - (a.start + a.dur)) < 0.02) {
+            const d = Math.min(b.tr.dur, a.dur, b.dur), a0 = b.start - d / 2;
+            if (t >= a0 && t < a0 + d) { items.push({ a, b, type: b.tr.type, p: (t - a0) / d, tr: b.tr, ov: true }); pair.add(a); pair.add(b); }
+          }
+        }
+        cl.forEach((c) => { if (!pair.has(c) && !c.disabled && t >= c.start && t < c.start + c.dur) items.push({ c }); });
       }
     });
     return items;
@@ -620,6 +637,6 @@
   root.EdModel = { boomerang, loopClip, setRemap, DECO_COLORS, FX_PARAMS, fxParams, fxParam, fxVal, setFxParam, resetFxParams, setFxKind, fxStackAt, fxTargetsAt, fxOrphan, setFxTarget, stackFx, moveFxInStack, uid, clamp, clone, RATIOS, ratioOf, customId, FILTERS, ADJ, ADJ_KEYS, FX, TRANSITIONS, pickCuts, cutAt, findSilences, findHighlights, cutRanges, reframeOffset, TEXT_PRESETS, TEXT_TEMPLATES, templateClip, FONTS, ANIM_IN, ANIM_OUT, ANIM_LOOP, STICKERS, BLENDS, MASKS, CK_COLORS, ckOf, cutoutOn, CROP_RATIOS, SPEED_CURVES, KF_PROPS, KF_PRESETS, KF_TRACKS, CLIP_IN, CLIP_OUT, COMBOS, toggleVolKf, moveKf, kfNear, clearMotion, autoMotion, autoMotionAll,
     hasCurve, mAt, srcAt, rateAt, ltAt, cut, trimL, trimR, toggleReverse, setCurve, pasteClip, duckGain, copyGrade, COMPS, masterOf, lufsOf, toggleMarker, detachAudio, reattachAudio, eqOf, VOICES, voiceOf, DENOISE, denoiseOf, EQ_BANDS, cropOf, maskOf, parseSRT, toSRT, cropToRatio,
     newProject, baseClip, textClip, stickerClip, shapeClip, SHAPE_GLYPH, WM_POS, fxClip, kindOfClip, findClip, duration, trackAudible, audible, mainTrack, repack, overlaps, laneFor, tidy, displayLanes, addClip, removeClip, dupClip, splitAt, moveClip,
-    srcLimit, setSpeed, setLength, stretch, MIN_SPEED, MAX_SPEED, MAX_PLAY_RATE, maxDur, ease, propAt, EASINGS, parseBz, bezier, easeFn, setEase, easeAt, kfTimes, upsertKf, hasKf, hasKfAt, setProp, toggleKf, applyKfPreset, effAdj, cssFilter, plan, activeOf, detectBeats, snap, History, restore, fmt };
+    srcLimit, setSpeed, setLength, stretch, MIN_SPEED, MAX_SPEED, MAX_PLAY_RATE, maxDur, ease, propAt, EASINGS, parseBz, bezier, easeFn, trPrev, setEase, easeAt, kfTimes, upsertKf, hasKf, hasKfAt, setProp, toggleKf, applyKfPreset, effAdj, cssFilter, plan, activeOf, detectBeats, snap, History, restore, fmt };
   if (typeof module !== 'undefined') module.exports = root.EdModel;
 })(typeof window !== 'undefined' ? window : globalThis);
