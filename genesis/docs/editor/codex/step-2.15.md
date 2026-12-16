@@ -1,0 +1,60 @@
+# Step 2.15 — Stickers, drawing and graphics
+
+Status: in progress. This contract separates already-present code from the proposed behavior for missing items.
+
+## Existing items
+
+### F496 — Animated sticker library
+- **User action:** Open Stickers and tap a thumbnail in the Animated section.
+- **Project data:** The selected local WebP is imported as a media asset and added as an overlay clip; its initial transform is set to a small on-canvas placement.
+- **Preview/export:** The existing animated-image decoder and editor engine select frames from the playhead time, so the imported animated image follows the ordinary preview/export render path.
+- **Files already present:** `js/ed/anim-stickers.js`, `js/ed/anim.js`, `js/ed/engine.js`, `assets/library/animated/index.json`. This feature is not being rebuilt.
+
+### F497 — Sticker search
+- **User action:** In Stickers, type into **Search animated stickers**. The query filters the names in the existing Animated library; clearing the query restores all entries. Tap a result to use the existing import action.
+- **Project data:** Searching changes only panel presentation. Choosing a result uses F496's existing asset import and overlay-clip path.
+- **Preview/export:** Search itself does not alter pixels. A chosen animated sticker is previewed/exported by the existing animated-clip renderer.
+- **Files planned:** new `js/ed/s38-sticker-search.js`; registration in `editor-pro.html` and `sw.js`; `tools/unit/s38-sticker-search.test.js` and `tests/editor_s38_e2e.py`.
+
+## Remaining items — implementation contracts
+
+### F500 — Drawing and doodle tool
+- **User action:** Open Stickers > Draw, choose colour and stroke width, draw on the preview with touch or pointer, then finish the stroke.
+- **Project data:** Store strokes as normalized canvas-coordinate point arrays with colour and width on an editable overlay clip; create/update them through `edit()` so undo restores the previous drawing.
+- **Preview/export:** The engine paints the same vector strokes at the current canvas size in both preview and export. Drawing controls stay outside the exported frame.
+- **Planned files:** a new `js/ed/s39-doodle.js`, with small hooks in `panels.js`, `model.js`, `engine.js`, `editor-pro.html` and `sw.js`; unit and editor e2e tests.
+
+### F501 — Lottie import
+- **User action:** Choose Import Lottie in Stickers and select a local `.json` animation file.
+- **Project data:** Validate and retain the animation data as an imported asset; the timeline clip stores its asset reference, duration and transform.
+- **Preview/export:** The same on-device frame evaluator must render the current animation time in preview and export. No CDN, paid API or remote renderer is allowed.
+- **Planned files:** a new `js/ed/s40-lottie.js`, plus bounded hooks in `panels.js`, `model.js`, `engine.js`, `editor-pro.html` and `sw.js`. Supported Lottie features must be stated explicitly; do not advertise unsupported JSON as working.
+
+### F504 — QR code sticker
+- **User action:** Choose QR Code in Stickers, enter text or a URL, and add the generated code to the canvas.
+- **Project data:** Store the payload and generated matrix (or a locally generated image asset) on an editable overlay clip; changes are undoable.
+- **Preview/export:** Draw the same high-contrast QR matrix in the engine for preview and export.
+- **Existing foundation / planned files:** reuse the local `js/qr.js` encoder (`VS.QR.encode`, byte mode, versions 1–10); integrate it with a new `js/ed/s41-qr-sticker.js`, `panels.js`, `editor-pro.html` and `sw.js`.
+
+### F505 — Progress bar and timer graphics
+- **User action:** Choose Progress bar or Timer in Stickers, set its appearance and timing, then add it to the timeline.
+- **Project data:** Store graphic kind, style, range and timing on an overlay clip; values derive deterministically from project time, not wall-clock time.
+- **Preview/export:** The same time-derived value is drawn by the engine in preview and export.
+- **Planned files:** a new `js/ed/s42-progress-timer.js` and limited hooks in `panels.js`, `model.js`, `engine.js`, `editor-pro.html` and `sw.js`.
+
+### F506 — Social handle and subscribe cards
+- **User action:** Choose a Social handle or Subscribe card in Stickers, enter the displayed handle/channel text, and add it to the timeline.
+- **Project data:** Store editable card type, text and style on an overlay clip, with creation and edits routed through `edit()`.
+- **Preview/export:** The same card renderer is used for both preview and export; no Genesis watermark or unrequested end card is added.
+- **Planned files:** a new `js/ed/s43-social-cards.js` and limited hooks in `panels.js`, `model.js`, `engine.js`, `editor-pro.html` and `sw.js`.
+
+## Test-first record
+
+- `tools/unit/s38-sticker-search.test.js` is written first and currently fails because `js/ed/s38-sticker-search.js` does not yet exist. This is the expected pre-build failure.
+- `tests/editor_s38_e2e.py` checks actual filtering in the 390×844 editor. It is authored but not run here; a full checkout/browser test server is unavailable.
+- The existing animated library contains a local JSON index of 36 names. The proposed search only covers that Animated library, not a semantic search over the emoji palette.
+
+## Hard limits
+
+- New files must remain vanilla JS and local/on-device. Every project-data edit uses the existing undo-aware `edit()` path.
+- Do not mark any feature [x]. Phone and export behavior remain unverified until the browser/device checks are actually run.

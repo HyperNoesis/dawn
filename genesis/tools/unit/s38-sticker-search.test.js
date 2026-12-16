@@ -1,0 +1,13 @@
+'use strict';
+const assert = require('assert');
+const S = require('../../js/ed/s38-sticker-search.js');
+const names = ['joy', 'heart-eyes', 'red-heart', 'party-popper', 'gift-heart', 'sunglasses-face'];
+assert.deepStrictEqual(S.searchNames(names, ''), names, 'empty query returns the full list');
+assert.deepStrictEqual(S.searchNames(names, 'HEART'), ['heart-eyes', 'red-heart', 'gift-heart'], 'case-insensitive partial match');
+assert.deepStrictEqual(S.searchNames(names, 'party popper'), ['party-popper'], 'hyphens are treated as spaces');
+assert.deepStrictEqual(S.searchNames(names, 'sunglasses face'), ['sunglasses-face'], 'all query words must match');
+assert.deepStrictEqual(S.searchNames(names, 'unknown'), [], 'no result stays empty');
+assert.deepStrictEqual(names, ['joy', 'heart-eyes', 'red-heart', 'party-popper', 'gift-heart', 'sunglasses-face'], 'input list is not mutated');
+assert.deepStrictEqual(S.searchNames(null, 'heart'), [], 'invalid list is safe');
+assert.deepStrictEqual(S.searchNames(names, null), names, 'missing query behaves as empty');
+console.log('s38 sticker search: ok');
