@@ -1,4 +1,4 @@
-"""Step 2.12 in the page: wheels, HSL and curves, checked by pixels. Serve genesis/ on :8765."""
+"""Steps 2.12 and 2.13 in the page, checked by pixels. Serve genesis/ on :8765."""
 from playwright.sync_api import sync_playwright
 errs=[]
 def ok(c,m):
@@ -63,5 +63,16 @@ with sync_playwright() as p:
     ok(ev("localStorage.getItem('genesis.fav.fl')").find(fid)>=0,"favourite is stored on the device")
     pg.locator("[data-lib=filters] [data-filter]").first.evaluate("e=>e.click()"); pg.wait_for_timeout(250)
     ok(ev(clip+".filter.id")==fid,"tapping a favourite applies it")
+    # 2.13: new GPU effect shaders compile; F456 reorder
+    for fid in ['gauss','sweep','anamflare','dust','super8']:
+        r=ev("(id)=>{const g=EdGLFx.compile('gx.'+id);return !!g}",fid); ok(r,"shader gx.%s compiles"%fid)
+    ev("()=>{const s=EdUI.S,M=EdModel,c="+clip+";const f=M.fxClip(c.start,'gx.super8');f.dur=c.dur;M.addClip(s.p,f);const g=M.stackFx(s.p,f,'gx.sweep');s.sel=f.id;s.eng.t=c.start+0.5;s.eng.refresh()}"); pg.wait_for_timeout(300); openp('effects')
+    names=lambda: ev("EdModel.fxStackAt(EdUI.S.p,EdUI.S.eng.t).map(c=>c.fx)")
+    ok(names()==['gx.super8','gx.sweep'],"stack order before %s"%names())
+    ok(pg.locator("[data-stack]").count()==2,"stack list shows 2 effects")
+    pg.locator("[data-stack] [data-act=fx-down]").first.evaluate("e=>e.click()"); pg.wait_for_timeout(300)
+    ok(names()==['gx.sweep','gx.super8'],"down button reorders %s"%names())
+    ev("async()=>{const e=EdUI.S.eng;await e.renderAt(e.t)}"); ok(ev("!EdGLFx.failed().length"),"no shader failed while rendering the stack")
+    ev("()=>EdUI.kit.undo()"); pg.wait_for_timeout(200); ok(names()==['gx.super8','gx.sweep'],"undo restores the order")
     br.close()
 print("FAILED" if errs else "all passed"); raise SystemExit(1 if errs else 0)

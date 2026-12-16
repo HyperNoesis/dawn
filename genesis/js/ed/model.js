@@ -103,6 +103,15 @@
   function stackFx(p, f, fx) {
     const c = fxClip(f.start, fx); c.dur = f.dur; if (f.target) c.target = f.target; return addClip(p, c);
   }
+  /* F456: move an effect one place down or up in the stack at its start. The order is the order of the effect lanes, so the two clips trade lanes
+     when that is free, and the two lanes trade places when it is not. Returns false when there is nowhere to go. */
+  function moveFxInStack(p, c, dir) {
+    const st = fxStackAt(p, c.start + Math.min(0.05, c.dur / 2)), i = st.indexOf(c), o = st[i + dir]; if (i < 0 || !o) return false;
+    const ta = p.tracks.find((t) => t.clips.includes(c)), tb = p.tracks.find((t) => t.clips.includes(o)); if (!ta || !tb || ta === tb) return false;
+    const hit = (t, x, but) => t.clips.some((q) => q !== but && q !== x && q.start < x.start + x.dur - 1e-6 && x.start < q.start + q.dur - 1e-6);
+    if (!hit(tb, c, o) && !hit(ta, o, c)) { ta.clips.splice(ta.clips.indexOf(c), 1); tb.clips.splice(tb.clips.indexOf(o), 1); tb.clips.push(c); ta.clips.push(o); ta.clips.sort((x, y) => x.start - y.start); tb.clips.sort((x, y) => x.start - y.start); return true; }
+    const ia = p.tracks.indexOf(ta), ib = p.tracks.indexOf(tb); p.tracks[ia] = tb; p.tracks[ib] = ta; return true;
+  }
   const TRANSITIONS = [
     { id: 'fade', n: 'Dissolve' }, { id: 'black', n: 'Dip Black' }, { id: 'white', n: 'Flash' }, { id: 'slideL', n: 'Slide Left' },
     { id: 'slideR', n: 'Slide Right' }, { id: 'slideU', n: 'Slide Up' }, { id: 'slideD', n: 'Slide Down' }, { id: 'zoom', n: 'Zoom In' }, { id: 'zoomout', n: 'Zoom Out' },
@@ -608,7 +617,7 @@
 
   const fmt = (s) => { s = Math.max(0, s || 0); const m = Math.floor(s / 60), r = s - m * 60; return m + ':' + (r < 10 ? '0' : '') + r.toFixed(1); };
 
-  root.EdModel = { boomerang, loopClip, setRemap, DECO_COLORS, FX_PARAMS, fxParams, fxParam, fxVal, setFxParam, resetFxParams, setFxKind, fxStackAt, fxTargetsAt, fxOrphan, setFxTarget, stackFx, uid, clamp, clone, RATIOS, ratioOf, customId, FILTERS, ADJ, ADJ_KEYS, FX, TRANSITIONS, pickCuts, cutAt, findSilences, findHighlights, cutRanges, reframeOffset, TEXT_PRESETS, TEXT_TEMPLATES, templateClip, FONTS, ANIM_IN, ANIM_OUT, ANIM_LOOP, STICKERS, BLENDS, MASKS, CK_COLORS, ckOf, cutoutOn, CROP_RATIOS, SPEED_CURVES, KF_PROPS, KF_PRESETS, KF_TRACKS, CLIP_IN, CLIP_OUT, COMBOS, toggleVolKf, moveKf, kfNear, clearMotion, autoMotion, autoMotionAll,
+  root.EdModel = { boomerang, loopClip, setRemap, DECO_COLORS, FX_PARAMS, fxParams, fxParam, fxVal, setFxParam, resetFxParams, setFxKind, fxStackAt, fxTargetsAt, fxOrphan, setFxTarget, stackFx, moveFxInStack, uid, clamp, clone, RATIOS, ratioOf, customId, FILTERS, ADJ, ADJ_KEYS, FX, TRANSITIONS, pickCuts, cutAt, findSilences, findHighlights, cutRanges, reframeOffset, TEXT_PRESETS, TEXT_TEMPLATES, templateClip, FONTS, ANIM_IN, ANIM_OUT, ANIM_LOOP, STICKERS, BLENDS, MASKS, CK_COLORS, ckOf, cutoutOn, CROP_RATIOS, SPEED_CURVES, KF_PROPS, KF_PRESETS, KF_TRACKS, CLIP_IN, CLIP_OUT, COMBOS, toggleVolKf, moveKf, kfNear, clearMotion, autoMotion, autoMotionAll,
     hasCurve, mAt, srcAt, rateAt, ltAt, cut, trimL, trimR, toggleReverse, setCurve, pasteClip, duckGain, copyGrade, COMPS, masterOf, lufsOf, toggleMarker, detachAudio, reattachAudio, eqOf, VOICES, voiceOf, DENOISE, denoiseOf, EQ_BANDS, cropOf, maskOf, parseSRT, toSRT, cropToRatio,
     newProject, baseClip, textClip, stickerClip, shapeClip, SHAPE_GLYPH, WM_POS, fxClip, kindOfClip, findClip, duration, trackAudible, audible, mainTrack, repack, overlaps, laneFor, tidy, displayLanes, addClip, removeClip, dupClip, splitAt, moveClip,
     srcLimit, setSpeed, setLength, stretch, MIN_SPEED, MAX_SPEED, MAX_PLAY_RATE, maxDur, ease, propAt, EASINGS, parseBz, bezier, easeFn, setEase, easeAt, kfTimes, upsertKf, hasKf, hasKfAt, setProp, toggleKf, applyKfPreset, effAdj, cssFilter, plan, activeOf, detectBeats, snap, History, restore, fmt };

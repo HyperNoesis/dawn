@@ -574,12 +574,12 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 *Build with:* Effect manifest (JSON) + WGSL/GLSL shader; same file drives preview tile and export
 
-- [ ] F456 Reorder effect stack
-- [ ] F459 Blur family: gaussian, radial, zoom, motion, tilt-shift
-- [ ] F460 Lens family: fisheye, chromatic aberration, anamorphic flare
-- [ ] F461 Light family: leaks, sweeps, rays, bokeh
-- [ ] F462 Retro family: CRT, film burn, dust, super 8
-- [ ] F464 Distort family: ripple, swirl, bulge, kaleidoscope
+- [~] F456 Reorder effect stack
+- [~] F459 Blur family: gaussian, radial, zoom, motion, tilt-shift
+- [~] F460 Lens family: fisheye, chromatic aberration, anamorphic flare
+- [~] F461 Light family: leaks, sweeps, rays, bokeh
+- [~] F462 Retro family: CRT, film burn, dust, super 8
+- [~] F464 Distort family: ripple, swirl, bulge, kaleidoscope
 
 **Done when:** all 6 items meet the definition of done in Part 1
 

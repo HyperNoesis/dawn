@@ -238,3 +238,9 @@ Plan ticks "[~]" mean built and tested in headless Chromium, not yet on a phone.
 - Both were already in the app: 429 original filters in 12 categories (`filters-lib.js`) with search, categories and a star per filter (`library-ui.js`, saved on the device). The plan still showed them open; now `[~]`.
 - Checked in `tests/editor_s34_e2e.py` (category count, favourite stored and applied). Not on a phone. Step 2.12 now has no open items; all 12 are `[~]`.
 - Limit: favourites are per device, not synced.
+
+## 2026-12-16: Step 2.13 Video effects
+- F456 reorder: the stack list in the Effects panel has up and down buttons per effect (`M.moveFxInStack`, trades lanes, or trades lane positions when a lane is busy). Undo works.
+- F459 to F464 families were mostly in the 70-effect GPU library already (Blur: zoom, spin, motion, tilt shift; Lens: fisheye, chromatic shift, lens flare; Light: leak, rays, bokeh; Retro: CRT, film burn, old film; Distort: 14). Added what was missing: Gaussian Blur, Light Sweep, Anamorphic Flare, Film Dust, Super 8 (75 effects now).
+- Checked: `tools/unit/s35-fx.test.js`, `tests/editor_s34_e2e.py` (5 shaders compile, reorder, undo). Looks of the new shaders not judged by eye, no phone, no export compare.
+- Limit: the two shaders with many taps (Gaussian 81, Anamorphic 25) are heavier on a low-end phone; speed not measured.

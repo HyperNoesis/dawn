@@ -286,6 +286,10 @@
     if (orphan) body.append(h('p', { class: 'mut' }, 'The clip this effect was pinned to is gone, so it shows nothing. Choose Everything or another clip.'));
     const st = M.fxStackAt(S.p, S.eng.t);
     if (st.length > 1) body.append(h('p', { class: 'mut' }, st.length + ' effects are stacked here, drawn bottom to top in the order of the timeline lanes.'));
+    if (st.length > 1) body.append(h('div', { class: 'stackl', role: 'list', 'aria-label': 'Effects stacked here, first is drawn first' }, st.map((c, i) => h('div', { class: 'row', role: 'listitem', 'data-stack': c.id },
+      h('span', { class: c === cur ? '' : 'mut' }, (i + 1) + '. ' + ((M.FX.find((f) => f.id === c.fx) || {}).n || c.fx)),
+      h('button', { class: 'chip', 'data-act': 'fx-up', 'aria-label': 'Draw earlier', disabled: i === 0, onclick: () => { edit(() => { M.moveFxInStack(S.p, c, -1); }); } }, '↑'),
+      h('button', { class: 'chip', 'data-act': 'fx-down', 'aria-label': 'Draw later', disabled: i === st.length - 1, onclick: () => { edit(() => { M.moveFxInStack(S.p, c, 1); }); } }, '↓')))));
     body.append(h('button', { class: 'btn', onclick: () => { edit(() => { const c = M.stackFx(S.p, cur, cur.fx); S.sel = c.id; }); } }, 'Add another effect on top'));
   }
   /* ---------- effects ---------- */
