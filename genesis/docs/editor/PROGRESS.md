@@ -262,3 +262,9 @@ Plan ticks "[~]" mean built and tested in headless Chromium, not yet on a phone.
 - Checked: existing `tools/unit/s121.test.js` passed with upstream logic in an isolated Node fixture: `PASS s121: seeded render, fillers and retakes, shortcuts, safe areas, saver, model sizes`.
 - Not checked: `tests/editor_s121_e2e.py`, real Whisper output, live browser undo, exported media bytes, phone and desktop behaviour.
 - Limits: known-word and pause heuristics only; the UI deliberately marks candidates for review before cutting, and speech recognition may omit fillers. Keep [~].
+
+## 2026-12-16: Step 2.15 (partial; F497 only)
+- Built: F497 searchable animated-sticker names in new `js/ed/s38-sticker-search.js`; registered in `editor-pro.html` and shell cache v308. F496 library/import remains existing code.
+- Checked: test-first red failure confirmed the module was absent; after implementation `node --check` and `tools/unit/s38-sticker-search.test.js` pass (`s38 sticker search: ok`).
+- Not checked: `tests/editor_s38_e2e.py`, live 390px browser, sticker insertion after filtering, animation preview/export, physical phone and desktop.
+- Limits: current search covers the 36-name animated library only, not the emoji palette or semantic image search; other Step 2.15 items remain open.

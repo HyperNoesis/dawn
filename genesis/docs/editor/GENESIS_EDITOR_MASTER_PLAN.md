@@ -595,7 +595,7 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 **Done when:** all 5 items meet the definition of done in Part 1
 
-### [ ] Step 2.15: Stickers and graphics
+### [~] Step 2.15: Stickers and graphics
 
 *Build with:* Vector (Lottie) and image layers
 
@@ -2297,7 +2297,7 @@ Supabase for accounts (already present), object storage for sync with resumable 
 |---|---|---|---|
 | F495 | Emoji stickers | ✅ Have | 1 |
 | F496 | Animated sticker library | ⬜ Build | 2 |
-| F497 | Sticker search | ⬜ Build | 2 |
+| F497 | Sticker search | 🟡 Partial | 2 |
 | F498 | Import your own PNG or GIF sticker | ⬜ Build | 1 |
 | F499 | Shapes: rectangle, circle, line, arrow, star | ⬜ Build | 1 |
 | F500 | Drawing and doodle tool | ⬜ Build | 2 |
