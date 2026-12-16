@@ -129,7 +129,7 @@
   }
 
   /* ---------- toolbar ---------- */
-  const ROOT = [['media', 'Media', 'film'], ['text', 'Text', 'text'], ['audio', 'Audio', 'music'], ['effects', 'Effects', 'sparkles'], ['captions', 'Captions', 'caption'], ['canvas', 'Ratio', 'crop'], ['sticker', 'Stickers', 'smile'], ['overlay', 'Overlay', 'layers'], ['filters', 'Filters', 'wand'], ['adjust', 'Adjust', 'sliders']];
+  const ROOT = [['media', 'Media', 'film'], ['text', 'Text', 'text'], ['audio', 'Audio', 'music'], ['effects', 'Effects', 'sparkles'], ['captions', 'Captions', 'caption'], ['canvas', 'Ratio', 'crop'], ['sticker', 'Stickers', 'smile'], ['overlay', 'Overlay', 'layers'], ['filters', 'Filters', 'wand'], ['adjust', 'Adjust', 'sliders'], ['brand', 'Brand', 'sparkles']];
   const TRACK_MSG = { hidden: ['Track hidden from preview and export', 'Track shown'], locked: ['Track locked', 'Track unlocked'], muted: ['Track muted', 'Track sound on'], solo: ['Only soloed tracks are heard', 'Solo off'] };
   function toggleTrack(tr, key) { edit(() => { tr[key] = !tr[key]; }); toast(TRACK_MSG[key][tr[key] ? 0 : 1]); }
   /* linked and grouped clips move, split and delete together (js/ed/timeline-ops.js) */
@@ -193,6 +193,7 @@
     else if (c.type === 'gap') out.push(split, dup, copy, del);
     else if (c.type === 'compound') out.push(split, ['volume', 'Volume', 'volume'], ['transform', 'Animation', 'diamond'], ['filters', 'Filters', 'wand'], ['adjust', 'Adjust', 'sliders'], ['crop', 'Crop & mask', 'crop'], ...(M.trPrev(S.p, c) ? [['transition', 'Transition', 'trans']] : []), dup, copy, del);
     if (!f.tr.locked && c.type !== 'sticker' && c.type !== 'gap') out.push(['delleft', 'Delete left', 'trash', () => deleteSide(c, 'left')], ['delright', 'Delete right', 'trash', () => deleteSide(c, 'right')]);
+    out.push(['brand', 'Brand', 'sparkles']);
     out.push(['selafter', 'Select later', 'layers', () => selectSide('later')], ['selbefore', 'Select earlier', 'layers', () => selectSide('earlier')]);
     out.push(['multi', 'Select many', 'layers', () => { S.multi = [c.id]; renderTimeline(); renderTools(); toast('Tap clips to add or remove them'); }]);
     if (clipboard()) out.push(['paste', 'Paste', 'paste', pasteClip]);
