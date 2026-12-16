@@ -116,5 +116,7 @@
   }
 
   root.EdHome = { folders, filter, orphans, bytes, render, moveTo, pickCover };
+  /* the editor can start before this file has loaded: draw the list that was skipped */
+  if (root.EdUI && root.document && !root.document.getElementById('home').hidden) root.EdUI.renderHome();
   if (typeof module !== 'undefined') module.exports = root.EdHome;
 })(typeof window !== 'undefined' ? window : globalThis);

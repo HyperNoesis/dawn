@@ -203,3 +203,9 @@ Code: js/ed/edit-tools.js, js/ed/edit-ui.js, plus hooks in model, engine, export
 Tests: tests/editor_edit.test.js, tests/editor_edit_e2e.py (13 checks). Not tested with a real finger on a phone; compound and adjustment layers in export not compared pixel by pixel.
 The zip was built on an older copy with its own step 2.2; only 2.3 was merged. The zip's 2.2 (bin-logic, bin-ui, media-info) was left out because the branch already has 2.2 in s22-bin.js.
 Plan ticks "[~]" mean built and tested in headless Chromium, not yet on a phone.
+
+## 2026-12-16: Step 2.6 pen mask, brush mask, cutout edge brush
+- F196 pen mask (tap to add points, drag to move, curved option), F197 brush mask (paint and rub out), F211 cutout edge brush (keep and remove). Code: `js/ed/s31-draw-mask.js`, `js/ed/maskgeom.js`, `js/ed/engine.js`.
+- A cutout brush stroke stays in the same place on the source picture for the whole clip.
+- Also fixed: on a slow load the home project list could stay blank (the editor started before `s21-home.js` had loaded).
+- Checked: `tools/unit/s31-draw-mask.test.js`, all unit tests, `tests/editor_s31_e2e.py` (headless Chromium, phone width; cutout uses a stand-in matte, not the real model). Not checked on a real phone. Export runs; its pixels were not compared.

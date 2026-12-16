@@ -497,6 +497,7 @@
   async function renderHome() {
     $('#studio').hidden = true; const home = $('#home'); home.hidden = false; document.body.classList.remove('sheet-open');
     const list = await Store.listProjects();
+    if (!root.EdHome) return; /* s21-home.js is still loading; it draws the list when it arrives */
     root.EdHome.render(Object.assign(homeCtx(), { body: $('#homeBody'), card: projectCard, newCard: () => h('button', { class: 'pcard new', onclick: newProjectDialog }, h('div', { class: 'plus' }, I('plus', 34)), h('b', null, 'New project'), h('small', null, 'Start from a Genesis recording or your files')) }), list);
   }
   const homeCtx = () => ({ h, Store, modal, askText, confirmBox, toast, removeProject, refresh: renderHome });

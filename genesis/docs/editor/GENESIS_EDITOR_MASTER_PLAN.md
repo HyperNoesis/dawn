@@ -467,11 +467,11 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 *Build with:* Matting providers (on device first), mask textures in compositor
 
 - [~] F195 Mask: text shape
-- [ ] F196 Freeform pen mask
-- [ ] F197 Brush mask
+- [~] F196 Freeform pen mask
+- [~] F197 Brush mask
 - [~] F201 Mask keyframes
 - [~] F207 Luma key
-- [ ] F211 Cutout edge refine brush
+- [~] F211 Cutout edge refine brush
 - [~] F215 Cutout outline styles
 - [~] F216 Text behind person
 

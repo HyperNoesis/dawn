@@ -279,7 +279,13 @@
     const W = this._W; if (W.cv.width !== w || W.cv.height !== h) { W.cv.width = w; W.cv.height = h; }
     const x = W.x; x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; x.filter = 'none'; x.clearRect(0, 0, w, h); x.drawImage(s, 0, 0, w, h);
     if (ck && !(root.EdGpu && root.EdGpu.keyToContext(x, w, h, ck))) C.applyKey(x, w, h, ck);
-    if (mt || hq) { x.globalCompositeOperation = 'destination-in'; x.imageSmoothingQuality = 'high'; x.drawImage(hq || C.matteCanvas(mt), 0, 0, w, h); x.globalCompositeOperation = 'source-over'; }
+    if (mt || hq) { x.globalCompositeOperation = 'destination-in'; x.imageSmoothingQuality = 'high'; let matte = hq || C.matteCanvas(mt);
+      if (c.refine && c.refine.length && root.EdMaskGeom) { /* F211: the person's brush fixes go on the matte, so preview and export agree */
+        if (!this._R) this._R = document.createElement('canvas'); const R = this._R; if (R.width !== w || R.height !== h) { R.width = w; R.height = h; }
+        const r = R.getContext('2d'); r.setTransform(1, 0, 0, 1, 0, 0); r.globalCompositeOperation = 'source-over'; r.clearRect(0, 0, w, h); r.drawImage(matte, 0, 0, w, h);
+        root.EdMaskGeom.paintStrokes(r, c.refine, w, h); matte = R;
+      }
+      x.drawImage(matte, 0, 0, w, h); x.globalCompositeOperation = 'source-over'; }
     return { s: W.cv, sw: w, sh: h };
   };
   P._layer = function (c, t, L) {
