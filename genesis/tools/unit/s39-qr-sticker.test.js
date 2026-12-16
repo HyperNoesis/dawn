@@ -1,0 +1,13 @@
+'use strict';
+const assert = require('assert');
+const Q = require('../../js/ed/s39-qr-sticker.js');
+const calls = [];
+const ctx = { fillStyle: '', fillRect(x, y, w, h) { calls.push({ fill: this.fillStyle, x, y, w, h }); } };
+const matrix = { size: 3, get(x, y) { return [[true, false, true], [false, true, false], [true, true, false]][y][x]; } };
+assert.strictEqual(Q.drawQr(ctx, matrix, 4), 44, 'four-module quiet zone surrounds the matrix');
+assert.deepStrictEqual(calls[0], { fill: '#fff', x: 0, y: 0, w: 44, h: 44 }, 'white background includes the quiet zone');
+assert.strictEqual(calls.length, 7, 'one white base plus six dark modules');
+assert.deepStrictEqual(calls[1], { fill: '#000', x: 16, y: 16, w: 4, h: 4 }, 'first module begins inside the quiet zone');
+assert.throws(() => Q.drawQr(ctx, null), /QR matrix/);
+assert.throws(() => Q.drawQr(ctx, { size: 0, get() { return false; } }), /QR matrix/);
+console.log('s39 QR sticker: ok');
