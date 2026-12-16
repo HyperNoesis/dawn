@@ -209,3 +209,9 @@ Plan ticks "[~]" mean built and tested in headless Chromium, not yet on a phone.
 - A cutout brush stroke stays in the same place on the source picture for the whole clip.
 - Also fixed: on a slow load the home project list could stay blank (the editor started before `s21-home.js` had loaded).
 - Checked: `tools/unit/s31-draw-mask.test.js`, all unit tests, `tests/editor_s31_e2e.py` (headless Chromium, phone width; cutout uses a stand-in matte, not the real model). Not checked on a real phone. Export runs; its pixels were not compared.
+
+## 2026-12-16: Step 2.8 Animation and keyframes
+- New: keyframes for colour adjustments (F242), effect settings (F243), filter strength (F246), text size, spacing, outline width and colour (F247); copy and paste keyframes (F250); loops for video, photos and stickers (F256). Code: `js/ed/s32-keyframes.js`.
+- Already there: mask keyframes (F245, done as F201) and the curve editor (F249), which now also eases the new keys.
+- Motion presets no longer delete volume, colour, effect or text keyframes.
+- Checked: unit tests, `tests/editor_s32_e2e.py` (headless Chromium, phone width: brightness, paste, loop, text size). Effect, filter and text colour keys have no browser check. No export or real-phone check.

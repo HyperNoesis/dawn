@@ -1,0 +1,15 @@
+'use strict';
+const assert = require('assert');
+const M = require('../../js/ed/model.js'), K = require('../../js/ed/s32-keyframes.js');
+const c = { dur: 4, adj: { ex: 5 }, filter: { id: 'none', k: 100 }, text: { size: 20, color: '#000000' }, kf: {} };
+assert.strictEqual(K.resolve(c, 1), c, 'nothing keyframed: same clip');
+K.upsert(c, 'adj:br', 0, 0); K.upsert(c, 'adj:br', 2, 100); K.upsert(c, 'txt:color', 0, '#000000'); K.upsert(c, 'txt:color', 2, '#ffffff'); K.upsert(c, 'flt', 0, 40);
+const v = K.resolve(c, 1);
+assert.strictEqual(v.adj.br, 50); assert.strictEqual(v.adj.ex, 5); assert.strictEqual(c.adj.br, undefined, 'clip untouched');
+assert.strictEqual(v.text.color, '#808080'); assert.strictEqual(c.text.color, '#000000'); assert.strictEqual(v.filter.k, 40);
+assert.deepStrictEqual(M.kfTimes(c), [0, 2]);
+M.clearMotion && M.clearMotion(c); assert(c.kf['adj:br'], 'motion presets keep colour keys');
+const d = { dur: 1.5, kf: {} }, clip = K.copyKeys(c);
+assert.strictEqual(K.pasteKeys(d, clip, 1), 3, 'keys past the end are left out');
+let base = null; K.toggle(d, 'flt', 1, 40, (x) => { base = x; }); assert(!d.kf.flt); assert.strictEqual(base, 40);
+console.log('s32 keyframes: ok');

@@ -514,6 +514,8 @@
       case 'pulse': r.s *= 1 + 0.06 * Math.sin(lt * 6); break;
       case 'shake': r.dx += (R() - 0.5) * 0.012; r.dy += (R() - 0.5) * 0.012; break;
       case 'blink': if (Math.floor(lt * 2.5) % 2) r.a *= 0.25; break;
+      case 'swing': r.rot += 6 * Math.sin(lt * 4); break;
+      case 'bob': r.dy += 0.02 * Math.sin(lt * 5); break;
       default: break;
     }
     return r;

@@ -431,10 +431,10 @@
     if (e) e.v = v; else { a.push({ t: lt, v }); a.sort((p, q) => p.t - q.t); }
   }
   /* set the easing of every keyframe at local time lt (all = every keyframe of the clip) */
-  function setEase(c, lt, name, all) { KF_TRACKS.forEach((p) => (c.kf[p] || []).forEach((k) => { if (all || Math.abs(k.t - lt) < 0.04) { if (name === 'smooth') delete k.e; else k.e = name; } })); }
-  const easeAt = (c, lt) => { for (const p of KF_TRACKS) { const k = (c.kf[p] || []).find((q) => Math.abs(q.t - lt) < 0.04); if (k) return k.e || 'smooth'; } return null; };
-  const kfTimes = (c) => { const o = []; KF_TRACKS.forEach((p) => (c.kf[p] || []).forEach((k) => { if (!o.some((t) => Math.abs(t - k.t) < 0.04)) o.push(k.t); })); return o.sort((a, b) => a - b); };
-  const hasKf = (c) => KF_TRACKS.some((p) => (c.kf[p] || []).length > 0);
+  function setEase(c, lt, name, all) { Object.keys(c.kf || {}).forEach((p) => (c.kf[p] || []).forEach((k) => { if (all || Math.abs(k.t - lt) < 0.04) { if (name === 'smooth') delete k.e; else k.e = name; } })); }
+  const easeAt = (c, lt) => { for (const p of Object.keys(c.kf || {})) { const k = (c.kf[p] || []).find((q) => Math.abs(q.t - lt) < 0.04); if (k) return k.e || 'smooth'; } return null; };
+  const kfTimes = (c) => { const o = []; Object.keys(c.kf || {}).forEach((p) => (c.kf[p] || []).forEach((k) => { if (!o.some((t) => Math.abs(t - k.t) < 0.04)) o.push(k.t); })); return o.sort((a, b) => a - b); };
+  const hasKf = (c) => Object.keys(c.kf || {}).some((p) => (c.kf[p] || []).length > 0);
   const hasKfAt = (c, lt) => KF_PROPS.some((p) => (c.kf[p] || []).some((k) => Math.abs(k.t - lt) < 0.04));
   function setProp(c, prop, v, lt) { if (prop !== 'v') delete c.motion; if (c.kf[prop] && c.kf[prop].length) upsertKf(c, prop, lt, v); else if (prop === 'v') c.vol = v; else c.tf[prop] = v; }
   function toggleVolKf(c, lt) {
@@ -445,13 +445,13 @@
   /* F251: move every keyframe at local time `from` to `to`; one already sitting there is replaced */
   function moveKf(c, from, to) {
     to = clamp(to, 0, c.dur); delete c.motion;
-    KF_TRACKS.forEach((p) => { const a = c.kf[p] || [], m = a.filter((k) => Math.abs(k.t - from) < 0.04); if (!m.length) return;
+    Object.keys(c.kf || {}).forEach((p) => { const a = c.kf[p] || [], m = a.filter((k) => Math.abs(k.t - from) < 0.04); if (!m.length) return;
       c.kf[p] = a.filter((k) => !m.includes(k) && Math.abs(k.t - to) >= 0.04).concat(Object.assign({}, m[0], { t: to })).sort((x, y) => x.t - y.t); });
     return to;
   }
   /* F252: the previous (dir -1) or next (dir 1) keyframe time, or null */
   const kfNear = (c, lt, dir) => { const t = kfTimes(c).filter((x) => x >= -0.001 && x <= c.dur + 0.001 && (dir < 0 ? x < lt - 0.04 : x > lt + 0.04)); return t.length ? (dir < 0 ? t[t.length - 1] : t[0]) : null; };
-  const clearMotion = (c) => { delete c.motion; c.kf = c.kf.v ? { v: c.kf.v } : {}; };
+  const clearMotion = (c) => { delete c.motion; const keep = Object.assign({}, c.kf); KF_PROPS.forEach((p) => delete keep[p]); c.kf = keep; }; /* volume, colour, effect and text keys stay */
   function toggleKf(c, lt) {
     delete c.motion;
     if (hasKfAt(c, lt)) KF_PROPS.forEach((p) => { if (c.kf[p]) c.kf[p] = c.kf[p].filter((k) => Math.abs(k.t - lt) >= 0.04); });

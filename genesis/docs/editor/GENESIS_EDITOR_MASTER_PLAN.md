@@ -488,18 +488,18 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 **Done when:** all 4 items meet the definition of done in Part 1
 
-### [ ] Step 2.8: Animation and keyframes
+### [~] Step 2.8: Animation and keyframes
 
 *Build with:* Every numeric property is `Animatable`; one evaluator shared by preview and export
 
-- [ ] F242 Keyframe colour adjustments
-- [ ] F243 Keyframe effect parameters
-- [ ] F245 Keyframe mask
-- [ ] F246 Keyframe filter strength
-- [ ] F247 Keyframe text style
-- [ ] F249 Bezier graph editor
-- [ ] F250 Copy and paste keyframes
-- [ ] F256 Loop animations for video and stickers
+- [~] F242 Keyframe colour adjustments
+- [~] F243 Keyframe effect parameters
+- [~] F245 Keyframe mask
+- [~] F246 Keyframe filter strength
+- [~] F247 Keyframe text style
+- [~] F249 Bezier graph editor
+- [~] F250 Copy and paste keyframes
+- [~] F256 Loop animations for video and stickers
 
 **Done when:** all 8 items meet the definition of done in Part 1
 
