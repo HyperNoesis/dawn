@@ -1,0 +1,15 @@
+'use strict';
+const assert = require('assert');
+const S = require('../../js/ed/s45-script-writer.js');
+const draft = S.buildScript({topic:'The future of local journalism',audience:'young creators',tone:'conversational',minutes:2,points:'Trust matters\nLocal voices\nUseful context',cta:'Follow for the next story'});
+assert(draft.includes('The future of local journalism'));
+assert(draft.includes('young creators'));
+assert(draft.includes('Trust matters') && draft.includes('Local voices') && draft.includes('Useful context'));
+assert(draft.includes('Follow for the next story'));
+assert(draft.includes('Opening') && draft.includes('Main points') && draft.includes('Closing'));
+assert(S.wordCount(draft)>35);
+assert.strictEqual(S.wordCount('one two\nthree'),3);
+assert.throws(()=>S.buildScript({topic:'  '}),/topic/);
+assert(S.buildScript({topic:'A topic',points:'x'.repeat(10000)}).length<5000,'generated draft stays bounded');
+assert(S.buildScript({topic:'A topic',tone:'unknown',minutes:99}).includes('A topic'),'unknown tone and duration are safely defaulted');
+console.log('s45 script writer: ok');
