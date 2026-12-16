@@ -128,7 +128,7 @@
     const W = 48, H = Math.max(8, Math.round(W * (v.videoHeight || 9) / (v.videoWidth || 16)));
     const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
     const ctx = cv.getContext('2d', { willReadFrequently: true });
-    let focus = { x: Math.max(0, Math.min(1, Number(seed && seed.x) || 0.5)), y: Math.max(0, Math.min(1, Number(seed && seed.y) || 0.5)) };
+    let focus = { x: Math.max(0, Math.min(1, seed && Number.isFinite(Number(seed.x)) ? Number(seed.x) : 0.5)), y: Math.max(0, Math.min(1, seed && Number.isFinite(Number(seed.y)) ? Number(seed.y) : 0.5)) };
     let previous = null; const output = [];
     try {
       for (const sample of samples.slice(0, 24)) {
