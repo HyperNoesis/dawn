@@ -29,7 +29,7 @@ with sync_playwright() as p:
     check("draft includes the topic and supplied talking points",
           "Why urban gardens matter" in draft and "Fresh food nearby" in draft,draft[:240])
     page.click("[data-act='script-send-prompter']")
-    page.wait_for_url("**/studio.html?openPrompter=1")
+    page.wait_for_url("**/studio.html?panel=prompter")
     page.wait_for_function("() => window.VS && window.VS.prompter && window.VS.prompter.state.text.includes('Why urban gardens matter')")
     state=page.evaluate("""() => ({
       text:window.VS.prompter.state.text,
@@ -39,8 +39,8 @@ with sync_playwright() as p:
     })""")
     check("script is saved into the existing teleprompter",state["show"] and state["visible"]=="block" and state["text"]==draft,state)
     check("teleprompter tab opens automatically",state["active"],state)
-    check("overlay remains private UI and not a video layer",
-          page.locator("#prompter").count()==1 and page.locator("#canvas").count()>=0)
+    private_ui=page.evaluate("() => !document.querySelector('#canvas #prompter')")
+    check("prompter remains separate from the video canvas",private_ui)
     check("no browser exceptions",not errors,errors)
     browser.close()
 print("FAILED:",fails)

@@ -67,6 +67,7 @@
     const note=h('p',{class:'mut small','data-act':'script-status','aria-live':'polite'},'Offline script framework. It organises your topic and notes; it does not generate verified facts or call an AI service.');
     const build=h('button',{class:'btn key','data-act':'script-build',onclick:()=>{
       try{output.value=buildScript({topic:topic.value,audience:audience.value,tone:tone.value,minutes:minutes.value,points:points.value,cta:cta.value});
+        send.disabled=false;
         note.textContent=wordCount(output.value)+' words · edit the draft and add verified examples before recording.';
       }catch(err){note.textContent=err.message||'Add a topic first.';U.toast(note.textContent);}
     }},'Build script draft');
