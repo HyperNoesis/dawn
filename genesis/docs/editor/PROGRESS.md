@@ -296,3 +296,10 @@ Plan ticks "[~]" mean built and tested in headless Chromium, not yet on a phone.
 - The sticker module imports a chosen WebP as an overlay clip through `EdUI.importBlobs`; `EdAnim.load` uses WebCodecs `ImageDecoder` to decode multiple frames where supported; the service worker caches the animated asset directory after first fetch.
 - Added `tests/editor_s496_e2e.py` to check index count, insertion as an overlay, multi-frame decode and clip duration. Browser test is authored but not run here.
 - Limits: first visit needs a network fetch for sticker images; animation requires `ImageDecoder`; physical Android and export frame equivalence remain unverified. Keep F496 `[~]`.
+
+## 2026-12-16: Step 2.16 F532 partial
+- Built: `js/ed/s43-reframe-track.js` smooths sampled subject positions and writes editable X/Y position keyframes. The Auto-reframe action now provides Auto/Left/Center/Right/manual point subject seeds plus a smoothing slider.
+- Built: `EdStore.saliencyTrack` samples source timestamps from `EdModel.srcAt`, so clip speed, reverse and remap timing are reflected in the tracking samples. It uses local edge/motion saliency biased around the selected seed point.
+- Integrated: S43 is loaded by `editor-pro.html` and cached by the service worker (shell v313).
+- Checked: pure helper tests cover smoothing strength, source-to-canvas offsets, keyframe span and preserving volume keys. The browser e2e test checks subject selection, smoothing control, keyframe creation and undo; execution status is pending.
+- Limits: this is a lightweight visual saliency/point tracker, not face identity or semantic object recognition. It can drift on low-detail/occluded footage; users can edit the produced keyframes. Physical phone and export checks remain outstanding.

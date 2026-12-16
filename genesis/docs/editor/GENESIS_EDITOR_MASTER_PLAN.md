@@ -609,7 +609,7 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 **Done when:** all 7 items meet the definition of done in Part 1
 
-### [ ] Step 2.16: Tracking
+### [~] Step 2.16: Tracking
 
 *Build with:* Point, box and segmentation trackers writing keyframes the user can edit
 
@@ -2353,7 +2353,7 @@ Supabase for accounts (already present), object storage for sync with resumable 
 | ID | Feature | Dawn | Phase |
 |---|---|---|---|
 | F531 | Auto reframe | ✅ Have | 1 |
-| F532 | Reframe subject choice and smoothing | ⬜ Build | 2 |
+| F532 | Reframe subject choice and smoothing | [~] Partial | 2 |
 | F533 | Track object | ⬜ Build | 3 |
 | F534 | Attach text to track | ⬜ Build | 3 |
 | F535 | Attach sticker to track | ⬜ Build | 3 |
