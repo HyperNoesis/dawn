@@ -19,15 +19,15 @@
       educational:'By the end of this short guide, you will understand the key ideas behind '+topic+'.'
     };
     const out=[
-      'OPENING',
+      'Opening',
       hooks[tone],
       'Today, I am breaking this down for '+audience+'. Stay with me, because the useful part is what you can take away and apply.',
       '',
-      'CONTEXT',
+      'Context',
       'First, let us define what we mean by '+topic+'. Set the scene in one or two sentences, then explain why this subject matters to the people watching.',
       'Add a specific fact, source or real example here: [insert verified example].',
       '',
-      'MAIN POINTS'
+      'Main points'
     ];
     if(points.length){
       points.forEach((p,i)=>{
@@ -37,10 +37,10 @@
     }else{
       out.push('What is the main thing people misunderstand about this topic?','What evidence or example helps explain it?','What practical lesson should the audience remember?','');
     }
-    out.push('BRIDGE','So, when we put these ideas together, the important pattern is this: explain how the points connect and what they mean for the viewer.','',
-      'CLOSING','Let us bring it back to the main idea: '+topic+'. Give the audience one clear takeaway they can remember after the video ends.');
-    if(cta)out.push('', 'CALL TO ACTION', cta);
-    out.push('', 'PACING NOTE', 'This is a '+minutes+'-minute structure. Expand each point with verified details and natural pauses to match your speaking pace.');
+    out.push('Bridge','So, when we put these ideas together, the important pattern is this: explain how the points connect and what they mean for the viewer.','',
+      'Closing','Let us bring it back to the main idea: '+topic+'. Give the audience one clear takeaway they can remember after the video ends.');
+    if(cta)out.push('', 'Call to action', cta);
+    out.push('', 'Pacing note', 'This is a '+minutes+'-minute structure. Expand each point with verified details and natural pauses to match your speaking pace.');
     return out.join('\n');
   }
   const API={buildScript,wordCount,TONES};
