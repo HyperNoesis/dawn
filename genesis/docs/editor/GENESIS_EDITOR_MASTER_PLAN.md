@@ -555,8 +555,8 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 *Build with:* 16-bit float colour pipeline; 3D LUT and grade shaders
 
-- [ ] F397 100+ look pack
-- [ ] F399 Filter favourites
+- [~] F397 100+ look pack
+- [~] F399 Filter favourites
 - [~] F419 Clarity
 - [~] F421 Dehaze
 - [~] F422 HSL per colour (8 bands)

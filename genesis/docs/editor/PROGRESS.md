@@ -233,3 +233,8 @@ Plan ticks "[~]" mean built and tested in headless Chromium, not yet on a phone.
 - The wheels, HSL and curves panel now also shows for an adjustment layer and grades everything beneath it (same render path as clips). "Copy colour to all clips" and Paste attributes (Colour) now include the grade.
 - Checked: `tests/editor_s34_e2e.py` (10 checks; adjustment layer pixel change, copy colour). Not checked in export or on a phone.
 - Open in 2.12: F397 look pack, F399 filter favourites.
+
+## 2026-12-16: F397 look pack and F399 filter favourites (already built, now verified)
+- Both were already in the app: 429 original filters in 12 categories (`filters-lib.js`) with search, categories and a star per filter (`library-ui.js`, saved on the device). The plan still showed them open; now `[~]`.
+- Checked in `tests/editor_s34_e2e.py` (category count, favourite stored and applied). Not on a phone. Step 2.12 now has no open items; all 12 are `[~]`.
+- Limit: favourites are per device, not synced.
