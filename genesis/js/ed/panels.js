@@ -242,6 +242,9 @@
     title: () => { const f = sc(); return f && f.c.shape ? 'Edit shape' : 'Stickers'; }, keep: true,
     build(body) {
       const f = sc(), again = () => U.renderSheet();
+      if (f && f.c.shape && f.c.shape.kind === 'lottie') {
+        const sh = f.c.shape; body.append(slider('Width', 0.05, 1, 0.01, () => sh.w, (v) => { f.c.shape.w = v; }, (v) => Math.round(v * 100) + '%')); return;
+      }
       if (f && f.c.shape) { /* editing the selected shape */
         const c = f.c, sh = () => c.shape;
         body.append(sect('Shape'), chips(['rectangle', 'circle', 'line', 'arrow', 'star', 'progress', 'timer', 'card', 'qr', 'doodle'].map((k) => [k, k[0].toUpperCase() + k.slice(1)]), sh().kind, (v) => { edit(() => { sh().kind = v; c.sticker = M.SHAPE_GLYPH[v] || c.sticker; }); again(); }),
@@ -255,6 +258,12 @@
         return;
       }
       body.append(sect('Shapes'), h('div', { class: 'chips', role: 'group', 'aria-label': 'Shapes' }, ['rectangle', 'circle', 'line', 'arrow', 'star', 'progress', 'timer', 'card', 'qr', 'doodle'].map((k) => h('button', { class: 'chip', 'data-shape': k, onclick: () => { edit(() => { const c = M.shapeClip(S.eng.t, k); M.addClip(S.p, c); S.sel = c.id; }); again(); } }, M.SHAPE_GLYPH[k] + ' ' + k[0].toUpperCase() + k.slice(1)))),
+        h('div', { class: 'chips' },
+          h('button', { class: 'chip', 'data-act': 'subscribe', onclick: () => { edit(() => { const c = M.shapeClip(S.eng.t, 'card'); Object.assign(c.shape, { fill: '#FF3B30', text: '▶ SUBSCRIBE' }); M.addClip(S.p, c); S.sel = c.id; }); again(); } }, 'Subscribe card'),
+          h('button', { class: 'chip', 'data-act': 'lottie', onclick: () => pick('.json,application/json', false, async (fl) => {
+            const r = root.EdLottie.check(await fl[0].text()); if (r.error) { toast(r.error); return; }
+            edit(() => { const c = M.shapeClip(S.eng.t, 'lottie'); c.sticker = '✦'; c.shape = { kind: 'lottie', w: 0.5, data: r.data }; M.addClip(S.p, c); S.sel = c.id; }); again();
+          }) }, 'Import Lottie')),
         sect('Your own'), h('div', { class: 'chips' }, h('button', { class: 'chip', 'data-act': 'own-sticker', onclick: () => pick('image/png,image/gif', false, (fl) => {
           const file = fl[0]; if (!/^image\/(png|gif)$/.test(file.type)) { toast('Choose a PNG or GIF file.'); return; }
           U.importBlobs([{ blob: file, name: file.name }], { overlay: true });

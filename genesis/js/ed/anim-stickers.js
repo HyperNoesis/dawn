@@ -9,7 +9,8 @@
   }
   U.PANELS.sticker.build = function (body) {
     const r = base.apply(this, arguments), grid = U.h('div', { class: 'grid em', 'data-lib': 'animated' });
-    body.prepend(U.h('div', null, U.h('small', null, 'ANIMATED · art by Google, CC BY 4.0'), grid));
+    const find = U.h('input', { class: 'txt', type: 'search', placeholder: 'Search animated stickers', 'aria-label': 'Search animated stickers', oninput: () => { const q = find.value.trim().toLowerCase().replace(/\s+/g, '-'); grid.querySelectorAll('button').forEach((b) => { b.hidden = !b.getAttribute('aria-label').includes(q); }); } });
+    body.prepend(U.h('div', null, U.h('small', null, 'ANIMATED · art by Google, CC BY 4.0'), find, grid));
     (names ? Promise.resolve(names) : fetch(DIR + 'index.json').then((x) => x.json())).then((l) => {
       names = l; l.forEach((n) => grid.append(U.h('button', { class: 'tile e', 'aria-label': n, onclick: () => add(n).catch((e) => U.toast(e.message)) }, U.h('img', { src: DIR + n + '.webp', alt: '', width: 40, height: 40, loading: 'lazy' }))));
     }).catch(() => grid.append('Animated stickers need a connection the first time.'));

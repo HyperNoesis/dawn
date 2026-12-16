@@ -535,6 +535,12 @@
   P._sticker = function (c, t) {
     const x = this.x, w = this.w, h = this.h, lt = t - c.start, an = this._anim(c, lt);
     const px = M.propAt(c, 'x', lt), py = M.propAt(c, 'y', lt), ps = M.propAt(c, 's', lt) * an.s, pr = M.propAt(c, 'r', lt), po = M.propAt(c, 'o', lt) * an.a;
+    if (c.shape && c.shape.kind === 'lottie') { /* F501 */
+      const lw = (c.shape.w || 0.5) * w, cx1 = w / 2 + px * w + an.dx * w, cy1 = h / 2 + py * h + an.dy * h; let lh = 0;
+      x.save(); x.translate(cx1, cy1); x.rotate((pr + an.rot) * Math.PI / 180); x.scale(ps, ps); x.globalAlpha = clamp(po, 0, 1);
+      try { lh = root.EdLottie.draw(x, c.shape.data, lt, lw); } catch (_) { /* damaged animation: draw nothing */ }
+      x.restore(); this.boxes[c.id] = { cx: cx1, cy: cy1, w: lw * ps, h: (lh || lw) * ps, r: pr + an.rot }; return;
+    }
     if (c.shape && root.EdGraphics) { /* F499 shapes */
       const sh = c.shape, sw0 = (sh.w || 0.36) * w, sh0 = (sh.h || 0.36) * w, cx0 = w / 2 + px * w + an.dx * w, cy0 = h / 2 + py * h + an.dy * h;
       x.save(); x.translate(cx0, cy0); x.rotate((pr + an.rot) * Math.PI / 180); x.scale(ps, ps); x.globalAlpha = clamp(po, 0, 1);
