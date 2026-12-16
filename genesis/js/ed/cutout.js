@@ -77,6 +77,7 @@
   /* Record a matte for source range [from, to] of an asset by playing it through the provider.
      opts: { assetId, url, from, to, provider?, onProgress(0..1), signal (AbortSignal), maxSide, step (min seconds between kept frames) } */
   async function run(opts) {
+    if (!opts.provider && root.EdNet) await root.EdNet.gate('The cutout model', 'a large file');
     const provider = opts.provider || await loadProvider(), maxSide = opts.maxSide || 256, step = opts.step || 1 / 15;
     const v = root.document.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'auto'; v.crossOrigin = 'anonymous'; v.src = opts.url; v.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none';
     root.document.body.appendChild(v);

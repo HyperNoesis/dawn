@@ -97,7 +97,8 @@
   async function transcribe(audio, o) {
     o = o || {}; if (injected) return injected(audio, o);
     if (typeof Worker === 'undefined') throw new Error('This browser cannot run the caption engine.');
-    const id = ++seq, model = (MODELS.find((m) => m[0] === (o.model || 'tiny')) || MODELS[0])[2];
+    const id = ++seq, pickM = MODELS.find((m) => m[0] === (o.model || 'tiny')) || MODELS[0], model = pickM[2];
+    if (root.EdNet) await root.EdNet.gate('The caption model', pickM[0] === 'base' ? 'about 75 MB' : 'about 40 MB');
     const r = await new Promise((res, rej) => { pending.set(id, { res, rej, onProgress: o.onProgress }); getWorker().postMessage({ id, audio, model, lang: o.lang && o.lang !== 'auto' ? o.lang : null, task: o.task || 'transcribe' }, [audio.buffer]); });
     return { words: r.segmentsOnly ? spreadSegments(r.segments) : fromChunks(r.chunks, audio.length / 16000), device: r.device, segmentsOnly: !!r.segmentsOnly };
   }

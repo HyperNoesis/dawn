@@ -75,7 +75,7 @@
   function openHelp() {
     if ($('.modal')) return; let m;
     const list = (rows) => h('div', { class: 'gh-keys' }, [].concat.apply([], rows.map((r) => [h('kbd', null, r[0]), h('span', null, r[1])])));
-    m = U.modal([h('h3', null, 'Help'), h('p', { class: 'mut' }, 'Touch'), list(GESTURES), h('p', { class: 'mut' }, 'Keyboard'), list(SHORTCUTS), h('div', { class: 'chips' }, h('button', { class: 'chip', 'data-act': 'change-keys', onclick: () => { m.close(); if (root.Ed121UI) root.Ed121UI.openKeys(); } }, 'Change shortcuts')), accessBox(),
+    m = U.modal([h('h3', null, 'Help'), h('p', { class: 'mut' }, 'Touch'), list(GESTURES), h('p', { class: 'mut' }, 'Keyboard'), list(SHORTCUTS), h('div', { class: 'chips' }, h('button', { class: 'chip', 'data-act': 'change-keys', onclick: () => { m.close(); if (root.Ed121UI) root.Ed121UI.openKeys(); } }, 'Change shortcuts')), accessBox(), root.Ed41 && root.Ed41.settingsBox ? root.Ed41.settingsBox() : '',
       h('div', { class: 'mbtns' }, h('button', { class: 'btn', 'data-act': 'replay-tour', onclick: () => { m.close(); openTour(0); } }, 'Replay quick tour'), h('button', { class: 'btn key', onclick: () => m.close() }, 'Done'))]);
   }
   const hn = $('#btnNew');

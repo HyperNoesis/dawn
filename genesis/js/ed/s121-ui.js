@@ -267,5 +267,5 @@
   const hb = $('#btnNew'); if (hb) hb.before(h('button', { id: 'btnContent', class: 'btn sm', onclick: openContent }, 'Your content'));
   setInterval(() => { if (inStudio()) { hookEngine(); applySaver(); drawGuides(); } }, 1000);
 
-  root.Ed121UI = { onKey, commands, openPalette, openKeys, openSafe, openSaver, openContent, scan, allow, atFullSize, applySaver, state, keyText };
+  root.Ed121UI = { setHot: (hot) => { state.hot = !!hot; applySaver(); }, onKey, commands, openPalette, openKeys, openSafe, openSaver, openContent, scan, allow, atFullSize, applySaver, state, keyText };
 })(window);

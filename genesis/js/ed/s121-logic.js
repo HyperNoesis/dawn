@@ -121,7 +121,7 @@
     if (mode === 'on') return true;
     if (mode === 'off') return false;
     const st = s || {};
-    return !!(st.slow || (st.level != null && st.level <= 0.2 && !st.charging));
+    return !!(st.slow || st.hot || (st.level != null && st.level <= 0.2 && !st.charging));
   }
   /* Frame gaps in ms while playing. Slow when the typical gap is worse than about 20 fps. */
   function isSlow(gaps) { if (!gaps || gaps.length < 40) return false; const s = gaps.slice().sort((a, b) => a - b); return s[s.length >> 1] > 50; }
