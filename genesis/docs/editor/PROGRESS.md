@@ -257,3 +257,10 @@ Plan ticks "[~]" mean built and tested in headless Chromium, not yet on a phone.
 - Checked: `tools/unit/s40-export.test.js`, `tests/editor_s40_e2e.py` (headless Chromium, phone width; files read back with ffprobe), `tests/editor_export_e2e.py`.
 - Not checked: HEVC and M4A (no encoder in the test browser), any real phone.
 - Limits: the queue is lost when the app closes; queued and batch exports cannot be resumed; other ratios reuse the same layout, so check framing.
+
+
+## 2026-12-16: Step 2.20 Settings, help and access
+- F632 low-data mode (Auto, On, Off; asks before the caption and cutout model downloads), F633 heat saver (a serious or critical CPU reading on Chrome switches the saver on; battery saver is B32), F635 diagnostics report (copy or save; numbers and settings only, no project or file names), F638 install app button where the browser offers it, F628 UI language switch (English, French, Spanish, Portuguese). Code: `js/ed/s41-settings.js`, rows in the Help dialog.
+- Checked: `tools/unit/s41-settings.test.js`, `tests/editor_s41_e2e.py` (8 checks, headless Chromium, phone width). The test had a deadlock (it awaited a dialog it had not yet closed); fixed.
+- Limits: F628 covers the main screens only (about 60 labels); other text stays in English, so it stays `[~]`. No right-to-left languages yet. Heat saver needs PressureObserver (Chrome); not tried on a real phone. Install button is only shown when the browser fires the install prompt.
+- Plan markers for 2.15 to 2.18 set to `[~]` from the commits on this branch (built, not signed off on a phone).

@@ -17,7 +17,7 @@ with sync_playwright() as p:
     ok(t.startswith("Genesis Editor report") and "Encoders: " in t and "Project: none open" in t,"report has device facts")
     pg.click("[data-set='genesis.lowdata'] [data-v='on']")
     ok(ev("EdNet.low()"),"low data turns on")
-    ev("window.__r=EdNet.gate('The caption model','about 40 MB').then(()=>'ran',e=>e.message)")
+    ev("()=>{window.__r=EdNet.gate('The caption model','about 40 MB').then(()=>'ran',e=>e.message)}")
     pg.wait_for_selector("text=Low data is on"); pg.locator(".modal").last.locator("button:has-text('Cancel')").click()
     ok(ev("window.__r")=="Not downloaded. Low data is on.","refusing stops the download")
     ev("document.querySelectorAll('.modal').forEach(m=>m.remove())")

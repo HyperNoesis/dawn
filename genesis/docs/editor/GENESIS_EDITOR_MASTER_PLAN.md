@@ -595,46 +595,46 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 **Done when:** all 5 items meet the definition of done in Part 1
 
-### [ ] Step 2.15: Stickers and graphics
+### [~] Step 2.15: Stickers and graphics
 
 *Build with:* Vector (Lottie) and image layers
 
-- [ ] F496 Animated sticker library
-- [ ] F497 Sticker search
-- [ ] F500 Drawing and doodle tool
-- [ ] F501 Lottie import
-- [ ] F504 🟡 QR code sticker
-- [ ] F505 Progress bar and timer graphics
-- [ ] F506 🟡 Social handle and subscribe cards
+- [~] F496 Animated sticker library
+- [~] F497 Sticker search
+- [~] F500 Drawing and doodle tool
+- [~] F501 Lottie import
+- [~] F504 🟡 QR code sticker
+- [~] F505 Progress bar and timer graphics
+- [~] F506 🟡 Social handle and subscribe cards
 
 **Done when:** all 7 items meet the definition of done in Part 1
 
-### [ ] Step 2.16: Tracking
+### [~] Step 2.16: Tracking
 
 *Build with:* Point, box and segmentation trackers writing keyframes the user can edit
 
-- [ ] F532 Reframe subject choice and smoothing
+- [~] F532 Reframe subject choice and smoothing
 
 **Done when:** all 1 items meet the definition of done in Part 1
 
-### [ ] Step 2.17: AI creation and assistants
+### [~] Step 2.17: AI creation and assistants
 
 *Build with:* Assistant emits ordinary editor commands; generation via metered providers
 
-- [ ] F543 Scene-change detection
-- [ ] F548 🟡 Script writer and teleprompter link
+- [~] F543 Scene-change detection
+- [~] F548 🟡 Script writer and teleprompter link
 
 **Done when:** all 2 items meet the definition of done in Part 1
 
-### [ ] Step 2.18: Templates and brand
+### [~] Step 2.18: Templates and brand
 
 *Build with:* Template = project with replaceable slots
 
-- [ ] F563 🟡 Template slots UI
-- [ ] F569 🟡 Brand kit logo and colour
-- [ ] F570 Brand fonts
-- [ ] F571 Brand intro and outro
-- [ ] F572 Brand caption style
+- [~] F563 🟡 Template slots UI
+- [~] F569 🟡 Brand kit logo and colour
+- [~] F570 Brand fonts
+- [~] F571 Brand intro and outro
+- [~] F572 Brand caption style
 
 **Done when:** all 5 items meet the definition of done in Part 1
 
@@ -653,15 +653,15 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 **Done when:** all 8 items meet the definition of done in Part 1
 
-### [ ] Step 2.20: Settings, help and access
+### [~] Step 2.20: Settings, help and access
 
 *Build with:* Shared app shell
 
-- [ ] F628 Language packs and translation of the UI
-- [ ] F632 Low-data mode
-- [ ] F633 Battery and heat saver
-- [ ] F635 🟡 Diagnostics report
-- [ ] F638 🟡 Desktop installable app
+- [~] F628 Language packs and translation of the UI
+- [~] F632 Low-data mode
+- [~] F633 Battery and heat saver
+- [~] F635 🟡 Diagnostics report
+- [~] F638 🟡 Desktop installable app
 
 **Done when:** all 5 items meet the definition of done in Part 1
 
