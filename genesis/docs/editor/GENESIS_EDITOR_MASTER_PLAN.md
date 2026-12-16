@@ -531,23 +531,23 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 **Done when:** all 5 items meet the definition of done in Part 1
 
-### [ ] Step 2.11: Audio
+### [~] Step 2.11: Audio
 
 *Build with:* AudioWorklet graph shared by preview and offline render (`audio/chain.js`)
 
-- [ ] F344 Fade curve shapes
-- [ ] F349 Count-in and monitoring
-- [ ] F351 Licensed sound effects library
-- [ ] F352 Licensed music library
-- [ ] F354 Favourite sounds
-- [ ] F363 10-band EQ
-- [ ] F367 De-esser
-- [ ] F368 Reverb
-- [ ] F369 Stereo pan
-- [ ] F373 🟡 Voice enhance
-- [ ] F378 30+ voice effects
-- [ ] F379 Pitch shift
-- [ ] F385 Copyright and licence check for bundled audio
+- [~] F344 Fade curve shapes
+- [~] F349 Count-in and monitoring
+- [~] F351 Licensed sound effects library
+- [~] F352 Licensed music library
+- [~] F354 Favourite sounds
+- [~] F363 10-band EQ
+- [~] F367 De-esser
+- [~] F368 Reverb
+- [~] F369 Stereo pan
+- [~] F373 🟡 Voice enhance
+- [~] F378 30+ voice effects
+- [~] F379 Pitch shift
+- [~] F385 Copyright and licence check for bundled audio
 
 **Done when:** all 13 items meet the definition of done in Part 1
 

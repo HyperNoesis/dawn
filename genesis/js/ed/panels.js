@@ -111,12 +111,18 @@
   };
 
   /* ---------- audio ---------- */
+  const flag = (k) => { try { return localStorage.getItem(k) === '1'; } catch (_) { return false; } };
+  const recChips = () => h('div', { class: 'chips' }, [['genesis.rec.countin', 'Count-in 3-2-1'], ['genesis.rec.monitor', 'Hear myself (use headphones)']].map(([k, l]) => h('button', { class: 'chip' + (flag(k) ? ' on' : ''), 'aria-pressed': String(flag(k)), onclick: () => { try { localStorage.setItem(k, flag(k) ? '0' : '1'); } catch (_) { /* this visit only */ } U.renderSheet(); } }, l)));
   async function toggleRec() {
     if (S.rec) { S.rec.stop(); return; }
     try {
       const st = await navigator.mediaDevices.getUserMedia({ audio: true }), mr = new MediaRecorder(st), ch = [], at = S.eng.t;
       mr.ondataavailable = (e) => { if (e.data.size) ch.push(e.data); };
-      mr.onstop = async () => { st.getTracks().forEach((t) => t.stop()); S.eng.pause(); U.updPlay(); S.rec = null; const blob = new Blob(ch, { type: mr.mimeType || 'audio/webm' }); S.tool = null; await U.importBlobs([{ blob, name: 'Voiceover' }], { at, audio: true }); };
+      /* F349: 3-2-1 before recording, and hearing yourself through headphones */
+      let hear = null;
+      if (flag('genesis.rec.monitor') && S.eng.ac) { try { hear = S.eng.ac.createMediaStreamSource(st); hear.connect(S.eng.ac.destination); } catch (_) { hear = null; } }
+      if (flag('genesis.rec.countin')) for (let n = 3; n > 0; n--) { toast('Recording in ' + n); await new Promise((r) => setTimeout(r, 1000)); }
+      mr.onstop = async () => { if (hear) hear.disconnect(); st.getTracks().forEach((t) => t.stop()); S.eng.pause(); U.updPlay(); S.rec = null; const blob = new Blob(ch, { type: mr.mimeType || 'audio/webm' }); S.tool = null; await U.importBlobs([{ blob, name: 'Voiceover' }], { at, audio: true }); };
       S.rec = mr; mr.start(); S.eng.play(); U.updPlay(); U.renderSheet();
     } catch (e) { toast('Allow microphone access to record a voiceover'); }
   }
@@ -126,7 +132,7 @@
       const lv = h('i'), lt = h('b', null, '-- dB'), meter = h('div', { class: 'prog', 'aria-label': 'Output level' }, lv); let raf = 0;
       const loop = () => { if (!meter.isConnected) return; const d = S.eng ? S.eng.level() : -Infinity, pc = isFinite(d) ? Math.max(0, Math.min(100, (d + 60) / 60 * 100)) : 0; lv.style.width = pc + '%'; lv.style.background = d > -3 ? '#ff6b5e' : ''; lt.textContent = isFinite(d) ? d.toFixed(0) + ' dB' : '-- dB'; raf = requestAnimationFrame(loop); }; requestAnimationFrame(loop);
       body.append(sect('Output level'), meter, lt, h('p', { class: 'mut' }, 'Plays while the timeline plays. Aim for about -18 to -8 dB; red means too loud (clipping risk).'), h('button', { class: 'btn key big', onclick: () => pick('audio/*', true, (f) => U.importBlobs(f.map((x) => ({ blob: x, name: x.name })), { audio: true })) }, I('music', 20), 'Add music or sound'),
-        h('button', { class: 'btn big' + (S.rec ? ' rec' : ''), onclick: toggleRec }, I('mic', 20), S.rec ? 'Stop recording' : 'Record voiceover'),
+        h('button', { class: 'btn big' + (S.rec ? ' rec' : ''), onclick: toggleRec }, I('mic', 20), S.rec ? 'Stop recording' : 'Record voiceover'), recChips(), h('p', { class: 'mut' }, 'Built-in music and sounds are CC0: free to use, no credit needed.'),
         h('p', { class: 'mut' }, 'Voiceover records while the timeline plays, from the playhead. Use headphones. Select an audio clip and tap Beats to drop markers your cuts snap to.'));
     }
   };

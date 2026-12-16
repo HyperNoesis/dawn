@@ -215,3 +215,9 @@ Plan ticks "[~]" mean built and tested in headless Chromium, not yet on a phone.
 - Already there: mask keyframes (F245, done as F201) and the curve editor (F249), which now also eases the new keys.
 - Motion presets no longer delete volume, colour, effect or text keyframes.
 - Checked: unit tests, `tests/editor_s32_e2e.py` (headless Chromium, phone width: brightness, paste, loop, text size). Effect, filter and text colour keys have no browser check. No export or real-phone check.
+
+## 2026-12-16: Step 2.11 Audio
+- New: fade shapes (F344), count-in and monitoring (F349), 10-band EQ (F363), de-esser (F367), reverb (F368), pan (F369), voice enhance (F373), 31 voices (F378), pitch shift (F379), CC0 licence check and note (F385). Code: `js/ed/s33-audio.js`, `js/ed/panels.js`.
+- Already there: sound effects (F351), music (F352), favourites (F354).
+- Voice enhance is filters, compression and de-essing, not a neural model. Pitch shift is a simple two-tap shifter and can sound grainy at large steps.
+- Checked: unit tests, `tests/editor_s33_e2e.py` (chain rendered offline and measured), panel chips and one MP4 export in headless Chromium. Count-in and monitoring not tested (need a microphone). Not heard by ear or tried on a phone.
