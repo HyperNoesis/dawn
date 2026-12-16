@@ -259,7 +259,7 @@
       }
       body.append(sect('Shapes'), h('div', { class: 'chips', role: 'group', 'aria-label': 'Shapes' }, ['rectangle', 'circle', 'line', 'arrow', 'star', 'progress', 'timer', 'card', 'qr', 'doodle'].map((k) => h('button', { class: 'chip', 'data-shape': k, onclick: () => { edit(() => { const c = M.shapeClip(S.eng.t, k); M.addClip(S.p, c); S.sel = c.id; }); again(); } }, M.SHAPE_GLYPH[k] + ' ' + k[0].toUpperCase() + k.slice(1)))),
         h('div', { class: 'chips' },
-          h('button', { class: 'chip', 'data-act': 'subscribe', onclick: () => { edit(() => { const c = M.shapeClip(S.eng.t, 'card'); Object.assign(c.shape, { fill: '#FF3B30', text: '▶ SUBSCRIBE' }); M.addClip(S.p, c); S.sel = c.id; }); again(); } }, 'Subscribe card'),
+          h('button', { class: 'chip', 'data-act': 'subscribe', onclick: () => { edit(() => { const c = M.shapeClip(S.eng.t, 'card'); Object.assign(c.shape, { fill: 'rgb(255,59,48)', text: '▶ SUBSCRIBE' }); M.addClip(S.p, c); S.sel = c.id; }); again(); } }, 'Subscribe card'),
           h('button', { class: 'chip', 'data-act': 'lottie', onclick: () => pick('.json,application/json', false, async (fl) => {
             const r = root.EdLottie.check(await fl[0].text()); if (r.error) { toast(r.error); return; }
             edit(() => { const c = M.shapeClip(S.eng.t, 'lottie'); c.sticker = '✦'; c.shape = { kind: 'lottie', w: 0.5, data: r.data }; M.addClip(S.p, c); S.sel = c.id; }); again();
