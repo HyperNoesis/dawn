@@ -1,6 +1,6 @@
 # Step 2.15 — Stickers, drawing and graphics
 
-Status: in progress. This contract separates already-present code from the proposed behavior for missing items.
+Status: in progress; F497 and F504 implemented with unit checks, browser behavior UNVERIFIED.
 
 ## Existing items
 
@@ -47,6 +47,13 @@ Status: in progress. This contract separates already-present code from the propo
 - **Project data:** Store editable card type, text and style on an overlay clip, with creation and edits routed through `edit()`.
 - **Preview/export:** The same card renderer is used for both preview and export; no Genesis watermark or unrequested end card is added.
 - **Planned files:** a new `js/ed/s43-social-cards.js` and limited hooks in `panels.js`, `model.js`, `engine.js`, `editor-pro.html` and `sw.js`.
+
+## Current implementation status
+
+- F497: `js/ed/s38-sticker-search.js` filters the Animated section by normalized name tokens. Unit test passed; editor e2e is authored but unrun.
+- F504: `js/ed/s39-qr-sticker.js` reuses `VS.QR.encode`, draws a four-module quiet zone, imports a PNG as an overlay clip, and stores the QR payload on the clip. Unit test passed; editor e2e is authored but unrun.
+- `editor-pro.html` loads `js/qr.js` before the QR module. `sw.js` includes both new modules and is bumped to shell cache v309.
+- F500, F501, F505 and F506 have contracts above but no implementation yet. F496 remains existing upstream code and has not been separately revalidated here.
 
 ## Test-first record
 

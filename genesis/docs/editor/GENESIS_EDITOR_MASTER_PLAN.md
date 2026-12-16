@@ -2297,14 +2297,14 @@ Supabase for accounts (already present), object storage for sync with resumable 
 |---|---|---|---|
 | F495 | Emoji stickers | ✅ Have | 1 |
 | F496 | Animated sticker library | ⬜ Build | 2 |
-| F497 | Sticker search | 🟡 Partial | 2 |
+| F497 | Sticker search | [~] Partial | 2 |
 | F498 | Import your own PNG or GIF sticker | ⬜ Build | 1 |
 | F499 | Shapes: rectangle, circle, line, arrow, star | ⬜ Build | 1 |
 | F500 | Drawing and doodle tool | ⬜ Build | 2 |
 | F501 | Lottie import | ⬜ Build | 2 |
 | F502 | GIF search from a licensed provider | ⬜ Build | 3 |
 | F503 | Sticker tracking to a subject | ⬜ Build | 3 |
-| F504 | QR code sticker | 🟡 Partial | 2 |
+| F504 | QR code sticker | [~] Partial | 2 |
 | F505 | Progress bar and timer graphics | ⬜ Build | 2 |
 | F506 | Social handle and subscribe cards | 🟡 Partial | 2 |
 | F507 | Charts and data graphics | ⬜ Build | 4 |
