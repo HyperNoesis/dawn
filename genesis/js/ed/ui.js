@@ -183,7 +183,7 @@
       out.push(['transform', 'Animation', 'diamond'], ['filters', 'Filters', 'wand'], ['adjust', 'Adjust', 'sliders']);
       if (M.trPrev(S.p, c)) out.push(['transition', 'Transition', 'trans']);
       out.push(['effects', 'Effects', 'sparkles'], dup);
-      if (c.type === 'video') out.push(['silence', 'Cut silences', 'scissors', () => removeSilences(c)], ['hlt', 'Highlights', 'sparkles', () => makeHighlights(c)], ['reframe', 'Auto-reframe', 'crop', () => autoReframe(c)], ['freeze', 'Freeze', 'image', () => freezeFrame(c)], ['extract', 'Extract audio', 'audio', () => edit(() => { S.sel = M.detachAudio(S.p, c).id; })], ['mute', c.muted ? 'Unmute' : 'Mute', 'volume', () => edit(() => { c.muted = !c.muted; })]);
+      if (c.type === 'video') out.push(['silence', 'Cut silences', 'scissors', () => removeSilences(c)], ['hlt', 'Highlights', 'sparkles', () => makeHighlights(c)], ['scenes', 'Scene changes', 'film', () => detectSceneChanges(c)], ['reframe', 'Auto-reframe', 'crop', () => autoReframe(c)], ['freeze', 'Freeze', 'image', () => freezeFrame(c)], ['extract', 'Extract audio', 'audio', () => edit(() => { S.sel = M.detachAudio(S.p, c).id; })], ['mute', c.muted ? 'Unmute' : 'Mute', 'volume', () => edit(() => { c.muted = !c.muted; })]);
       out.push(copy, del);
     } else if (c.type === 'audio') out.push(split, ['volume', 'Volume', 'volume'], ['mix', 'Mix', 'audio', () => root.EdMixLink && root.EdMixLink.go()], ['denoise', 'Denoise', 'wand', () => root.EdMixLink && root.EdMixLink.go()], ['captions', 'Captions', 'caption'], ['speed', 'Speed', 'gauge'], ['beats', 'Beats', 'beat', () => detectBeats(c)], ['mark', 'Mark beat', 'beat', () => { let on; edit(() => { on = M.toggleMarker(S.p, S.eng.t); }); toast(on ? 'Marker added' : 'Marker removed'); }], ['mute', c.muted ? 'Unmute' : 'Mute', 'volume', () => edit(() => { c.muted = !c.muted; })], ...(c.from ? [['reattach', 'Re-attach', 'audio', () => edit(() => { M.reattachAudio(S.p, c.id); S.sel = c.from; })]] : []), ['cutbeat', 'Cut to beat', 'scissors', () => cutToBeat(c)], dup, copy, del);
     else if (c.type === 'text') out.push(['text', 'Edit', 'text'], ['transform', 'Animate', 'diamond'], split, dup, copy, del);
@@ -267,6 +267,27 @@
     const hl = M.findHighlights(pk, nHl, len).map((r) => ({ a: Math.max(r.a, lo), b: Math.min(r.b, hi) })).filter((r) => r.b - r.a > 1); if (!hl.length) { toast('No clear highlights found'); return; }
     const rm = []; let cur = lo; hl.forEach((r) => { if (r.a - cur > 0.3) rm.push({ a: cur, b: r.a }); cur = Math.max(cur, r.b); }); if (hi - cur > 0.3) rm.push({ a: cur, b: hi });
     edit(() => { M.cutRanges(S.p, c.id, rm); S.sel = null; }); toast(hl.length + ' highlight' + (hl.length > 1 ? 's' : '') + ' kept. Undo brings the rest back');
+  }
+  async function detectSceneChanges(c) {
+    const asset=S.p.assets[c.assetId],eng=S.eng.assets[c.assetId];
+    if(!asset||!eng||!eng.url||c.dur<0.5){toast('Choose a video clip at least half a second long');return;}
+    const count=Math.max(4,Math.min(300,Math.ceil(c.dur*2)+1));
+    const samples=Array.from({length:count},(_,i)=>{const t=c.dur*i/(count-1);return {t,source:M.srcAt(c,t)};});
+    const done=busy('Checking for scene changes…');
+    try{
+      const frames=await Store.sceneSamples(eng.url,samples);
+      const changes=root.EdSceneChanges.detectChanges(frames,{threshold:0.28,minGap:0.55});
+      const times=changes.map(x=>Math.round((c.start+x.t)*100)/100).filter(t=>t>c.start+0.08&&t<c.start+c.dur-0.08);
+      const added=[];
+      if(times.length)edit(()=>{
+        const markers=(S.p.markers||[]).slice();
+        times.forEach(t=>{if(!markers.some(old=>Math.abs(old-t)<0.12)){markers.push(t);added.push(t);}});
+        S.p.markers=markers.sort((a,b)=>a-b);
+      });
+      if(!times.length)toast('No clear scene changes found. Try a longer clip with more distinct shots.');
+      else toast(added.length+' scene-change marker'+(added.length===1?'':'s')+' added. Review them on the timeline; no cuts were made.');
+    }catch(err){toast(err&&err.message?err.message:'Could not analyse scene changes');}
+    finally{done();}
   }
   function reframeSettings() {
     return new Promise((resolve) => {

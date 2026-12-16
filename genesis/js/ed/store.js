@@ -168,6 +168,43 @@
     if (output.length < 2) throw new Error('Could not track a subject in enough frames');
     return output;
   }
+  /* Sample low-resolution colour histograms at local timeline times for editor scene-cut detection. */
+  async function sceneSamples(url, samples) {
+    if (!url || !Array.isArray(samples) || samples.length < 2) throw new Error('A video and at least two sample times are required');
+    const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'auto';
+    await new Promise((resolve,reject)=>{
+      let done=false;
+      const finish=(err)=>{if(done)return;done=true;clearTimeout(timer);v.removeEventListener('loadeddata',loaded);v.removeEventListener('error',failed);if(err)reject(err);else resolve();};
+      const loaded=()=>finish(),failed=()=>finish(new Error('Could not read the video for scene analysis'));
+      const timer=setTimeout(()=>finish(new Error('Video loading timed out during scene analysis')),8000);
+      v.addEventListener('loadeddata',loaded);v.addEventListener('error',failed);v.src=url;
+      if(v.readyState>=2)Promise.resolve().then(loaded);
+    });
+    const W=48,H=Math.max(8,Math.round(W*(v.videoHeight||9)/(v.videoWidth||16))),cv=document.createElement('canvas');
+    cv.width=W;cv.height=H;const x=cv.getContext('2d',{willReadFrequently:true});
+    if(!x){v.removeAttribute('src');v.load();throw new Error('Canvas analysis is unavailable');}
+    const out=[];
+    try{
+      for(const s of samples.slice(0,300)){
+        const target=Math.max(0,Math.min(Math.max(0,(v.duration||0)-0.04),Number(s.source)||0));
+        if(Math.abs((v.currentTime||0)-target)>0.015){
+          await new Promise(resolve=>{let done=false;const finish=()=>{if(done)return;done=true;clearTimeout(timer);v.removeEventListener('seeked',finish);resolve();};
+            const timer=setTimeout(finish,1600);v.addEventListener('seeked',finish);try{v.currentTime=target;}catch(_){finish();}});
+        }
+        try{x.drawImage(v,0,0,W,H);}catch(_){continue;}
+        let pixels;try{pixels=x.getImageData(0,0,W,H).data;}catch(_){continue;}
+        const hist=new Array(64).fill(0);let mean=0;
+        for(let i=0;i<W*H;i++){
+          const p=i*4,r=pixels[p]>>6,g=pixels[p+1]>>6,b=pixels[p+2]>>6;
+          hist[(r<<4)|(g<<2)|b]++;mean+=pixels[p]*0.3+pixels[p+1]*0.59+pixels[p+2]*0.11;
+        }
+        const n=W*H;for(let k=0;k<hist.length;k++)hist[k]/=n;
+        out.push({t:Math.max(0,Number(s.t)||0),hist,mean:mean/n});
+      }
+    }finally{v.removeAttribute('src');v.load();}
+    if(out.length<2)throw new Error('Not enough usable video frames for scene analysis');
+    return out;
+  }
   const frameCache = new Map();
   function thumbs(id, url, dur, n, h) {
     if (!frameCache.has(id)) {
@@ -207,5 +244,5 @@
     c.getContext('2d').drawImage(canvas, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', 0.7);
   }
 
-  root.EdStore = { open, putProject, getProject, listProjects, delProject, putMedia, getMedia, delMedia, kindOf, probe, thumbs, posterOf, peaks, snapshotImage, saliency, saliencyTrack, putVersion, listVersions, delVersion, delVersionsOf, putTemplate, listTemplates, delTemplate, putJob, getJob, listJobs, putJobChunk, getJobChunk, delJob, cacheGet, cachePut: cachePut2, cacheDel };
+  root.EdStore = { open, putProject, getProject, listProjects, delProject, putMedia, getMedia, delMedia, kindOf, probe, thumbs, posterOf, peaks, snapshotImage, saliency, saliencyTrack, sceneSamples, putVersion, listVersions, delVersion, delVersionsOf, putTemplate, listTemplates, delTemplate, putJob, getJob, listJobs, putJobChunk, getJobChunk, delJob, cacheGet, cachePut: cachePut2, cacheDel };
 })(typeof window !== 'undefined' ? window : globalThis);
