@@ -232,7 +232,8 @@
       const f = sc(), again = () => U.renderSheet();
       if (f && f.c.shape) { /* editing the selected shape */
         const c = f.c, sh = () => c.shape;
-        body.append(sect('Shape'), chips(['rectangle', 'circle', 'line', 'arrow', 'star'].map((k) => [k, k[0].toUpperCase() + k.slice(1)]), sh().kind, (v) => { edit(() => { sh().kind = v; c.sticker = M.SHAPE_GLYPH[v] || c.sticker; }); again(); }),
+        body.append(sect('Shape'), chips(['rectangle', 'circle', 'line', 'arrow', 'star', 'progress', 'timer', 'card'].map((k) => [k, k[0].toUpperCase() + k.slice(1)]), sh().kind, (v) => { edit(() => { sh().kind = v; c.sticker = M.SHAPE_GLYPH[v] || c.sticker; }); again(); }),
+          sh().kind === 'card' ? h('input', { type: 'text', 'aria-label': 'Card text', maxlength: 40, value: sh().text || '@yourname', onchange: (e) => { edit(() => { sh().text = e.target.value; }); } }) : '',
           sect('Fill'), swatches(sh().fill, (v) => { edit(() => { sh().fill = v; }); again(); }),
           sect('Outline'), swatches(sh().stroke, (v) => { edit(() => { sh().stroke = v; if (v && !sh().strokeW) sh().strokeW = 4; }); again(); }, true),
           slider('Outline width', 0, 20, 1, () => sh().strokeW || 0, (v) => { sh().strokeW = v; }, (v) => Math.round(v) + ''),
@@ -240,7 +241,7 @@
           slider('Height', 0.01, 1, 0.01, () => sh().h, (v) => { sh().h = v; }, (v) => Math.round(v * 100) + '%'));
         return;
       }
-      body.append(sect('Shapes'), h('div', { class: 'chips', role: 'group', 'aria-label': 'Shapes' }, ['rectangle', 'circle', 'line', 'arrow', 'star'].map((k) => h('button', { class: 'chip', 'data-shape': k, onclick: () => { edit(() => { const c = M.shapeClip(S.eng.t, k); M.addClip(S.p, c); S.sel = c.id; }); again(); } }, M.SHAPE_GLYPH[k] + ' ' + k[0].toUpperCase() + k.slice(1)))),
+      body.append(sect('Shapes'), h('div', { class: 'chips', role: 'group', 'aria-label': 'Shapes' }, ['rectangle', 'circle', 'line', 'arrow', 'star', 'progress', 'timer', 'card'].map((k) => h('button', { class: 'chip', 'data-shape': k, onclick: () => { edit(() => { const c = M.shapeClip(S.eng.t, k); M.addClip(S.p, c); S.sel = c.id; }); again(); } }, M.SHAPE_GLYPH[k] + ' ' + k[0].toUpperCase() + k.slice(1)))),
         sect('Your own'), h('div', { class: 'chips' }, h('button', { class: 'chip', 'data-act': 'own-sticker', onclick: () => pick('image/png,image/gif', false, (fl) => {
           const file = fl[0]; if (!/^image\/(png|gif)$/.test(file.type)) { toast('Choose a PNG or GIF file.'); return; }
           U.importBlobs([{ blob: file, name: file.name }], { overlay: true });

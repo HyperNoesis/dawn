@@ -1,9 +1,17 @@
 // F498 stickers, F499 shapes, F508 watermark
 (function(g){
-const SHAPES=['rectangle','circle','line','arrow','star'];
+const SHAPES=['rectangle','circle','line','arrow','star','progress','timer','card'];
 function drawShape(x,kind,w,h,o={}){
   const fill=o.fill||'#D6AD70',sw=o.strokeWidth||0,l=-w/2,t=-h/2;
   x.save();x.beginPath();
+  if(kind==='progress'||kind==='timer'||kind==='card'){ /* F505, F506 */
+    const p=Math.min(1,Math.max(0,o.progress||0));
+    if(kind!=='timer'){x.fillStyle=kind==='card'?fill:'rgba(255,255,255,.3)';x.fillRect(l,t,w,h);}
+    if(kind==='progress'){x.fillStyle=fill;x.fillRect(l,t,w*p,h);}
+    else{const s=Math.max(0,Math.ceil((o.left||0)-1e-6)),txt=kind==='timer'?Math.floor(s/60)+':'+String(s%60).padStart(2,'0'):String(o.text||'@yourname');
+      x.fillStyle=kind==='timer'?fill:'#111';x.textAlign='center';x.textBaseline='middle';x.font='700 '+h*(kind==='timer'?0.8:0.45)+'px sans-serif';x.fillText(txt,0,0,w*0.92);}
+    x.restore();return;
+  }
   if(kind==='rectangle')x.rect(l,t,w,h);
   else if(kind==='circle')x.ellipse(0,0,w/2,h/2,0,0,Math.PI*2);
   else if(kind==='star'){for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=i%2?0.42:1;x[i?'lineTo':'moveTo'](Math.cos(a)*r*w/2,Math.sin(a)*r*h/2);}x.closePath();}
