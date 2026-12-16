@@ -2296,7 +2296,7 @@ Supabase for accounts (already present), object storage for sync with resumable 
 | ID | Feature | Dawn | Phase |
 |---|---|---|---|
 | F495 | Emoji stickers | ✅ Have | 1 |
-| F496 | Animated sticker library | ⬜ Build | 2 |
+| F496 | Animated sticker library | [~] Partial | 2 |
 | F497 | Sticker search | [~] Partial | 2 |
 | F498 | Import your own PNG or GIF sticker | ⬜ Build | 1 |
 | F499 | Shapes: rectangle, circle, line, arrow, star | ⬜ Build | 1 |

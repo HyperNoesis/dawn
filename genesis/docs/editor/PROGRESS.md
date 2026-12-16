@@ -290,3 +290,9 @@ Plan ticks "[~]" mean built and tested in headless Chromium, not yet on a phone.
 - Checked: s42 unit test and real editor E2E fixture are added; execution status is recorded below after isolated verification.
 - Not checked: complete editor browser E2E, physical Android/desktop operation, exported MP4 pixel comparison, complex image/font Lottie compatibility.
 - Limits: max 2 MB JSON, 60 seconds, 150 layers, 8 MP canvas; rejects external assets/fonts, audio, footage and 3D cameras; expressions disabled. Keep F501 `[~]`.
+
+## 2026-12-16: Step 2.15 audit (F496 partial)
+- Found: `js/ed/anim-stickers.js` and a local index of 36 WebP stickers; all 36 matching WebP assets exist, with a bundled Noto Animated Emoji CC BY 4.0 attribution file.
+- The sticker module imports a chosen WebP as an overlay clip through `EdUI.importBlobs`; `EdAnim.load` uses WebCodecs `ImageDecoder` to decode multiple frames where supported; the service worker caches the animated asset directory after first fetch.
+- Added `tests/editor_s496_e2e.py` to check index count, insertion as an overlay, multi-frame decode and clip duration. Browser test is authored but not run here.
+- Limits: first visit needs a network fetch for sticker images; animation requires `ImageDecoder`; physical Android and export frame equivalence remain unverified. Keep F496 `[~]`.

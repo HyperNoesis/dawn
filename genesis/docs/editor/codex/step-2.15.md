@@ -94,3 +94,11 @@ Status: in progress; F497 and F504 implemented with unit checks, browser behavio
 - Lottie appears as a normal sticker timeline clip. The editor's ordinary renderer is used for preview and frame-by-frame export; no separate wall-clock animation loop is used.
 - Limits: JSON <=2 MB, duration <=60 s, <=150 layers, canvas <=8 MP, no external image/font paths, audio/footage layers or 3D camera layers. Expressions are disabled.
 - `tools/unit/s42-lottie.test.js` covers validation and project-time frame seeking. `tests/editor_s42_e2e.py` covers local import, visible frame, project reopen and no browser errors; browser test is not run in this environment.
+
+
+## F496 existing animated library — audit
+
+- Existing UI source: `js/ed/anim-stickers.js`; local index: `assets/library/animated/index.json`; 36 individual WebP animations; attribution file: `assets/library/animated/LICENSE.txt` (Noto Animated Emoji, Google, CC BY 4.0).
+- Selection imports the chosen WebP as a normal overlay image clip. The existing `EdAnim` loader decodes animated frames through `ImageDecoder`, and the engine selects the frame using the playhead time.
+- Service worker uses cache-first runtime storage for `assets/library/animated/`; first fetch still needs a network connection. Animated frames require browser `ImageDecoder` support.
+- Added `tests/editor_s496_e2e.py` to check the indexed library, selection/import, overlay lane and multi-frame decode. Not run in this environment; therefore F496 remains `[~]`.
