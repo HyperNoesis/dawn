@@ -638,18 +638,18 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 **Done when:** all 5 items meet the definition of done in Part 1
 
-### [ ] Step 2.19: Export and publish
+### [~] Step 2.19: Export and publish
 
 *Build with:* Offline render in a worker, WebCodecs encode, mux; segmented and resumable
 
-- [ ] F578 HEVC export where the device encodes it
-- [ ] F579 AV1 export where the device encodes it
-- [ ] F586 Custom bitrate
-- [ ] F592 Export queue
-- [ ] F593 Batch several ratios
-- [ ] F596 Export M4A or MP3
-- [ ] F597 Export GIF
-- [ ] F600 Cover and thumbnail editor
+- [~] F578 HEVC export where the device encodes it
+- [~] F579 AV1 export where the device encodes it
+- [~] F586 Custom bitrate
+- [~] F592 Export queue
+- [~] F593 Batch several ratios
+- [~] F596 Export M4A or MP3
+- [~] F597 Export GIF
+- [~] F600 Cover and thumbnail editor
 
 **Done when:** all 8 items meet the definition of done in Part 1
 

@@ -77,3 +77,6 @@ models/modnet.onnx (Apache-2.0) and models/rvm_mobilenetv3_fp32.onnx (GPL-3.0) a
 
 ## Text fonts (editor step 1.12)
 114 font families in `assets/textfonts/`, taken from the @fontsource npm packages: 107 SIL OFL 1.1, 6 Apache-2.0, 1 Ubuntu Font Licence 1.0. Each family's licence text is in `assets/textfonts/licenses/`. They may be bundled and used in exported videos, including commercially; keep the licence files when redistributing.
+
+## lamejs (MP3 export)
+@breezystack/lamejs 1.2.7, LGPL-3.0. Shipped unmodified as its own file in `vendor/lamejs/` with its licence, loaded only when someone exports MP3. It encodes with LAME (https://lame.sourceforge.io).

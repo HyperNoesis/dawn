@@ -251,3 +251,9 @@ Plan ticks "[~]" mean built and tested in headless Chromium, not yet on a phone.
 - Limits: on overlay transitions the clips' opacity and blend are ignored and Flash whitens the whole frame; library (`gl.*`) transitions have no direction; no editor for custom curves; the sound does not follow if the cut moves, and Apply to all cuts does not copy it. Export pixels not compared, not tried on a phone, so items stay `[~]`.
 - Plan markers for 2.1 and 2.2 corrected to `[~]` (built 2026-12-13, see above).
 
+
+## 2026-12-16: Step 2.19 Export and publish
+- F578/F579 HEVC and AV1 offered only where the device encodes them, F586 custom bitrate, F592 export queue, F593 several ratios at once, F596 M4A and MP3, F597 GIF (first 15 s of the chosen range), F600 cover editor. Code: `js/ed/s40-export.js`, `js/ed/export.js`, `js/ed/panels.js`, `vendor/lamejs` (LGPL-3.0).
+- Checked: `tools/unit/s40-export.test.js`, `tests/editor_s40_e2e.py` (headless Chromium, phone width; files read back with ffprobe), `tests/editor_export_e2e.py`.
+- Not checked: HEVC and M4A (no encoder in the test browser), any real phone.
+- Limits: the queue is lost when the app closes; queued and batch exports cannot be resumed; other ratios reuse the same layout, so check framing.

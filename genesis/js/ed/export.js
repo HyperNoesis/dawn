@@ -21,10 +21,14 @@
     for (const [c, fs, mr] of AVC_LEVELS) if (mbs <= fs && rate <= mr) return 'avc1.6400' + c.toString(16);
     return 'avc1.640034';
   }
-  async function pickVideoCodec(w, h, fps, bitrate) {
+  async function pickVideoCodec(w, h, fps, bitrate, want) {
     if (!root.VideoEncoder) return null;
     const list = [['avc', avcCodec(w, h, fps)], ['avc', 'avc1.4d0028'], ['vp9', w * h * (fps || 30) > 2088960 * 30 ? 'vp09.00.51.08' : w * h > 2088960 ? 'vp09.00.50.08' : 'vp09.00.40.08']];
-    for (const [name, codec] of list) { try { const r = await VideoEncoder.isConfigSupported({ codec, width: w, height: h, bitrate, framerate: fps }); if (r && r.supported) return { name, codec }; } catch (_) { /* try next */ } }
+    /* F578/F579: HEVC and AV1 only when asked for, at a level that fits the frame */
+    const px = w * h, fast = (fps || 30) > 30;
+    if (want === 'hevc') list.splice(0, list.length, ['hevc', 'hvc1.1.6.L' + (px > 2088960 ? (fast ? 153 : 150) : px > 983040 ? (fast ? 123 : 120) : 93) + '.B0']);
+    if (want === 'av1') list.splice(0, list.length, ['av1', 'av01.0.' + (px > 2088960 ? (fast ? '13' : '12') : fast ? '09' : '08') + 'M.08']);
+    for (const [name, codec] of list.filter((x) => !want || x[0] === want)) { try { const r = await VideoEncoder.isConfigSupported({ codec, width: w, height: h, bitrate, framerate: fps }); if (r && r.supported) return { name, codec }; } catch (_) { /* try next */ } }
     return null;
   }
   async function pickAudioCodec() {
@@ -167,7 +171,7 @@
     const OPT = root.EdExportOpts, rr = job0 ? job0.range : o.range, rng = rr && OPT ? OPT.clampRange(rr.start, rr.end, dur) : null, edur = rng ? rng.duration : dur;
     const fps = job0 ? job0.fps : (o.fps || 30), total = Math.max(1, Math.round(edur * fps)), SEG = segFramesOf(fps);
     eng.setSize(job0 ? job0.long : o.long); const w = eng.w, h = eng.h, bitrate = job0 ? job0.bitrate : (o.bitrate || bitrateFor(w, h, fps, 0.16));
-    let vc = await pickVideoCodec(w, h, fps, bitrate); if (!vc) throw new Error('This device cannot encode ' + w + '×' + h + (fps > 30 ? ' at ' + fps + ' fps' : '') + ' video. Try a lower resolution or frame rate.');
+    let vc = await pickVideoCodec(w, h, fps, bitrate, job0 ? job0.codec.name : o.codecName); if (!vc) throw new Error('This device cannot encode ' + w + '×' + h + (fps > 30 ? ' at ' + fps + ' fps' : '') + ' video. Try a lower resolution or frame rate.');
     if (job0 && (job0.codec.codec !== vc.codec || job0.w !== w || job0.h !== h || job0.total !== total)) { await discardJob(p); throw new Error('This export cannot be resumed (the device settings changed). Start it again.'); }
     const ac = await pickAudioCodec();
     let cancelled = false, keep = false; o.cancel = (k) => { cancelled = true; keep = !!k; };

@@ -645,12 +645,13 @@
           rg ? h('button', { class: 'chip', onclick: () => { o.inT = null; o.outT = null; draw(); } }, 'Whole video') : ''));
         if (rg) box.append(h('p', { class: 'mut' }, 'Exporting ' + rg.start.toFixed(1) + ' s to ' + rg.end.toFixed(1) + ' s (' + rg.duration.toFixed(1) + ' s).'));
       }
+      if (root.Ed40 && root.Ed40.panel) box.append(root.Ed40.panel(o, { draw: () => draw(), mp4, close: () => m.close() }));
       box.append(sect('Single frame'), h('div', { class: 'chips' }, h('button', { class: 'chip', 'data-act': 'saveframe', onclick: async () => { try { const snap = async () => { await S.eng.renderAt(S.eng.t); await root.EdExportOpts.saveFrame(S.eng.cv, (S.p.name || 'frame').replace(/[^\w\- ]+/g, '') + '-' + S.eng.t.toFixed(2) + 's.png'); }; if (root.Ed121UI) await root.Ed121UI.atFullSize(snap); else await snap(); toast('Frame saved'); } catch (e) { toast(e.message || 'Could not save the frame'); } } }, 'Save frame at playhead')));
       if (low && o.res > 720) box.append(h('p', { class: 'warnline' }, I('warn', 16), ' This phone is on the low tier. ' + o.res + 'p may be slow or run out of memory.'));
       if (E) box.append(sect('For'), h('div', { class: 'chips' }, E.PRESETS.map((p) => h('button', { class: 'chip' + (o.preset === p.id ? ' on' : ''), onclick: () => { o.preset = p.id; o.res = Math.min(p.res, caps.mp4 ? caps.maxRes : 1080); o.fps = p.fps; o.q = 0.16; if (caps.mp4) o.fmt = 'mp4'; draw(); } }, p.label))));
       const pr = E && E.PRESETS.find((p) => p.id === o.preset); if (pr && pr.ratio !== S.p.ratio) box.append(h('p', { class: 'mut' }, 'This project is ' + S.p.ratio + ' and ' + pr.label + ' is usually ' + pr.ratio + '. Change the canvas in Ratio if you want it to fill the screen.'));
       if (caps.mp4 && rec) box.append(sect('Format'), chips([['mp4', 'MP4 (fast)'], ['webm', 'WebM (real time)']], o.fmt, (v) => { o.fmt = v; draw(); }));
-      const long = E ? E.longSide(o.res, r) : o.res, bytes = (E ? E.bitrateFor(long, o.res, o.fps, o.q) : long * o.res * o.fps * o.q) * dur / 8;
+      const long = E ? E.longSide(o.res, r) : o.res, bytes = (mp4 && o.mbps ? o.mbps * 1e6 : E ? E.bitrateFor(long, o.res, o.fps, o.q) : long * o.res * o.fps * o.q) * dur / 8;
       const last = S.lastExport, secs = !mp4 ? dur : (last && last.rate ? dur * last.rate * (long * o.res * o.fps) / last.px : null);
       const time = secs == null ? 'Known after first export' : secs < 60 ? 'About ' + Math.max(1, Math.ceil(secs)) + ' s' : 'About ' + Math.ceil(secs / 60) + ' min';
       box.append(h('dl', { class: 'est' }, [['Size', size(bytes)], ['Time', time], ['Free space', free == null ? 'Unknown' : size(free)]].map((x) => h('div', null, h('dt', null, x[0]), h('dd', null, x[1])))));
@@ -687,7 +688,7 @@
     }
   };
   async function run(o, resumeJob) {
-    const r = M.ratioOf(S.p.ratio), E = root.EdExport, long = E ? E.longSide(o.res, r) : Math.round(o.res * Math.max(r.w, r.h) / Math.min(r.w, r.h)), opt = { long, fps: o.fps, bitrate: E ? E.bitrateFor(long, o.res, o.fps, o.q) : Math.round(long * o.res * o.fps * o.q) };
+    const r = M.ratioOf(S.p.ratio), E = root.EdExport, long = E ? E.longSide(o.res, r) : Math.round(o.res * Math.max(r.w, r.h) / Math.min(r.w, r.h)), opt = { long, fps: o.fps, codecName: o.codec || undefined, bitrate: o.fmt === 'mp4' && o.mbps ? o.mbps * 1e6 : E ? E.bitrateFor(long, o.res, o.fps, o.q) : Math.round(long * o.res * o.fps * o.q) };
     if (resumeJob) opt.resume = resumeJob; else if (o.fmt === 'mp4' && (o.inT != null || o.outT != null)) opt.range = { start: o.inT == null ? 0 : o.inT, end: o.outT == null ? M.duration(S.p) : o.outT }; let paused = false; if (U.beforeExport) { try { U.beforeExport(); } catch (_) { /* optional */ } }
     const bar = h('div', { class: 'bar' }, h('i')), pct = h('b', null, '0%'), note = h('p', { class: 'mut' }, 'Keep this screen open until it finishes.'); U.selectClip(null); const t0 = performance.now(), canResume = o.fmt === 'mp4' && !!(E && E.pendingJob);
     const m = U.modal([h('h3', null, resumeJob ? 'Resuming export…' : 'Exporting…'), bar, pct, note,
