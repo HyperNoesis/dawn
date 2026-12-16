@@ -268,12 +268,60 @@
     const rm = []; let cur = lo; hl.forEach((r) => { if (r.a - cur > 0.3) rm.push({ a: cur, b: r.a }); cur = Math.max(cur, r.b); }); if (hi - cur > 0.3) rm.push({ a: cur, b: hi });
     edit(() => { M.cutRanges(S.p, c.id, rm); S.sel = null; }); toast(hl.length + ' highlight' + (hl.length > 1 ? 's' : '') + ' kept. Undo brings the rest back');
   }
+  function reframeSettings() {
+    return new Promise((resolve) => {
+      let subject = 'auto', smoothing = 0.55, m;
+      const subjectNames = [['auto', 'Auto'], ['left', 'Left'], ['center', 'Center'], ['right', 'Right'], ['pick', 'Choose on preview']];
+      const buttons = h('div', { class: 'chips', role: 'group', 'aria-label': 'Subject choice' }, subjectNames.map(([id, label]) =>
+        h('button', { class: 'chip' + (subject === id ? ' on' : ''), 'data-subject': id, 'aria-pressed': String(subject === id), onclick: (e) => {
+          subject = id; Array.from(e.currentTarget.parentNode.children).forEach((b) => { const on = b.dataset.subject === subject; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+        } }, label)));
+      const range = h('input', { type: 'range', min: 0, max: 1, step: 0.05, value: smoothing, 'data-act': 'reframe-smoothing', 'aria-label': 'Reframe smoothing' });
+      const value = h('output', null, '55%');
+      range.addEventListener('input', () => { smoothing = +range.value; value.textContent = Math.round(smoothing * 100) + '%'; });
+      const done = (v) => { resolve(v); m.close(); };
+      m = modal([h('h3', null, 'Auto-reframe'),
+        h('p', { class: 'mut' }, 'Choose what to follow. The tracker samples the clip and writes editable position keyframes.'),
+        h('label', null, 'Subject starting point'), buttons,
+        h('label', null, 'Smoothing · ' + 'steady movement without removing all motion'),
+        h('div', { class: 'row', style: 'display:flex;align-items:center;gap:10px' }, range, value),
+        h('div', { class: 'mbtns' },
+          h('button', { class: 'btn', onclick: () => done(null) }, 'Cancel'),
+          h('button', { class: 'btn key', 'data-act': 'reframe-apply', onclick: () => done({ subject, smoothing }) }, 'Reframe clip'))], { onClose: () => resolve(null) });
+    });
+  }
+  function pickReframeSubject() {
+    return new Promise((resolve) => {
+      const area = $('#cvWrap'), cv = $('#cv'); if (!area || !cv) { resolve(null); return; }
+      let finished = false;
+      const stop = (value) => { if (finished) return; finished = true; area.removeEventListener('pointerdown', take, true); root.removeEventListener('keydown', key); resolve(value); };
+      const take = (e) => {
+        e.preventDefault(); e.stopImmediatePropagation();
+        const r = cv.getBoundingClientRect();
+        stop({ x: clamp((e.clientX - r.left) / Math.max(1, r.width), 0, 1), y: clamp((e.clientY - r.top) / Math.max(1, r.height), 0, 1) });
+      };
+      const key = (e) => { if (e.key === 'Escape') stop(null); };
+      area.addEventListener('pointerdown', take, true); root.addEventListener('keydown', key);
+      toast('Tap the subject in the preview. Press Esc to cancel.');
+    });
+  }
   async function autoReframe(c) {
-    const a = S.p.assets[c.assetId], eng = S.eng.assets[c.assetId]; if (!a || !eng || !a.w || !a.h) { toast('Could not read this clip'); return; }
-    const done = busy('Finding the action…'); let pt;
-    try { pt = await Store.saliency(eng.url, a.dur || c.dur, 8); } finally { done(); }
-    const r = M.ratioOf(S.p.ratio), off = M.reframeOffset(pt.x, pt.y, a.w / a.h, r.w / r.h);
-    edit(() => { c.fit = 'fill'; c.tf.s = 1; c.tf.x = off.x; c.tf.y = off.y; }); toast('Reframed to follow the action. Fine-tune in Animate');
+    const a = S.p.assets[c.assetId], eng = S.eng.assets[c.assetId];
+    if (!a || !eng || !a.w || !a.h || !eng.url) { toast('Could not read this clip'); return; }
+    const options = await reframeSettings(); if (!options) return;
+    const seeds = { auto: { x: 0.5, y: 0.5 }, left: { x: 0.25, y: 0.5 }, center: { x: 0.5, y: 0.5 }, right: { x: 0.75, y: 0.5 } };
+    const seed = options.subject === 'pick' ? await pickReframeSubject() : seeds[options.subject] || seeds.auto;
+    if (!seed) return;
+    const n = Math.max(8, Math.min(18, Math.ceil(c.dur / 1.5) + 1));
+    const samples = Array.from({ length: n }, (_, i) => { const t = c.dur * i / (n - 1); return { t, source: M.srcAt(c, t) }; });
+    const done = busy('Tracking subject…');
+    try {
+      const path = await Store.saliencyTrack(eng.url, samples, seed);
+      const r = M.ratioOf(S.p.ratio); let keys = [];
+      edit(() => { keys = root.EdReframeTrack.applyKeyframes(c, path, a.w / a.h, r.w / r.h, options.smoothing); });
+      toast(keys.length + ' reframe keyframes added. Adjust them in Animation or undo to restore the original.');
+    } catch (err) { toast(err && err.message ? err.message : 'Could not track that subject'); }
+    finally { done(); }
   }
   /* Cut the picture on the beats of an audio clip: main-track clips are split at beats at least ~1s apart (every 2nd/4th beat when the tempo is fast). */
   async function cutToBeat(c) {
