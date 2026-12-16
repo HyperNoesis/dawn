@@ -9,7 +9,7 @@ def check(name,ok,info=""):
 
 with sync_playwright() as p:
     browser=p.chromium.launch(args=["--no-sandbox"])
-    page=browser.new_context(service_workers="block",viewport={"width":390,"height":844"}).new_page()
+    page=browser.new_context(service_workers="block",viewport={"width":390,"height":844}).new_page()
     errors=[]
     page.on("pageerror",lambda e:errors.append(str(e)))
     page.goto("http://localhost:8765/editor-pro.html")

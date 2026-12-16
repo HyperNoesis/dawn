@@ -312,3 +312,10 @@ Plan ticks "[~]" mean built and tested in headless Chromium, not yet on a phone.
 - Checked: `tools/unit/s44-scene-changes.test.js` passes in an isolated JS fixture (`s44 scene changes: ok`), including high threshold, default options and minimum-gap suppression.
 - Not checked: `tests/editor_s543_e2e.py`, actual decoding/seeking of real video in Chromium, physical phone performance and marker QA on varied footage.
 - Limits: this is a low-resolution colour-histogram cut detector, not semantic scene understanding. Short flashes/fades and similar-colour cuts can be missed; markers are suggestions only. Keep F543 `[~]`.
+
+## 2026-12-16: Step 2.17 F548 partial
+- Built: local script builder panel in `js/ed/s45-script-writer.js`. It structures a topic, audience, tone, target length, talking points and CTA into an editable opening/context/points/closing draft.
+- Built: **Send to teleprompter** saves the draft into the existing `vs_prompter` local setting and opens `studio.html?panel=prompter`; Studio's existing deep-link handler selects the private teleprompter panel.
+- Integrated: Script tool added to the editor toolbar; S45 loaded after S44 and cached in shell v315.
+- Checked: `tools/unit/s45-script-writer.test.js` covers input inclusion, empty topic validation and output bounds. `tests/editor_s548_e2e.py` checks editing and handoff; execution status remains pending.
+- Limits: this is a local template-based writing assistant, not generative AI. It does not research facts or call a metered text-generation provider. User must add and verify evidence/examples. Keep F548 `[~]`.

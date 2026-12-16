@@ -2376,7 +2376,7 @@ Supabase for accounts (already present), object storage for sync with resumable 
 | F545 | Script to video with stock | ⬜ Build | 4 |
 | F546 | Prompt-based editing assistant | ⬜ Build | 4 |
 | F547 | Title, description and hashtag writer | ⬜ Build | 3 |
-| F548 | Script writer and teleprompter link | 🟡 Partial | 2 |
+| F548 | Script writer and teleprompter link | [~] Partial | 2 |
 | F549 | AI image generation | 🟡 Partial | 4 |
 | F550 | AI video generation | ⬜ Build | 5 |
 | F551 | Image to video | ⬜ Build | 5 |

@@ -1,22 +1,19 @@
 # Step 2.17 — AI creation and assistants
 
-Status: [~] F543 implemented as a local detector; F548 remains a separate script-writing/teleprompter integration task.
+Status: [~] F543 and F548 have partial implementations; browser/device verification outstanding.
 
 ## F543 — Scene-change detection
-- **User action:** Select a video clip and choose **Scene changes** from its clip actions.
-- **Analysis:** The editor samples up to 300 low-resolution frames from the source video, calculates normalized 64-bin RGB histograms and mean luminance, and compares adjacent samples. A threshold removes weak differences; a minimum-gap rule suppresses closely spaced candidates.
-- **Project data:** Candidate points are added to `project.markers` using the existing undo-aware `edit()` operation. One undo removes the detected batch.
-- **Preview:** Markers appear on the timeline for review. No clip content is changed and no automatic cuts are performed.
-- **Export:** Markers are editor guidance and are not part of rendered pixels. A user can manually split the clip at a selected marker.
+- Implemented in `js/ed/s44-scene-changes.js` with video sampling from `EdStore.sceneSamples`.
+- Select a video clip, choose **Scene changes**, and the editor adds candidate boundaries as project markers. They are review points only; no automatic cuts occur.
+- Unit test: `tools/unit/s44-scene-changes.test.js`. Browser test: `tests/editor_s543_e2e.py` (authored, not run here).
 
-## Implementation
-- `js/ed/store.js`: `sceneSamples(url, samples)` decodes sampled video frames into small histograms. Sampling follows source-time mapping via `EdModel.srcAt`, including speed/reverse/remap.
-- `js/ed/s44-scene-changes.js`: `histogramChange` and `detectChanges` implement the pure comparison, thresholding and minimum-gap logic.
-- `js/ed/ui.js`: adds **Scene changes** to video clip actions and writes unique markers.
-- `tools/unit/s44-scene-changes.test.js`: tests same-scene suppression, hard cuts, threshold behaviour, default options and minimum-gap suppression.
-- `tests/editor_s543_e2e.py`: creates a multi-colour test video, runs the editor action and checks markers plus undo. Authored but not run in this environment.
+## F548 — Script writer and teleprompter link
+- **User action:** Open the editor's **Script** tool, enter a topic, audience, tone, target length, talking points and CTA, then choose **Build script draft**. The result remains editable.
+- **Handoff:** **Send to teleprompter** stores the text in the existing local `vs_prompter` setting and opens `studio.html?panel=prompter`. Studio's existing panel deep-link selects the teleprompter; its current implementation keeps the text as a private overlay, not recorded or streamed.
+- **Project data:** The editor does not add a media clip or caption layer. The handoff persists the text in the Studio's existing localStorage setting.
+- **Limit:** This first implementation is template-based and offline. It is not an AI text-generation service, it does not browse/research facts, and it cannot verify examples. The user must review the draft and supply accurate details.
+- Unit test: `tools/unit/s45-script-writer.test.js`. Browser test: `tests/editor_s548_e2e.py` (authored, not run here).
 
-## Limits
-- The detector uses low-resolution colour distribution and luminance only. It does not understand objects, people, narrative events or whether a similar-colour camera cut occurred.
-- Fades, flashes, motion blur and cuts between similar palettes can produce missed or noisy candidates. Markers are suggestions; the editor never cuts automatically.
-- Browser/device performance and real-footage quality still need verification. Keep F543 `[~]`.
+## Remaining verification
+- Run both browser suites in a complete checkout; confirm marker behaviour on real-world footage and confirm the script arrives in the existing teleprompter on desktop and Android.
+- F543/F548 remain `[~]`; do not mark Step 2.17 complete until browser/device checks pass and F548 has a genuine generation provider if the roadmap's AI requirement is retained.
