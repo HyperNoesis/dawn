@@ -75,3 +75,12 @@ Status: in progress; F497 and F504 implemented with unit checks, browser behavio
 - UI: choose colour/width, tap **Draw on preview**, draw with touch or mouse, then **Add drawing** or **Cancel**. The live drawing surface is removed before the project edit is committed.
 - Test: `tools/unit/s40-doodle.test.js` checks coordinate normalization, width, round-dot taps, and bad inputs. `tests/editor_s40_e2e.py` checks touch/mouse drawing, saved project data, visible preview pixels and undo; it is authored but not run in the current environment.
 - Limit: no pressure sensitivity, eraser or independently editable stroke objects after saving; the saved stroke collection is one undoable sticker clip.
+
+
+## F505/F506 implementation update — timeline graphics
+
+- Added js/ed/s41-graphics-widgets.js after the doodle module. Progress bars fill from 0 to 100% over their clip duration; countdown labels show remaining MM:SS; social handle and subscribe cards are vector overlays.
+- All values are stored in a normal sticker clip as graphic project data and are editable through the Update selected graphic action. Creation and updates run through EdUI.edit(); preview and export use the same EdEngine._sticker render path.
+- Timeline time is authoritative: scrubbing backward/forward recomputes the same progress and timer value. No performance.now() or wall-clock timer is used in the render function.
+- Tests: unit checks progress fraction, countdown formatting, input sanitation and drawing commands. Browser e2e checks project data, visible output and phone-sized layout; browser execution remains pending.
+- Limits: first implementation uses simple vector geometry and system fonts. Social graphics do not yet have platform-specific branding, image avatars or animated CTA effects.

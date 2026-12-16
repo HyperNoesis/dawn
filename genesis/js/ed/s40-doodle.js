@@ -163,7 +163,7 @@
     proto._sticker = function (c, t) {
       if (!c || !c.doodle || !Array.isArray(c.doodle.strokes)) return originalSticker.apply(this, arguments);
       const x = this.x, w = this.w, h = this.h, lt = t - c.start, an = this._anim(c, lt);
-      const px = this.M ? this.M.propAt(c, 'x', lt) : root.EdModel.propAt(c, 'x', lt);
+      const px = root.EdModel.propAt(c, 'x', lt);
       const py = root.EdModel.propAt(c, 'y', lt), ps = root.EdModel.propAt(c, 's', lt) * an.s;
       const pr = root.EdModel.propAt(c, 'r', lt), po = root.EdModel.propAt(c, 'o', lt) * an.a;
       const baseX = w / 2 + px * w + an.dx * w, baseY = h / 2 + py * h + an.dy * h;

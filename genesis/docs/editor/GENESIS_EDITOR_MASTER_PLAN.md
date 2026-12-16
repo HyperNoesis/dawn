@@ -2305,8 +2305,8 @@ Supabase for accounts (already present), object storage for sync with resumable 
 | F502 | GIF search from a licensed provider | ⬜ Build | 3 |
 | F503 | Sticker tracking to a subject | ⬜ Build | 3 |
 | F504 | QR code sticker | [~] Partial | 2 |
-| F505 | Progress bar and timer graphics | ⬜ Build | 2 |
-| F506 | Social handle and subscribe cards | 🟡 Partial | 2 |
+| F505 | Progress bar and timer graphics | [~] Partial | 2 |
+| F506 | Social handle and subscribe cards | [~] Partial | 2 |
 | F507 | Charts and data graphics | ⬜ Build | 4 |
 | F508 | Watermark you choose | 🟡 Partial | 1 |
 

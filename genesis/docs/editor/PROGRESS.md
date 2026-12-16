@@ -275,3 +275,10 @@ Plan ticks "[~]" mean built and tested in headless Chromium, not yet on a phone.
 - Checked: isolated pure-logic test `tools/unit/s40-doodle.test.js` passes (`s40 doodle: ok`); syntax and path-coordinate checks pass.
 - Not checked: `tests/editor_s40_e2e.py`, live pointer capture on Android, browser rendering/undo, rendered export pixel comparison, physical phone and desktop.
 - Limits: first version is a single editable vector-drawing layer per drawing operation; no eraser, per-point pressure, or multi-layer brush editor yet. Keep F500 `[~]`.
+
+## 2026-12-16: Step 2.15 continued (F505/F506 partial)
+- Built: js/ed/s41-graphics-widgets.js adds project-time progress bars, countdown timers, social handle chips and subscribe cards as vector sticker clips. Text, accent and duration are project data; editing uses the existing undo-aware path.
+- Integrated: editor script order places S41 after S40; shell cache bumped to v311.
+- Checked: tools/unit/s41-graphics-widgets.test.js passes in an isolated JS fixture (s41 graphics widgets: ok); deterministic timer/progress logic and draw operations checked.
+- Not checked: tests/editor_s41_e2e.py, real canvas rendering at phone width, undo flow, preview/export pixel equivalence, physical device performance.
+- Limits: timer and progress are deterministic against the clip's local timeline time, not wall-clock time. Social cards are simple editable text/CTA graphics; no platform logos, remote fonts or animated call-to-action variants yet. Keep both items [~].

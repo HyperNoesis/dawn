@@ -19,6 +19,7 @@ with sync_playwright() as p:
     page.wait_for_selector("#studio:not([hidden])")
     page.evaluate("() => EdUI.openTool('sticker')")
     page.wait_for_selector("[data-act='graphic-progress']")
+    page.locator("[data-act='graphic-color']").evaluate("(el) => { el.value = '#00ff00'; el.dispatchEvent(new Event('input', { bubbles: true })); }")
     page.locator("[data-act='graphic-duration']").fill("10")
     page.click("[data-act='graphic-progress']")
     page.wait_for_function("() => EdUI.S.p.tracks.some(t => t.clips.some(c => c.graphic && c.graphic.kind === 'progress'))")
