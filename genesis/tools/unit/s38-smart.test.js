@@ -1,0 +1,10 @@
+const assert = require('assert'), S = require('../../js/ed/s38-smart.js');
+const f = (v) => new Uint8ClampedArray(S.W * S.H * 4).fill(v), a = f(0), b = f(0);
+assert.strictEqual(S.sceneScore(a, f(0)), 0);
+assert.strictEqual(S.sceneScore(a, f(255)), 1);
+b[(10 * S.W + 48) * 4] = 255;
+assert(S.motionPoint(a, b, 'right').x > 0.7);
+assert.strictEqual(S.motionPoint(a, b, 'left'), null);
+const s = S.smooth([{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 0, y: 0 }], 0.6);
+assert(s[1].x < 1 && s[1].x > 0);
+console.log('s38 smart ok');
