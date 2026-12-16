@@ -617,7 +617,7 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 **Done when:** all 1 items meet the definition of done in Part 1
 
-### [ ] Step 2.17: AI creation and assistants
+### [~] Step 2.17: AI creation and assistants
 
 *Build with:* Assistant emits ordinary editor commands; generation via metered providers
 
@@ -2371,7 +2371,7 @@ Supabase for accounts (already present), object storage for sync with resumable 
 |---|---|---|---|
 | F541 | Highlight finder | ✅ Have | 1 |
 | F542 | Long video to several shorts | ⬜ Build | 3 |
-| F543 | Scene-change detection | ⬜ Build | 2 |
+| F543 | Scene-change detection | [~] Partial | 2 |
 | F544 | Auto rough cut from raw takes | ⬜ Build | 3 |
 | F545 | Script to video with stock | ⬜ Build | 4 |
 | F546 | Prompt-based editing assistant | ⬜ Build | 4 |

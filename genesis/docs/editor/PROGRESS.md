@@ -303,3 +303,12 @@ Plan ticks "[~]" mean built and tested in headless Chromium, not yet on a phone.
 - Integrated: S43 is loaded by `editor-pro.html` and cached by the service worker (shell v313).
 - Checked: pure helper tests cover smoothing strength, source-to-canvas offsets, keyframe span and preserving volume keys. The browser e2e test checks subject selection, smoothing control, keyframe creation and undo; execution status is pending.
 - Limits: this is a lightweight visual saliency/point tracker, not face identity or semantic object recognition. It can drift on low-detail/occluded footage; users can edit the produced keyframes. Physical phone and export checks remain outstanding.
+
+## 2026-12-16: Step 2.17 F543 partial
+- Built: `js/ed/s44-scene-changes.js` compares adjacent sampled colour histograms and luminance, applies a sensitivity threshold and minimum gap, and returns candidate scene boundaries.
+- Built: `EdStore.sceneSamples` samples up to 300 frames at 48 px wide from the selected clip. Sampling uses `EdModel.srcAt`, so clip speed, reverse and remap are respected.
+- Integrated: the video clip action **Scene changes** adds review markers to the timeline using the normal undoable edit path. It does not cut clips or change exported pixels.
+- Integrated: S44 registered in `editor-pro.html` and service-worker shell v314.
+- Checked: `tools/unit/s44-scene-changes.test.js` passes in an isolated JS fixture (`s44 scene changes: ok`), including high threshold, default options and minimum-gap suppression.
+- Not checked: `tests/editor_s543_e2e.py`, actual decoding/seeking of real video in Chromium, physical phone performance and marker QA on varied footage.
+- Limits: this is a low-resolution colour-histogram cut detector, not semantic scene understanding. Short flashes/fades and similar-colour cuts can be missed; markers are suggestions only. Keep F543 `[~]`.

@@ -14,7 +14,7 @@
   function detectChanges(samples,options) {
     const rows=(Array.isArray(samples)?samples:[]).filter(s=>s&&Number.isFinite(+s.t)&&Array.isArray(s.hist)).slice().sort((a,b)=>a.t-b.t);
     if(rows.length<2)return [];
-    const o=options||{},threshold=clamp(Number(o.threshold)==null?0.28:Number(o.threshold),0.02,0.95),gap=Math.max(0,Number(o.minGap)||0.55);
+    const o=options||{},rawThreshold=Number(o.threshold),rawGap=Number(o.minGap),threshold=clamp(Number.isFinite(rawThreshold)?rawThreshold:0.28,0.02,0.95),gap=Number.isFinite(rawGap)?Math.max(0,rawGap):0.55;
     const scores=rows.map((s,i)=>i?histogramChange(rows[i-1],s):0),candidates=[];
     for(let i=1;i<rows.length;i++){
       const score=scores[i],prev=scores[i-1]||0,next=scores[i+1]||0;

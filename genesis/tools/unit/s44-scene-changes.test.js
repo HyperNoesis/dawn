@@ -21,5 +21,6 @@ assert.deepStrictEqual(changes.map(x=>x.t),[1,2],'markers are placed at the firs
 assert(changes.every(x=>x.score>0.8));
 assert.deepStrictEqual(D.detectChanges(samples,{threshold:0.95,minGap:0.5}),[],'high threshold suppresses weak changes');
 assert.deepStrictEqual(D.detectChanges([],{}),[]);
+assert.deepStrictEqual(D.detectChanges(samples).map(x=>x.t),[1,2],'default options use a practical threshold and spacing');
 assert.deepStrictEqual(D.detectChanges(samples,{threshold:0.25,minGap:1.2}).map(x=>x.t),[1],'minimum gap suppresses nearby changes');
 console.log('s44 scene changes: ok');
