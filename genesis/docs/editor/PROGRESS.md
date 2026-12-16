@@ -228,3 +228,8 @@ Plan ticks "[~]" mean built and tested in headless Chromium, not yet on a phone.
 - Checked: `tools/unit/s34-colour.test.js`, all unit tests, `tests/editor_s34_e2e.py` (8 checks, headless Chromium, pixels). Export of a graded clip not compared pixel by pixel; not tried on a phone.
 - Limits: 17-point LUT, 8-bit (not the 16-bit float pipeline); a grade is per clip, not yet on adjustment layers (F435).
 - Not yet built in 2.12: F397 look pack, F399 favourites, F435 adjustment layers. Step 2.11: all 13 items built, still `[~]` pending an ear/phone check; F371 neural noise reduction is not in 2.11 or 2.12.
+
+## 2026-12-16: F435 Adjustment layers carry the full grade
+- The wheels, HSL and curves panel now also shows for an adjustment layer and grades everything beneath it (same render path as clips). "Copy colour to all clips" and Paste attributes (Colour) now include the grade.
+- Checked: `tests/editor_s34_e2e.py` (10 checks; adjustment layer pixel change, copy colour). Not checked in export or on a phone.
+- Open in 2.12: F397 look pack, F399 filter favourites.

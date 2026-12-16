@@ -472,7 +472,7 @@
 
   /* ---------- grading ---------- */
   function copyGrade(p, src) {
-    let n = 0; p.tracks.forEach((tr) => { if (!tr.locked) tr.clips.forEach((c) => { if (c.id !== src.id && (c.type === 'video' || c.type === 'image')) { c.adj = clone(src.adj || {}); c.filter = clone(src.filter); if (src.lut) c.lut = clone(src.lut); else delete c.lut; n++; } }); }); return n;
+    let n = 0; p.tracks.forEach((tr) => { if (!tr.locked) tr.clips.forEach((c) => { if (c.id !== src.id && (c.type === 'video' || c.type === 'image')) { c.adj = clone(src.adj || {}); c.filter = clone(src.filter); if (src.lut) c.lut = clone(src.lut); else delete c.lut; if (src.grade) c.grade = clone(src.grade); else delete c.grade; n++; } }); }); return n;
   }
   function effAdj(c) {
     const f = FILTERS.find((x) => x.id === c.filter.id), k = (c.filter.k == null ? 100 : c.filter.k) / 100, o = {};

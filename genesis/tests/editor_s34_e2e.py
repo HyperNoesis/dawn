@@ -45,5 +45,12 @@ with sync_playwright() as p:
     ev("async()=>{await EdUI.S.eng.renderAt(EdUI.S.eng.t)}")
     ev("()=>{"+clip+".grade={wheels:{gain:{b:1}}}}")
     ok(ev("()=>{const j=JSON.stringify(EdModel.clone?EdModel.clone(EdUI.S.p):EdUI.S.p);return j.includes('\"grade\"')}"),"grade is saved with the project")
+    # F435: a grade on an adjustment layer reaches the clips under it
+    ev("()=>{EdEditUI.addAdjust()}"); pg.wait_for_timeout(300)
+    ev("()=>{const a=EdUI.S.p.tracks.flatMap(t=>t.clips).find(c=>c.type==='adjust');EdUI.S.sel=a.id;EdUI.S.eng.t=a.start+0.2;EdUI.S.eng.refresh()}"); pg.wait_for_timeout(300)
+    b0=px(); openp('adjust'); pg.locator("canvas.curvecv").scroll_into_view_if_needed(); setv("Gain (highlights): Blue",100); a=px()
+    ok(ev("!!EdUI.S.p.tracks.flatMap(t=>t.clips).find(c=>c.type==='adjust').grade") and a[2]>b0[2]+20,"adjustment layer grade changes the clip below %s -> %s"%(b0,a))
+    ev("()=>{const c="+clip+";c.grade=null;delete c.grade;const s=EdUI.S.p;const a=s.tracks.flatMap(t=>t.clips).find(c=>c.type==='adjust');a.grade={wheels:{gain:{b:1}}};const n=EdModel.copyGrade(s,a);window.__n=n}")
+    ok(ev("!!"+clip+".grade"),"copy colour carries the grade")
     br.close()
 print("FAILED" if errs else "all passed"); raise SystemExit(1 if errs else 0)

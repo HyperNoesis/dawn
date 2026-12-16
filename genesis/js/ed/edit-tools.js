@@ -95,7 +95,7 @@
   const isVisual = (c) => c.type === 'video' || c.type === 'image' || c.type === 'compound';
   const GROUPS = [
     ['position', 'Position, size and crop', ['tf', 'crop', 'mask', 'blend', 'fit'], isVisual],
-    ['colour', 'Colour, filter and LUT', ['adj', 'filter', 'lut'], (c) => isVisual(c) || c.type === 'adjust'],
+    ['colour', 'Colour, filter and LUT', ['adj', 'filter', 'lut', 'grade'], (c) => isVisual(c) || c.type === 'adjust'],
     ['animation', 'Animation and keyframes', ['aIn', 'aOut', 'aLoop', 'aDur', 'kf', 'motion'], (c) => c.type !== 'audio' && c.type !== 'gap' && c.type !== 'fx'],
     ['sound', 'Volume, fades and voice', ['vol', 'fadeIn', 'fadeOut', 'duck', 'eq', 'voice', 'denoise', 'comp', 'keepPitch'], (c) => c.type === 'video' || c.type === 'audio' || c.type === 'compound'],
     ['style', 'Text style', ['text'], (c) => c.type === 'text']

@@ -324,7 +324,7 @@
       const f = sc(); if (!f || !['video', 'image', 'compound', 'adjust'].includes(f.c.type)) { body.append(h('p', { class: 'empty' }, 'Select a video, photo or adjustment layer to adjust it.')); return; }
       const c = f.c; const rows = M.ADJ.map((a) => slider(a.n, ['bl', 'vi', 'gr', 'fa', 'shp', 'cl'].includes(a.k) ? 0 : -100, 100, 1, () => c.adj[a.k] || 0, (v) => { c.adj[a.k] = v; }, (v) => Math.round(v)));
       rows.forEach((r) => body.append(r)); body.append(h('button', { class: 'btn', 'data-act': 'copy-grade', onclick: () => { let k = 0; edit(() => { k = M.copyGrade(S.p, c); }); toast(k ? 'Colour copied to ' + k + ' clips' : 'No other clips'); } }, 'Copy colour to all clips'), h('button', { class: 'btn', onclick: () => edit(() => { c.adj = {}; }) }, 'Reset'));
-      if (root.EdColour && root.EdColour.buildUI && f.c.type !== 'adjust') root.EdColour.buildUI(body, c, { h, slider, edit, live, beginLive: U.beginLive, endLive: U.endLive });
+      if (root.EdColour && root.EdColour.buildUI) root.EdColour.buildUI(body, c, { h, slider, edit, live, beginLive: U.beginLive, endLive: U.endLive });
     }
   };
 

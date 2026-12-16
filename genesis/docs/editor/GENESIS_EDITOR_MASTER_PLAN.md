@@ -566,7 +566,7 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 - [~] F428 Vectorscope
 - [~] F429 Histogram
 - [~] F431 Auto colour correct
-- [ ] F435 Adjustment layers
+- [~] F435 Adjustment layers
 
 **Done when:** all 12 items meet the definition of done in Part 1
 
