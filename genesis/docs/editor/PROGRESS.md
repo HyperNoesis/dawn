@@ -268,3 +268,10 @@ Plan ticks "[~]" mean built and tested in headless Chromium, not yet on a phone.
 - Checked: both new unit tests pass in isolated Node fixtures (`s38 sticker search: ok`; `s39 QR sticker: ok`); syntax checks pass; both tests were run red before their modules existed.
 - Not checked: `editor_s38_e2e.py`, `editor_s39_e2e.py`, `node tools/unit/run-all.js`, real preview/export bytes, physical phone and desktop behaviour.
 - Limits: F497 searches the 36 animated-library labels only. F504 creates a PNG image clip with its payload metadata using the existing QR encoder. F500/F501/F505/F506 remain open; F496 is inherited, not revalidated.
+
+## 2026-12-16: Step 2.15 continued (F500 partial)
+- Built: F500 touch/mouse doodle tool in new `js/ed/s40-doodle.js`; vector strokes are saved on a normal sticker clip, preserving project data and undo. The editor engine draws the same paths through its standard preview/export render path.
+- Integrated: `editor-pro.html` loads S40 after the editor, `sw.js` caches it (shell v310).
+- Checked: isolated pure-logic test `tools/unit/s40-doodle.test.js` passes (`s40 doodle: ok`); syntax and path-coordinate checks pass.
+- Not checked: `tests/editor_s40_e2e.py`, live pointer capture on Android, browser rendering/undo, rendered export pixel comparison, physical phone and desktop.
+- Limits: first version is a single editable vector-drawing layer per drawing operation; no eraser, per-point pressure, or multi-layer brush editor yet. Keep F500 `[~]`.

@@ -19,7 +19,7 @@ with sync_playwright() as p:
     page.wait_for_selector("#studio:not([hidden])")
     page.evaluate("() => EdUI.openTool('sticker')")
     page.wait_for_selector("[data-act='doodle-start']")
-    page.locator("[data-act='doodle-color']").fill("#ff2244")
+    page.locator("[data-act='doodle-color']").evaluate("(el) => { el.value = '#ff2244'; el.dispatchEvent(new Event('input', { bubbles: true })); }")
     page.click("[data-act='doodle-start']")
     overlay = page.locator(".s40-doodle-overlay")
     overlay.wait_for(state="visible")
@@ -29,7 +29,8 @@ with sync_playwright() as p:
     page.mouse.down()
     page.mouse.move(box["x"] + box["width"] * 0.75, box["y"] + box["height"] * 0.5, steps=8)
     page.mouse.up()
-    strokes = page.evaluate("() => window.__doodleDraftCount || 0")
+    draft = overlay.get_attribute("data-strokes")
+    check("live drawing overlay records a stroke", draft == "1", draft)
     page.click("[data-act='doodle-save']")
     page.wait_for_function("() => EdUI.S.p.tracks.some(t => t.clips.some(c => c.doodle))")
     found = page.evaluate("""() => {

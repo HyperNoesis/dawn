@@ -2300,7 +2300,7 @@ Supabase for accounts (already present), object storage for sync with resumable 
 | F497 | Sticker search | [~] Partial | 2 |
 | F498 | Import your own PNG or GIF sticker | ⬜ Build | 1 |
 | F499 | Shapes: rectangle, circle, line, arrow, star | ⬜ Build | 1 |
-| F500 | Drawing and doodle tool | ⬜ Build | 2 |
+| F500 | Drawing and doodle tool | [~] Partial | 2 |
 | F501 | Lottie import | ⬜ Build | 2 |
 | F502 | GIF search from a licensed provider | ⬜ Build | 3 |
 | F503 | Sticker tracking to a subject | ⬜ Build | 3 |

@@ -65,3 +65,13 @@ Status: in progress; F497 and F504 implemented with unit checks, browser behavio
 
 - New files must remain vanilla JS and local/on-device. Every project-data edit uses the existing undo-aware `edit()` path.
 - Do not mark any feature [x]. Phone and export behavior remain unverified until the browser/device checks are actually run.
+
+
+## F500 implementation update — vector doodle
+
+- Added `js/ed/s40-doodle.js`. The drawing overlay is an input-only canvas positioned over `#cvWrap`; it is never composited into the preview canvas or captured as source media.
+- Strokes are normalized 0–1 point arrays with validated colour and relative brush width. Saving creates a normal `sticker` clip containing `doodle.strokes`; the entire operation goes through `EdUI.edit()` and is undoable.
+- `EdEngine.prototype._sticker` is extended to render vector strokes in project coordinates. The engine render is shared by playback preview and export frame generation.
+- UI: choose colour/width, tap **Draw on preview**, draw with touch or mouse, then **Add drawing** or **Cancel**. The live drawing surface is removed before the project edit is committed.
+- Test: `tools/unit/s40-doodle.test.js` checks coordinate normalization, width, round-dot taps, and bad inputs. `tests/editor_s40_e2e.py` checks touch/mouse drawing, saved project data, visible preview pixels and undo; it is authored but not run in the current environment.
+- Limit: no pressure sensitivity, eraser or independently editable stroke objects after saving; the saved stroke collection is one undoable sticker clip.
