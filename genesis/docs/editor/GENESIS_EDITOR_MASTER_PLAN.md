@@ -455,8 +455,8 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 - [~] F166 Separate width and height scale
 - [~] F172 Anchor point
 - [~] F180 More blend modes: colour dodge, colour burn, hard light, linear add
-- [ ] F182 Split-screen layouts
-- [ ] F183 Collage grids
+- [~] F182 Split-screen layouts
+- [~] F183 Collage grids
 - [~] F185 Drop shadow
 - [~] F186 Outline or glow on cutout subject
 

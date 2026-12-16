@@ -251,3 +251,8 @@ Plan ticks "[~]" mean built and tested in headless Chromium, not yet on a phone.
 - Limits: on overlay transitions the clips' opacity and blend are ignored and Flash whitens the whole frame; library (`gl.*`) transitions have no direction; no editor for custom curves; the sound does not follow if the cut moves, and Apply to all cuts does not copy it. Export pixels not compared, not tried on a phone, so items stay `[~]`.
 - Plan markers for 2.1 and 2.2 corrected to `[~]` (built 2026-12-13, see above).
 
+## 2026-12-16: Step 2.5 [~]
+- Built: F182 split-screen and F183 collage already exist in `js/ed/s25-layouts.js` (12 layouts; Fill/Show all; cell gaps).
+- Checked: existing `tools/unit/s25-layouts.test.js` passed in an isolated Node fixture (`s25 layouts: ok`); no feature rebuilt.
+- Not checked: `tests/editor_s25_e2e.py`, real preview interaction, export bytes/pixels, desktop and physical phone behaviour.
+- Limits: renderer path carries the stored transforms into export, but no export-file pixel proof was available; keep both items `[~]`.
