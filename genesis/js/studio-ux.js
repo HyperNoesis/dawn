@@ -22,12 +22,10 @@
       const rail = $('toolRail'); if (!rail) return;
       /* Design Vision v3, screen 15 */
       const GROUPS = [
-        /* The spec names five headings for 17 tabs (G-08). Scene is split in two so there are six: the room and how you sit in it, then the picture itself. */
-        ['Scene', ['panel-env', 'panel-composition']],
-        ['Picture', ['panel-looks', 'panel-realism', 'panel-refine', 'panel-quality']],
-        ['Camera and mic', ['panel-camera', 'panel-audio']],
-        ['Content', ['panel-graphics', 'panel-prompter', 'panel-captions', 'panel-show', 'panel-content', 'panel-templates']],
-        ['Output', ['panel-live', 'panel-recordings']],
+        ['Scene & framing', ['panel-env', 'panel-composition', 'panel-looks', 'panel-realism', 'panel-refine']],
+        ['Camera & sound', ['panel-camera', 'panel-audio']],
+        ['Script & content', ['panel-prompter', 'panel-captions', 'panel-show', 'panel-graphics', 'panel-content', 'panel-templates']],
+        ['Output', ['panel-quality', 'panel-recordings', 'panel-live']],
         ['Advanced', ['panel-advanced']],
       ];
       const by = {}; rail.querySelectorAll('.tool-tab').forEach((t) => { by[t.dataset.target] = t; });
@@ -41,7 +39,7 @@
       rail.appendChild(frag);
       rail.classList.add('is-grouped');
       /* progressive disclosure: six core tools first, everything else under "More tools" */
-      const CORE = ['panel-env', 'panel-looks', 'panel-camera', 'panel-audio', 'panel-graphics', 'panel-live'];
+      const CORE = ['panel-env', 'panel-camera', 'panel-prompter', 'panel-graphics', 'panel-quality'];
       rail.querySelectorAll('.tool-tab').forEach((t) => { if (CORE.indexOf(t.dataset.target) < 0) t.classList.add('tool-more'); });
       const more = document.createElement('button'); more.type = 'button'; more.className = 'rail-more'; more.id = 'railMoreBtn';
       const setMore = (open, remember) => {
@@ -158,22 +156,29 @@
   /* ---------- 5. post-recording card ---------- */
   function hideCard() { if (card) { card.remove(); card = null; tickReady(); } }
   function fmt(ms) { const s = Math.max(0, Math.round(ms / 1000)); const m = Math.floor(s / 60); return m + ':' + String(s % 60).padStart(2, '0'); }
-  window.addEventListener('vs:recording-saved', (ev) => {
+  window.addEventListener('vs:recording-saved', async (ev) => {
     recording = false; document.title = baseTitle; setTheme(); tickReady();
     LS.set('vs_ux_first_take', '1'); if (guide) { guide.remove(); guide = null; }
-    const d = (ev && ev.detail) || {}; hideCard();
+    const d = (ev && ev.detail) || {};
+    let projectId = '';
+    try { if (window.VS && window.VS.creatorReady) await window.VS.creatorReady; } catch (_) {}
+    if (d.id && window.VS && window.VS.creatorProjects) {
+      try { const linked = await window.VS.creatorProjects.attachTake(d.id, d); projectId = linked && linked.id || window.VS.creatorProjects.activeId() || ''; }
+      catch (_) { projectId = window.VS.creatorProjects.activeId() || ''; }
+    }
+    hideCard();
     card = document.createElement('div'); card.className = 'ux-done'; card.setAttribute('role', 'dialog'); card.setAttribute('aria-label', 'Recording saved');
     const thumb = d.thumb ? '<img class="ux-done-thumb" alt="Thumbnail of your recording" src="' + d.thumb + '">' : '<div class="ux-done-thumb ux-done-thumb--empty" aria-hidden="true">' + icon('video', 26) + '</div>';
     card.innerHTML = thumb +
-      '<div class="ux-done-body"><h3>Saved on this device</h3><p class="ux-done-meta">' + fmt(d.durationMs || 0) + ' \u00b7 ' + (d.mb ? d.mb + ' MB' : 'ready') + '</p>' +
-      '<div class="ux-done-actions">' + (d.id ? '<a class="btn primary sm" data-a="edit" href="editor-pro.html?rec=' + encodeURIComponent(d.id) + '">' + icon('crop', 15) + '<span>Edit</span></a>' : '') +
+      '<div class="ux-done-body"><h3>' + (projectId ? 'Take saved to this project' : 'Saved on this device') + '</h3><p class="ux-done-meta">' + fmt(d.durationMs || 0) + ' \u00b7 ' + (d.mb ? d.mb + ' MB' : 'ready') + '</p>' +
+      '<div class="ux-done-actions">' + (d.id ? '<a class="btn primary sm" data-a="review" href="take.html?id=' + encodeURIComponent(d.id) + (projectId ? '&project=' + encodeURIComponent(projectId) : '') + '">' + icon('play', 15) + '<span>Review take</span></a><a class="btn sm" data-a="edit" href="editor-pro.html?rec=' + encodeURIComponent(d.id) + (projectId ? '&project=' + encodeURIComponent(projectId) : '') + '">' + icon('crop', 15) + '<span>Open in Editor</span></a> : '') +
       '<button type="button" class="btn sm" data-a="dl">' + icon('download', 15) + '<span>Download</span></button>' +
       (canShareFile(d) ? '<button type="button" class="btn sm" data-a="share">' + icon('upload', 15) + '<span>Share</span></button>' : '') +
       '<button type="button" class="btn sm" data-a="trim">' + icon('crop', 15) + '<span>Trim</span></button>' +
       '<button type="button" class="btn sm" data-a="retake">' + icon('video', 15) + '<span>Record again</span></button>' +
       '<a class="btn ghost sm" href="library.html">' + icon('projects', 15) + '<span>Open Library</span></a>' +
       (d.id ? '<button type="button" class="btn ghost sm" data-a="del">Delete this take</button>' : '') + '</div>' +
-      '<p class="ux-done-meta">Retake keeps this one. Delete it only if you do not need it.</p></div>' +
+      '<p class="ux-done-meta">Your take stays in the project. Retake keeps it; delete only when you no longer need it.</p></div>' +
       '<button type="button" class="ux-done-x" aria-label="Close">' + icon('close', 16) + '</button>';
     frame.appendChild(card);
     const dl = card.querySelector('[data-a="dl"]'); (card.querySelector('[data-a="edit"]') || dl).focus({ preventScroll: true });
