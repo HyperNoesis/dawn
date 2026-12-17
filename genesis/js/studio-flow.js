@@ -9,7 +9,7 @@ function sync(){const t=document.querySelector('#toolRail .tool-tab.active'),id=
 nav.addEventListener('click',e=>{const b=e.target.closest('[data-stage]');if(!b)return;const s=STAGES.find(x=>x.id===b.dataset.stage),t=s&&document.querySelector('#toolRail .tool-tab[data-target="'+s.target+'"]');if(t)t.click();sync();});
 const rail=document.getElementById('toolRail');if(rail&&window.MutationObserver)new MutationObserver(sync).observe(rail,{subtree:true,attributes:true,attributeFilter:['class']});sync();
 const el=id=>document.getElementById(id),val=id=>el(id)?el(id).value:undefined,checked=id=>!!(el(id)&&el(id).checked);
-let restoring = false;
+let restoring = false, recipeReady = false;
 function recipe(){
   const visual = VS.currentConfigSnapshot ? VS.currentConfigSnapshot() : {};
   const gradeState = VS.Grade && VS.Grade.state ? VS.Grade.state : null;
@@ -149,7 +149,7 @@ async function restoreRecipe(r) {
     restoring = false;
   }
 }
-let timer=0;function save(){if(restoring||!VS.creatorProjects)return;clearTimeout(timer);timer=setTimeout(()=>VS.creatorProjects.updateRecipe(recipe()).catch(()=>{}),350);}
+let timer=0;function save(){if(restoring||!recipeReady||!VS.creatorProjects)return;clearTimeout(timer);timer=setTimeout(()=>VS.creatorProjects.updateRecipe(recipe()).catch(()=>{}),350);}
 panel.addEventListener('input',save);panel.addEventListener('change',save);panel.addEventListener('click',e=>{if(e.target.closest('.env-card'))setTimeout(save,40);});
 function waitForStudioReady() {
   if (VS.studioReady) return Promise.resolve();
@@ -159,6 +159,6 @@ function waitForStudioReady() {
     if (VS.studioReady) done();
   });
 }
-async function init(){if(!VS.creatorProjects)return null;const q=new URLSearchParams(location.search);try{const ctx=await VS.creatorProjects.openStudio({projectId:q.get('project')||undefined,newProject:q.get('new')==='1',newSession:q.get('newSession')==='1',environmentId:q.get('env')||undefined});const label=el('sessionLabel');if(label)label.textContent=ctx.project.name||'Studio session';shell.dataset.creatorProject=ctx.projectId;document.title=(ctx.project.name||'Studio')+' · Genesis Studio';await waitForStudioReady();await restoreRecipe(ctx.project.creator && ctx.project.creator.recipe);VS.creatorReady=Promise.resolve(ctx);save();return ctx;}catch(error){VS.creatorReady=Promise.reject(error);VS.creatorReady.catch(()=>{});shell.dataset.projectWarning='unavailable';const status=el('saveState');if(status){status.textContent='Project link unavailable';status.title=error.message||'Project metadata could not be saved';}return null;}}
-VS.creatorReady=init();window.addEventListener('vs:recording-started',()=>Promise.resolve(VS.creatorReady).then(()=>VS.creatorProjects.setState('recording')).catch(()=>{}));document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')save();});window.addEventListener('pagehide',()=>{if(VS.creatorProjects)VS.creatorProjects.updateRecipe(recipe()).catch(()=>{});});
+async function init(){if(!VS.creatorProjects)return null;const q=new URLSearchParams(location.search);try{const ctx=await VS.creatorProjects.openStudio({projectId:q.get('project')||undefined,newProject:q.get('new')==='1',newSession:q.get('newSession')==='1',environmentId:q.get('env')||undefined});const label=el('sessionLabel');if(label)label.textContent=ctx.project.name||'Studio session';shell.dataset.creatorProject=ctx.projectId;document.title=(ctx.project.name||'Studio')+' · Genesis Studio';await waitForStudioReady();await restoreRecipe(ctx.project.creator && ctx.project.creator.recipe);recipeReady=true;VS.creatorReady=Promise.resolve(ctx);save();return ctx;}catch(error){VS.creatorReady=Promise.reject(error);VS.creatorReady.catch(()=>{});shell.dataset.projectWarning='unavailable';const status=el('saveState');if(status){status.textContent='Project link unavailable';status.title=error.message||'Project metadata could not be saved';}return null;}}
+VS.creatorReady=init();window.addEventListener('vs:recording-started',()=>Promise.resolve(VS.creatorReady).then(()=>VS.creatorProjects.setState('recording')).catch(()=>{}));document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')save();});window.addEventListener('pagehide',()=>{if(recipeReady&&VS.creatorProjects)VS.creatorProjects.updateRecipe(recipe()).catch(()=>{});});
 })();
