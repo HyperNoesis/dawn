@@ -171,7 +171,11 @@
     const thumb = d.thumb ? '<img class="ux-done-thumb" alt="Thumbnail of your recording" src="' + d.thumb + '">' : '<div class="ux-done-thumb ux-done-thumb--empty" aria-hidden="true">' + icon('video', 26) + '</div>';
     card.innerHTML = thumb +
       '<div class="ux-done-body"><h3>' + (projectId ? 'Take saved to this project' : 'Saved on this device') + '</h3><p class="ux-done-meta">' + fmt(d.durationMs || 0) + ' \u00b7 ' + (d.mb ? d.mb + ' MB' : 'ready') + '</p>' +
-      '<div class="ux-done-actions">' + (d.id ? '<a class="btn primary sm" data-a="review" href="take.html?id=' + encodeURIComponent(d.id) + (projectId ? '&project=' + encodeURIComponent(projectId) : '') + '">' + icon('play', 15) + '<span>Review take</span></a><a class="btn sm" data-a="edit" href="editor-pro.html?rec=' + encodeURIComponent(d.id) + (projectId ? '&project=' + encodeURIComponent(projectId) : '') + '">' + icon('crop', 15) + '<span>Open in Editor</span></a> : '') +
+      '<div class="ux-done-actions">' +
+      (d.id
+        ? '<a class="btn primary sm" data-a="review" href="take.html?id=' + encodeURIComponent(d.id) + (projectId ? '&project=' + encodeURIComponent(projectId) : '') + '">' + icon('play', 15) + '<span>Review take</span></a>' +
+          '<a class="btn sm" data-a="edit" href="editor-pro.html?rec=' + encodeURIComponent(d.id) + (projectId ? '&project=' + encodeURIComponent(projectId) : '') + '">' + icon('crop', 15) + '<span>Open in Editor</span></a>'
+        : '') +
       '<button type="button" class="btn sm" data-a="dl">' + icon('download', 15) + '<span>Download</span></button>' +
       (canShareFile(d) ? '<button type="button" class="btn sm" data-a="share">' + icon('upload', 15) + '<span>Share</span></button>' : '') +
       '<button type="button" class="btn sm" data-a="trim">' + icon('crop', 15) + '<span>Trim</span></button>' +
