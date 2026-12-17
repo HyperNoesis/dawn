@@ -196,10 +196,25 @@
     return true;
   }
 
+  function promoteBackground(project, clipId, model) {
+    model = model || root.EdModel;
+    if (!project || !model || !model.mainTrack || !model.findClip || !model.tidy) throw new Error('The editor timeline model is unavailable.');
+    const found = model.findClip(project, clipId);
+    if (!found) return false;
+    const target = found.c, main = model.mainTrack(project);
+    found.tr.clips = found.tr.clips.filter((clip) => clip.id !== clipId);
+    const foreground = main.clips.filter((clip) => clip.id !== clipId);
+    main.clips = [target];
+    if (foreground.length) project.tracks.push({ id: model.uid('t'), kind: 'overlay', clips: foreground });
+    target.start = 0;
+    model.tidy(project);
+    return { backgroundId: target.id, foregroundCount: foreground.length };
+  }
+
   const api = {
     naturalCompare, orderSequenceFiles, sequenceFrameMap, sanitizeSvgText,
     assTime, assColor, assEscape, exportASS, defaultTrackColor,
-    ensureSequences, persistSequence, activateSequence, createSequence, deleteSequence
+    ensureSequences, persistSequence, activateSequence, createSequence, deleteSequence, promoteBackground
   };
   root.EdDeviceIntelligence = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
@@ -254,12 +269,13 @@
     const target = found[0];
     if (!target) throw new Error('The video could not be added.');
     U.edit(() => {
+      promoteBackground(S.p, target.id, M);
       target.start = 0;
       target.fit = 'fill';
       target.tf = Object.assign({}, target.tf || {}, { x: 0, y: 0, s: 1, r: 0, o: 1 });
       target.backgroundLayer = true;
     });
-    toast('Background video added as a full-frame layer.');
+    toast('Background video added. Existing main-track footage now sits above it.');
     return target.id;
   }
 
@@ -448,7 +464,7 @@
       body.append(h('div', { class: 'sect' }, 'Caption interchange'),
         h('p', { class: 'mut small' }, 'Exports timed text as Advanced SubStation Alpha (.ass), including font, position, colour and outline styling.'),
         h('button', { class: 'btn', onclick: () => {
-          const text = exportASS(S.p);
+          const text = exportASS(S.p, { captionsOnly: true });
           if (!/Dialogue:/.test(text)) { toast('There is no timed text to export.'); return; }
           const name = String(S.p.name || 'captions').replace(/[^a-z0-9_-]/gi, '_') + '.ass';
           downloadText(name, text, 'text/x-ssa;charset=utf-8');
