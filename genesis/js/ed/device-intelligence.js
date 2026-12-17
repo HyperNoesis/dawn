@@ -395,7 +395,12 @@
       h('p', { class: 'mut' }, 'On-device project tools and device controls.'),
       h('div', { class: 'chips' },
         h('button', { class: 'chip', onclick: () => { modal.close(); openTimelines(); } }, 'Manage timelines'),
-        h('button', { class: 'chip', onclick: () => { modal.close(); openPrivacyDashboard(); } }, 'Privacy dashboard'))
+        h('button', { class: 'chip', onclick: () => { modal.close(); openPrivacyDashboard(); } }, 'Privacy dashboard'),
+        h('button', { class: 'chip', onclick: () => {
+          modal.close();
+          if (root.EdDeviceTransfer) root.EdDeviceTransfer.openHost();
+          else toast('Phone import is not available on this page.');
+        } }, 'Import from phone'))
     ]);
   }
 
