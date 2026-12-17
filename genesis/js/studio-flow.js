@@ -20,6 +20,8 @@ function recipe(){
     bitrate: val('bitrateSelect') || undefined,
     frameRate: val('framerateSelect') || undefined,
     keepOriginal: checked('keepRawToggle'),
+    cameraId: val('cameraSelect') || undefined,
+    microphoneId: val('micSelect') || undefined,
     aspect: visual.aspect || undefined,
     framing: { zoom: visual.zoom, panX: visual.panX, panY: visual.panY, guides: checked('guidesToggle') },
     realism: visual.realism || undefined,
@@ -102,6 +104,9 @@ async function restoreRecipe(r) {
         grade.exp = Number(r.grade.exp) || 0;
         grade.temp = Number(r.grade.temp) || 0;
         grade.tintShift = Number(r.grade.tintShift) || 0;
+        [['gradeExposure', grade.exp], ['gradeTemp', grade.temp], ['gradeTint', grade.tintShift]].forEach(([id,value]) => { const node=el(id); if(node) node.value=String(value); });
+        const labels = [['gradeExposureVal',grade.exp],['gradeTempVal',grade.temp],['gradeTintVal',grade.tintShift]];
+        labels.forEach(([id,value]) => { const node=el(id); if(node) node.textContent=(value>0?'+':'')+value; });
         if (VS.Grade.push) VS.Grade.push();
       }
     }
