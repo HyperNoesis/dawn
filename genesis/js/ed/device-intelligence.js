@@ -42,7 +42,8 @@
         if (el !== doc.documentElement && !allowed.has(el.localName.toLowerCase())) { el.remove(); return; }
         Array.from(el.attributes).forEach((attr) => {
           const name = attr.name.toLowerCase(), value = String(attr.value || '').trim();
-          if (name.slice(0, 2) === 'on' || name === 'src' || name === 'xmlns:xlink') { el.removeAttribute(attr.name); return; }
+          if (name.slice(0, 2) === 'on' || name === 'src') { el.removeAttribute(attr.name); return; }
+          if (name === 'xmlns:xlink') { if (value !== 'http://www.w3.org/1999/xlink') el.removeAttribute(attr.name); return; }
           if (name === 'href' || name === 'xlink:href') {
             if (!/^#[a-z0-9_.:-]+$/i.test(value)) el.removeAttribute(attr.name);
             return;
@@ -360,7 +361,7 @@
           root.document.body.style.direction = on ? 'rtl' : '';
           toast('Right-to-left layout ' + (on ? 'enabled' : 'disabled') + '.');
         } }, rtl() ? 'Disable RTL layout' : 'Enable RTL layout'))));
-    U.modal([content, h('div', { class: 'mbtns' }, h('button', { class: 'btn key', onclick: () => { const m = root.document.querySelector('.modal'); if (m) m.remove(); } }, 'Close'))]);
+    let modal; modal = U.modal([content, h('div', { class: 'mbtns' }, h('button', { class: 'btn key', onclick: () => modal.close() }, 'Close'))]);
   }
 
   function openDeviceHub() {
@@ -376,7 +377,7 @@
   if (!U.renderTimeline._deviceIntelligence) {
     const renderTimeline = U.renderTimeline;
     U.renderTimeline = function () {
-      if (S.p) { ensureSequences(S.p); persistSequence(S.p); }
+      if (S.p) ensureSequences(S.p);
       const result = renderTimeline.apply(this, arguments);
       decorateTrackLanes();
       return result;
