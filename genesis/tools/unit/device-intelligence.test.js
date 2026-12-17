@@ -1,6 +1,7 @@
 'use strict';
 const assert = require('assert');
 const DI = require('../../js/ed/device-intelligence.js');
+const DT = require('../../js/ed/device-transfer.js');
 const M = require('../../js/ed/model.js');
 
 const files = [
@@ -91,5 +92,25 @@ assert.strictEqual(M.findClip(layering, 'foreground').tr.kind, 'overlay');
 assert.strictEqual(M.findClip(layering, 'hud').tr.kind, 'overlay');
 assert.deepStrictEqual(M.plan(layering, 1).map((item) => item.c.id), ['background', 'foreground', 'hud'],
   'foreground stays above the new background and below pre-existing overlay tracks');
+
+const transferSet = DT.validateFiles([
+  { name: 'phone-video.mp4', size: 1024, type: 'video/mp4' },
+  { name: 'voice.m4a', size: 2048, type: 'audio/mp4' }
+]);
+assert.strictEqual(transferSet.files.length, 2);
+assert.strictEqual(transferSet.total, 3072);
+assert(DT.validateManifest({
+  files: transferSet.files.map((x) => ({ name: x.name, type: x.type, size: x.size })),
+  total: transferSet.total
+}));
+assert.strictEqual(DT.validateManifest({
+  files: [{ name: '../private.mp4', type: 'video/mp4', size: 128 }],
+  total: 128
+}), false, 'manifest rejects path-like filenames');
+assert.throws(() => DT.validateFiles([{ name: 'unsafe.exe', size: 10, type: 'application/octet-stream' }]), /not a supported/);
+assert.throws(() => DT.validateFiles([{ name: 'large.mp4', size: DT.MAX_FILE_BYTES + 1, type: 'video/mp4' }]), /200 MB/);
+assert.throws(() => DT.validateFiles([]), /at least one/);
+const room = DT.newRoomCode(require('crypto').webcrypto);
+assert(/^[a-f0-9]{40}$/.test(room), 'pairing room codes contain 160 random bits');
 
 console.log('device-intelligence unit tests passed');
