@@ -209,7 +209,13 @@
                     }
                   }
                   const name = safeName(current.meta.name);
-                  await U.importBlobs([{ blob, name }]);
+                  let added = 0;
+                  try { added = await U.importBlobs([{ blob, name }]); }
+                  catch (_) { added = 0; }
+                  if (added !== 1) {
+                    channel.send(JSON.stringify({ t: 'reject', reason: 'Genesis could not add ' + name + ' to this project.' }));
+                    incoming = null; accepted = false; return;
+                  }
                   incoming.total += current.received;
                   incoming.completedFiles++;
                   incoming.file = null;
