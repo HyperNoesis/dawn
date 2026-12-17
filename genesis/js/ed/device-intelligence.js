@@ -201,11 +201,13 @@
     if (!project || !model || !model.mainTrack || !model.findClip || !model.tidy) throw new Error('The editor timeline model is unavailable.');
     const found = model.findClip(project, clipId);
     if (!found) return false;
-    const target = found.c, main = model.mainTrack(project);
+    const target = found.c, main = model.mainTrack(project), mainIndex = project.tracks.indexOf(main);
     found.tr.clips = found.tr.clips.filter((clip) => clip.id !== clipId);
     const foreground = main.clips.filter((clip) => clip.id !== clipId);
     main.clips = [target];
-    if (foreground.length) project.tracks.push({ id: model.uid('t'), kind: 'overlay', clips: foreground });
+    /* Preserve the old layer stack: move the former main footage immediately above the new background,
+       but below overlays that were already above the main track. */
+    if (foreground.length) project.tracks.splice(mainIndex + 1, 0, { id: model.uid('t'), kind: 'overlay', clips: foreground });
     target.start = 0;
     model.tidy(project);
     return { backgroundId: target.id, foregroundCount: foreground.length };
@@ -388,6 +390,17 @@
         h('button', { class: 'chip', onclick: () => { modal.close(); openTimelines(); } }, 'Manage timelines'),
         h('button', { class: 'chip', onclick: () => { modal.close(); openPrivacyDashboard(); } }, 'Privacy dashboard'))
     ]);
+  }
+
+  /* Keep the active sequence snapshot in sync whenever the editor schedules a project save.
+     This covers ordinary edits, live adjustments and other code paths that do not call the timeline manager. */
+  if (typeof U.queueSave === 'function' && !U.queueSave._deviceIntelligence) {
+    const queueSave = U.queueSave;
+    U.queueSave = function () {
+      if (S.p && Array.isArray(S.p.sequences)) persistSequence(S.p);
+      return queueSave.apply(this, arguments);
+    };
+    U.queueSave._deviceIntelligence = true;
   }
 
   if (!U.renderTimeline._deviceIntelligence) {
