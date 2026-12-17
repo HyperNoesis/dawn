@@ -126,6 +126,7 @@
       }
     } finally { done(); }
     if (n) { S.hist.push(snap); S.mediaSel.clear(); S.tool = null; S.sel = firstNew; changed(); fitStage(); toast(n + (n === 1 ? ' item added' : ' items added')); }
+    return n;
   }
 
   /* ---------- toolbar ---------- */
