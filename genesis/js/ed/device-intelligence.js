@@ -38,8 +38,8 @@
         'lineargradient', 'radialgradient', 'stop', 'clippath', 'mask', 'pattern', 'title', 'desc', 'text', 'tspan',
         'use', 'filter', 'feblend', 'fecolormatrix', 'fecomponenttransfer', 'fefunca', 'fefuncb', 'fefuncg', 'fefuncr',
         'fegaussianblur', 'feoffset', 'femerge', 'femergenode']);
-      Array.from(doc.documentElement.querySelectorAll('*')).forEach((el) => {
-        if (!allowed.has(el.localName.toLowerCase())) { el.remove(); return; }
+      Array.from([doc.documentElement].concat(Array.from(doc.documentElement.querySelectorAll('*')))).forEach((el) => {
+        if (el !== doc.documentElement && !allowed.has(el.localName.toLowerCase())) { el.remove(); return; }
         Array.from(el.attributes).forEach((attr) => {
           const name = attr.name.toLowerCase(), value = String(attr.value || '').trim();
           if (name.slice(0, 2) === 'on' || name === 'src' || name === 'xmlns:xlink') { el.removeAttribute(attr.name); return; }
@@ -214,15 +214,18 @@
     const rate = Number(fps);
     const start = Math.max(0, S.eng.t || 0);
     const items = sequenceFrameMap(ordered, rate, start);
+    const byName = new Map(items.map((item) => [item.file.name, item]));
     const before = new Set(M.mainTrack(S.p).clips.map((c) => c.id));
     await U.importBlobs(ordered.map((file) => ({ blob: file, name: file.name })), { at: start });
     const frames = M.mainTrack(S.p).clips.filter((c) => !before.has(c.id) && c.type === 'image');
     frames.sort((a, b) => naturalCompare((S.p.assets[a.assetId] || {}).name, (S.p.assets[b.assetId] || {}).name));
     if (!frames.length) throw new Error('No image frames could be imported.');
     U.edit(() => {
-      frames.forEach((clip, index) => {
-        clip.start = items[index].start;
-        clip.dur = items[index].duration;
+      frames.forEach((clip) => {
+        const meta = byName.get((S.p.assets[clip.assetId] || {}).name);
+        if (!meta) return;
+        clip.start = meta.start;
+        clip.dur = meta.duration;
         clip.sequenceFrame = true;
       });
     });
