@@ -1,0 +1,14 @@
+/* Genesis Creator workflow surfaces. */
+.creator-stage-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:10px 12px;border-bottom:1px solid var(--wb-line,rgba(255,255,255,.08));background:var(--wb-1,#141415)}
+.creator-stage-nav button{display:flex;align-items:center;gap:8px;min-width:0;min-height:40px;padding:6px 9px;border:1px solid var(--wb-line,rgba(255,255,255,.1));border-radius:6px;background:transparent;color:var(--tx-2,#a6a6a6);font:500 12px/16px system-ui,sans-serif;text-align:left;cursor:pointer}
+.creator-stage-nav button.is-active,.creator-stage-nav button[aria-pressed=true]{border-color:var(--key,#d6ad70);color:var(--tx,#f2f0eb);background:color-mix(in srgb,var(--key,#d6ad70) 10%,transparent)}
+.creator-stage-number{font:600 11px/16px system-ui,sans-serif;color:var(--key,#d6ad70);font-variant-numeric:tabular-nums}
+.creator-stage-title{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#studioShell:has(#recordBtn.recording) .creator-stage-nav{display:none}
+.creator-project-card{display:flex;align-items:center;gap:12px;min-width:0;min-height:88px;padding:10px;border:1px solid var(--a-border,rgba(0,0,0,.1));border-radius:12px;background:var(--a-panel,#fff);color:var(--a-text,#191919);text-decoration:none}
+.creator-project-cover{display:grid;place-items:center;flex:0 0 112px;height:68px;overflow:hidden;border-radius:7px;background:var(--a-raised,#e8e5df);background-position:center;background-size:cover;color:var(--a-text-2,#777);font:600 10px/1 system-ui,sans-serif;letter-spacing:.16em}
+.creator-project-copy{display:flex;flex-direction:column;gap:5px;min-width:0}
+.creator-project-copy strong{font-size:14px;line-height:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.creator-project-copy small{font-size:12px;line-height:16px;color:var(--a-text-2,#777)}
+.creator-project-empty{display:block;padding:16px;border:1px solid var(--a-border,rgba(0,0,0,.1));border-radius:10px;color:var(--a-text-2,#777);text-decoration:none;font-size:13px}
+@media(max-width:700px){.creator-stage-nav{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:8px}.creator-stage-nav button{justify-content:center;flex-direction:column;gap:1px;min-height:48px;padding:4px 2px;text-align:center}.creator-stage-title{font-size:10px;max-width:100%}.creator-stage-number{font-size:10px}.creator-project-cover{flex-basis:88px;height:62px}}
