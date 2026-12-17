@@ -691,9 +691,9 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 *Build with:* `services/store.js`, OPFS media store, service worker
 
-- [ ] F011 Project tags
-- [ ] F020 Visual version compare
-- [ ] F030 Import an SRT-only project
+- [x] F011 Project tags
+- [x] F020 Visual version compare
+- [x] F030 Import an SRT-only project
 
 **Done when:** all 3 items meet the definition of done in Part 1
 
@@ -702,8 +702,8 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 *Build with:* Ingest worker: demux, probe, proxy, thumbnails, waveform; OPFS
 
 - [ ] F042 Import from phone by QR code
-- [ ] F056 Image sequence import
-- [ ] F059 SVG import
+- [x] F056 Image sequence import
+- [x] F059 SVG import
 
 **Done when:** all 3 items meet the definition of done in Part 1
 
@@ -711,8 +711,8 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 *Build with:* `core/commands`, `core/timeline` (pure, Node-tested), canvas timeline renderer
 
-- [ ] F092 Track colour
-- [ ] F105 Multiple timelines in one project
+- [x] F092 Track colour
+- [x] F105 Multiple timelines in one project
 
 **Done when:** all 2 items meet the definition of done in Part 1
 
@@ -720,7 +720,7 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 *Build with:* `engine/compositor` on WebGPU with WebGL2 fallback, in a worker on OffscreenCanvas
 
-- [ ] F162 Background video
+- [x] F162 Background video
 
 **Done when:** all 1 items meet the definition of done in Part 1
 
@@ -780,10 +780,10 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 *Build with:* Whisper in a worker (WebGPU); server option for long files
 
-- [ ] F327 Export ASS with styling
+- [x] F327 Export ASS with styling
 - [ ] F329 Translate captions
 - [ ] F330 Auto emoji
-- [ ] F334 Remove repeated takes
+- [x] F334 Remove repeated takes
 - [ ] F337 Speaker labels
 - [ ] F338 Profanity bleep
 - [ ] F339 Lyrics captions for your own audio
@@ -823,7 +823,7 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 - [ ] F402 Export grade as .cube
 - [ ] F425 Qualifier secondaries
 - [ ] F426 Windows with tracking
-- [ ] F430 Parade scope
+- [x] F430 Parade scope
 - [ ] F432 Match colour between clips
 - [ ] F433 Skin tone protect
 - [ ] F436 Log footage input transforms
@@ -924,7 +924,7 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 - [ ] F584 120 fps
 - [ ] F599 Alpha-channel export
-- [ ] F608 Timeline interchange (OTIO, FCPXML)
+- [x] F608 Timeline interchange (OTIO, FCPXML)
 
 **Done when:** all 3 items meet the definition of done in Part 1
 
@@ -932,9 +932,9 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 *Build with:* Shared app shell
 
-- [ ] F620 Custom shortcuts
-- [ ] F629 Right-to-left UI
-- [ ] F634 Privacy dashboard
+- [x] F620 Custom shortcuts
+- [x] F629 Right-to-left UI
+- [x] F634 Privacy dashboard
 
 **Done when:** all 3 items meet the definition of done in Part 1
 
