@@ -507,18 +507,19 @@
     const pic = p.cover || p.thumb;
     return h('div', { class: 'pcard', onclick: () => openProject(p) },
       h('div', { class: 'thumb', style: pic ? 'background-image:url(' + pic + ')' : '' }, h('span', { class: 'rt' }, p.ratio), h('span', { class: 'dr' }, M.fmt(M.duration(p)))),
-      h('div', { class: 'pmeta' }, h('b', null, p.name), h('small', null, new Date(p.updated).toLocaleDateString()), h('button', { class: 'dots', onclick: (e) => { e.stopPropagation(); projectMenu(p); }, 'aria-label': 'Project options' }, I('dots', 20))));
+      h('div', { class: 'pmeta' }, h('b', null, p.name), h('small', null, new Date(p.updated).toLocaleDateString() + (p.tags && p.tags.length ? ' · ' + p.tags.slice(0, 2).map((t) => '#' + t).join(' ') : '')), h('button', { class: 'dots', onclick: (e) => { e.stopPropagation(); projectMenu(p); }, 'aria-label': 'Project options' }, I('dots', 20))));
   }
   function newProjectDialog() {
     let ratio = '9:16'; const name = h('input', { class: 'txt', value: 'Project ' + new Date().toLocaleDateString(undefined, { month: 'short', day: 'numeric' }), maxlength: 60 });
     const chipWrap = h('div', { class: 'chips' }); const draw = () => { chipWrap.innerHTML = ''; M.RATIOS.forEach((r) => chipWrap.append(h('button', { class: 'chip' + (ratio === r.id ? ' on' : ''), onclick: () => { ratio = r.id; draw(); } }, r.id, h('small', null, r.n)))); }; draw();
-    let m; m = modal([h('h3', null, 'New project'), name, h('p', { class: 'mut' }, 'Canvas'), chipWrap, h('div', { class: 'mbtns' }, h('button', { class: 'btn', onclick: () => m.close() }, 'Cancel'), h('button', { class: 'btn key', onclick: async () => { const p = M.newProject(name.value.trim() || 'Untitled', ratio); await Store.putProject(p); m.close(); await openProject(p, true); } }, 'Create'))]);
+    let m; m = modal([h('h3', null, 'New project'), name, h('p', { class: 'mut' }, 'Canvas'), chipWrap, h('button', { class: 'chip', 'data-act': 'from-srt', onclick: () => root.EdUI.ui.pick('.srt,.vtt,text/plain', false, async (fl) => { const p = root.EdHome.fromSRT(await fl[0].text(), name.value.trim() || String(fl[0].name || '').replace(/\.[^.]+$/, '') || 'Subtitles', ratio); if (!p) { toast('No captions found in that file'); return; } await Store.putProject(p); m.close(); await openProject(p, true); }) }, 'Start from subtitles (.srt or .vtt)'), h('div', { class: 'mbtns' }, h('button', { class: 'btn', onclick: () => m.close() }, 'Cancel'), h('button', { class: 'btn key', onclick: async () => { const p = M.newProject(name.value.trim() || 'Untitled', ratio); await Store.putProject(p); m.close(); await openProject(p, true); } }, 'Create'))]);
   }
   function projectMenu(p) {
     let m; const item = (label, icon, fn, cls) => h('button', { class: 'mitem ' + (cls || ''), onclick: async () => { m.close(); await fn(); } }, I(icon, 20), label);
     m = modal([h('h3', null, p.name), item('Rename', 'text', async () => { const n = await askText('Rename project', p.name); if (n) { p.name = n; await Store.putProject(p); renderHome(); } }),
       item('Duplicate', 'copy', async () => { const q = M.clone(p); q.id = M.uid('p'); q.name = p.name + ' copy'; q.updated = Date.now(); await Store.putProject(q); renderHome(); }),
       item('Move to folder', 'copy', async () => { if (await root.EdHome.moveTo(homeCtx(), [p])) renderHome(); }),
+      item('Tags', 'text', async () => { if (await root.EdHome.editTags(homeCtx(), p)) renderHome(); }),
       item('Choose cover', 'text', () => root.EdHome.pickCover(homeCtx(), p)),
       item('Delete', 'trash', async () => { if (!(await confirmBox('Delete “' + p.name + '”?', 'This removes the project from this device. Exported videos you already saved are not affected.'))) return; await removeProject(p); renderHome(); }, 'bad')]);
   }

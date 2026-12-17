@@ -1,14 +1,32 @@
-/* Step 2.1: project search (F009), folders (F010), bulk delete (F012), storage cleanup (F015), cover picker (F028). */
+/* Step 2.1: project search (F009), folders (F010), bulk delete (F012), storage cleanup (F015), cover picker (F028).
+   Step 3.1: project tags (F011) and a caption-only project from an .srt/.vtt file (F030). */
 (function (root) {
   'use strict';
   const ALL = null;
   const norm = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
   const folders = (list) => Array.from(new Set(list.map((p) => p.folder).filter(Boolean))).sort((a, b) => a.localeCompare(b));
-  /* A search looks in every folder; with no search the chosen folder applies. */
-  function filter(list, q, folder) {
+  /* F011 tags: short lowercase labels kept on the project as p.tags. */
+  const cleanTag = (t) => String(t || '').trim().replace(/^#+\s*/, '').replace(/\s+/g, ' ').trim().toLowerCase().slice(0, 24);
+  const parseTags = (str) => Array.from(new Set(String(str || '').split(/[,\n;]+/).map(cleanTag).filter(Boolean))).slice(0, 12);
+  const tagsOf = (p) => (Array.isArray(p.tags) ? p.tags : []);
+  const allTags = (list) => Array.from(new Set(list.flatMap(tagsOf))).sort((a, b) => a.localeCompare(b));
+  /* Sets the project's tags; an empty list removes the field so old projects stay identical. */
+  function setTags(p, tags) { const t = parseTags(Array.isArray(tags) ? tags.join(',') : tags); if (t.length) p.tags = t; else delete p.tags; return p; }
+  function addTags(p, str) { return setTags(p, tagsOf(p).concat(parseTags(str))); }
+  /* A search looks in every folder and tag; with no search the chosen folder and tag apply together. */
+  function filter(list, q, folder, tag) {
     const words = norm(q).split(/\s+/).filter(Boolean);
-    if (words.length) return list.filter((p) => words.every((w) => norm(p.name + ' ' + (p.folder || '')).includes(w)));
-    return folder === ALL ? list : list.filter((p) => p.folder === folder);
+    if (words.length) return list.filter((p) => words.every((w) => norm(p.name + ' ' + (p.folder || '') + ' ' + tagsOf(p).join(' ')).includes(w)));
+    return list.filter((p) => (folder === ALL || folder === undefined || p.folder === folder) && (!tag || tagsOf(p).includes(tag)));
+  }
+  /* F030: a project with captions only. The timeline is the subtitle file; media can be added later. */
+  function fromSRT(text, name, ratio) {
+    const M = root.EdModel, items = M.parseSRT(String(text || '').replace(/(\d\d:\d\d)\.(\d{3})/g, '$1,$2'));
+    if (!items.length) return null;
+    const p = M.newProject(String(name || 'Subtitles').slice(0, 60), ratio || '16:9');
+    items.forEach((it) => { const c = M.textClip(it.start, it.text, { size: 22, bg: '#000000', bgOp: 0.6 }); c.dur = Math.max(0.2, it.end - it.start); c.aIn = 'none'; c.cap = 'srt'; M.addClip(p, c, { at: it.start }); });
+    p.tags = ['subtitles']; p.captionsOnly = true;
+    return p;
   }
   /* Imported media that no project, version or template mentions. Studio takes are never listed. */
   function orphans(assets, docs) {
@@ -17,18 +35,21 @@
   }
   const bytes = (n) => (n >= 1e9 ? (n / 1e9).toFixed(1) + ' GB' : n >= 1e6 ? (n / 1e6).toFixed(1) + ' MB' : Math.ceil(n / 1e3) + ' KB');
 
-  const view = { q: '', folder: ALL, picking: false, picked: new Set() };
+  const view = { q: '', folder: ALL, tag: '', picking: false, picked: new Set() };
 
   function render(ctx, list) {
     const { h, body, card } = ctx;
     if (view.folder !== ALL && !folders(list).includes(view.folder)) view.folder = ALL;
-    const grid = h('div', { class: 'pgrid' }), chips = h('div', { class: 'chips' }), bar = h('div', { class: 'mbtns' });
+    if (view.tag && !allTags(list).includes(view.tag)) view.tag = '';
+    const grid = h('div', { class: 'pgrid' }), chips = h('div', { class: 'chips' }), tagRow = h('div', { class: 'chips', 'data-ctl': 'tag-chips' }), bar = h('div', { class: 'mbtns' });
     const search = h('input', { class: 'txt', type: 'search', placeholder: 'Search projects', value: view.q, 'aria-label': 'Search projects', oninput: (e) => { view.q = e.target.value; draw(); } });
     function draw() {
-      const shown = filter(list, view.q, view.folder);
+      const shown = filter(list, view.q, view.folder, view.tag);
       chips.innerHTML = '';
       const names = folders(list);
       if (names.length) [ALL, ...names].forEach((f) => chips.append(h('button', { class: 'chip' + (view.folder === f ? ' on' : ''), onclick: () => { view.folder = f; view.q = ''; search.value = ''; draw(); } }, f === ALL ? 'All' : f)));
+      tagRow.innerHTML = '';
+      allTags(list).forEach((t) => tagRow.append(h('button', { class: 'chip' + (view.tag === t ? ' on' : ''), 'aria-pressed': view.tag === t, onclick: () => { view.tag = view.tag === t ? '' : t; view.q = ''; search.value = ''; draw(); } }, '#' + t)));
       grid.innerHTML = '';
       if (!view.picking) grid.append(ctx.newCard());
       shown.forEach((p) => {
@@ -49,6 +70,7 @@
         bar.append(
           h('button', { class: 'btn sm', onclick: () => { shown.forEach((p) => view.picked.add(p.id)); draw(); } }, 'Select all'),
           h('button', { class: 'btn sm', onclick: async () => { if (!view.picked.size) return; if (await moveTo(ctx, chosen())) stop(); } }, 'Move'),
+          h('button', { class: 'btn sm', onclick: async () => { if (!view.picked.size) return; if (await tagBulk(ctx, chosen())) stop(); } }, 'Tag'),
           h('button', { class: 'btn sm', onclick: async () => {
             const sel = chosen(); if (!sel.length) return;
             if (!(await ctx.confirmBox('Delete ' + sel.length + ' project(s)?', 'This removes them from this device. Exported videos you already saved are not affected.'))) return;
@@ -60,7 +82,7 @@
     }
     function stop() { view.picking = false; view.picked.clear(); ctx.refresh(); }
     body.innerHTML = '';
-    if (list.length) body.append(search, chips, bar);
+    if (list.length) body.append(search, chips, tagRow, bar);
     body.append(grid);
     if (!list.length) body.append(h('p', { class: 'empty' }, 'Your edits live here. Everything is saved on this device automatically.'), h('button', { class: 'btn sm', onclick: () => cleanup(ctx) }, 'Storage'));
     draw();
@@ -71,6 +93,19 @@
     if (name === null || name === undefined || name === false) return false;
     const f = String(name).trim().slice(0, 40);
     for (const p of projects) { if (f) p.folder = f; else delete p.folder; await ctx.Store.putProject(p); }
+    return true;
+  }
+
+  /* Tag one project (shows its current tags) or add the same tags to several at once. */
+  async function editTags(ctx, p) {
+    const v = await ctx.askText('Tags, separated by commas', tagsOf(p).join(', '));
+    if (v === null || v === undefined || v === false) return false;
+    setTags(p, v); await ctx.Store.putProject(p); return true;
+  }
+  async function tagBulk(ctx, projects) {
+    const v = await ctx.askText('Add tags to ' + projects.length + ' project(s), separated by commas', '');
+    if (v === null || v === undefined || v === false || !parseTags(v).length) return false;
+    for (const p of projects) { addTags(p, v); await ctx.Store.putProject(p); }
     return true;
   }
 
@@ -115,7 +150,7 @@
     }
   }
 
-  root.EdHome = { folders, filter, orphans, bytes, render, moveTo, pickCover };
+  root.EdHome = { folders, filter, orphans, bytes, render, moveTo, pickCover, parseTags, tagsOf, allTags, setTags, addTags, editTags, tagBulk, fromSRT };
   /* the editor can start before this file has loaded: draw the list that was skipped */
   if (root.EdUI && root.document && !root.document.getElementById('home').hidden) root.EdUI.renderHome();
   if (typeof module !== 'undefined') module.exports = root.EdHome;

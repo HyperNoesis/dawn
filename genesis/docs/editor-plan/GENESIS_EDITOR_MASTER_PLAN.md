@@ -687,13 +687,13 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 **Goal:** Smart tools that run on the phone, or say clearly why they cannot.
 
-### [ ] Step 3.1: Projects and home
+### [x] Step 3.1: Projects and home (done 2026-12-17)
 
 *Build with:* `services/store.js`, OPFS media store, service worker
 
-- [ ] F011 Project tags
-- [ ] F020 Visual version compare
-- [ ] F030 Import an SRT-only project
+- [x] F011 Project tags
+- [x] F020 Visual version compare
+- [x] F030 Import an SRT-only project
 
 **Done when:** all 3 items meet the definition of done in Part 1
 
@@ -1706,7 +1706,7 @@ Supabase for accounts (already present), object storage for sync with resumable 
 | F008 | Recent projects sorted by edit date | ✅ Have | 1 |
 | F009 | Project search | ⬜ Build | 2 |
 | F010 | Project folders | ⬜ Build | 2 |
-| F011 | Project tags | ⬜ Build | 3 |
+| F011 | Project tags | ✅ Done | 3 |
 | F012 | Bulk select and delete projects | ⬜ Build | 2 |
 | F013 | Trash with 30-day restore | ⬜ Build | 1 |
 | F014 | Project size and storage used | ⬜ Build | 1 |
@@ -1715,7 +1715,7 @@ Supabase for accounts (already present), object storage for sync with resumable 
 | F017 | Version history with auto snapshots | ✅ Have | 1 |
 | F018 | Named versions | ✅ Have | 1 |
 | F019 | Restore a version | ✅ Have | 1 |
-| F020 | Visual version compare | ⬜ Build | 3 |
+| F020 | Visual version compare | ✅ Done | 3 |
 | F021 | Project bundle export and import (.genp) | ✅ Have | 1 |
 | F022 | Crash recovery of edit | 🟡 Partial | 1 |
 | F023 | Single-tab lock | 🟡 Partial | 1 |
@@ -1725,7 +1725,7 @@ Supabase for accounts (already present), object storage for sync with resumable 
 | F027 | Choose frame rate at creation | ⬜ Build | 1 |
 | F028 | Project cover picker | ⬜ Build | 2 |
 | F029 | Draft templates | ✅ Have | 1 |
-| F030 | Import an SRT-only project | ⬜ Build | 3 |
+| F030 | Import an SRT-only project | ✅ Done | 3 |
 | F031 | Offline use (installable PWA) | ✅ Have | 1 |
 
 ## 2. Import and media bin

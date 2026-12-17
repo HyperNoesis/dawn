@@ -165,12 +165,36 @@
     await onP(q, async (e) => { for (const f of [0, 0.25, 0.5, 0.75, 0.98]) { await e.renderAt(d * f); const c = doc.createElement('canvas'), hh = Math.max(16, Math.round(72 * e.cv.height / e.cv.width)); c.width = 72; c.height = hh; c.getContext('2d').drawImage(e.cv, 0, 0, 72, hh); c.style.cssText = 'width:100%;border-radius:4px;background:#000'; out.push(c); } });
     return out;
   }
+  /* F020: one big frame, version A on the left of the divider and B on the right, at any moment you pick. */
+  async function frameAt(v, t) {
+    const q = asProject(v); let out = null;
+    await onP(q, async (e) => { await e.renderAt(Math.min(t, Math.max(0, M.duration(q) - 0.02))); const c = doc.createElement('canvas'); c.width = Math.min(e.cv.width, 640); c.height = Math.round(c.width * e.cv.height / e.cv.width) || 360; c.getContext('2d').drawImage(e.cv, 0, 0, c.width, c.height); out = c; });
+    return out;
+  }
+  function swipeView(a, b) {
+    const dur = Math.max(M.duration(asProject(a)), M.duration(asProject(b)), 0.1), box = h('div', { class: 'cmpswipe', 'data-ctl': 'compare-swipe', style: 'position:relative;width:100%;background:#000;border-radius:8px;overflow:hidden;min-height:120px' });
+    const left = h('div', { style: 'position:absolute;inset:0' }), right = h('div', { style: 'position:relative' }), line = h('div', { style: 'position:absolute;top:0;bottom:0;width:2px;background:#fff;box-shadow:0 0 4px #000;pointer-events:none' });
+    const tag = (txt, side) => h('span', { style: 'position:absolute;top:6px;' + side + ':6px;background:#000a;color:#fff;font-size:11px;padding:2px 6px;border-radius:4px;pointer-events:none' }, txt);
+    const mkSlider = (label, max, val, step, on) => h('input', { type: 'range', min: 0, max, step, value: val, 'aria-label': label, style: 'width:100%', oninput: (e) => on(+e.target.value) });
+    let pos = 50, t = 0, busy = false, again = false;
+    const clip = () => { right.style.clipPath = 'inset(0 0 0 ' + pos + '%)'; line.style.left = 'calc(' + pos + '% - 1px)'; };
+    right.style.cssText = 'position:absolute;inset:0'; const base = h('div', { style: 'position:relative;width:100%' });
+    async function show(at) {
+      t = at; if (busy) { again = true; return; } busy = true;
+      try { do { again = false; const [fa, fb] = [await frameAt(a, t), await frameAt(b, t)]; [fa, fb].forEach((c) => { c.style.cssText = 'display:block;width:100%;height:100%;object-fit:contain'; }); base.innerHTML = ''; left.innerHTML = ''; right.innerHTML = ''; base.append(h('div', { style: 'visibility:hidden' }, (() => { const c = doc.createElement('canvas'); c.width = fa.width; c.height = fa.height; c.style.cssText = 'display:block;width:100%'; return c; })())); left.append(fa, tag('A', 'left')); right.append(fb, tag('B', 'right')); clip(); } while (again); } catch (_) { /* the list below still tells what changed */ }
+      busy = false;
+    }
+    box.append(base, left, right, line); clip();
+    const el = h('div', null, box, h('p', { class: 'mut', style: 'margin:6px 0 2px' }, 'Drag to swipe between A and B'), mkSlider('Swipe position', 100, 50, 1, (v) => { pos = v; clip(); }), h('p', { class: 'mut', style: 'margin:6px 0 2px' }, 'Moment in the video'), mkSlider('Compare time', dur, 0, 0.05, (v) => show(v)));
+    return { el, show, get pos() { return pos; } };
+  }
   api.openCompare = async function (a, b) {
     const V0 = g.EdVersions; if (!V0) return null; const diffs = V0.diff(a.snap, b.snap, S.p.assets), col = (v, tag) => h('div', { class: 'cmpcol', 'data-side': tag, style: 'flex:1;min-width:0' }, h('b', null, tag + ': ' + (v.label || (v.auto ? 'Auto-save' : 'Saved version'))), h('small', { class: 'mut' }, ' ' + V0.ago(v.t) + ' · ' + (v.branch || 'main')), h('div', { class: 'cmpstrip', style: 'display:grid;grid-template-columns:repeat(5,1fr);gap:3px;margin-top:6px' }));
-    const ca = col(a, 'A'), cb = col(b, 'B'), list = h('div', { class: 'vlist', 'data-ctl': 'compare-diff' });
+    const ca = col(a, 'A'), cb = col(b, 'B'), list = h('div', { class: 'vlist', 'data-ctl': 'compare-diff' }), sw = swipeView(a, b);
     if (!diffs.length) list.append(h('p', { class: 'mut' }, 'No differences in the timeline.'));
     diffs.slice(0, 60).forEach((d) => list.append(h('div', { class: 'vrow', 'data-kind': d.kind }, h('div', { class: 'vmeta' }, h('b', null, ({ added: 'Added', removed: 'Removed', trimmed: 'Trimmed', moved: 'Moved', changed: 'Changed', project: 'Project' })[d.kind] + ': ' + d.label), h('small', null, d.detail)))));
-    const m = U.modal([h('h3', null, 'Compare versions'), h('div', { style: 'display:flex;gap:10px' }, ca, cb), h('p', { class: 'mut' }, 'A is the older one in the list you picked first. Frames are drawn at the start, quarter points and end of each cut.'), list, h('div', { class: 'mbtns' }, h('button', { class: 'btn', onclick: () => m.close() }, 'Done'))]);
+    const m = U.modal([h('h3', null, 'Compare versions'), sw.el, h('div', { style: 'display:flex;gap:10px' }, ca, cb), h('p', { class: 'mut' }, 'A is the older one in the list you picked first. Frames are drawn at the start, quarter points and end of each cut.'), list, h('div', { class: 'mbtns' }, h('button', { class: 'btn', onclick: () => m.close() }, 'Done'))]);
+    sw.show(0);
     try { const [fa, fb] = [await strip(a), await strip(b)]; fa.forEach((c) => ca.lastChild.append(c)); fb.forEach((c) => cb.lastChild.append(c)); } catch (_) { /* the list above still tells what changed */ }
     return { diffs };
   };
