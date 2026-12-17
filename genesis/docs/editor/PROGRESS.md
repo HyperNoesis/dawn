@@ -282,3 +282,8 @@ Plan ticks "[~]" mean built and tested in headless Chromium, not yet on a phone.
 - Unit sets pass; 50 of 53 browser suites pass. Fixed outdated tests only; no app code changed.
 - Open: B21 golden frames fail intermittently; export speed here is software encoding; one store-flow part needs Supabase; low-end Android test and phone scorecard not done.
 - Plan markers corrected for 2.12, 2.13, F182, F183, F331, F333 (already built).
+
+## 2026-12-17: final Phase 2 polish (asset packs)
+- 116 original motion stickers (`tools/library/build-motion.py`), 1,852 Fluent 3D stickers (MIT), 35 synthesised sounds (ambience, applause, trailer, glitch).
+- 51 of 53 browser suites pass. Still open: B21 golden frames, export speed on this machine; phone test.
+- Not done by ear: the 35 new sounds need listening before release.

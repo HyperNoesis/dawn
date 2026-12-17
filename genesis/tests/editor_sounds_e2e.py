@@ -12,12 +12,12 @@ with sync_playwright() as p:
     pg.goto("http://localhost:8765/editor-pro.html"); pg.wait_for_selector(".pcard.new"); pg.click(".pcard.new"); pg.click(".mcard .btn.key:has-text('Create')"); pg.wait_for_selector("#studio:not([hidden])")
     pg.evaluate("async()=>{const b=await (await fetch('/_m/a.webm')).blob();await EdUI.importBlobs([{blob:b,name:'a.webm'}])}")
     pg.evaluate("()=>{EdUI.selectClip(null);EdUI.S.tool='audio';EdUI.renderSheet()}"); pg.wait_for_selector("[data-lib='sounds'] .sfxrow")
-    gen = pg.evaluate("EdSfxLib.all().length"); tot = 320 + gen
+    gen = pg.evaluate("EdSfxLib.all().length"); tot = 355 + gen
     pg.wait_for_function("document.body.innerText.includes('%d sounds')" % tot, timeout=8000)
     check("%d sounds listed (320 recorded + %d generated)" % (tot, gen), True)
     cats = pg.evaluate("()=>Array.from(document.querySelectorAll('.libbar .chip')).map(x=>x.textContent)")
-    check("source and category chips shown", any(c.startswith("Recorded (320)") for c in cats) and "Whooshes" in cats and "Logo stings" in cats, cats[:8])
-    pg.click(".libbar .chip:has-text('Recorded (')"); pg.fill("[aria-label='Search sounds']", "keyboard typing"); pg.wait_for_timeout(300)
+    check("source and category chips shown", any(c.startswith("Library (355)") for c in cats) and "Whooshes" in cats and "Logo stings" in cats, cats[:8])
+    pg.click(".libbar .chip:has-text('Library (')"); pg.fill("[aria-label='Search sounds']", "keyboard typing"); pg.wait_for_timeout(300)
     n = len(pg.query_selector_all(".sfxrow")); check("search finds sounds by tag and name", 0 < n <= 60, n)
     pg.fill("[aria-label='Search sounds']", "whoosh, fast and hard")
     pg.click(".sfxrow:first-child [aria-label^='Favourite']"); pg.click(".libbar .chip:has-text('Favourites')")

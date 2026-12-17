@@ -7,7 +7,7 @@
   const read = (k) => { try { return JSON.parse(localStorage.getItem(k)) || []; } catch (e) { return []; } };
   const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* private mode: favourites last this visit */ } };
   const view = { cat: 'All', q: '', n: PAGE, src: 'All' };
-  /* Recorded sounds: 320 CC0 effects (wyzowl/sfx-kit) packed as MP3. The manifest loads on first use; files are fetched when played or added and cached for offline. */
+  /* Library sounds: 320 CC0 effects (wyzowl/sfx-kit) plus 35 Genesis ones (tools/library/synth-sfx.py), as MP3. The manifest loads on first use; files are fetched when played or added and cached for offline. */
   let rec = [], recLoad = null;
   const loadRec = () => recLoad || (recLoad = fetch('assets/library/sfx.json').then((r) => { if (!r.ok) throw new Error('x'); return r.json(); }).then((j) => { rec = j.sounds.map((r) => ({ id: r.id, n: r.n, cat: r.c, dur: r.d, tags: r.t + ' ' + r.u, src: 'Recorded', sync: r.s })); return rec; }).catch(() => { recLoad = null; return rec; }));
   const allS = () => rec.concat(X.all().map((s) => Object.assign({ src: 'Generated', sync: 0 }, s)));
@@ -48,9 +48,9 @@
     }
     const catsFor = () => { const l = allS().filter((s) => view.src === 'All' || s.src === view.src).map((s) => s.cat); return Array.from(new Set(l)); };
     const srcs = h('div', { class: 'libbar', role: 'group', 'aria-label': 'Sound source' });
-    function srcChips() { srcs.textContent = ''; [['All', 'All'], ['Recorded', 'Recorded (' + rec.length + ')'], ['Generated', 'Generated (' + X.all().length + ')']].forEach((k) => srcs.append(h('button', { class: 'chip' + (view.src === k[0] ? ' on' : ''), onclick: () => { view.src = k[0]; view.cat = 'All'; view.n = PAGE; srcChips(); chips(); fill(); } }, k[1]))); }
+    function srcChips() { srcs.textContent = ''; [['All', 'All'], ['Recorded', 'Library (' + rec.length + ')'], ['Generated', 'Generated (' + X.all().length + ')']].forEach((k) => srcs.append(h('button', { class: 'chip' + (view.src === k[0] ? ' on' : ''), onclick: () => { view.src = k[0]; view.cat = 'All'; view.n = PAGE; srcChips(); chips(); fill(); } }, k[1]))); }
     function chips() { cats.textContent = ''; ['All', 'Favourites'].concat(catsFor()).forEach((k) => cats.append(h('button', { class: 'chip' + (view.cat === k ? ' on' : ''), onclick: () => { view.cat = k; view.q = ''; inp.value = ''; view.n = PAGE; chips(); fill(); } }, k))); }
-    body.append(h('div', { class: 'sect' }, 'Sound library'), h('p', { class: 'mut small' }, 'Recorded sounds are CC0 studio effects; generated ones are made on your phone. Both work offline once used. ▶ plays it. Add puts it on the timeline at the playhead.'), inp, srcs, cats, count, list, more);
+    body.append(h('div', { class: 'sect' }, 'Sound library'), h('p', { class: 'mut small' }, 'Library sounds are free to use; generated ones are made on your phone. Both work offline once used. ▶ plays it. Add puts it on the timeline at the playhead.'), inp, srcs, cats, count, list, more);
     srcChips(); chips(); fill(); loadRec().then(() => { if (list.isConnected) { srcChips(); chips(); fill(); } });
   };
 })(window);

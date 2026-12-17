@@ -113,3 +113,9 @@ Sounds (assets/library/sfx, sfx.json): wyzowl/sfx-kit, 320 sound effects, CC0 1.
 
 Music (assets/library/music, music.json): 113 tracks from FreePD (https://freepd.com), CC0 / public domain, via https://github.com/SoundSafari/CC0-1.0-Music
   Trimmed to 100 s, levelled and encoded as 72 kbps MP3 by tools/library/build-music.py. No credit required; given here anyway.
+
+3D stickers (assets/library/stickers3d): Fluent Emoji 3D, Copyright (c) Microsoft Corporation, MIT licence (text above), packaged by @lobehub/fluent-emoji-3d.
+
+Motion stickers (assets/library/motion): made by Genesis (tools/library/build-motion.py), licence: own. Words are outlines of bundled OFL fonts.
+
+35 sounds marked "g" in sfx.json (ambience, applause, trailer hits, glitches): synthesised by Genesis (tools/library/synth-sfx.py), licence: own.
