@@ -42,7 +42,7 @@
         const pb = h('button', { class: 'btn', 'aria-label': (playing === s.id ? 'Stop ' : 'Play ') + s.n, onclick: () => play(s, pb) }, playing === s.id ? '■' : '▶');
         const star = h('button', { class: 'fav' + (favs.has(s.id) ? ' on' : ''), 'aria-label': 'Favourite ' + s.n, 'aria-pressed': String(favs.has(s.id)), onclick: () => { if (favs.has(s.id)) favs.delete(s.id); else favs.add(s.id); write('genesis.fav.sfx', Array.from(favs)); fill(); } }, favs.has(s.id) ? '★' : '☆');
         const add = h('button', { class: 'btn', 'data-act': 'add-sfx', 'data-id': s.id, onclick: async () => { add.disabled = true; await new Promise((r) => setTimeout(r, 10)); try { const m = await getBlob(s); await U.importBlobs([{ blob: m.blob, name: m.name }], { at: Math.max(0, U.S.eng.t - (s.sync || 0)), audio: true }); toast(s.n + ' added'); if (!U.S.tool) { U.S.tool = 'audio'; U.renderSheet(); } } finally { add.disabled = false; } } }, 'Add');
-        list.append(h('div', { class: 'sfxrow', 'data-sfx': s.n }, pb, h('div', { class: 'nm' }, h('b', null, s.n), h('span', { class: 'mut small' }, (s.src === 'Recorded' ? 'Recorded · ' : '') + s.cat + ' · ' + s.dur.toFixed(1) + 's')), star, add));
+        list.append(h('div', { class: 'sfxrow', 'data-sfx': s.n }, pb, h('div', { class: 'nm' }, h('b', null, s.n), h('span', { class: 'mut small' }, (s.src === 'Recorded' ? 'Library · ' : '') + s.cat + ' · ' + s.dur.toFixed(1) + 's')), star, add));
       });
       more.hidden = rows.length <= view.n;
     }
