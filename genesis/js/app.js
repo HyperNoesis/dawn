@@ -5067,5 +5067,8 @@
     // Home's tool cards link straight to a panel, e.g. ?panel=prompter.
     const requestedPanel = urlParams.get('panel');
     if (requestedPanel && /^[a-z]+$/.test(requestedPanel)) { const tab = document.querySelector('.tool-tab[data-target="panel-' + requestedPanel + '"]'); if (tab) tab.click(); }
+    // The Studio shell waits for this after device-backed controls and saved environments exist.
+    window.VS.studioReady = true;
+    window.dispatchEvent(new CustomEvent('vs:studio-ready'));
   });
 })();
