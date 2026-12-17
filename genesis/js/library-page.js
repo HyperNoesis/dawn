@@ -45,8 +45,8 @@
     host.id = 'creatorProjectDetail'; host.className = 'creator-project-detail'; host.textContent = '';
     const main = document.querySelector('.lib');
     if (!host.parentNode) main.insertBefore(host, $('grid'));
-    const grid = $('grid'), empty = $('empty'), err = $('err');
-    grid.hidden = true; empty.hidden = true; err.hidden = true;
+    const grid = $('grid'), emptyEl = $('empty'), err = $('err');
+    grid.hidden = true; emptyEl.hidden = true; err.hidden = true;
     document.querySelectorAll('.lib > .filters,.lib > .lsearch,.lib > .foot').forEach(x => { x.hidden = true; });
     const bulk = $('bulk'); if (bulk) bulk.hidden = true;
     ['tsearch','tview','tselect'].forEach(id => { if ($(id)) $(id).hidden = !!p; });
