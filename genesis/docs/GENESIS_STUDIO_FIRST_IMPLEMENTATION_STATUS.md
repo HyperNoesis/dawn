@@ -18,6 +18,14 @@ This is an additive implementation pass following the Studio-first blueprint. Ex
 - Editor Pro reuses the Studio project and only adds the take to the timeline if it is not already present. Closing the Editor returns to that project in Studio.
 - Library and Home routes preserve project identity.
 
+## Verification performed in this pass
+- JavaScript syntax validation: all changed JavaScript modules and all inline scripts on Take Review parsed successfully.
+- Studio grouping audit: all 17 existing tool tabs are present exactly once across Scene & framing, Camera & sound, Script & content, Output, and Advanced.
+- Creator Project lifecycle: create project, begin session, update recipe, enter recording, attach a take twice, migrate through the existing Project v3 model, and add an Editor timeline clip referencing the same asset. Both Project v3 validations returned no errors.
+- Studio startup handshake: the project recipe restore waits for the Studio application to signal that its environment and production APIs are ready.
+
+The complete repository unit suite, browser end-to-end suite, and GitHub Actions CI were not run on this feature branch. No physical Android camera, thermal, quota-pressure, or cross-device test was performed.
+
 ## Not complete / not claimed
 - Quick Deliver currently shares or downloads the original take. Aspect variants, burned-in captions, loudness processing and branded re-encoding remain Editor/export-engine work.
 - Camera and microphone device IDs are restored only when the browser exposes the same device option. The app still uses the device's default when that option is unavailable.
