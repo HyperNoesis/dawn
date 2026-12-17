@@ -1,6 +1,7 @@
 'use strict';
 const assert = require('assert');
 const DI = require('../../js/ed/device-intelligence.js');
+const M = require('../../js/ed/model.js');
 
 const files = [
   { name: 'scene10.png', type: 'image/png' },
@@ -51,9 +52,15 @@ const p = {
 };
 DI.ensureSequences(p);
 assert.strictEqual(p.sequences.length, 1);
+const beforeSequenceEdit = M.snap(p);
 const original = p.activeSequenceId;
 DI.createSequence(p, 'Alt cut', false);
+const afterSequenceEdit = M.snap(p);
 assert.strictEqual(p.sequences.length, 2);
+M.restore(p, beforeSequenceEdit);
+assert.strictEqual(p.sequences.length, 1, 'undo restores timeline metadata');
+M.restore(p, afterSequenceEdit);
+assert.strictEqual(p.sequences.length, 2, 'redo restores timeline metadata');
 assert.strictEqual(p.tracks[0].clips.length, 0);
 DI.activateSequence(p, original);
 assert.strictEqual(p.tracks[0].clips.length, 1);
