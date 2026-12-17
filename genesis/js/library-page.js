@@ -6,7 +6,7 @@
   const FMAP = { takes: 'take', take: 'take', projects: 'project', project: 'project', exports: 'export', export: 'export', rooms: 'room', room: 'room', audio: 'audio', mixes: 'audio', pro: 'pro', all: 'all' };
   const params = new URLSearchParams(location.search), projectId = params.get('project') || '';
   let filter = FMAP[(params.get('filter') || '').toLowerCase()] || 'all', items = [], pending = null, urls = [];
-  let query = '', sortBy = 'new', selecting = false, sel = [], pressT = 0, detailProject = null, detailTab = 'takes';
+  let query = '', sortBy = 'new', selecting = false, sel = [], pressT = 0, detailProject = null, detailTab = ['takes','edits','assets','deliverables'].includes(params.get('tab')) ? params.get('tab') : 'takes';
   const fmtDur = (s) => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
   const fmt = (b) => (b > 1e9 ? (b / 1e9).toFixed(1) + ' GB' : b > 1e6 ? (b / 1e6).toFixed(0) + ' MB' : Math.max(1, Math.round(b / 1e3)) + ' KB');
   const ago = (t) => { const d = (Date.now() - t) / 6e4; return d < 1 ? 'Just now' : d < 60 ? Math.round(d) + ' min ago' : d < 1440 ? Math.round(d / 60) + ' h ago' : Math.round(d / 1440) + ' d ago'; };
