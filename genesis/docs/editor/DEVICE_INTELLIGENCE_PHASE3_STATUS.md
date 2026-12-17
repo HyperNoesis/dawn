@@ -11,6 +11,7 @@ This is an implementation audit, not a claim that Phase 3 has passed its phase g
 | Feature | Evidence |
 |---|---|
 | F011 — Project tags | `js/ed/s21-home.js` |
+| F042 — Import from phone by QR | `js/ed/device-transfer.js`; pairs through the existing signalling relay, then transfers approved media peer-to-peer over WebRTC data channel |
 | F020 — Visual version comparison | `js/ed/extras.js`, `js/ed/versions.js` |
 | F030 — SRT/VTT-only project import | `js/ed/s21-home.js` |
 | F334 — Repeated-take selection | `js/ed/s121-logic.js`, `js/ed/s121-ui.js`; flags candidate retakes for user review/cutting |
@@ -28,7 +29,7 @@ The text-template panel also has search, categories and favourites (`js/ed/tpl-u
 | F059 — SVG import | 5 MB cap, XML parsing in browsers, restrictive SVG element allowlist, removal of event handlers and external references before import |
 | F092 — Track colour | Per-lane colour picker; colour is stored on the track and reflected in lane/clip accents |
 | F105 — Multiple timelines | Named empty/duplicated timelines, rename, switch and delete; each keeps its tracks, markers, ratio and fps while sharing project media |
-| F162 — Background video | Full-frame video layer at timeline start using the compositor's existing `fit: fill` behaviour |
+| F162 — Background video | Full-frame main-track background at timeline start; prior main-track footage is moved above it, preserving the pre-existing overlay stack |
 | F327 — Styled ASS caption export | Timed text exported with position, font, size, colour, outline and timing |
 | F629 — RTL layout toggle | Device panel toggle persisted in local storage |
 | F634 — Device/privacy dashboard | Shows local project count, browser storage estimate and camera/microphone permission state when exposed by the browser |
@@ -39,7 +40,7 @@ Multi-timeline metadata was added to `EdModel.snap/restore` so timeline creation
 
 These roadmap items still need implementation, verification against their Part 1 definitions of done, or external model/device validation. Existing partial tools must not be treated as substitutes for the full requirement.
 
-- **Import:** F042 QR-based phone import.
+- **Import:** No additional F042 item is marked complete beyond the implemented QR transfer; its browser/network test matrix still needs validation.
 - **Compositing:** F177 3D perspective, F178 corner pin, F187 motion blur.
 - **Masks / cutout:** F202 mask tracking, F203 multiple masks, F208 garbage matte, F212 tap-to-cutout object selection, F213 brush cutout, F214 sky replacement.
 - **Time / animation:** F232 optical-flow slow motion, F240 stutter/repeat, F264 depth-parallax 3D photo motion, F265 drawn path animation.
@@ -62,6 +63,6 @@ These roadmap items still need implementation, verification against their Part 1
 
 ## Tests and verification
 
-Added `tools/unit/device-intelligence.test.js` for natural image ordering, frame-rate mapping, SVG sanitisation, ASS formatting and sequence-history undo/redo. The repository's `npm run test:unit` runner automatically discovers `.test.js` files.
+Added `tools/unit/device-intelligence.test.js` for natural image ordering, frame-rate mapping, SVG sanitisation, ASS formatting, sequence-history undo/redo, background/foreground layer order, and phone-transfer size/type/manifest checks. The repository's `npm run test:unit` runner automatically discovers `.test.js` files.
 
-The full local test suite and phone/desktop UI checks were **not executed in this environment**: a local repository checkout could not be obtained. The existing `.github/workflows/genesis-tests.yml` validates on pull requests, but this branch push alone does not constitute a passing CI run. Do not merge or label Phase 3 complete until CI and the Step 3.25 device gate pass.
+The full local test suite and phone/desktop UI checks were **not executed in this environment**: a local repository checkout could not be obtained. The phone-transfer flow requires the configured signalling endpoint and may need TURN on restrictive networks; per-file and total transfer limits are 200 MB and 500 MB respectively. The existing `.github/workflows/genesis-tests.yml` validates on pull requests, but this branch push alone does not constitute a passing CI run. Do not merge or label Phase 3 complete until CI and the Step 3.25 device gate pass.
