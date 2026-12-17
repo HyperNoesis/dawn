@@ -5,7 +5,8 @@
   const MBPS = { min: 0.5, max: 80 };
   const cleanMbps = (v) => { const n = parseFloat(v); return isFinite(n) && n > 0 ? clamp(n, MBPS.min, MBPS.max) : null; };
   const fileBase = (name) => String(name || '').replace(/[^\w-]+/g, '_').replace(/^_+|_+$/g, '') || 'video';
-  const ratioCopy = (p, ratio) => { const c = JSON.parse(JSON.stringify(p)); c.ratio = ratio; return c; };
+  /* B15: a ratio with its own layout changes exports as its variant; otherwise the master with the ratio changed */
+  const ratioCopy = (p, ratio) => { if (g.Ed42V && p.variants && p.variants[ratio]) return g.Ed42V.variantProject(p, ratio); const c = JSON.parse(JSON.stringify(p)); c.ratio = ratio; delete c.variants; return c; };
   const gifSize = (w, h, width) => { const gw = Math.min(width, w) & ~1; return { w: Math.max(2, gw), h: Math.max(2, Math.round(h * gw / w) & ~1) }; };
   const floatTo16 = (f) => { const o = new Int16Array(f.length); for (let i = 0; i < f.length; i++) { const v = clamp(f[i], -1, 1); o[i] = v < 0 ? v * 32768 : v * 32767; } return o; };
 

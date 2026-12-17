@@ -625,12 +625,12 @@
   }
 
   /* ---------- history ---------- */
-  const snap = (p) => JSON.stringify({ tracks: p.tracks, markers: p.markers, ratio: p.ratio, bg: p.bg, name: p.name, master: p.master, lufs: p.lufs, wm: p.watermark || null });
+  const snap = (p) => JSON.stringify({ tracks: p.tracks, markers: p.markers, ratio: p.ratio, bg: p.bg, name: p.name, master: p.master, lufs: p.lufs, tp: p.tp == null ? null : p.tp, lp: p.lp || null, wm: p.watermark || null });
   function History(limit) { this.u = []; this.r = []; this.l = limit || 80; }
   History.prototype.push = function (s) { if (this.u[this.u.length - 1] === s) return; this.u.push(s); if (this.u.length > this.l) this.u.shift(); this.r.length = 0; };
   History.prototype.undo = function (cur) { if (!this.u.length) return null; this.r.push(cur); return this.u.pop(); };
   History.prototype.redo = function (cur) { if (!this.r.length) return null; this.u.push(cur); return this.r.pop(); };
-  function restore(p, s) { const o = JSON.parse(s); p.tracks = o.tracks; p.markers = o.markers; p.ratio = o.ratio; p.bg = o.bg; p.master = o.master; p.lufs = o.lufs; p.watermark = o.wm || undefined; p.name = o.name; tidy(p); }
+  function restore(p, s) { const o = JSON.parse(s); p.tracks = o.tracks; p.markers = o.markers; p.ratio = o.ratio; p.bg = o.bg; p.master = o.master; p.lufs = o.lufs; p.tp = o.tp == null ? undefined : o.tp; p.lp = o.lp || undefined; p.watermark = o.wm || undefined; p.name = o.name; tidy(p); }
 
   const fmt = (s) => { s = Math.max(0, s || 0); const m = Math.floor(s / 60), r = s - m * 60; return m + ':' + (r < 10 ? '0' : '') + r.toFixed(1); };
 

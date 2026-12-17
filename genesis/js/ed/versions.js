@@ -9,7 +9,7 @@
 
   const countClips = (p) => p.tracks.reduce((n, t) => n + t.clips.length, 0);
   function make(p, label, auto) {
-    return { id: M.uid('v'), pid: p.id, t: Date.now(), label: label || '', auto: !!auto, snap: M.snap(p), dur: M.duration(p), n: countClips(p) };
+    return { id: M.uid('v'), pid: p.id, t: Date.now(), label: label || '', auto: !!auto, snap: M.snap(p), dur: M.duration(p), n: countClips(p), branch: p.branch || 'main' };
   }
   /* A new auto version is worthless when nothing changed since the last one. */
   const isDuplicate = (list, snap) => !!(list[0] && list[0].snap === snap);
@@ -79,6 +79,36 @@
       layers: [layer(M.templateClip(0, T[3]), 0.4, 2.4), layer(M.templateClip(0, T[2]), 6.2, 2.8)] }
   ];
 
-  root.EdVersions = { MAX_AUTO, MAX_ALL, make, isDuplicate, prune, ago, restore, toTemplate, fromTemplate, fillSlots, slotsLeft, BUILTIN, countClips };
+
+  /* ---------- B13: compare two versions, and branches ---------- */
+  const clipMap = (o) => { const m = new Map(); o.tracks.forEach((t) => t.clips.forEach((c) => m.set(c.id, { c, kind: t.kind }))); return m; };
+  const nameOf = (c, assets) => (c.type === 'text' && c.text ? '“' + String(c.text.str).slice(0, 24) + '”' : (c.assetId && assets && assets[c.assetId] && assets[c.assetId].name) || c.type);
+  const r1 = (n) => Math.round(n * 10) / 10;
+  /* What changed going from snapshot a to snapshot b: [{ kind: added | removed | trimmed | moved | changed | project, clipId, at, label, detail }] */
+  function diff(a, b, assets) {
+    const A = clipMap(typeof a === 'string' ? JSON.parse(a) : a), oa = typeof a === 'string' ? JSON.parse(a) : a, ob = typeof b === 'string' ? JSON.parse(b) : b, B = clipMap(ob), out = [];
+    ['ratio', 'name', 'master', 'lufs'].forEach((k) => { if (JSON.stringify(oa[k]) !== JSON.stringify(ob[k])) out.push({ kind: 'project', at: 0, label: k === 'ratio' ? 'Canvas' : k === 'lufs' ? 'Export loudness' : k === 'master' ? 'Master volume' : 'Name', detail: (oa[k] == null ? 'none' : oa[k]) + ' to ' + (ob[k] == null ? 'none' : ob[k]) }); });
+    if (JSON.stringify(oa.bg) !== JSON.stringify(ob.bg)) out.push({ kind: 'project', at: 0, label: 'Background', detail: 'changed' });
+    B.forEach((x, id) => { if (!A.has(id)) out.push({ kind: 'added', clipId: id, at: x.c.start, label: nameOf(x.c, assets), detail: 'at ' + r1(x.c.start) + ' s, ' + r1(x.c.dur) + ' s long' }); });
+    A.forEach((x, id) => { if (!B.has(id)) out.push({ kind: 'removed', clipId: id, at: x.c.start, label: nameOf(x.c, assets), detail: 'was at ' + r1(x.c.start) + ' s' }); });
+    A.forEach((x, id) => { const y = B.get(id); if (!y) return; const l = nameOf(y.c, assets), a1 = x.c, b1 = y.c;
+      if (Math.abs(a1.dur - b1.dur) > 0.04 || Math.abs((a1.in || 0) - (b1.in || 0)) > 0.04) out.push({ kind: 'trimmed', clipId: id, at: b1.start, label: l, detail: r1(a1.dur) + ' s to ' + r1(b1.dur) + ' s' });
+      if (Math.abs(a1.start - b1.start) > 0.04) out.push({ kind: 'moved', clipId: id, at: b1.start, label: l, detail: r1(a1.start) + ' s to ' + r1(b1.start) + ' s' });
+      const keys = new Set(Object.keys(a1).concat(Object.keys(b1))); ['id', 'start', 'dur', 'in'].forEach((k) => keys.delete(k)); const ch = [...keys].filter((k) => JSON.stringify(a1[k]) !== JSON.stringify(b1[k]));
+      if (ch.length) out.push({ kind: 'changed', clipId: id, at: b1.start, label: l, detail: ch.slice(0, 4).join(', ') + (ch.length > 4 ? ' and ' + (ch.length - 4) + ' more' : '') });
+    });
+    return out.sort((x, y) => x.at - y.at);
+  }
+  /* { name: [versions newest first] }; main first, then the rest by most recent work */
+  function branches(list) {
+    const m = {}; list.slice().sort((a, b) => b.t - a.t).forEach((v) => { (m[v.branch || 'main'] = m[v.branch || 'main'] || []).push(v); });
+    const names = Object.keys(m).sort((a, b) => (a === 'main' ? -1 : b === 'main' ? 1 : m[b][0].t - m[a][0].t)); return names.map((n) => ({ name: n, versions: m[n] }));
+  }
+  const branchName = (name, list) => { const used = new Set(list.map((v) => v.branch || 'main')); let n = String(name || '').trim().slice(0, 30) || 'Alternate cut', k = n, i = 2; while (used.has(k)) k = n + ' ' + i++; return k; };
+  /* Start a branch from version v: the project goes back to v and carries on under the new name. The caller saves the current state first. */
+  function startBranch(p, v, name, list) { const r = restore(p, v); p.branch = branchName(name, list); return { branch: p.branch, missing: r.missing }; }
+  /* Switch to a branch: the project becomes that branch's newest version. */
+  function switchTo(p, list, name) { const b = branches(list).find((x) => x.name === name); if (!b) return null; const r = restore(p, b.versions[0]); p.branch = name; return { version: b.versions[0], missing: r.missing }; }
+  root.EdVersions = { diff, branches, branchName, startBranch, switchTo, MAX_AUTO, MAX_ALL, make, isDuplicate, prune, ago, restore, toTemplate, fromTemplate, fillSlots, slotsLeft, BUILTIN, countClips };
   if (typeof module !== 'undefined') module.exports = root.EdVersions;
 })(typeof window !== 'undefined' ? window : globalThis);

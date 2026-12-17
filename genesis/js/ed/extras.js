@@ -10,7 +10,8 @@
   async function saveVersion(label, auto) {
     if (!S.p || !V) return null;
     try {
-      const list = await Store.listVersions(S.p.id), v = V.make(S.p, label, auto); if (auto && V.isDuplicate(list, v.snap)) return null;
+      const list = await Store.listVersions(S.p.id), v = V.make(S.p, label, auto); try { v.thumb = root.Ed42UI && root.Ed42UI.thumb(); } catch (_) { /* the version is still saved without a picture */ }
+      if (auto && V.isDuplicate(list, v.snap)) return null;
       await Store.putVersion(v); const keep = new Set(V.prune(list.concat([v])).map((x) => x.id)); for (const o of list) if (!keep.has(o.id)) await Store.delVersion(o.id);
       return v;
     } catch (_) { return null; }
@@ -27,7 +28,13 @@
 
   async function openHistory() {
     if (!S.p) return; S.eng.pause(); U.updPlay();
-    const list = await Store.listVersions(S.p.id), box = h('div', { class: 'vlist' }); let m;
+    const list = await Store.listVersions(S.p.id), box = h('div', { class: 'vlist' }), bar = h('div', { class: 'chips', 'data-ctl': 'branches' }); let m, pick = null;
+    const drawBar = () => {
+      bar.textContent = ''; const bs = V.branches(list), cur = S.p.branch || 'main'; if (bs.length < 2 && cur === 'main') return;
+      bs.forEach((b) => bar.append(h('button', { class: 'chip' + (b.name === cur ? ' on' : ''), 'data-branch': b.name, onclick: async () => {
+        if (b.name === cur) return; await saveVersion('Before switching to ' + b.name, true); let r = null; edit(() => { r = V.switchTo(S.p, list, b.name); }); S.sel = null; m.close(); toast('Now on “' + b.name + '”. Undo goes back.');
+      } }, b.name + ' (' + b.versions.length + ')')));
+    };
     const draw = (items) => {
       box.innerHTML = '';
       if (!items.length) { box.append(h('p', { class: 'mut' }, 'No versions yet. They are saved automatically while you edit, and before every export.')); return; }
@@ -38,11 +45,14 @@
             let r = { missing: [] }; edit(() => { r = V.restore(S.p, v); }); S.sel = null; m.close();
             toast(r.missing.length ? 'Restored, but ' + r.missing.length + ' clip(s) use media that is no longer in this project' : 'Restored “' + (v.label || V.ago(v.t)) + '”. Undo brings back what you had.');
           } }, 'Restore'),
+          v.thumb ? h('img', { src: v.thumb, alt: '', class: 'vthumb', style: 'width:44px;height:auto;border-radius:4px;margin-right:6px' }) : '',
+          h('button', { class: 'chip' + (pick && pick.id === v.id ? ' on' : ''), 'data-act': 'compare', onclick: () => { if (!pick) { pick = v; toast('Now tap Compare on a second version'); draw(items); return; } if (pick.id === v.id) { pick = null; draw(items); return; } const a = pick, b = v; pick = null; m.close(); root.Ed42UI.openCompare(a.t <= b.t ? a : b, a.t <= b.t ? b : a); } }, 'Compare'),
+          h('button', { class: 'chip', 'data-act': 'branch', onclick: async () => { const n = await U.askText('Name the new branch', 'Alternate cut'); if (!n) return; const cur = await Store.listVersions(S.p.id); if (!V.isDuplicate(cur, M.snap(S.p))) await saveVersion('Before branching', true); let r = null; edit(() => { r = V.startBranch(S.p, v, n, cur); }); S.sel = null; m.close(); toast('Branch “' + r.branch + '” started from “' + (v.label || V.ago(v.t)) + '”. Save versions to keep each branch.'); } }, 'Branch'),
           h('button', { class: 'chip', 'aria-label': 'Delete version', onclick: async () => { await Store.delVersion(v.id); const n = items.filter((x) => x.id !== v.id); items = n; draw(n); } }, I('trash', 16))));
       });
     };
-    draw(list);
-    m = U.modal([h('h3', null, 'Versions'), h('div', { class: 'chips' },
+    draw(list); drawBar();
+    m = U.modal([h('h3', null, 'Versions'), bar, h('div', { class: 'chips' },
       h('button', { class: 'btn key sm', 'data-act': 'save-version', onclick: async () => { const n = await U.askText('Name this version', 'Version ' + (list.length + 1)); if (!n) return; await saveVersion(n, false); m.close(); toast('Version saved'); } }, 'Save version'),
       h('button', { class: 'btn sm', 'data-act': 'save-template', onclick: async () => {
         const n = await U.askText('Template name', S.p.name); if (!n) return; const t = V.toTemplate(S.p, n);

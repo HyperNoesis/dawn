@@ -665,15 +665,15 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 **Done when:** all 5 items meet the definition of done in Part 1
 
-### [ ] Step 2.21: Beat-CapCut items
+### [~] Step 2.21: Beat-CapCut items
 
-- [ ] B05 Open project format plus OTIO and FCPXML export. *Test:* Round trip into another editor
-- [ ] B13 Version history with visual compare and branches. *Test:* Restore any point; compare two side by side
-- [ ] B15 One edit, many shapes: 9:16, 16:9, 1:1 kept in sync, each with its own layout overrides. *Test:* Change a cut once, all variants follow
-- [ ] B18 Record and replay your own actions as macros. *Test:* Apply a macro to another project
-- [ ] B23 Quality report before export: clipped audio, loudness, black frames, offline media, text outside safe area, upscaled clips. *Test:* Each problem jumps to its place
-- [ ] B24 Loudness target per platform with true-peak limiting. *Test:* Within 1 LU of target
-- [ ] B25 Colour-managed pipeline with scopes on phone. *Test:* Scopes match a reference tool
+- [~] B05 Open project format plus OTIO and FCPXML export. *Test:* Round trip into another editor
+- [~] B13 Version history with visual compare and branches. *Test:* Restore any point; compare two side by side
+- [~] B15 One edit, many shapes: 9:16, 16:9, 1:1 kept in sync, each with its own layout overrides. *Test:* Change a cut once, all variants follow
+- [~] B18 Record and replay your own actions as macros. *Test:* Apply a macro to another project
+- [~] B23 Quality report before export: clipped audio, loudness, black frames, offline media, text outside safe area, upscaled clips. *Test:* Each problem jumps to its place
+- [~] B24 Loudness target per platform with true-peak limiting. *Test:* Within 1 LU of target
+- [~] B25 Colour-managed pipeline with scopes on phone. *Test:* Scopes match a reference tool
 
 **Done when:** each test passes
 

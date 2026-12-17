@@ -50,7 +50,7 @@
   }
 
   /* ---------- offline audio mix ---------- */
-  async function mixAudio(eng, dur, onProgress, range) {
+  async function mixAudio(eng, dur, onProgress, range, rawMix) {
     const p = eng.p, SR = 48000, frames = Math.max(1, Math.ceil(dur * SR)), oc = new OfflineAudioContext(2, frames, SR), STEP = 0.02, n = Math.ceil(dur / STEP) + 1;
     const { clips, views } = root.EdEdit.audible(p);
     if (!clips.length) return null;
@@ -92,11 +92,17 @@
       for (let ch = 0; ch < out.numberOfChannels; ch++) cut.copyToChannel(out.getChannelData(ch).subarray(a, a + len), ch);
       out = cut;
     }
-    return normalise(out, M.lufsOf(p), M.masterOf(p));
+    if (rawMix) return out;
+    return normalise(out, M.lufsOf(p), M.masterOf(p), p.tp);
   }
 
   /* Loudness normalisation on export (spec P1): bring the mix to -16 LUFS, at most +9 dB up, never past -0.2 dBFS. Quiet-only mixes are raised, loud ones lowered. */
-  function normalise(buf, target, master) {
+  function normalise(buf, target, master, tp) {
+    if (tp != null && target != null && buf && root.GenesisTruePeak) {
+      /* B24: a platform was chosen. Reach its loudness and keep the true peak under its ceiling. */
+      const ch = []; for (let i = 0; i < buf.numberOfChannels; i++) ch.push(buf.getChannelData(i));
+      try { const r = root.GenesisTruePeak.matchLoudness(ch, buf.sampleRate, target, tp); buf.normalisedFrom = r.before; buf.normalisedGainDb = r.gainDb; buf.loudnessResult = r; return buf; } catch (_) { /* fall through to the plain gain */ }
+    }
     normaliseTo(buf, target);
     if (buf && master !== 1) for (let c = 0; c < buf.numberOfChannels; c++) { const d = buf.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] = Math.max(-0.977, Math.min(0.977, d[i] * master)); }
     return buf;
