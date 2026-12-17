@@ -1,0 +1,26 @@
+# Genesis Studio-First implementation status
+
+**Branch:** `editor`  
+**Date:** 17 December 2026  
+**Blueprint:** [GENESIS_STUDIO_FIRST_PRODUCT_BLUEPRINT.md](GENESIS_STUDIO_FIRST_PRODUCT_BLUEPRINT.md)
+
+This is an additive implementation pass following the Studio-first blueprint. Existing Studio capture engines and the Editor timeline remain in place.
+
+## Implemented
+- Versioned Creator Project metadata for production recipes, sessions, takes and deliverables is added to the existing Editor-compatible project envelope.
+- A browser service persists Studio session metadata through the existing GenesisStore.
+- A take remains one media asset; projects keep an asset reference instead of duplicating recording Blobs.
+- Active project restoration works; `?new=1` creates a fresh project and `?project=<id>` reopens an existing one.
+- Studio's visible modes become Prepare, Record and Review while the internal event/mode keys remain compatible with the capture engine.
+- Existing tools are regrouped into four production stages plus Advanced.
+- A four-stage navigator opens existing Studio panels; a debounced recipe snapshot stores scene, camera/audio, content and brand settings.
+- Saved takes are linked to the active project. Review offers Review take and Open in Editor.
+- Editor Pro reuses the Studio project and only adds the take to the timeline if it is not already present. Closing the Editor returns to that project in Studio.
+- Library and Home routes preserve project identity.
+
+## Not complete / not claimed
+- Quick Deliver currently shares or downloads the original take. Aspect variants, burned-in captions, loudness processing and branded re-encoding remain Editor/export-engine work.
+- Cloud sync of Creator Project documents is not implemented; production project metadata uses local GenesisStore. Cloud takes can be cached locally by Editor Pro.
+- A project-detail Library view grouped into Takes, Edits, Assets and Deliverables remains future work.
+- Unified broadcast rundown/session persistence remains future work; Go Live remains distinct.
+- Physical Android camera, thermal, quota-pressure and cross-device tests were not run in this pass.
