@@ -229,7 +229,7 @@
                   }
                 }
               } else if (incoming && incoming.file) {
-                const bytes = event.data instanceof ArrayBuffer ? event.data : (ArrayBuffer.isView(event.data) ? event.data.buffer : null);
+                const bytes = event.data instanceof ArrayBuffer ? event.data : (ArrayBuffer.isView(event.data) ? event.data.buffer.slice(event.data.byteOffset, event.data.byteOffset + event.data.byteLength) : null);
                 if (!bytes) { channel.send(JSON.stringify({ t: 'reject', reason: 'Unsupported binary data received.' })); return; }
                 const current = incoming.file;
                 const view = bytes instanceof ArrayBuffer ? new Uint8Array(bytes) : new Uint8Array(bytes);
@@ -291,7 +291,7 @@
     modal = U.modal([
       h('h3', null, 'Send files to Genesis'),
       h('p', { class: 'mut' }, 'Choose photos, videos or audio on this phone. The editor will ask before receiving anything.'),
-      pickButton, list, status, progress,
+      pickButton, picker, list, status, progress,
       h('div', { class: 'mbtns' }, h('button', { class: 'btn', onclick: close }, 'Cancel'), sendButton)
     ], { onClose: stop });
 
