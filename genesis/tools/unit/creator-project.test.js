@@ -1,0 +1,13 @@
+const assert=require('assert'),path=require('path');
+const C=require(path.join(__dirname,'..','..','js','model','creator-project.js'));
+const P=require(path.join(__dirname,'..','..','js','model','project-v3.js'));
+const E=require(path.join(__dirname,'..','..','js','ed','model.js'));
+let p=C.create({name:'News show',ratio:'16:9',now:1000});assert.strictEqual(p.creator.kind,'studio');assert.strictEqual(p.tracks[0].kind,'main');
+const started=C.beginSession(p,{environmentId:'scene-news'},1100);p=started.project;assert.strictEqual(p.creator.status,'preparing');assert.strictEqual(started.session.recipe.environmentId,'scene-news');
+p=C.updateRecipe(p,started.session.id,{captions:true,aspect:'16:9'},1200);p=C.setState(p,started.session.id,'recording',1300);
+p=C.attachTake(p,{id:'rec_1',title:'Episode 1',duration:12,size:1024,sessionId:started.session.id},1400);assert.strictEqual(p.creator.status,'review');assert.strictEqual(p.creator.activeTakeId,'rec_1');assert.deepStrictEqual(p.creator.sessions[0].takeIds,['rec_1']);assert.strictEqual(p.assets.rec_1.kind,'video');
+p=C.attachTake(p,{id:'rec_1',title:'Episode 1',duration:12,sessionId:started.session.id},1500);assert.strictEqual(p.creator.takes.length,1);
+const v3=P.migrate(p);assert.deepStrictEqual(P.validate(v3),[]);assert.strictEqual(v3.creator.activeTakeId,'rec_1');
+E.addClip(v3,E.baseClip({type:'video',assetId:'rec_1',dur:12}));assert.strictEqual(v3.tracks[0].clips.length,1);assert.deepStrictEqual(P.validate(v3),[]);
+const next=C.beginSession(v3,{environmentId:'scene-podcast'},1600);assert.notStrictEqual(next.session.id,started.session.id);assert.strictEqual(next.project.creator.sessions.length,2);
+console.log('creator-project: shared Studio/Editor project lifecycle ok');
