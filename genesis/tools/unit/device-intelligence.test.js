@@ -71,18 +71,25 @@ const other = p.sequences.find((s) => s.id !== p.activeSequenceId);
 assert.strictEqual(DI.deleteSequence(p, other.id), true);
 assert.strictEqual(DI.deleteSequence(p, p.activeSequenceId), false);
 assert.strictEqual(DI.defaultTrackColor('audio'), '#35B58A');
+p.tracks[0].clips[0].start = 2;
+DI.persistSequence(p);
+assert.strictEqual(p.sequences.find((s) => s.id === p.activeSequenceId).tracks[0].clips[0].start, 2,
+  'active sequence persists ordinary timeline edits');
 
 const layering = {
   ratio: '16:9', fps: 30, markers: [], assets: {},
   tracks: [
     { id: 'main', kind: 'main', clips: [{ id: 'foreground', type: 'video', start: 0, dur: 4 }] },
-    { id: 'overlay', kind: 'overlay', clips: [{ id: 'background', type: 'video', start: 0, dur: 4 }] }
+    { id: 'import', kind: 'overlay', clips: [{ id: 'background', type: 'video', start: 0, dur: 4 }] },
+    { id: 'existing-overlay', kind: 'overlay', clips: [{ id: 'hud', type: 'text', start: 0, dur: 4 }] }
   ]
 };
 const promoted = DI.promoteBackground(layering, 'background', M);
 assert.strictEqual(promoted.foregroundCount, 1);
 assert.strictEqual(M.findClip(layering, 'background').tr.kind, 'main');
 assert.strictEqual(M.findClip(layering, 'foreground').tr.kind, 'overlay');
-assert.deepStrictEqual(M.plan(layering, 1).map((item) => item.c.id), ['background', 'foreground']);
+assert.strictEqual(M.findClip(layering, 'hud').tr.kind, 'overlay');
+assert.deepStrictEqual(M.plan(layering, 1).map((item) => item.c.id), ['background', 'foreground', 'hud'],
+  'foreground stays above the new background and below pre-existing overlay tracks');
 
 console.log('device-intelligence unit tests passed');
