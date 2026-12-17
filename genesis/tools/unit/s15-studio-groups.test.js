@@ -1,4 +1,4 @@
-// S15: all 17 Studio tabs sit in exactly six groups, each tab once, none left over.
+// S15: all 17 Studio tabs sit in four production stages plus Advanced, each tab once.
 const fs = require('fs'), path = require('path'), assert = require('assert');
 const root = path.join(__dirname, '../..'), rd = (f) => fs.readFileSync(path.join(root, f), 'utf8');
 const tabs = [...rd('studio.html').matchAll(/class="tool-tab[^"]*" data-target="(panel-[a-z]+)"/g)].map((m) => m[1]);
