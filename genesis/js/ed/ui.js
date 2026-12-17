@@ -551,13 +551,15 @@
   async function closeProject() {
     if (root.EdProTools) root.EdProTools.stopShuttle();
     if (S.eng) { S.eng.pause(); updPlay(); } clearTimeout(S.saveT);
+    const creatorProjectId = S.p && S.p.creator && S.p.creator.version === 1 ? S.p.id : null;
     if (S.p) { root.EdEdit.exitAll(S.p); try { S.p.thumb = await Store.snapshotImage(S.eng.cv, 160); await Store.putProject(S.p); } catch (_) { /* ignore */ } }
+    if (creatorProjectId) { root.location.href = 'studio.html?project=' + encodeURIComponent(creatorProjectId); return; }
     renderHome();
   }
 
 
   /* ---------- hand-off from Studio / Library: open a recording as a new project ---------- */
-  async function openFromRecording(id) {
+  async function openFromRecording(id, projectId) {
     const st = root.VS && root.VS.storage; if (!st) { toast('Your Genesis library is not available here'); return false; }
     let rec = null; try { rec = await st.getRecording(id); } catch (_) { rec = null; }
     if (!rec) { toast('That recording could not be found on this device'); return false; }
@@ -565,10 +567,16 @@
     if (!blob) { toast('That recording could not be loaded'); return false; }
     const meta = rec.meta || {}, name = meta.title || meta.name || meta.environment || 'Recording';
     const ratio = M.RATIOS.some((r) => r.id === meta.aspect) ? meta.aspect : '9:16';
-    const p = M.newProject(name, ratio); await Store.putProject(p); await openProject(p);
-    /* the take is already in the store: point the project at it instead of copying it (cloud takes are cached once) */
-    if (!(await Store.getMedia(id))) await Store.putMedia(id, blob, { name });
-    S.tool = null; await importBlobs([{ blob, name, assetId: id }], { at: 0 }); closeTool && closeTool(); return true;
+    let p = projectId ? await Store.getProject(projectId) : null;
+    if (projectId && !p) { toast('The Studio project could not be found. Your original take is still safe in the Library.'); return false; }
+    if (!p) p = M.newProject(name, ratio);
+    if (p.creator && p.creator.version === 1) { p.creator.status = 'editing'; p.creator.activeTakeId = id; p.creator.updatedAt = Date.now(); }
+    if (!(await Store.getMedia(id))) await Store.putMedia(id, blob, { name, source: 'studio' });
+    await Store.putProject(p); await openProject(p);
+    const inSequence = (p.tracks || []).some(track => (track.clips || []).some(clip => clip.assetId === id));
+    if (!inSequence) { S.tool = null; await importBlobs([{ blob, name, assetId: id }], { at: 0 }); closeTool && closeTool(); }
+    else { const clip = (p.tracks || []).flatMap(track => track.clips || []).find(item => item.assetId === id); if (clip) { S.sel = clip.id; renderTimeline(); renderTools(); } }
+    return true;
   }
   async function openById(id) { const p = await Store.getProject(id); if (!p) { toast('That project is not on this device'); return false; } await openProject(p); return true; }
 
@@ -605,7 +613,7 @@
     if (root.ResizeObserver) new ResizeObserver(() => { if (S.p && !$('#studio').hidden) fitStage(); }).observe($('#stage'));
     root.addEventListener('pagehide', () => { if (S.p) Store.putProject(S.p); });
     renderHome();
-    try { const q = new URLSearchParams(location.search), rid = q.get('rec'), pid = q.get('project'); if (rid || pid) history.replaceState(null, '', location.pathname); if (rid) openFromRecording(rid); else if (pid) openById(pid); } catch (_) { /* ignore */ }
+    try { const q = new URLSearchParams(location.search), rid = q.get('rec'), pid = q.get('project'); if (rid || pid) history.replaceState(null, '', location.pathname); if (rid) openFromRecording(rid,pid); else if (pid) openById(pid); } catch (_) { /* ignore */ }
   }
 
   root.EdUI = { kit, seekTo, S, M, Store, $, h, I, ic, PANELS, toast, modal, askText, confirmBox, busy, edit, live, liveStruct, beginLive, endLive, changed, renderSheet, renderTimeline, renderTools, openTool, closeTool, selClip, selectClip, importBlobs, openFromRecording, openProject, renderHome, updUndo, fitStage, panelTick, queueSave, updPlay, boot, openExport: null };
