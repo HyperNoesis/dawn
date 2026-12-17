@@ -701,7 +701,7 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 *Build with:* Ingest worker: demux, probe, proxy, thumbnails, waveform; OPFS
 
-- [ ] F042 Import from phone by QR code
+- [x] F042 Import from phone by QR code
 - [x] F056 Image sequence import
 - [x] F059 SVG import
 
