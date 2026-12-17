@@ -37,6 +37,7 @@
     const grid = h('div', { class: 'grid em', 'data-lib': key }), note = h('p', { class: 'mut small' }, 'Loading…');
     const more = h('button', { class: 'btn', hidden: true, onclick: () => { view.n += PAGE * 3; fill(); } }, 'Show more');
     let groups = null;
+    if (key === 'motion') grid.style.gridTemplateColumns = 'repeat(3, 1fr)'; /* wide buttons must stay readable */
     function fill() {
       const words = view.q.split(/\s+/).filter(Boolean);
       const hits = [];
@@ -60,7 +61,7 @@
     const by = new Map();
     d.stickers.forEach((s) => {
       if (!by.has(s.c)) by.set(s.c, []);
-      by.get(s.c).push({ id: s.id, label: s.n, add: () => addMotion(s), thumb: () => { const cv = h('canvas', { width: 120, height: 120, 'data-id': s.id, style: 'width:100%;height:auto;background:#2a2d35;border-radius:8px' }); if (seen) seen.observe(cv); else paint(cv); return cv; } });
+      by.get(s.c).push({ id: s.id, label: s.n, add: () => addMotion(s), thumb: () => { const cv = h('canvas', { width: 240, height: 160, 'data-id': s.id, style: 'width:100%;height:auto;background:#2a2d35;border-radius:8px' }); if (seen) seen.observe(cv); else paint(cv); return cv; } });
     });
     return Array.from(by, ([n, items]) => ({ n, items }));
   });
