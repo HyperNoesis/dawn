@@ -11,7 +11,6 @@ This is an implementation audit, not a claim that Phase 3 has passed its phase g
 | Feature | Evidence |
 |---|---|
 | F011 — Project tags | `js/ed/s21-home.js` |
-| F042 — Import from phone by QR | `js/ed/device-transfer.js`; pairs through the existing signalling relay, then transfers approved media peer-to-peer over WebRTC data channel |
 | F020 — Visual version comparison | `js/ed/extras.js`, `js/ed/versions.js` |
 | F030 — SRT/VTT-only project import | `js/ed/s21-home.js` |
 | F334 — Repeated-take selection | `js/ed/s121-logic.js`, `js/ed/s121-ui.js`; flags candidate retakes for user review/cutting |
@@ -25,6 +24,7 @@ The text-template panel also has search, categories and favourites (`js/ed/tpl-u
 
 | Feature | Implementation |
 |---|---|
+| F042 — Import from phone by QR | `js/ed/device-transfer.js`; pairs through the existing signalling relay, then transfers approved media peer-to-peer over WebRTC data channel |
 | F056 — Image-sequence import | Natural filename ordering, 1–120 fps mapping, bounded 600-frame import, placed at the current playhead |
 | F059 — SVG import | 5 MB cap, XML parsing in browsers, restrictive SVG element allowlist, removal of event handlers and external references before import |
 | F092 — Track colour | Per-lane colour picker; colour is stored on the track and reflected in lane/clip accents |
@@ -40,7 +40,7 @@ Multi-timeline metadata was added to `EdModel.snap/restore` so timeline creation
 
 These roadmap items still need implementation, verification against their Part 1 definitions of done, or external model/device validation. Existing partial tools must not be treated as substitutes for the full requirement.
 
-- **Import:** No additional F042 item is marked complete beyond the implemented QR transfer; its browser/network test matrix still needs validation.
+- **Import:** F042 is implemented on this branch; QR scan, mobile-browser, real-network and large-file verification still need to run.
 - **Compositing:** F177 3D perspective, F178 corner pin, F187 motion blur.
 - **Masks / cutout:** F202 mask tracking, F203 multiple masks, F208 garbage matte, F212 tap-to-cutout object selection, F213 brush cutout, F214 sky replacement.
 - **Time / animation:** F232 optical-flow slow motion, F240 stutter/repeat, F264 depth-parallax 3D photo motion, F265 drawn path animation.
