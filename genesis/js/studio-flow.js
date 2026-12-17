@@ -67,6 +67,9 @@ function setControl(id, value, type) {
   if (!node || value === undefined || value === null) return;
   if (type === 'check') node.checked = !!value;
   else node.value = String(value);
+  if (node.tagName === 'TEXTAREA' || (node.tagName === 'INPUT' && ['text','range','color','number'].includes(node.type))) {
+    node.dispatchEvent(new Event('input', { bubbles: true }));
+  }
   node.dispatchEvent(new Event('change', { bubbles: true }));
 }
 async function restoreRecipe(r) {
