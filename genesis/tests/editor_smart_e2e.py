@@ -18,7 +18,7 @@ with sync_playwright() as p:
     pg.click(".tool:has-text('Auto-reframe')"); pg.wait_for_timeout(4000)
     t=pg.evaluate("()=>{const c=EdUI.S.p.tracks.flatMap(t=>t.clips)[0];return [c.fit,c.tf.x]}"); ok(t[0]=="fill" and t[1]<-0.1,"reframe shifts toward the right-side action: "+str(t))
     d0=pg.evaluate("()=>EdUI.M.duration(EdUI.S.p)")
-    pg.click(".clip.t-video"); pg.wait_for_selector(".tool:has-text('Cut silences')"); pg.click(".tool:has-text('Cut silences')"); pg.wait_for_timeout(4000)
+    pg.click(".clip.t-video"); pg.wait_for_selector(".tool:has-text('Cut silences')"); pg.click(".tool:has-text('Cut silences')"); pg.click(".mcard .btn.key"); pg.wait_for_timeout(4000)
     d1=pg.evaluate("()=>EdUI.M.duration(EdUI.S.p)"); ok(d0-d1>1.5,"silence removed (%.1fs -> %.1fs)"%(d0,d1))
     b.close()
 print("ERRORS:",errs if errs else "none"); sys.exit(1 if errs else 0)

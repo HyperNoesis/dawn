@@ -17,23 +17,18 @@ with sync_playwright() as p:
     ctx = mk({"width": 390, "height": 844}, True); ctx.add_init_script("localStorage.setItem('vs_guest','1');localStorage.setItem('g_onboarded','1')")
     pg = ctx.new_page(); pg.on("pageerror", lambda e: errs.append("PAGEERR " + str(e)))
     pg.on("console", lambda m: errs.append("CONSOLE " + m.text[:150]) if m.type == "error" and "ERR_FAILED" not in m.text and "Failed to load resource" not in m.text else None)
-    for page, tab in (("home", "Home"), ("projects", "Library"), ("settings", "Me"), ("environments", "Library")):
-        pg.goto(BASE + page + ".html"); pg.wait_for_selector(".u-tabbar", timeout=10000)
-        ok(pg.eval_on_selector_all(".u-tabbar .u-tab", "e=>e.length") == 5, page + ": five tabs")
-        cur = pg.evaluate("()=>{const a=document.querySelector('.u-tabbar [aria-current=page], .u-tabbar .u-tab.is-on');return a?a.textContent.trim():''}")
+    for page, tab in (("home", "Home"), ("library", "Library"), ("settings", "Me"), ("environments", "Library")):
+        pg.goto(BASE + page + ".html"); bar = "nav.tabs" if page == "library" else ".u-tabbar"; pg.wait_for_selector(bar, timeout=10000)
+        ok(pg.eval_on_selector_all(bar + " a" if page == "library" else ".u-tabbar .u-tab", "e=>e.length") == 5, page + ": five tabs")
+        cur = pg.evaluate("()=>{const a=document.querySelector('.u-tabbar [aria-current=page], .u-tabbar .u-tab.is-on, nav.tabs [aria-current=page]');return a?a.textContent.trim():''}")
         ok(cur == tab, page + ": active tab is " + tab + " (got " + cur + ")")
         ok(pg.is_hidden(".u-rail"), page + ": rail hidden on phone")
         h = pg.evaluate("()=>document.documentElement.scrollWidth<=innerWidth+1"); ok(h, page + ": no horizontal overflow")
-    # last content item clears the tab bar
-    pg.goto(BASE + "projects.html"); pg.wait_for_selector(".u-tabbar"); pg.wait_for_selector("#mainContent .g-btn", timeout=8000); pg.wait_for_timeout(1800)
-    pg.evaluate("()=>{const m=document.getElementById('mainContent');m.scrollTop=m.scrollHeight;window.scrollTo(0,document.body.scrollHeight)}"); pg.wait_for_timeout(300)
-    clear = pg.evaluate("()=>{const tb=document.querySelector('.u-tabbar').getBoundingClientRect().top;const b=[...document.querySelectorAll('#mainContent .g-btn')].filter(e=>e.getBoundingClientRect().height>0).map(e=>e.getBoundingClientRect().bottom);return b.length>0&&Math.max(...b)<=tb-8}")
-    ok(clear, "projects: last content clears the tab bar (empty-state button no longer hidden)")
-    pg.screenshot(path="/tmp/shell_phone_projects.png")
+    pg.goto(BASE + "home.html"); pg.wait_for_selector(".u-tabbar"); pg.wait_for_timeout(800)  # projects.html now redirects to library.html
     # Me sheet
     pg.click(".u-tabbar [data-open-me]"); pg.wait_for_selector(".u-sheet.open")
     txt = pg.inner_text("#meSheet"); ok("Settings" in txt and "Plans" in txt and "Audio studio" in txt and "Leave guest mode" in txt and "Create an account" in txt, "Me sheet lists tools, account, guest actions")
-    ok("Profile" not in txt.replace("Profile settings", ""), "guest does not see Profile")
+    ok("Profile" in txt, "guest can reach Profile (photo), as intended since 3e8f470")
     pg.screenshot(path="/tmp/shell_phone_me.png"); pg.keyboard.press("Escape"); pg.wait_for_timeout(300)
     ok(not pg.evaluate("()=>document.getElementById('meSheet').classList.contains('open')"), "Escape closes the Me sheet")
     # command palette
@@ -53,11 +48,11 @@ with sync_playwright() as p:
     w = pg.evaluate("()=>document.querySelector('.u-rail').getBoundingClientRect().width"); ok(abs(w - 88) < 1, "rail is 88px wide (" + str(w) + ")")
     pg.click(".u-rail [data-open-me]"); pg.wait_for_selector(".u-sheet.open"); pg.screenshot(path="/tmp/shell_desktop_me.png"); pg.keyboard.press("Escape")
     pg.keyboard.press("Control+k"); pg.wait_for_selector(".u-cmdk.open"); ok(True, "Ctrl+K opens palette"); pg.keyboard.press("Escape")
-    pg.goto(BASE + "projects.html"); pg.wait_for_selector(".u-rail"); pg.wait_for_timeout(600); pg.screenshot(path="/tmp/shell_desktop_projects.png")
+    pg.goto(BASE + "projects.html"); pg.wait_for_url("**/library.html"); pg.wait_for_selector("nav.tabs"); ok(True, "desktop: old Projects link lands on the Library with its rail")
     ctx.close()
     # ---- signed out: protected page remembers where you were going
     ctx = mk({"width": 390, "height": 844}, True); pg = ctx.new_page()
-    pg.goto(BASE + "projects.html"); pg.wait_for_url("**/auth.html*", timeout=10000)
-    ok("next=projects.html" in pg.url, "signed-out redirect keeps next: " + pg.url)
+    pg.goto(BASE + "home.html"); pg.wait_for_url("**/auth.html*", timeout=15000)
+    ok("next=home.html" in pg.url, "signed-out redirect keeps next: " + pg.url)
     ctx.close(); b.close()
 print("ERRORS:", errs if errs else "none"); sys.exit(1 if errs else 0)

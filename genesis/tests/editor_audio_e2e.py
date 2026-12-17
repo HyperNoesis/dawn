@@ -10,6 +10,7 @@ with sync_playwright() as p:
     pg.route("**/js/config.js", lambda r: r.fulfill(content_type="text/javascript", body="window.VS=window.VS||{};window.VS.config={};"))
     pg.on("pageerror", lambda e: errs.append("PAGEERR "+str(e)))
     pg.on("console", lambda m: errs.append("CONSOLE "+m.text) if m.type=="error" and "404" not in m.text else None)
+    pg.add_init_script("localStorage.setItem('ged_tour_v1','1')")  # first-run tour would cover the buttons
     pg.goto("http://localhost:8765/editor-pro.html"); pg.wait_for_selector(".pcard.new"); pg.click(".pcard.new"); pg.click(".mcard .btn.key:has-text('Create')"); pg.wait_for_selector("#studio:not([hidden])")
     pg.click(".seg button:has-text('This device')")
     with pg.expect_file_chooser() as fc: pg.click("text=Choose photos, videos or audio")

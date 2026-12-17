@@ -276,3 +276,9 @@ Plan ticks "[~]" mean built and tested in headless Chromium, not yet on a phone.
 - B05 transfer: open project file (`OPEN_FORMAT.md`), OpenTimelineIO, Final Cut XML 1.9; open `.genesis.json` or `.otio`. Test `s42-interchange.test.js` uses the real OpenTimelineIO library: it reads our file, re-writes it, and Genesis reads that back with the same cut; its Final Cut XML adapter reads our `.fcpxml`.
 - Browser test `tests/editor_s42_e2e.py`: 33 checks, headless Chromium at phone width.
 - Limits (so these stay `[~]`): not tried on a real phone. B25: the picture path is 8-bit sRGB; no HDR, wide-gamut or per-clip input colour space, so "colour-managed" is the scopes and the stated Rec.709 maths, not a full colour pipeline. B05: "another editor" is proven against OpenTimelineIO, not against Resolve or Final Cut themselves; titles in the Final Cut XML use the generic Basic Title and may need restyling there. Platform loudness numbers are the published or widely measured ones and platforms change them. B15: variants do not follow keyframed position, and layout overrides are not part of undo. B13: a branch name lives on the project, not in undo. B18: moving or reordering clips is not recorded.
+
+## 2026-12-17: Step 2.22 Phase gate (not passed yet)
+- Full results, scorecard sheet, phone checklist and CapCut re-check: `GATE_2_22.md`.
+- Unit sets pass; 50 of 53 browser suites pass. Fixed outdated tests only; no app code changed.
+- Open: B21 golden frames fail intermittently; export speed here is software encoding; one store-flow part needs Supabase; low-end Android test and phone scorecard not done.
+- Plan markers corrected for 2.12, 2.13, F182, F183, F331, F333 (already built).

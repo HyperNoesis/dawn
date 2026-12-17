@@ -16,6 +16,7 @@ with sync_playwright() as p:
         pg.evaluate("async(f)=>{const b=await (await fetch('/_m/'+f)).blob();await EdUI.importBlobs([{blob:b,name:f}])}", f)
     pg.evaluate("()=>{const m=EdUI.M.mainTrack(EdUI.S.p);EdUI.selectClip(m.clips[1].id);EdUI.S.tool='transition';EdUI.renderSheet()}")
     pg.wait_for_selector("[data-tr]")
+    pg.wait_for_function("document.body.innerText.includes('480 transitions')", timeout=20000)
     check("transition library lists hundreds", "480 transitions" in pg.inner_text("body"))
     pg.click("[data-tr='gl.Accordion']"); pg.wait_for_timeout(2300)
     r = pg.evaluate("""async()=>{const S=EdUI.S,m=EdUI.M.mainTrack(S.p),c=m.clips[1];const grab=()=>S.eng.cv.getContext('2d').getImageData(0,0,S.eng.w,S.eng.h).data;

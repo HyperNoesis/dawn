@@ -10,6 +10,8 @@ with sync_playwright() as p:
     b = p.chromium.launch(args=["--no-sandbox", "--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--autoplay-policy=no-user-gesture-required"])
     pg = b.new_context(service_workers="block", viewport={"width": 390, "height": 844}).new_page(); errs = []; logs = []
     pg.on("pageerror", lambda e: errs.append(str(e))); pg.on("console", lambda m: logs.append(m.text) if m.type == "warning" and "did not compile" in m.text else None)
+    pg.add_init_script("localStorage.setItem('g_onboarded','1')")  # first-run tip would cover the buttons
+    pg.add_init_script("localStorage.setItem('ged_tour_v1','1')")  # first-run tour would cover the buttons
     pg.goto("http://localhost:8765/editor-pro.html"); pg.wait_for_selector(".pcard.new")
     r = pg.evaluate("""()=>{
       const ids=EdGLFx.ids(),W=192,H=108,src=document.createElement('canvas');src.width=W;src.height=H;const x=src.getContext('2d');

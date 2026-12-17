@@ -7,6 +7,7 @@ async def main():
         async with async_playwright() as p:
             b = await p.chromium.launch(); pg = await b.new_page(viewport={'width': 390, 'height': 844}, service_workers='block')
             errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
+            await pg.add_init_script("localStorage.setItem('ged_tour_v1','1')")  # first-run tour would cover the buttons
             await asyncio.sleep(1); await pg.goto('http://localhost:8765/editor-pro.html'); await pg.wait_for_function('window.EdUI && window.EdHome')
             await pg.evaluate("""async()=>{for(const [n,f] of [['Alpha','Trips'],['Beta','']]){const p=EdModel.newProject(n,'9:16');if(f)p.folder=f;await EdStore.putProject(p)}
               await EdStore.putMedia('orphan1',new Blob(['x'.repeat(2000)],{type:'video/mp4'}),{});await EdUI.renderHome()}""")

@@ -455,8 +455,8 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 - [~] F166 Separate width and height scale
 - [~] F172 Anchor point
 - [~] F180 More blend modes: colour dodge, colour burn, hard light, linear add
-- [ ] F182 Split-screen layouts
-- [ ] F183 Collage grids
+- [~] F182 Split-screen layouts
+- [~] F183 Collage grids
 - [~] F185 Drop shadow
 - [~] F186 Outline or glow on cutout subject
 
@@ -526,8 +526,8 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 - [~] F316 Keyword highlight auto
 - [~] F317 Karaoke colour sweep
 - [~] F328 Bilingual captions
-- [ ] F331 Filler-word detection
-- [ ] F333 Remove all filler words
+- [~] F331 Filler-word detection
+- [~] F333 Remove all filler words
 
 **Done when:** all 5 items meet the definition of done in Part 1
 
@@ -551,7 +551,7 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 **Done when:** all 13 items meet the definition of done in Part 1
 
-### [ ] Step 2.12: Filters and colour
+### [~] Step 2.12: Filters and colour
 
 *Build with:* 16-bit float colour pipeline; 3D LUT and grade shaders
 
@@ -570,7 +570,7 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 **Done when:** all 12 items meet the definition of done in Part 1
 
-### [ ] Step 2.13: Video effects
+### [~] Step 2.13: Video effects
 
 *Build with:* Effect manifest (JSON) + WGSL/GLSL shader; same file drives preview tile and export
 
@@ -677,7 +677,7 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 **Done when:** each test passes
 
-### [ ] Step 2.22: Phase gate
+### [~] Step 2.22: Phase gate (2026-12-17: automated re-test and CapCut re-check done; phone test, phone scorecard and B21 open, see GATE_2_22.md)
 
 Re-test the features already in Dawn that this phase touched. Run the scorecard. Test on a low-end Android phone. Re-check CapCut for new features and add them to Part 6.
 
@@ -2495,6 +2495,15 @@ Supabase for accounts (already present), object storage for sync with resumable 
 | F636 | Android app (Capacitor) | ✅ Have | 1 |
 | F637 | iOS app | ⬜ Build | 4 |
 | F638 | Desktop installable app | 🟡 Partial | 2 |
+
+## 25. Found at the Phase 2 gate (CapCut re-check, 2026-12-17)
+
+| ID | Feature | Dawn | Phase |
+|---|---|---|---|
+| F639 | Select an area of the preview and edit just that with a prompt | ⬜ Build | 4 |
+| F640 | Shareable technique packs applied to a timeline (macros B18 is the base) | 🟡 Partial | 4 |
+| F641 | Saved reference library for characters and brand style (teardown) | ⬜ Build | 5 |
+| F642 | Voice notes on review comments (teardown) | ⬜ Build | 4 |
 
 # Part 7: Risks, decisions and sources
 
