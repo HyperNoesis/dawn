@@ -24,7 +24,7 @@
     const n = takes.length, projects = await store.listProjects();
     items = takes.map((r, i) => {
       const m = r.meta || {}, isExport = m.source === 'editor', isMix = m.source === 'mix';
-      return { kind: isMix ? 'mixdown' : isExport ? 'export' : 'take', id: r.id, name: m.title || m.name || ((isMix ? 'Mix ' : isExport ? 'Export ' : 'Take ') + (n - i)), t: Number(r.createdAt) || Date.parse(r.createdAt) || 0, blob: r.blob || null, size: r.blob ? r.blob.size : 0, thumb: m.thumb };
+      return { kind: isMix ? 'mixdown' : isExport ? 'export' : 'take', id: r.id, name: m.title || m.name || ((isMix ? 'Mix ' : isExport ? 'Export ' : 'Take ') + (n - i)), t: Number(r.createdAt) || Date.parse(r.createdAt) || 0, blob: r.blob || null, size: r.blob ? r.blob.size : 0, thumb: m.thumb, meta: m, projectId: m.projectId || null };
     })
       .concat(projects.map((p) => ({ kind: 'project', id: p.id, name: p.name, t: p.updated, project: p, thumb: p.thumb })))
       .concat(rooms().map((r) => ({ kind: 'room', id: r.id, name: r.name || 'Room', t: Number(String(r.id).split('-')[1]) || 0, thumb: r.dataUrl })))
@@ -33,7 +33,13 @@
   }
 
   const LABEL = { take: 'Take', project: 'Project', export: 'Export', room: 'Room', mixdown: 'Mix' };
-  const hrefOf = (it) => (it.kind === 'project' ? 'editor-pro.html?project=' : it.kind === 'mixdown' ? 'mix.html?id=' : it.kind === 'room' ? 'studio.html?env=' : 'take.html?id=') + encodeURIComponent(it.id);
+  const hrefOf = (it) => {
+    if (it.kind === 'project') return (it.project && it.project.creator ? 'studio.html?project=' : 'editor-pro.html?project=') + encodeURIComponent(it.id);
+    if (it.kind === 'mixdown') return 'mix.html?id=' + encodeURIComponent(it.id);
+    if (it.kind === 'room') return 'studio.html?env=' + encodeURIComponent(it.id) + '&new=1';
+    if (it.kind === 'take') return 'take.html?id=' + encodeURIComponent(it.id) + (it.projectId ? '&project=' + encodeURIComponent(it.projectId) : '');
+    return 'take.html?id=' + encodeURIComponent(it.id);
+  };
   function iconBtn(act, label, glyph) { const b = document.createElement('button'); b.type = 'button'; b.className = 'ibtn'; b.dataset.a = act; b.setAttribute('aria-label', label); b.title = label; b.textContent = glyph; return b; }
 
   /* Folders ("Move to"). Membership is kept on this device in localStorage, keyed by item id, so it works for takes, projects and rooms
