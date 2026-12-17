@@ -1,6 +1,6 @@
 # Genesis: Studio-First Product Blueprint
 
-**Status:** Product and UX design — pre-implementation  
+**Status:** Product and UX blueprint — implementation started in additive phases  
 **Target branch:** `editor`  
 **Scope:** Whole Genesis product; Studio, Editor, Home, Library, Live, and their shared project model  
 **Decision date:** 17 December 2026
