@@ -37,7 +37,7 @@
     if (!value || !Array.isArray(value.files) || !value.files.length || value.files.length > MAX_FILES) return false;
     let total = 0;
     for (const file of value.files) {
-      if (!file || typeof file.name !== 'string' || !file.name.length || file.name.length > 120 ||
+      if (!file || typeof file.name !== 'string' || !file.name.length || file.name.length > 120 || safeName(file.name) !== file.name ||
           typeof file.type !== 'string' || file.type.length > 100 || !supportedFile({ name: file.name, type: file.type }) ||
           !Number.isSafeInteger(file.size) || file.size <= 0 || file.size > MAX_FILE_BYTES) return false;
       total += file.size;
@@ -110,7 +110,7 @@
     let room, ws = null, pc = null, channel = null, peerId = null, closed = false, accepted = false, incoming = null, iceQueue = [];
     const status = h('p', { class: 'mut', role: 'status', 'aria-live': 'polite' }, 'Creating a secure pairing…');
     const progress = h('progress', { max: 100, value: 0, style: 'width:100%;height:10px' });
-    const details = h('p', { class: 'mut small' }, 'The phone and editor connect directly. File contents are not sent through the signalling server.');
+    const details = h('p', { class: 'mut small' }, 'The phone and editor connect directly using WebRTC. File contents are end-to-end encrypted and do not pass through the signalling server. Strict networks may need a TURN relay.');
     let modal;
     const stop = () => {
       closed = true;
@@ -166,7 +166,7 @@
                     channel.send(JSON.stringify({ t: 'reject', reason: 'The file list is invalid or another transfer is active.' }));
                     return;
                   }
-                  incoming = { manifest: message, file: null, total: 0 };
+                  incoming = { manifest: message, file: null, total: 0, completedFiles: 0 };
                   const summary = message.files.map((f) => f.name + ' (' + (f.size / 1048576).toFixed(1) + ' MB)').join('\n');
                   const yes = await U.confirmBox('Allow phone import?', 'Import ' + message.files.length + ' file(s), ' +
                     (message.total / 1048576).toFixed(1) + ' MB total?\n\n' + summary, 'Import');
@@ -181,12 +181,18 @@
                     showStatus(status, 'Receiving ' + message.files.length + ' file(s)…');
                   }
                 } else if (message.t === 'file-start') {
-                  if (!accepted || !incoming || incoming.file || !Number.isInteger(message.index)) return;
+                  if (!accepted || !incoming || incoming.file || !Number.isInteger(message.index)) {
+                    channel.send(JSON.stringify({ t: 'reject', reason: 'Unexpected file start.' })); return;
+                  }
                   const meta = incoming.manifest.files[message.index];
-                  if (!meta || message.size !== meta.size || message.name !== meta.name) return;
-                  incoming.file = { meta, parts: [], received: 0 };
+                  if (!meta || message.index !== incoming.completedFiles || message.size !== meta.size || message.name !== meta.name) {
+                    channel.send(JSON.stringify({ t: 'reject', reason: 'File metadata did not match the approved transfer.' })); return;
+                  }
+                  incoming.file = { meta, index: message.index, parts: [], received: 0 };
                 } else if (message.t === 'file-end') {
-                  if (!accepted || !incoming || !incoming.file) return;
+                  if (!accepted || !incoming || !incoming.file || message.index !== incoming.file.index) {
+                    channel.send(JSON.stringify({ t: 'reject', reason: 'Unexpected end of file.' })); return;
+                  }
                   const current = incoming.file;
                   if (current.received !== current.meta.size) {
                     channel.send(JSON.stringify({ t: 'reject', reason: 'A file arrived incomplete.' }));
@@ -205,11 +211,12 @@
                   const name = safeName(current.meta.name);
                   await U.importBlobs([{ blob, name }]);
                   incoming.total += current.received;
+                  incoming.completedFiles++;
                   incoming.file = null;
                   channel.send(JSON.stringify({ t: 'ack', name }));
                   setProgress(progress, incoming.total / incoming.manifest.total * 100);
                   showStatus(status, 'Imported ' + name + '.');
-                  if (incoming.total === incoming.manifest.total) {
+                  if (incoming.total === incoming.manifest.total && incoming.completedFiles === incoming.manifest.files.length) {
                     channel.send(JSON.stringify({ t: 'complete' }));
                     accepted = false; incoming = null;
                     showStatus(status, 'Phone import complete.');
@@ -217,7 +224,7 @@
                 }
               } else if (incoming && incoming.file) {
                 const bytes = event.data instanceof ArrayBuffer ? event.data : (ArrayBuffer.isView(event.data) ? event.data.buffer : null);
-                if (!bytes) return;
+                if (!bytes) { channel.send(JSON.stringify({ t: 'reject', reason: 'Unsupported binary data received.' })); return; }
                 const current = incoming.file;
                 const view = bytes instanceof ArrayBuffer ? new Uint8Array(bytes) : new Uint8Array(bytes);
                 if (current.received + view.byteLength > current.meta.size || incoming.total + current.received + view.byteLength > incoming.manifest.total) {
@@ -248,7 +255,7 @@
   }
 
   function openSender(room) {
-    let ws = null, pc = null, channel = null, peerId = null, closed = false, offered = false, waiting = null;
+    let ws = null, pc = null, channel = null, peerId = null, closed = false, offered = false, waiting = null, iceQueue = [];
     const status = h('p', { class: 'mut', role: 'status', 'aria-live': 'polite' }, 'Connecting to the editor…');
     const progress = h('progress', { max: 100, value: 0, style: 'width:100%;height:10px' });
     const list = h('div', { class: 'vlist', style: 'max-height:32vh;overflow:auto' });
@@ -301,7 +308,7 @@
       channel = pc.createDataChannel('genesis-phone-import', { ordered: true });
       channel.bufferedAmountLowThreshold = LOW_WATER;
       channel.onopen = () => { showStatus(status, 'Connected to the editor. Choose files to send.'); drawFiles(); };
-      channel.onclose = () => { showStatus(status, 'Connection to the editor closed.'); drawFiles(); };
+      channel.onclose = () => { if (waiting) waiting.reject(new Error('The editor connection closed.')); showStatus(status, 'Connection to the editor closed.'); drawFiles(); };
       channel.onmessage = (event) => {
         const message = cleanRtcMessage(event.data);
         if (!message) return;
@@ -350,10 +357,6 @@
           if (result.t !== 'ack') throw new Error(result.reason || 'The editor could not import ' + row.name + '.');
           showStatus(status, 'Imported ' + result.name + ' (' + (index + 1) + ' of ' + manifest.files.length + ').');
         }
-        const complete = waitReply(['complete', 'reject'], 30000);
-        /* The receiver sends complete with the final file acknowledgement; allow it to arrive without blocking. */
-        const maybe = waiting;
-        if (maybe && maybe.types.includes('complete')) await complete;
         showStatus(status, 'All files were sent to Genesis.');
         toast('Phone import sent.');
       } catch (error) {
@@ -374,9 +377,11 @@
           if (host) ensurePeer(host.id);
         } else if (message.type === 'peer-joined' && message.name === 'device-host') ensurePeer(message.peerId);
         else if (message.type === 'answer' && pc && message.from === peerId) {
-          pc.setRemoteDescription({ type: 'answer', sdp: message.sdp }).catch((error) => showStatus(status, 'Connection setup failed: ' + error.message));
+          pc.setRemoteDescription({ type: 'answer', sdp: message.sdp }).then(async () => {
+            while (iceQueue.length) { try { await pc.addIceCandidate(iceQueue.shift()); } catch (_) {} }
+          }).catch((error) => showStatus(status, 'Connection setup failed: ' + error.message));
         } else if (message.type === 'ice' && pc && message.from === peerId && message.candidate) {
-          pc.addIceCandidate(message.candidate).catch(() => {});
+          if (pc.remoteDescription) pc.addIceCandidate(message.candidate).catch(() => {}); else iceQueue.push(message.candidate);
         } else if (message.type === 'peer-left') showStatus(status, 'The editor disconnected.');
         else if (message.type === 'room-full') showStatus(status, 'This pairing room is full. Ask the editor for a new code.');
       }, (message) => { if (!closed) showStatus(status, message); });
