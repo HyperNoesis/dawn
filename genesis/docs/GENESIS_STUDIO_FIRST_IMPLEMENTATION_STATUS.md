@@ -21,6 +21,6 @@ This is an additive implementation pass following the Studio-first blueprint. Ex
 ## Not complete / not claimed
 - Quick Deliver currently shares or downloads the original take. Aspect variants, burned-in captions, loudness processing and branded re-encoding remain Editor/export-engine work.
 - Cloud sync of Creator Project documents is not implemented; production project metadata uses local GenesisStore. Cloud takes can be cached locally by Editor Pro.
-- A project-detail Library view grouped into Takes, Edits, Assets and Deliverables remains future work.
+- Library now has a project-detail view grouped into Takes, Edits, Assets and Deliverables. The Deliverables collection is metadata-only until export jobs register finished output files.
 - Unified broadcast rundown/session persistence remains future work; Go Live remains distinct.
 - Physical Android camera, thermal, quota-pressure and cross-device tests were not run in this pass.
