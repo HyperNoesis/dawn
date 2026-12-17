@@ -13,13 +13,14 @@ This is an additive implementation pass following the Studio-first blueprint. Ex
 - Active project restoration works; `?new=1` creates a fresh project and `?project=<id>` reopens an existing one.
 - Studio's visible modes become Prepare, Record and Review while the internal event/mode keys remain compatible with the capture engine.
 - Existing tools are regrouped into four production stages plus Advanced.
-- A four-stage navigator opens existing Studio panels; a debounced recipe snapshot stores scene, camera/audio, content and brand settings.
+- A four-stage navigator opens existing Studio panels; a debounced recipe snapshot stores scene, framing, look, realism, quality, camera/audio, script, captions, content and brand settings. Reopening a project reapplies the stored production recipe through the Studio's existing scene/composition/grade APIs before saving a new snapshot.
 - Saved takes are linked to the active project. Review offers Review take and Open in Editor.
 - Editor Pro reuses the Studio project and only adds the take to the timeline if it is not already present. Closing the Editor returns to that project in Studio.
 - Library and Home routes preserve project identity.
 
 ## Not complete / not claimed
 - Quick Deliver currently shares or downloads the original take. Aspect variants, burned-in captions, loudness processing and branded re-encoding remain Editor/export-engine work.
+- Camera and microphone device IDs are restored only when the browser exposes the same device option. The app still uses the device's default when that option is unavailable.
 - Cloud sync of Creator Project documents is not implemented; production project metadata uses local GenesisStore. Cloud takes can be cached locally by Editor Pro.
 - Library now has a project-detail view grouped into Takes, Edits, Assets and Deliverables. The Deliverables collection is metadata-only until export jobs register finished output files.
 - Unified broadcast rundown/session persistence remains future work; Go Live remains distinct.
