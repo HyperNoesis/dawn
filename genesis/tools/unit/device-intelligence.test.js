@@ -72,4 +72,17 @@ assert.strictEqual(DI.deleteSequence(p, other.id), true);
 assert.strictEqual(DI.deleteSequence(p, p.activeSequenceId), false);
 assert.strictEqual(DI.defaultTrackColor('audio'), '#35B58A');
 
+const layering = {
+  ratio: '16:9', fps: 30, markers: [], assets: {},
+  tracks: [
+    { id: 'main', kind: 'main', clips: [{ id: 'foreground', type: 'video', start: 0, dur: 4 }] },
+    { id: 'overlay', kind: 'overlay', clips: [{ id: 'background', type: 'video', start: 0, dur: 4 }] }
+  ]
+};
+const promoted = DI.promoteBackground(layering, 'background', M);
+assert.strictEqual(promoted.foregroundCount, 1);
+assert.strictEqual(M.findClip(layering, 'background').tr.kind, 'main');
+assert.strictEqual(M.findClip(layering, 'foreground').tr.kind, 'overlay');
+assert.deepStrictEqual(M.plan(layering, 1).map((item) => item.c.id), ['background', 'foreground']);
+
 console.log('device-intelligence unit tests passed');
