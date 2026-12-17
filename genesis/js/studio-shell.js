@@ -14,13 +14,13 @@
   const topbar = document.querySelector('.studio-topbar'), cluster = document.querySelector('.status-cluster');
 
   /* ---- explicit workspace modes ---- */
-  const labels = { setup: 'Setup', live: 'Live', edit: 'Edit' };
+  const labels = { setup: 'Prepare', live: 'Record', edit: 'Review' };
   const chip = document.createElement('span'); chip.className = 'studio-mode'; chip.id = 'modeChip'; chip.setAttribute('role', 'status');
   const session = document.querySelector('.studio-session');
   if (session) session.appendChild(chip);
   const modeBar = document.createElement('div'); modeBar.className = 'studio-mode-switch';
   modeBar.setAttribute('role', 'group'); modeBar.setAttribute('aria-label', 'Studio workspace mode');
-  modeBar.innerHTML = '<button type="button" data-studio-mode="setup" aria-pressed="true">Setup</button><button type="button" data-studio-mode="live" aria-pressed="false">Live</button><button type="button" data-studio-mode="edit" aria-pressed="false">Edit</button>';
+  modeBar.innerHTML = '<button type="button" data-studio-mode="setup" aria-pressed="true">Prepare</button><button type="button" data-studio-mode="live" aria-pressed="false">Record</button><button type="button" data-studio-mode="edit" aria-pressed="false">Review</button>';
   const modeButtons = Array.from(modeBar.querySelectorAll('[data-studio-mode]'));
   if (session) session.insertBefore(modeBar, chip);
 
@@ -102,7 +102,7 @@
     if (!labels[next]) return;
     if (next === mode) { if (next === 'edit') selectTool('panel-recordings'); return; }
     const previous = mode;
-    mode = next; shell.dataset.mode = next; chip.textContent = labels[next];
+    mode = next; shell.dataset.mode = next === 'live' ? 'record' : next === 'edit' ? 'review' : 'prepare'; chip.textContent = labels[next];
     modeButtons.forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.studioMode === next)));
 
     if (next === 'live') {
@@ -119,7 +119,7 @@
     if (next === 'setup') selectTool('panel-env');
     if (next === 'edit') selectTool('panel-recordings');
   }
-  shell.dataset.mode = 'setup'; chip.textContent = labels.setup;
+  shell.dataset.mode = 'prepare'; chip.textContent = labels.setup;
   modeButtons.forEach((button) => button.addEventListener('click', () => setMode(button.dataset.studioMode)));
   window.addEventListener('vs:recording-started', () => setMode('live'));
   window.addEventListener('vs:recording-saved', () => { editCardOpen = true; setMode('edit'); });
