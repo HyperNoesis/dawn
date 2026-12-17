@@ -36,14 +36,14 @@ const project = {
   tracks: [{ kind: 'text', clips: [{
     id: 'c1', type: 'text', start: 1.25, dur: 2.5, cap: true,
     tf: { x: 0, y: 0.25 },
-    text: { str: 'Hello\\nworld', size: 38, color: '#ffffff', stroke: '#000000', font: 'Arial', bold: true }
+    text: { str: 'Hello\nworld', size: 38, color: '#ffffff', stroke: '#000000', font: 'Arial', bold: true }
   }] }]
 };
 const ass = DI.exportASS(project, { captionsOnly: true });
 assert(ass.includes('[V4+ Styles]'));
 assert(ass.includes('PlayResX: 1920'));
 assert(ass.includes('Dialogue: 0,0:00:01.25,0:00:03.75'));
-assert(ass.includes('Hello\\\\Nworld'));
+assert(ass.includes('Hello\\Nworld'));
 
 const p = {
   ratio: '16:9', fps: 30, markers: [1],
@@ -60,6 +60,8 @@ assert.strictEqual(p.tracks[0].clips.length, 1);
 DI.createSequence(p, 'Copy', true);
 assert.strictEqual(p.tracks[0].clips.length, 1);
 assert.strictEqual(DI.deleteSequence(p, original), true);
+const other = p.sequences.find((s) => s.id !== p.activeSequenceId);
+assert.strictEqual(DI.deleteSequence(p, other.id), true);
 assert.strictEqual(DI.deleteSequence(p, p.activeSequenceId), false);
 assert.strictEqual(DI.defaultTrackColor('audio'), '#35B58A');
 
