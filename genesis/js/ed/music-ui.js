@@ -26,7 +26,7 @@
         const pb = h('button', { class: 'btn', 'aria-label': (playing === s.id ? 'Stop ' : 'Play ') + s.n, onclick: () => { if (playing === s.id) { stop(); fill(); return; } stop(); playing = s.id; try { player = new Audio(url(s.id)); player.onended = () => { stop(); fill(); }; player.play().catch(() => { stop(); fill(); }); } catch (e) { stop(); } fill(); } }, playing === s.id ? '■' : '▶');
         const star = h('button', { class: 'fav' + (favs.has(s.id) ? ' on' : ''), 'aria-label': 'Favourite ' + s.n, 'aria-pressed': String(favs.has(s.id)), onclick: () => { if (favs.has(s.id)) favs.delete(s.id); else favs.add(s.id); write('genesis.fav.music', Array.from(favs)); fill(); } }, favs.has(s.id) ? '★' : '☆');
         const add = h('button', { class: 'btn', 'data-act': 'add-music', 'data-id': s.id, onclick: async () => { add.disabled = true; try { const r = await fetch(url(s.id)); if (!r.ok) throw new Error('offline'); await U.importBlobs([{ blob: await r.blob(), name: s.n.replace(/[^\w ,.-]/g, '') + ' (music).mp3' }], { at: U.S.eng.t, audio: true }); toast(s.n + ' added'); if (!U.S.tool) { U.S.tool = 'audio'; U.renderSheet(); } } catch (e) { toast('Needs a connection the first time'); } finally { add.disabled = false; } } }, 'Add');
-        list.append(h('div', { class: 'sfxrow', 'data-music': s.n }, pb, h('div', { class: 'nm' }, h('b', null, s.n), h('span', { class: 'mut small' }, s.c + ' · ' + mmss(s.d))), star, add));
+        list.append(h('div', { class: 'sfxrow', 'data-music': s.n }, root.EdCovers ? root.EdCovers.art(s.n, s.c) : null, pb, h('div', { class: 'nm' }, h('b', null, s.n), h('span', { class: 'mut small' }, s.c + ' · ' + mmss(s.d))), star, add));
       });
       more.hidden = rows.length <= view.n;
     }
