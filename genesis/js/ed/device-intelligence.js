@@ -229,6 +229,7 @@
     const ordered = orderSequenceFiles(files);
     if (ordered.length < 2) throw new Error('Choose at least two numbered image frames.');
     if (ordered.length > 600) throw new Error('Import up to 600 frames at a time on this device.');
+    if (new Set(ordered.map((file) => file.name)).size !== ordered.length) throw new Error('Image-sequence filenames must be unique.');
     const rate = Number(fps);
     const start = Math.max(0, S.eng.t || 0);
     const items = sequenceFrameMap(ordered, rate, start);
@@ -238,7 +239,11 @@
     const frames = M.mainTrack(S.p).clips.filter((c) => !before.has(c.id) && c.type === 'image');
     frames.sort((a, b) => naturalCompare((S.p.assets[a.assetId] || {}).name, (S.p.assets[b.assetId] || {}).name));
     if (!frames.length) throw new Error('No image frames could be imported.');
+    const magnet = S.p.magnet;
     U.edit(() => {
+      /* Main-track tidy normally packs clips from zero. Preserve explicit sequence timestamps
+         for this edit while still pushing frames right if they collide with existing footage. */
+      S.p.magnet = false;
       frames.forEach((clip) => {
         const meta = byName.get((S.p.assets[clip.assetId] || {}).name);
         if (!meta) return;
@@ -247,6 +252,8 @@
         clip.sequenceFrame = true;
       });
     });
+    if (magnet === undefined) delete S.p.magnet; else S.p.magnet = magnet;
+    U.queueSave();
     toast('Added ' + frames.length + ' frames at ' + rate + ' fps.');
     return frames.length;
   }
