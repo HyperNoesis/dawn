@@ -4,8 +4,9 @@
   const $ = (i) => document.getElementById(i);
   const st = window.VS.storage, store = await window.VS.loadStore();
   const FMAP = { takes: 'take', take: 'take', projects: 'project', project: 'project', exports: 'export', export: 'export', rooms: 'room', room: 'room', audio: 'audio', mixes: 'audio', pro: 'pro', all: 'all' };
-  let filter = FMAP[(new URLSearchParams(location.search).get('filter') || '').toLowerCase()] || 'all', items = [], pending = null, urls = [];
-  let query = '', sortBy = 'new', selecting = false, sel = [], pressT = 0;
+  const params = new URLSearchParams(location.search), projectId = params.get('project') || '';
+  let filter = FMAP[(params.get('filter') || '').toLowerCase()] || 'all', items = [], pending = null, urls = [];
+  let query = '', sortBy = 'new', selecting = false, sel = [], pressT = 0, detailProject = null, detailTab = 'takes';
   const fmtDur = (s) => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
   const fmt = (b) => (b > 1e9 ? (b / 1e9).toFixed(1) + ' GB' : b > 1e6 ? (b / 1e6).toFixed(0) + ' MB' : Math.max(1, Math.round(b / 1e3)) + ' KB');
   const ago = (t) => { const d = (Date.now() - t) / 6e4; return d < 1 ? 'Just now' : d < 60 ? Math.round(d) + ' min ago' : d < 1440 ? Math.round(d / 60) + ' h ago' : Math.round(d / 1440) + ' d ago'; };
@@ -29,12 +30,80 @@
       .concat(projects.map((p) => ({ kind: 'project', id: p.id, name: p.name, t: p.updated, project: p, thumb: p.thumb })))
       .concat(rooms().map((r) => ({ kind: 'room', id: r.id, name: r.name || 'Room', t: Number(String(r.id).split('-')[1]) || 0, thumb: r.dataUrl })))
       .sort((a, b) => b.t - a.t);
-    $('grid').removeAttribute('aria-busy'); render();
+    $('grid').removeAttribute('aria-busy');
+    if (projectId) {
+      detailProject = projects.find(p => p.id === projectId) || await store.loadProject(projectId);
+      renderProjectDetail();
+      return;
+    }
+    render();
+  }
+
+  function renderProjectDetail() {
+    const p = detailProject;
+    const host = document.getElementById('creatorProjectDetail') || document.createElement('section');
+    host.id = 'creatorProjectDetail'; host.className = 'creator-project-detail'; host.textContent = '';
+    const main = document.querySelector('.lib');
+    if (!host.parentNode) main.insertBefore(host, $('grid'));
+    const grid = $('grid'), empty = $('empty'), err = $('err');
+    grid.hidden = true; empty.hidden = true; err.hidden = true;
+    document.querySelectorAll('.lib > .filters,.lib > .lsearch,.lib > .foot').forEach(x => { x.hidden = true; });
+    const bulk = $('bulk'); if (bulk) bulk.hidden = true;
+    ['tsearch','tview','tselect'].forEach(id => { if ($(id)) $(id).hidden = !!p; });
+    const record = document.querySelector('.bar .btn.key');
+    if (record) { record.textContent = p && p.creator ? 'New take' : 'Record'; record.href = p && p.creator ? 'studio.html?project=' + encodeURIComponent(p.id) + '&newSession=1' : 'studio.html?action=start&new=1'; }
+    if (!p) {
+      const title = document.createElement('h2'); title.textContent = 'Project not found'; host.appendChild(title);
+      const back = document.createElement('a'); back.href = 'library.html'; back.className = 'btn'; back.textContent = 'Back to Library'; host.appendChild(back);
+      return;
+    }
+    document.title = (p.name || 'Project') + ' · Genesis Library';
+    const creator = p.creator && p.creator.version === 1 ? p.creator : null;
+    const back = document.createElement('a'); back.className = 'creator-project-back'; back.href = 'library.html'; back.textContent = '← Back to Library'; host.appendChild(back);
+    const head = document.createElement('div'); head.className = 'creator-project-detail-head';
+    const info = document.createElement('div'); info.className = 'creator-project-detail-info';
+    const title = document.createElement('h2'); title.textContent = p.name || 'Untitled project';
+    const meta = document.createElement('p');
+    const takeCount = creator ? creator.takes.length : 0;
+    const status = creator ? (creator.status || 'preparing') : 'editing';
+    meta.textContent = (creator ? 'Studio project' : 'Editor project') + ' · ' + takeCount + ' take' + (takeCount === 1 ? '' : 's') + ' · ' + status.replace(/-/g, ' ');
+    info.append(title, meta); head.appendChild(info);
+    const actions = document.createElement('div'); actions.className = 'creator-project-detail-actions';
+    const studio = document.createElement('a'); studio.className = 'btn key';
+    studio.href = creator ? 'studio.html?project=' + encodeURIComponent(p.id) + '&newSession=1' : 'studio.html?action=start&new=1';
+    studio.textContent = creator ? 'Record another take' : 'Start in Studio';
+    const editor = document.createElement('a'); editor.className = 'btn'; editor.href = 'editor-pro.html?project=' + encodeURIComponent(p.id); editor.textContent = 'Open in Editor';
+    actions.append(studio, editor); head.appendChild(actions); host.appendChild(head);
+    const tabs = document.createElement('div'); tabs.className = 'creator-project-tabs'; tabs.setAttribute('role','tablist'); tabs.setAttribute('aria-label','Project contents');
+    const names = [['takes','Takes'],['edits','Edits'],['assets','Assets'],['deliverables','Deliverables']];
+    names.forEach(([id,label]) => { const b=document.createElement('button');b.type='button';b.className='chip';b.textContent=label;b.setAttribute('role','tab');b.setAttribute('aria-selected',String(detailTab===id));b.setAttribute('aria-pressed',String(detailTab===id));b.onclick=()=>{detailTab=id;renderProjectDetail();};tabs.appendChild(b); });
+    host.appendChild(tabs);
+    const body=document.createElement('div');body.className='creator-project-content';host.appendChild(body);
+    function empty(text,href,label){const box=document.createElement('div');box.className='creator-project-empty';const p=document.createElement('p');p.textContent=text;box.appendChild(p);if(href){const a=document.createElement('a');a.className='btn';a.href=href;a.textContent=label;box.appendChild(a);}body.appendChild(box);}
+    function itemCard(name,description,href,thumb){const a=document.createElement('a');a.className='creator-project-item';a.href=href;if(thumb){const im=document.createElement('img');im.src=thumb;im.alt='';a.appendChild(im);}const copy=document.createElement('span');copy.className='creator-project-item-copy';const strong=document.createElement('strong');strong.textContent=name;const small=document.createElement('small');small.textContent=description;copy.append(strong,small);a.appendChild(copy);body.appendChild(a);}
+    if(detailTab==='takes'){
+      const takes=creator?creator.takes.slice().sort((a,b)=>(Number(b.createdAt)||0)-(Number(a.createdAt)||0)):[];
+      if(!takes.length)empty('No takes have been recorded in this project yet.',creator?'studio.html?project='+encodeURIComponent(p.id)+'&newSession=1':'studio.html?action=start&new=1', 'Record in Studio');
+      takes.forEach(t=>itemCard(t.title||'Recording',[fmtDur(t.duration||0),t.size?fmt(t.size):'',ago(Number(t.createdAt)||0)].filter(Boolean).join(' · '),'take.html?id='+encodeURIComponent(t.id)+'&project='+encodeURIComponent(p.id),t.thumbnail));
+    } else if(detailTab==='edits'){
+      const clips=(p.tracks||[]).reduce((n,t)=>n+(t.clips||[]).length,0);
+      if(clips)itemCard('Master sequence',clips+' timeline clip'+(clips===1?'':'s'),'editor-pro.html?project='+encodeURIComponent(p.id),p.thumb);
+      else empty('No edit sequence yet. Your original takes stay here until you choose to edit them.','editor-pro.html?project='+encodeURIComponent(p.id),'Create an edit');
+    } else if(detailTab==='assets'){
+      const takes=new Set(creator?creator.takes.map(t=>t.id):[]);
+      const assets=Object.values(p.assets||{}).filter(a=>!takes.has(a.id));
+      if(!assets.length)empty('No additional assets have been added to this project yet.','editor-pro.html?project='+encodeURIComponent(p.id),'Add media in Editor');
+      assets.forEach(a=>itemCard(a.name||a.filename||a.id,(a.kind||'media')+(a.duration?' · '+fmtDur(a.duration):''),'editor-pro.html?project='+encodeURIComponent(p.id)));
+    } else {
+      const deliverables=creator?creator.deliverables:[];
+      if(!deliverables.length)empty('No exported deliverables have been saved to this project yet.','editor-pro.html?project='+encodeURIComponent(p.id),'Finish in Editor');
+      deliverables.forEach(d=>itemCard(d.name||d.title||'Deliverable',d.format||d.createdAt&&ago(Number(d.createdAt))||'Export','editor-pro.html?project='+encodeURIComponent(p.id)));
+    }
   }
 
   const LABEL = { take: 'Take', project: 'Project', export: 'Export', room: 'Room', mixdown: 'Mix' };
   const hrefOf = (it) => {
-    if (it.kind === 'project') return (it.project && it.project.creator ? 'studio.html?project=' : 'editor-pro.html?project=') + encodeURIComponent(it.id);
+    if (it.kind === 'project') return 'library.html?project=' + encodeURIComponent(it.id);
     if (it.kind === 'mixdown') return 'mix.html?id=' + encodeURIComponent(it.id);
     if (it.kind === 'room') return 'studio.html?env=' + encodeURIComponent(it.id) + '&new=1';
     if (it.kind === 'take') return 'take.html?id=' + encodeURIComponent(it.id) + (it.projectId ? '&project=' + encodeURIComponent(it.projectId) : '');
@@ -76,6 +145,7 @@
   function applyView() { $('grid').classList.toggle('as-list', view === 'list'); const b = $('tview'); b.setAttribute('aria-pressed', view === 'list'); b.setAttribute('aria-label', view === 'list' ? 'Show as cards' : 'Show as list'); b.title = b.getAttribute('aria-label'); }
 
   function render() {
+    if (projectId) { renderProjectDetail(); return; }
     applyView();
     urls.forEach(URL.revokeObjectURL); urls = [];
     const g = $('grid'); g.textContent = '';
