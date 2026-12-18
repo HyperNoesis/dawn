@@ -2,6 +2,7 @@
 Uses a mocked catalogue and audio file for deterministic browser integration checks.
 Needs: python3 -m http.server 8765 in genesis/, Playwright."""
 import math, struct, tempfile, wave, json
+from urllib.parse import parse_qsl, urlparse
 from playwright.sync_api import sync_playwright
 
 fails = []
@@ -52,9 +53,7 @@ def route(r):
     url = r.request.url
     calls.append(url)
     if "ccmixter.org/api/query" in url:
-        params = dict(__import__("urllib.parse", fromlist=["urlparse"]).parse.parse_qsl(
-            __import__("urllib.parse", fromlist=["urlparse"]).parse.urlparse(url).query
-        ))
+        params = dict(parse_qsl(urlparse(url).query))
         rows = [CC_BY, NOT_ALLOWED]
         if params.get("search") and "lagos" not in params["search"].lower():
             rows = []
