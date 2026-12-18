@@ -120,6 +120,8 @@
     if (!normal) throw new Error('This track could not be loaded.');
     const permitted = provider.canPreview ? provider.canPreview(normal.raw || track) : { allowed: true };
     if (!permitted.allowed) throw new Error(permitted.reason || 'This track cannot be previewed.');
+    const editor = U && U.S && U.S.eng;
+    if (editor && editor.playing) { editor.pause(); if (U.updPlay) U.updPlay(); }
     const player = getAudio();
     const url = await provider.getStreamUrl(normal.id, { preview: true });
     try { player.pause(); } catch (_) { /* ignore */ }
