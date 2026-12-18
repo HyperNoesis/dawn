@@ -140,7 +140,7 @@
 
   function safeImageUrl(value) {
     if (typeof value !== 'string' || !value.trim()) return '';
-    const exact = safeSiteUrl(value) || safeProxyAudioUrl(value);
+    const exact = safeSiteUrl(value);
     if (!exact) return '';
     const u = new URL(exact);
     return /\.(png|jpe?g|webp|gif|avif)(?:$|\?)/i.test(u.pathname + u.search) ? exact : '';
@@ -149,10 +149,10 @@
   function absoluteDownload(value) {
     if (value && typeof value === 'object') value = value.url || value.href || value.download_url || value.src || '';
     if (typeof value !== 'string' || !value.trim()) return '';
-    const exact = safeSiteUrl(value);
+    const exact = safeSiteUrl(value) || safeProxyAudioUrl(value);
     if (!exact) return '';
     const u = new URL(exact);
-    if (/\.(zip|rar|7z|pdf|jpg|jpeg|png|gif)(?:$|\?)/i.test(u.pathname + u.search)) return '';
+    if (/\.(zip|rar|7z|pdf|jpg|jpeg,png|gif)(?:$|\?)/i.test(u.pathname + u.search)) return '';
     return exact;
   }
 
