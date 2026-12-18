@@ -25,7 +25,7 @@ with open(wav, "rb") as audio_file:
 
 AUD = [
     {"id": "a1", "title": "Lagos Nights", "duration": 200, "genre": "Afrobeats",
-     "isStreamable": "true", "license": "CC BY 4.0", "isDownloadable": true,
+     "isStreamable": "true", "license": "CC BY 4.0", "isDownloadable": True,
      "user": {"name": "Tunde", "handle": "tunde"},
      "artwork": {}, "permalink": "/tunde/lagos-nights"},
     {"id": "a2", "title": "Open Road", "duration": 180, "genre": "Pop",
