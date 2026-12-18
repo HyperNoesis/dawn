@@ -25,7 +25,7 @@ window.VS.config = {
   // Bank transfer details shown on Plans (subscription.html). accountName is what the customer sees in their bank app: make it match the account exactly.
   bank: { bankName: 'Moniepoint', accountName: 'Jrock12', accountNumber: '8262363207' },
   // Free key from klipy.com/developers switches on GIF search in the video editor for everyone.
-  gifKey: '',
+  gifKey: 'eq5yozkrW036NtuX4oZmBLPYcpc2YUjNSPeX3WfUWfQSwHgXg2wYM3Uosf6r6J5D',
   supabaseUrl: 'https://fjeutowxlscqgjcobqmd.supabase.co',
   supabaseAnonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZqZXV0b3d4bHNjcWdqY29icW1kIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU4MDU3NTgsImV4cCI6MjExMTM4MTc1OH0.DMHSmhIhoVpkZcDio43ZTsrjbsRAX4fjWZeEsNJPIGE',  // public anon key (safe in the browser; protected by row-level security)
 

@@ -23,6 +23,7 @@ with sync_playwright() as p:
     pg.goto("http://localhost:8765/editor-pro.html"); pg.wait_for_selector(".pcard.new"); pg.click(".pcard.new"); pg.click(".mcard .btn.key:has-text('Create')"); pg.wait_for_selector("#studio:not([hidden])")
     tool = lambda t: pg.evaluate("(t)=>{EdUI.selectClip(null);EdUI.S.tool=t;EdUI.renderSheet()}", t)
     count = "()=>EdUI.S.p.tracks.reduce((a,t)=>a+t.clips.length,0)"
+    pg.evaluate("()=>{VS.config.gifKey=''}")
     tool("sticker"); check("asks for a key when none is set", pg.locator("[aria-label='KLIPY key']").count() == 1 and not asked)
     pg.fill("[aria-label='KLIPY key']", "TESTKEY"); pg.click("[data-act='gif-key']"); pg.wait_for_selector("[data-lib='gifs'] button")
     pg.fill("[aria-label='Search GIFs']", "mr bean"); pg.wait_for_timeout(1200)
