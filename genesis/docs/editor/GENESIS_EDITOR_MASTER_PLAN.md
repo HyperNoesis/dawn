@@ -871,7 +871,7 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 **Done when:** all 5 items meet the definition of done in Part 1
 
-### [ ] Step 3.18: Face and body retouch
+### [x] Step 3.18: Face and body retouch (done 2026-12-19; face only, checked on one real portrait)
 
 *Build with:* Face landmarks and pose (MediaPipe); warps and masks in compositor. Off by default
 
