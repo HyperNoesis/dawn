@@ -53,6 +53,7 @@ async function apiMethodsUseDocumentedCatalogueRoutes() {
     else if (parsed.pathname.endsWith('/users/search')) data = [{ id: 'u1', name: 'Artist one' }];
     else if (parsed.pathname.endsWith('/users/u1/tracks')) data = [{ id: 't4', title: 'Artist track' }];
     else if (parsed.pathname.endsWith('/tracks/t1/stream')) data = 'https://cdn.audius.co/t1.mp3';
+    else if (parsed.pathname.endsWith('/tracks/t-refresh')) data = { id: 't-refresh', title: 'Fresh metadata', duration: 71, is_streamable: true };
     return { ok: true, json: async () => ({ data }) };
   };
   try {
@@ -64,6 +65,8 @@ async function apiMethodsUseDocumentedCatalogueRoutes() {
     assert.strictEqual((await A.searchArtists('creator', 0))[0].id, 'u1');
     assert.strictEqual((await A.getArtistTracks('u1'))[0].id, 't4');
     assert.strictEqual(await A.getStreamUrl('t1'), 'https://cdn.audius.co/t1.mp3');
+    assert.strictEqual((await A.getTrack('t-refresh')).title, 'Fresh metadata');
+    assert(seen.some((r) => new URL(r.url).pathname.endsWith('/tracks/t-refresh')));
     assert(seen.some((r) => new URL(r.url).pathname.endsWith('/playlists/search')));
     assert(seen.some((r) => new URL(r.url).pathname.endsWith('/users/u1/tracks')));
     assert.strictEqual(seen[0].options.mode, 'cors');
