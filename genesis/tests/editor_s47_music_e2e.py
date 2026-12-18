@@ -52,7 +52,7 @@ with sync_playwright() as p:
     n = pg.evaluate(count); pg.click("[data-track='Chill Loop'] [data-act='add-track']"); pg.wait_for_function(f"({count})() === {n + 1}", timeout=20000)
     check("free track lands on the timeline with no prompt", True)
     provenance = pg.evaluate("()=>EdUI.S.p.tracks.flatMap(t=>t.clips).find(c=>c.musicSource)?.musicSource || null")
-    check("timeline clip retains licence and attribution provenance", bool(provenance and provenance.provider == "ccmixter" and provenance.sourceUrl == "https://ccmixter.org/files/x/1" and "Attribution" in provenance.licenceLabel and "Chill Loop" in provenance.attribution), provenance)
+    check("timeline clip retains licence and attribution provenance", bool(provenance and provenance.provider == 'ccmixter' and provenance.sourceUrl == 'https://ccmixter.org/files/x/1' and 'Attribution' in provenance.licenceLabel and 'Chill Loop' in provenance.attribution), provenance)
     pg.keyboard.press("Control+z"); pg.wait_for_function(f"({count})() === {n}", timeout=5000); check("undo removes the added track", True)
     pg.evaluate("()=>{EdUI.selectClip(null);EdUI.S.tool='audio';EdUI.renderSheet()}"); pg.wait_for_selector("[data-music-tab='discover']")
     pg.click("[data-music-tab='discover']"); pg.wait_for_selector("[data-track='Lagos Nights']"); n = pg.evaluate(count)
