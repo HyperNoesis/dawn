@@ -12,7 +12,6 @@ on:
       - "genesis/tools/unit/music-library.test.js"
       - ".github/workflows/genesis-audius.yml"
   push:
-    branches: [main]
     paths:
       - "genesis/js/ed/audius.js"
       - "genesis/js/ed/music-library.js"
