@@ -37,6 +37,7 @@ assert.ok(keyed.streamUrl.includes('api_key=public-example-key'), 'public API ke
 
 assert.strictEqual(L.fromAudius({ id: 'x', title: 'Blocked', isStreamable: 'false' }), null);
 assert.strictEqual(L.fromAudius({ id: 'x', title: 'Gated', isStreamGated: true }), null);
+assert.strictEqual(L.fromAudius({ id: 'x', title: 'Flagged', parentalWarningType: 'explicit' }), null);
 assert.strictEqual(L.fromAudius({ title: 'Missing ID' }), null);
 assert.strictEqual(L.fromAudius({ id: 'x', title: 'Bad artwork', artwork: { _480x480: 'javascript:alert(1)' } }).cover, '',
   'non-HTTPS artwork is ignored');
