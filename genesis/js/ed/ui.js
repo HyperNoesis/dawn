@@ -132,7 +132,7 @@
 
   /* Extension hooks. Modules loaded after this file cannot patch the local render functions by replacing
      EdUI.renderTools etc., because internal callers use the local bindings. They register here instead. */
-  const HOOKS = { beforeSave: [], beforeTimeline: [], afterTimeline: [], afterTools: [] };
+  const HOOKS = { beforeSave: [], beforeTimeline: [], afterTimeline: [], afterTools: [], clipActions: [] };
   const runHooks = (list) => { for (const fn of list) { try { fn(); } catch (e) { if (root.console) root.console.error(e); } } };
   function queueSave() { runHooks(HOOKS.beforeSave); return queueSaveCore.apply(this, arguments); }
   function renderTimeline() { runHooks(HOOKS.beforeTimeline); const r = renderTimelineCore.apply(this, arguments); runHooks(HOOKS.afterTimeline); return r; }
@@ -203,6 +203,7 @@
     else if (c.type === 'gap') out.push(split, dup, copy, del);
     else if (c.type === 'compound') out.push(split, ['volume', 'Volume', 'volume'], ['transform', 'Animation', 'diamond'], ['filters', 'Filters', 'wand'], ['adjust', 'Adjust', 'sliders'], ['crop', 'Crop & mask', 'crop'], ...(M.trPrev(S.p, c) ? [['transition', 'Transition', 'trans']] : []), dup, copy, del);
     if (!f.tr.locked && c.type !== 'sticker' && c.type !== 'gap') out.push(['delleft', 'Delete left', 'trash', () => deleteSide(c, 'left')], ['delright', 'Delete right', 'trash', () => deleteSide(c, 'right')]);
+    HOOKS.clipActions.forEach((fn) => { try { fn(c, out); } catch (e) { if (root.console) root.console.error(e); } });
     out.push(['brand', 'Brand', 'sparkles']);
     out.push(['selafter', 'Select later', 'layers', () => selectSide('later')], ['selbefore', 'Select earlier', 'layers', () => selectSide('earlier')]);
     out.push(['multi', 'Select many', 'layers', () => { S.multi = [c.id]; renderTimeline(); renderTools(); toast('Tap clips to add or remove them'); }]);

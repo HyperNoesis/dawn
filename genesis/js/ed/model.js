@@ -146,7 +146,7 @@
   };
   const DECO_COLORS = [['#ffffff', 'White'], ['#000000', 'Black'], ['#D6AD70', 'Gold'], ['#00E5FF', 'Cyan'], ['#FF2D55', 'Pink']];
   const KF_PROPS = ['x', 'y', 's', 'r', 'o', 'sx', 'sy', 'ax', 'ay'];
-  const TF_DEF = { sx: 1, sy: 1, ax: 0, ay: 0 }; /* F166, F172: absent in older projects */
+  const TF_DEF = { sx: 1, sy: 1, ax: 0, ay: 0, rx: 0, ry: 0, pf: 0.5, p0x: 0, p0y: 0, p1x: 0, p1y: 0, p2x: 0, p2y: 0, p3x: 0, p3y: 0 }; /* F177 tilt, F178 corner pin: absent in older projects */ /* F166, F172: absent in older projects */
   const KF_TRACKS = KF_PROPS.concat('v'); /* 'v' = volume keyframes (F244); the rest are the transform */
   /* whole-clip animations for video, photos and stickers (F253 to F255); drawn by the engine */
   const CLIP_IN = [['none', 'None'], ['fade', 'Fade'], ['pop', 'Pop'], ['zoom', 'Zoom'], ['slide', 'Slide up'], ['left', 'From left'], ['right', 'From right'], ['spin', 'Spin'], ['bounce', 'Bounce']];
