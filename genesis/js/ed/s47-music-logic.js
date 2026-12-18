@@ -106,7 +106,8 @@
     const forbidden = /non.?commercial|by-nc|by_nc|no.?deriv|no.?derivative|by-nd|by_nd|by-sa|by_sa|share.?alike|sampling\+?|ncsplus|bync/i.test(lower);
     const explicitBy = /(^|[^a-z])by([^a-z]|$)|creative commons attribution|creativecommons\.org\/licenses\/by\/(3\.0|4\.0)/i.test(lower) || !!licenceUrl;
     const allowed = !forbidden && (explicitBy || (!!filteredByAttribution && !raw));
-    const version = /4\.0/.test(raw) || licenceUrl === CC_BY_4 ? 4 : 3;
+    const version = /2\.5/.test(raw) || licenceUrl === CC_BY_25 ? 2.5 :
+      (/4\.0/.test(raw) || licenceUrl === CC_BY_4 ? 4 : 3);
     return {
       allowed,
       raw: clean(raw || (filteredByAttribution ? 'Attribution (ccMixter lic=by filter)' : ''), 180),
