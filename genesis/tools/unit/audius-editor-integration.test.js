@@ -51,6 +51,12 @@ async function run() {
         is_streamable: true, user: { id: 'artist-2', name: 'Export Artist' },
         copyright_line: '(C) 2026 Export Artist', permalink: '/export-artist/export-track'
       };
+    } else if (parsed.pathname.endsWith('/v1/tracks/track-default')) {
+      data = {
+        id: 'track-default', title: 'Default OML track', duration: 92,
+        is_streamable: true, user: { id: 'artist-1', name: 'Test Artist' },
+        permalink: '/test-artist/default-track', copyright_line: '(C) 2026 Test Artist'
+      };
     } else if (parsed.pathname.endsWith('/v1/tracks/search')) {
       data = [{ id: 'track-search', title: 'Search result', duration: 35, is_streamable: true }];
     } else if (parsed.pathname.endsWith('/v1/playlists/trending')) {
