@@ -465,13 +465,22 @@
         const a = p.assets[id];
         /* Audius tracks are stream references, not imported media files. Resolve a fresh
            authorised stream URL when opening the project; never persist the audio bytes. */
-        if (a && a.audius && root.EdAudius) {
-          try {
-            const url = await root.EdAudius.getStreamUrl(a.audius.trackId, { preview: false });
-            S.eng.addAsset(id, { url, kind: 'audio', dur: a.dur || 0.1, audius: a.audius });
-          } catch (e) {
+        if (a && a.audius) {
+          /* Register the durable track reference even if its temporary stream URL
+             cannot be resolved now. Playback can recover on a later reopen, and the
+             export mixer independently retries resolution immediately before export. */
+          const streamAsset = { kind: 'audio', dur: a.dur || 0.1, audius: a.audius };
+          S.eng.addAsset(id, streamAsset);
+          if (root.EdAudius) {
+            try {
+              streamAsset.url = await root.EdAudius.getStreamUrl(a.audius.trackId, { preview: false });
+            } catch (e) {
+              missing++;
+              console.warn('Audius track could not be re-resolved yet:', a.audius.trackId, e);
+            }
+          } else {
             missing++;
-            console.warn('Audius track could not be re-resolved:', a.audius.trackId, e);
+            console.warn('Audius integration is not loaded for track:', a.audius.trackId);
           }
           continue;
         }
