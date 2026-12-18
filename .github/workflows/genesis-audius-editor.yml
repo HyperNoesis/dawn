@@ -6,6 +6,7 @@ on:
     paths:
       - "genesis/editor-pro.html"
       - "genesis/css/audius-integration.css"
+      - "genesis/css/editor-pro.css"
       - "genesis/js/ed/s47-music-logic.js"
       - "genesis/js/ed/s47-music.js"
       - "genesis/js/ed/ui.js"
