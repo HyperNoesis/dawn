@@ -119,6 +119,31 @@ async function run() {
     assert(credits.includes('https://audius.co/export-artist/export-track'));
     assert(credits.includes(L.OML_URL));
 
+    /* WebM preflight probes media readiness without playing sound or persisting bytes. */
+    const created = [];
+    global.document = {
+      createElement(tag) {
+        assert.strictEqual(tag, 'audio');
+        const listeners = {};
+        const element = {
+          preload: '', crossOrigin: '', muted: false, src: '',
+          addEventListener(name, fn) { listeners[name] = fn; },
+          removeEventListener(name) { delete listeners[name]; },
+          load() { if (listeners.canplay) listeners.canplay(); },
+          pause() {}, removeAttribute() {}
+        };
+        created.push(element);
+        return element;
+      }
+    };
+    const probed = await L.probeProjectStreams(engine);
+    assert.deepStrictEqual(probed, ['audius_asset']);
+    assert.strictEqual(created.length, 1);
+    assert.strictEqual(created[0].crossOrigin, 'anonymous');
+    assert.strictEqual(created[0].muted, true);
+    assert.strictEqual(created[0].preload, 'auto');
+    delete global.document;
+
     /* Native timeline insertion: no audio blob or persistent media-store write. */
     const clips = [];
     const p = { assets: {}, tracks: [{ kind: 'main', clips: [] }] };
