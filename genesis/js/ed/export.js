@@ -88,7 +88,10 @@
           if (a.audius && root.EdAudius) a.url = await root.EdAudius.getStreamUrl(a.audius.trackId, { preview: false });
           const ab = await (await fetch(a.url, { mode: 'cors', credentials: 'omit' })).arrayBuffer();
           bufs.set(c.assetId, await oc.decodeAudioData(ab));
-        } catch (_) { bufs.set(c.assetId, null); }
+        } catch (e) {
+          if (a.audius) throw new Error('Could not load the Audius stream for “' + (a.audius.title || 'this track') + '”: ' + (e && e.message ? e.message : 'network or audio decoding failed'));
+          bufs.set(c.assetId, null);
+        }
       }
       let buf = bufs.get(c.assetId); done++; if (onProgress) onProgress(done / clips.length); if (!buf) continue;
       /* reversed video: play a reversed copy of the sound, starting where the reversed source range begins */
