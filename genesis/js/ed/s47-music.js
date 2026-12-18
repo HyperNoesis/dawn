@@ -184,7 +184,12 @@
         h('div', { class: 'music-track-copy' },
           h('b', { class: 'music-track-title' }, track.title),
           h('span', { class: 'music-track-artist mut small' }, track.artist),
-          h('span', { class: 'music-track-meta mut small' }, [track.genre, L.time(track.duration)].filter(Boolean).join(' · '))
+          h('span', { class: 'music-track-meta mut small' }, [track.genre, L.time(track.duration)].filter(Boolean).join(' · ')),
+          h('span', { class: 'music-track-rights mut small' },
+            'Licence: ' + (track.license || 'Not supplied') +
+            (track.downloadable ? ' · Downloads enabled on Audius' : '') +
+            ' · Video export: rights not verified'
+          )
         ),
         h('button', {
           class: 'btn music-track-play', type: 'button',
@@ -233,7 +238,7 @@
     const controls = h('div', { class: 'music-controls' }, search, genreSelect);
     const resultsTitle = h('div', { class: 'music-results-title' }, 'Trending this week');
     const disclaimer = h('p', { class: 'music-disclaimer mut small' },
-      'Audius tracks preview here by streaming. Directly placing Audius streams into exported videos is not enabled until video-sync and export permissions are confirmed. Import an audio file you own or have separately licensed to put music on your timeline. Audius requires users aged 13–17 to have prior parent or legal-guardian permission.'
+      'Audius tracks preview here by streaming. A track being streamable or downloadable does not by itself grant video-sync or export rights. Audius export remains disabled until Audius confirms this use is permitted under its API terms and the track licence. To add music now, import an audio file you own or have separately licensed for video use. Audius requires users aged 13–17 to have prior parent or legal-guardian permission.'
     );
     const wrap = h('section', { class: 'genesis-music' }, top, controls, player, resultsTitle, note, list, more, disclaimer);
 
