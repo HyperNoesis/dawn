@@ -36,20 +36,36 @@ const { API, queryUrl, nestedRows, fromCcMixter } = require('../js/ed/s47-music-
     }
   }
 
-  const m3u = new URL(API);
-  m3u.searchParams.set('f', 'm3u');
-  m3u.searchParams.set('lic', 'by');
-  m3u.searchParams.set('limit', '1');
+  const info = new URL(API);
+  info.searchParams.set('f', 'json');
+  info.searchParams.set('dataview', 'info');
+  info.searchParams.set('ids', '71569,71568');
   try {
-    const response = await fetch(m3u, {
-      headers: { Accept: '*/*', 'User-Agent': 'GenesisMusicLibrary/1.0' },
+    const response = await fetch(info, {
+      headers: { Accept: 'application/json', 'User-Agent': 'GenesisMusicLibrary/1.0' },
       redirect: 'follow',
       signal: AbortSignal.timeout(15000)
     });
     const body = await response.text();
-    console.log('M3U STATUS', response.status, 'TYPE', response.headers.get('content-type'));
-    console.log('M3U BODY', body.slice(0, 2500).replace(/\s+/g, ' '));
+    console.log('INFO IDS STATUS', response.status, 'TYPE', response.headers.get('content-type'));
+    console.log('INFO IDS BODY', body.slice(0, 4000).replace(/\s+/g, ' '));
   } catch (error) {
-    console.log('M3U ERROR', error && (error.stack || error.message) || String(error));
+    console.log('INFO IDS ERROR', error && (error.stack || error.message) || String(error));
+  }
+
+  const m3u = new URL(API);
+  m3u.searchParams.set('f', 'm3u');
+  m3u.searchParams.set('ids', '71569');
+  try {
+    const response = await fetch(m3u, {
+      headers: { Accept: '*/*', 'User-Agent': 'GenesisMusicLibrary/1.0', Referer: 'https://ccmixter.org/files/JeffSpeed68/71569' },
+      redirect: 'follow',
+      signal: AbortSignal.timeout(15000)
+    });
+    const body = await response.text();
+    console.log('M3U TRACK STATUS', response.status, 'TYPE', response.headers.get('content-type'));
+    console.log('M3U TRACK BODY', body.slice(0, 2500).replace(/\s+/g, ' '));
+  } catch (error) {
+    console.log('M3U TRACK ERROR', error && (error.stack || error.message) || String(error));
   }
 })().catch(error => { console.error(error); process.exitCode = 1; });
