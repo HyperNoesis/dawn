@@ -89,7 +89,6 @@
   }
   function streamUrl(id, key) {
     const u = new URL('/v1/tracks/' + encodeURIComponent(id) + '/stream', API);
-    u.searchParams.set('app_name', APP);
     const k = key == null ? apiKey() : key;
     if (k) u.searchParams.set('api_key', k);
     return u.href;
