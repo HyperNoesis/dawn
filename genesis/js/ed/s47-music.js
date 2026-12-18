@@ -200,7 +200,7 @@
       });
     };
     const disclaimer = h('p', { class: 'music-disclaimer mut small' },
-      'Previews stream from Audius. Eligible tracks can be inserted as native audio clips. Video export re-checks the current track and licence and keeps the required attribution. Tracks with alternative or restricted licences need separate rights review.'
+      'Previews stream from Audius. Only tracks with explicit OML metadata can be inserted for video use; export re-checks current eligibility and preserves attribution. Alternative, restricted or unknown licences remain preview-only until separately cleared. Use Audius in line with its current account, age and parent/guardian permission requirements.'
     );
     shell.append(top, tabRow, controls, status, results, more, player, disclaimer);
 
