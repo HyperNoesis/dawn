@@ -747,12 +747,12 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 **Done when:** all 6 items meet the definition of done in Part 1
 
-### [ ] Step 3.7: Speed and time
+### [~] Step 3.7: Speed and time (2026-12-18: built, checked in headless Chromium; phone and desktop checks to do, see PROGRESS.md)
 
 *Build with:* Time-remap function in `core/time`; optical flow model for interpolation
 
-- [ ] F232 Optical-flow smooth slow motion
-- [ ] F240 Stutter and repeat
+- [~] F232 Optical-flow smooth slow motion
+- [~] F240 Stutter and repeat
 
 **Done when:** all 2 items meet the definition of done in Part 1
 
