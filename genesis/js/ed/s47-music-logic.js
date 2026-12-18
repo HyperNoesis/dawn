@@ -454,9 +454,12 @@
       const meta = asset && asset.ccmixter;
       if (!meta || seen.has(clip.assetId)) return;
       seen.add(clip.assetId);
+      const version = Number(meta.licenceVersion) || 3;
+      const versionLabel = version === 2.5 ? '2.5' : (version === 4 ? '4.0' : '3.0');
+      const licenceUrl = meta.licenceUrl || (version === 2.5 ? CC_BY_25 : (version === 4 ? CC_BY_4 : CC_BY_3));
       lines.push('Music: ' + meta.title + ' by ' + meta.artist);
       lines.push('Source: ' + (meta.permalink || SITE));
-      lines.push('Licensed under Creative Commons Attribution ' + (meta.licenceVersion || 3) + '.0: ' + (meta.licenceUrl || CC_BY_3));
+      lines.push('Licensed under: Creative Commons Attribution ' + versionLabel + ': ' + licenceUrl);
       lines.push('Changes: trimmed, edited or mixed as needed for this video.');
       lines.push('');
     });
