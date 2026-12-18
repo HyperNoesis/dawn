@@ -7,7 +7,7 @@ const L = require('../../js/ed/s47-music-logic.js');
 const defaultTrack = L.fromAudius({
   id: 'track-default', title: 'Default OML track', duration: 92,
   user: { id: 'artist-1', name: 'Test Artist', handle: 'test-artist' },
-  is_streamable: true, is_stream_gated: false,
+  is_streamable: true, is_stream_gated: false, license: 'Audius Open Music License',
   permalink: '/test-artist/default-track',
   artwork: { _480x480: 'https://cdn.example.test/cover.jpg' },
   copyright_line: '(C) 2026 Test Artist'
@@ -48,13 +48,15 @@ async function run() {
     if (parsed.pathname.endsWith('/v1/tracks/track-export')) {
       data = {
         id: 'track-export', title: 'Export track', duration: 48,
-        is_streamable: true, user: { id: 'artist-2', name: 'Export Artist' },
+        is_streamable: true, license: 'Audius Open Music License',
+        user: { id: 'artist-2', name: 'Export Artist' },
         copyright_line: '(C) 2026 Export Artist', permalink: '/export-artist/export-track'
       };
     } else if (parsed.pathname.endsWith('/v1/tracks/track-default')) {
       data = {
         id: 'track-default', title: 'Default OML track', duration: 92,
-        is_streamable: true, user: { id: 'artist-1', name: 'Test Artist' },
+        is_streamable: true, license: 'Audius Open Music License',
+        user: { id: 'artist-1', name: 'Test Artist' },
         permalink: '/test-artist/default-track', copyright_line: '(C) 2026 Test Artist'
       };
     } else if (parsed.pathname.endsWith('/v1/tracks/search')) {
