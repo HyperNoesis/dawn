@@ -309,10 +309,40 @@
     f.urls.forEach((u, k) => { const ts = (k + 0.5) * a.dur / n, left = M.ltAt(c, ts) * S.pps - tw / 2; if (left + tw < 0 || left > wpx || !u) return; strip.append(h('img', { src: u, draggable: 'false', style: 'left:' + left + 'px;width:' + tw + 'px' })); });
   }
   async function fillWave(cv, c) {
-    const blob = S.blobs[c.assetId]; if (!blob) return; const pk = await Store.peaks(c.assetId, blob), W = Math.min(3000, Math.max(8, Math.round(c.dur * S.pps)));
-    cv.width = W; cv.style.width = (c.dur * S.pps) + 'px'; const x = cv.getContext('2d'), H = cv.height; x.fillStyle = 'rgba(255,255,255,.85)';
-    if (!pk) { x.fillRect(0, H / 2 - 1, W, 2); return; }
-    for (let px = 0; px < W; px += 2) { const ts = M.srcAt(c, (px / W) * c.dur), v = pk[Math.floor(ts * 20)] || 0, hh = Math.max(1.5, v * H * 0.92); x.fillRect(px, (H - hh) / 2, 1, hh); }
+    const blob = S.blobs[c.assetId], asset = S.p.assets[c.assetId];
+    let pk = null;
+    if (blob) {
+      pk = await Store.peaks(c.assetId, blob);
+    } else if (asset && asset.audius && root.EdAudius && root.EdAudius.getWaveform) {
+      if (Array.isArray(asset.audius.waveform)) pk = asset.audius.waveform;
+      else {
+        const engineAsset = S.eng && S.eng.assets[c.assetId];
+        if (engineAsset) {
+          if (!engineAsset.waveformPromise) {
+            engineAsset.waveformPromise = root.EdAudius.getWaveform(asset.audius.trackId, asset.dur)
+              .then((peaks) => {
+                engineAsset.waveformPromise = null;
+                if (peaks && peaks.length) {
+                  asset.audius.waveform = Array.from(peaks);
+                  queueSave();
+                }
+                return peaks;
+              }).catch(() => { engineAsset.waveformPromise = null; return null; });
+          }
+          pk = await engineAsset.waveformPromise;
+        }
+      }
+    }
+    const W = Math.min(3000, Math.max(8, Math.round(c.dur * S.pps)));
+    cv.width = W; cv.style.width = (c.dur * S.pps) + 'px';
+    const x = cv.getContext('2d'), H = cv.height; x.fillStyle = 'rgba(255,255,255,.85)';
+    if (!pk || !pk.length) { x.fillRect(0, H / 2 - 1, W, 2); return; }
+    for (let px = 0; px < W; px += 2) {
+      const ts = M.srcAt(c, (px / W) * c.dur);
+      const index = blob ? Math.floor(ts * 20) : Math.floor(ts * 20);
+      const v = pk[index] || 0, hh = Math.max(1.5, v * H * 0.92);
+      x.fillRect(px, (H - hh) / 2, 1, hh);
+    }
   }
   function snapPt(t, ignore) {
     if (S.snapOff) return t;
