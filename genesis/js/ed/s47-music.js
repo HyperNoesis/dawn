@@ -260,12 +260,13 @@
           setStatus(status, error && error.message ? error.message : 'This track could not be added.');
         } finally { add.disabled = !L.exportEligibility(track).allowed; }
       });
-      const row = h('article', { class: 'music-track' },
+      const row = h('article', { class: 'music-track', 'data-track-id': track.id },
         coverNode(track.cover),
         h('div', { class: 'music-track-copy' },
           h('b', { class: 'music-track-title' }, track.title),
           h('span', { class: 'music-track-artist mut small' }, track.artist),
-          h('span', { class: 'music-track-meta mut small' }, [track.genre, L.time(track.duration)].filter(Boolean).join(' · ')),
+          h('span', { class: 'music-track-meta mut small' }, [track.genre, L.time(track.duration),
+            track.downloadable ? 'Downloads enabled on Audius' : 'Downloads unavailable'].filter(Boolean).join(' · ')),
           h('span', { class: 'music-track-rights mut small' }, rights.reason)
         ),
         h('div', { class: 'music-track-actions' }, playButton, saved, add),
