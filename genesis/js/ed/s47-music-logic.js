@@ -11,7 +11,7 @@
   const CC_BY_3 = 'https://creativecommons.org/licenses/by/3.0/';
   const CC_BY_4 = 'https://creativecommons.org/licenses/by/4.0/';
   const configuredProxy = root.VS && root.VS.config && typeof root.VS.config.ccMixterApiBase === 'string'
-    ? root.VS.config.ccMixterApiBase.trim().replace(/\\/+$/, '') : '';
+    ? root.VS.config.ccMixterApiBase.trim().replace(/\/+$/, '') : '';
   const API = configuredProxy ? configuredProxy + '/api/tracks' : SITE + '/api/query';
   const PROXY_BASE = configuredProxy;
   const PAGE_SIZE = 20;
