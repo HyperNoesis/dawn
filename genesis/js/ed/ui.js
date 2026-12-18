@@ -74,7 +74,7 @@
   function undo() { const s = S.hist.undo(M.snap(S.p)); if (s) { M.restore(S.p, s); changed(); } }
   function redo() { const s = S.hist.redo(M.snap(S.p)); if (s) { M.restore(S.p, s); changed(); } }
   function saveState(t) { const el = $('#saveState'); if (el) el.textContent = t === 'Saved' && navigator.onLine === false ? 'Offline, saved on device' : t; }
-  function queueSave() {
+  function queueSaveCore() {
     clearTimeout(S.saveT); saveState('Saving');
     S.saveT = setTimeout(async () => {
       if (!S.p) return;
@@ -128,6 +128,15 @@
     if (n) { S.hist.push(snap); S.mediaSel.clear(); S.tool = null; S.sel = firstNew; changed(); fitStage(); toast(n + (n === 1 ? ' item added' : ' items added')); }
     return n;
   }
+
+
+  /* Extension hooks. Modules loaded after this file cannot patch the local render functions by replacing
+     EdUI.renderTools etc., because internal callers use the local bindings. They register here instead. */
+  const HOOKS = { beforeSave: [], beforeTimeline: [], afterTimeline: [], afterTools: [] };
+  const runHooks = (list) => { for (const fn of list) { try { fn(); } catch (e) { if (root.console) root.console.error(e); } } };
+  function queueSave() { runHooks(HOOKS.beforeSave); return queueSaveCore.apply(this, arguments); }
+  function renderTimeline() { runHooks(HOOKS.beforeTimeline); const r = renderTimelineCore.apply(this, arguments); runHooks(HOOKS.afterTimeline); return r; }
+  function renderTools() { const r = renderToolsCore.apply(this, arguments); runHooks(HOOKS.afterTools); return r; }
 
   /* ---------- toolbar ---------- */
   const ROOT = [['media', 'Media', 'film'], ['text', 'Text', 'text'], ['audio', 'Audio', 'music'], ['effects', 'Effects', 'sparkles'], ['captions', 'Captions', 'caption'], ['canvas', 'Ratio', 'crop'], ['sticker', 'Stickers', 'smile'], ['overlay', 'Overlay', 'layers'], ['filters', 'Filters', 'wand'], ['adjust', 'Adjust', 'sliders'], ['brand', 'Brand', 'sparkles']];
@@ -294,7 +303,7 @@
     edit(() => { const set = new Set((S.p.markers || []).map((m) => Math.round(m * 100) / 100)); bs.forEach((t) => set.add(Math.round(t * 100) / 100)); S.p.markers = Array.from(set).sort((a, b) => a - b); });
     toast(bs.length ? bs.length + ' beat markers added. Cuts will snap to them' : 'No clear beats found');
   }
-  function renderTools() {
+  function renderToolsCore() {
     updProCount();
     const bar = $('#tools'); bar.innerHTML = ''; const acts = actions();
     const btn = (id, label, icon, fn) => h('button', { class: 'tool' + (S.tool === id ? ' on' : ''), onclick: () => { if (fn) fn(); else if (id === 'overlay') openTool('media', { overlay: true }); else openTool(id); } }, I(icon, 22), h('span', null, label));
@@ -310,7 +319,7 @@
 
   /* ---------- timeline ---------- */
   const tkf = (t) => { const m = Math.floor(t / 60), s = t - m * 60; return m ? m + ':' + String(Math.floor(s)).padStart(2, '0') : (s % 1 ? s.toFixed(1) : s) + 's'; };
-  function renderTimeline() {
+  function renderTimelineCore() {
     const sc = $('#tlScroll'), inner = $('#tlInner'), vw = S.vw = sc.clientWidth || 360, dur = Math.max(M.duration(S.p), 4);
     inner.style.width = (vw + dur * S.pps + vw * 0.5) + 'px'; inner.innerHTML = '';
     const ru = h('div', { class: 'tl-ruler' }), steps = [0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300], step = steps.find((s) => s * S.pps >= 64) || 300;
@@ -617,5 +626,5 @@
     try { const q = new URLSearchParams(location.search), rid = q.get('rec'), pid = q.get('project'); if (rid || pid) history.replaceState(null, '', location.pathname); if (rid) openFromRecording(rid,pid); else if (pid) openById(pid); } catch (_) { /* ignore */ }
   }
 
-  root.EdUI = { kit, seekTo, S, M, Store, $, h, I, ic, PANELS, toast, modal, askText, confirmBox, busy, edit, live, liveStruct, beginLive, endLive, changed, renderSheet, renderTimeline, renderTools, openTool, closeTool, selClip, selectClip, importBlobs, openFromRecording, openProject, renderHome, updUndo, fitStage, panelTick, queueSave, updPlay, boot, openExport: null };
+  root.EdUI = { hooks: HOOKS, kit, seekTo, S, M, Store, $, h, I, ic, PANELS, toast, modal, askText, confirmBox, busy, edit, live, liveStruct, beginLive, endLive, changed, renderSheet, renderTimeline, renderTools, openTool, closeTool, selClip, selectClip, importBlobs, openFromRecording, openProject, renderHome, updUndo, fitStage, panelTick, queueSave, updPlay, boot, openExport: null };
 })(window);

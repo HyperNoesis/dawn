@@ -404,39 +404,20 @@
     ]);
   }
 
-  /* Keep the active sequence snapshot in sync whenever the editor schedules a project save.
-     This covers ordinary edits, live adjustments and other code paths that do not call the timeline manager. */
-  if (typeof U.queueSave === 'function' && !U.queueSave._deviceIntelligence) {
-    const queueSave = U.queueSave;
-    U.queueSave = function () {
-      if (S.p && Array.isArray(S.p.sequences)) persistSequence(S.p);
-      return queueSave.apply(this, arguments);
-    };
-    U.queueSave._deviceIntelligence = true;
-  }
-
-  if (!U.renderTimeline._deviceIntelligence) {
-    const renderTimeline = U.renderTimeline;
-    U.renderTimeline = function () {
-      if (S.p) ensureSequences(S.p);
-      const result = renderTimeline.apply(this, arguments);
-      decorateTrackLanes();
-      return result;
-    };
-    U.renderTimeline._deviceIntelligence = true;
-  }
-  if (U.renderTools && !U.renderTools._deviceIntelligence) {
-    const renderTools = U.renderTools;
-    U.renderTools = function () {
-      const result = renderTools.apply(this, arguments);
+  /* Keep the active sequence snapshot in sync whenever the editor schedules a project save,
+     and decorate lanes/toolbar after each render. Registered through EdUI.hooks because the editor's
+     internal callers use local bindings that replacing EdUI.renderTools/renderTimeline/queueSave would not reach. */
+  if (U.hooks) {
+    U.hooks.beforeSave.push(() => { if (S.p && Array.isArray(S.p.sequences)) persistSequence(S.p); });
+    U.hooks.beforeTimeline.push(() => { if (S.p) ensureSequences(S.p); });
+    U.hooks.afterTimeline.push(decorateTrackLanes);
+    U.hooks.afterTools.push(() => {
       const bar = root.document && root.document.querySelector('#tools');
       if (bar && !bar.querySelector('[data-device-hub]')) {
         bar.append(h('button', { class: 'tool', 'data-device-hub': 'true', title: 'Device intelligence', onclick: openDeviceHub },
           h('span', { class: 'ic' }, '◈'), h('span', null, 'Device')));
       }
-      return result;
-    };
-    U.renderTools._deviceIntelligence = true;
+    });
   }
 
   if (U.PANELS.media && !U.PANELS.media._deviceIntelligence) {
