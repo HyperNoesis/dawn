@@ -229,7 +229,7 @@ dl.meta{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0;font-s
 .music-powered{font-size:.75rem;color:var(--key);text-decoration:none;white-space:nowrap}
 .music-controls{display:grid;grid-template-columns:minmax(0,1fr) minmax(105px,132px);gap:8px;align-items:center}
 .music-controls .txt{min-width:0;width:100%}
-.music-genre{width:100%;min-width:0;height:40px;padding:0 9px;border:1px solid var(--line);border-radius:9px;background:var(--raised);color:var(--fg);font:inherit;font-size:.8rem}
+.music-genre{width:100%;min-width:0;height:40px;padding:0 9px;border:1px solid var(--line);border-radius:9px;background:var(--raised);color:var(--text);font:inherit;font-size:.8rem}
 .music-results-title{font-size:.82rem;font-weight:700;margin:2px 1px 0}
 .music-status{min-height:15px;margin:0 1px}
 .music-results{display:flex;flex-direction:column;gap:6px;min-width:0}
