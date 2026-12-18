@@ -30,7 +30,11 @@ AUD = [
      "artwork": {}, "permalink": "/tunde/lagos-nights"},
     {"id": "a2", "title": "Open Road", "duration": 180, "genre": "Pop",
      "isStreamable": "true", "user": {"name": "Ada", "handle": "ada"},
-     "artwork": {}, "permalink": "/ada/open-road"}
+     "artwork": {}, "permalink": "/ada/open-road"},
+    {"id": "a3", "title": "OML Cleared Track", "duration": 150, "genre": "Afrobeats",
+     "isStreamable": "true", "license": "Audius Open Music License", "isDownloadable": True,
+     "user": {"name": "Mira", "handle": "mira"},
+     "artwork": {}, "permalink": "/mira/oml-track"}
 ]
 calls = []
 def route(r):
@@ -40,7 +44,9 @@ def route(r):
         return r.fulfill(status=200, body=WAV, content_type="audio/wav",
                          headers={"access-control-allow-origin": "*"})
     if "api.audius.co" in url:
-        if "/search" in url and "lagos" in url.lower():
+        if "/v1/tracks/a3" in url:
+            data = AUD[2]
+        elif "/search" in url and "lagos" in url.lower():
             data = [AUD[0]]
         elif "/search" in url:
             data = []
@@ -84,9 +90,10 @@ with sync_playwright() as p:
           "CC BY 4.0" in rights_row.inner_text() and
           "Downloads enabled on Audius" in rights_row.inner_text())
     check("downloadability is not presented as video-export permission",
-          "Video export: rights not verified" in rights_row.inner_text())
-    check("no misleading download-to-timeline button",
-          page.locator(".genesis-music [data-act='add-track']").count() == 0)
+          "Alternative licence requires separate rights review" in rights_row.inner_text())
+    check("alternative-licence track cannot be inserted for video export",
+          rights_row.locator(".music-add").is_disabled() and
+          rights_row.locator(".music-add").inner_text() == "Add to timeline")
 
     page.click(".music-track [data-play-track]")
     page.wait_for_function("()=>!document.querySelector('.music-player').hidden", timeout=5000)
@@ -114,6 +121,30 @@ with sync_playwright() as p:
     check("search filters Audius results", page.locator(".music-track").count() == 1)
     check("genre filter remains compact and usable",
           page.locator("select[aria-label='Filter by genre'] option").count() >= 8)
+
+    # A track with an explicit Audius OML signal can enter the native editor timeline.
+    page.fill("input[aria-label='Search Audius music']", "")
+    page.wait_for_function("()=>document.querySelectorAll('.music-track').length===3", timeout=5000)
+    cleared = page.locator(".music-track[data-track-id='audius:a3']")
+    check("explicit OML track is eligible for native timeline insertion",
+          not cleared.locator(".music-add").is_disabled())
+    before_add = page.evaluate(clip_count)
+    cleared.locator(".music-add").click()
+    page.wait_for_function(
+        "()=>Object.values(EdUI.S.p.assets).some(a=>a.audius&&a.audius.providerId==='a3')",
+        timeout=10000
+    )
+    check("OML track is inserted as a native Genesis audio asset",
+          page.evaluate(clip_count) == before_add + 1)
+    refreshed = page.evaluate("""async () => {
+      const pair = Object.entries(EdUI.S.p.assets).find(([,a]) => a.audius && a.audius.providerId === 'a3');
+      const id = pair[0];
+      EdUI.S.eng.assets[id].url = 'https://expired.example.test/old-stream';
+      await EdMusicLogic.prepareProjectStreams(EdUI.S.eng);
+      return EdUI.S.eng.assets[id].url;
+    }""")
+    check("export preflight refreshes the current Audius stream",
+          "/v1/tracks/a3/stream" in refreshed and "expired.example.test" not in refreshed)
 
     page.evaluate("()=>{EdUI.S.tool='audio';EdUI.renderSheet()}")
     page.wait_for_selector("button:has-text('Import audio file')")
