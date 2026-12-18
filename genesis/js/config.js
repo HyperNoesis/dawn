@@ -24,9 +24,6 @@ window.VS.config = {
   payLinks: { pro: '' },
   // Bank transfer details shown on Plans (subscription.html). accountName is what the customer sees in their bank app: make it match the account exactly.
   bank: { bankName: 'Moniepoint', accountName: 'Jrock12', accountNumber: '8262363207' },
-  // Optional Audius developer API key (safe for browser use per Audius docs). Leave blank for anonymous read-only access.
-  // NEVER put an Audius Bearer Token here; that token is backend-only.
-  audiusApiKey: '',
   // Free key from klipy.com/developers switches on GIF search in the video editor for everyone.
   gifKey: 'eq5yozkrW036NtuX4oZmBLPYcpc2YUjNSPeX3WfUWfQSwHgXg2wYM3Uosf6r6J5D',
   supabaseUrl: 'https://fjeutowxlscqgjcobqmd.supabase.co',

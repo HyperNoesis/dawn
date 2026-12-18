@@ -1,186 +1,388 @@
-/* Music in the Audio panel: Discover (Audius), Free for video (ccMixter), Saved, and a mini player.
-   Logic and the shape of each service's answer: s47-music-logic.js. Nothing is bundled and nothing is stored on a server. */
+/* ccMixter music browser for the Genesis Editor Audio panel.
+   Previews use ccMixter's licensed audio files. Add to timeline downloads the
+   track into the project so edit, playback, save/reopen and export are local. */
 (function (root) {
   'use strict';
-  const U = root.EdUI, L = root.EdMusicLogic; if (!U || !U.PANELS.audio || !L) return;
-  const h = U.h, toast = U.toast, KEY = 'genesis.music.saved', PAGE = 30;
-  const view = { tab: 'discover', genre: '', q: '', src: 'all', usable: false };
-  const read = () => { try { const v = JSON.parse(localStorage.getItem(KEY)); return Array.isArray(v) ? v : []; } catch (_) { return []; } };
-  const write = (v) => { try { localStorage.setItem(KEY, JSON.stringify(v.slice(0, 200))); } catch (_) { /* private mode: not kept */ } };
-  const cache = new Map();
-  const audio = new Audio(); audio.preload = 'none'; let queue = [], cur = null, onTick = () => {};
+  const U = root.EdUI, L = root.EdMusicLogic;
+  if (!U || !U.PANELS || !U.PANELS.audio || !L) return;
 
-  function audiusApiKey() {
-    const cfg = root.VS && root.VS.config;
-    return cfg && typeof cfg.audiusApiKey === 'string' ? cfg.audiusApiKey.trim() : '';
-  }
-  async function json(url) {
-    const cached = cache.get(url), now = Date.now();
-    if (cached && now - cached.at < 5 * 60 * 1000) return cached.data;
-    if (cached) cache.delete(url);
-    const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 10000);
-    const isAudius = /^https:\/\/api\.audius\.co\//i.test(url);
-    const parsed = new URL(url);
-    const hosts = isAudius
-      ? [parsed.origin, 'https://discoveryprovider.audius.co']
-      : [parsed.origin];
-    const headers = { Accept: 'application/json' };
-    const key = audiusApiKey();
-    if (isAudius && key) headers['x-api-key'] = key;
-    let lastError = null;
+  const h = U.h, PAGE = L.PAGE_SIZE || 20;
+  const audio = new Audio();
+  audio.preload = 'none';
+  let current = null, ticket = 0, requestController = null, playbackSequence = 0;
+  let tick = () => {};
+  const STORE_KEY = 'genesis.ccmixter.music-library.v1';
+  const library = readLibrary();
+
+  function readLibrary() {
     try {
-      for (let i = 0; i < hosts.length; i++) {
-        try {
-          const target = hosts[i] + parsed.pathname + parsed.search;
-          const r = await fetch(target, { signal: ctl.signal, headers });
-          if (!r.ok) {
-            if (r.status === 429) { lastError = new Error('Audius is rate-limiting music searches. Try again shortly.'); continue; }
-            if (r.status >= 500 && i + 1 < hosts.length) { lastError = new Error('Audius is temporarily unavailable.'); continue; }
-            throw new Error(r.status === 401 || r.status === 403
-              ? 'Audius rejected the API key. Check VS.config.audiusApiKey.'
-              : 'The music service did not answer (' + r.status + ').');
-          }
-          const data = await r.json();
-          cache.set(url, { at: Date.now(), data });
-          if (cache.size > 100) cache.delete(cache.keys().next().value);
-          return data;
-        } catch (e) {
-          lastError = e;
-          if (i + 1 >= hosts.length || (e && e.name === 'AbortError')) break;
-        }
-      }
-      if (lastError && lastError.name === 'AbortError') throw new Error('Audius is taking too long. Try again.');
-      if (lastError instanceof TypeError) throw new Error('Music needs an internet connection.');
-      throw lastError || new Error('The music service is unavailable right now.');
-    } finally { clearTimeout(timer); }
-  }
-  const qs = (o) => new URLSearchParams(Object.keys(o).filter((k) => o[k] !== '' && o[k] != null).reduce((a, k) => (a[k] = o[k], a), {})).toString();
-
-  async function audius(offset) {
-    const base = { limit: PAGE, offset, app_name: L.APP };
-    const d = await json(L.AUDIUS + (view.q ? '/v1/tracks/search?' + qs(Object.assign({ query: view.q }, base)) : '/v1/tracks/trending?' + qs(Object.assign({ time: 'week', genre: view.genre }, base))));
-    return (d.data || []).map(L.fromAudius).filter(Boolean);
-  }
-  /* "Free to use": keep paging Audius until enough tracks with a free licence turn up (most tracks are all rights reserved) */
-  async function audiusUsable(offset) {
-    let out = [], o = offset, n = 0; while (out.length < PAGE / 2 && n++ < 4) { const got = await audius(o); if (!got.length) break; out = out.concat(got.filter((t) => t.licence.free)); o += PAGE; }
-    return { got: out, next: o };
-  }
-  async function mixter() {
-    const d = await json('https://ccmixter.org/api/query?' + qs(view.q ? { f: 'json', limit: 30, sort: 'rank', search: view.q, search_type: 'any' } : { f: 'json', limit: 30, sort: 'rank', tags: 'instrumental' }));
-    return (Array.isArray(d) ? d : []).map(L.fromMixter).filter(Boolean);
-  }
-  async function freeTracks() {
-    const jobs = [['ccmixter', mixter]];
-    const done = await Promise.allSettled(jobs.map(([, f]) => f())), ok = done.filter((x) => x.status === 'fulfilled');
-    if (!ok.length) throw done[0].reason;
-    return L.mixFree(ok.map((x) => x.value));
-  }
-
-  /* ---------- player ---------- */
-  function play(t, list) {
-    if (cur && cur.id === t.id && !audio.paused) { audio.pause(); return; }
-    if (!(cur && cur.id === t.id)) { cur = t; queue = list || [t]; audio.src = t.stream; }
-    audio.play().catch(() => { toast('This track could not be played. Try another.'); });
-    onTick();
-  }
-  audio.addEventListener('ended', () => { const i = queue.findIndex((x) => cur && x.id === cur.id); if (i >= 0 && queue[i + 1]) play(queue[i + 1], queue); else onTick(); });
-  ['play', 'pause', 'timeupdate', 'loadedmetadata', 'error'].forEach((e) => audio.addEventListener(e, () => onTick()));
-
-  async function add(t, btn) {
-    if (!t.licence.free && !(await U.confirmBox(
-      'No verified export licence',
-      'Genesis cannot verify video-use rights for "' + t.title + '". Add it only if you have separate permission or a licence that allows synchronising it into this video and distributing the export. This confirmation is your responsibility, not a licence from Audius.',
-      'I have permission'
-    ))) return;
-    btn.disabled = true; const label = btn.textContent; btn.textContent = '…';
-    try {
-      const r = await fetch(t.stream);
-      if (!r.ok) throw new Error('The audio stream returned ' + r.status + '.');
-      const blob = await r.blob();
-      const rights = {
-        provider: t.src,
-        providerTrackId: t.providerId || t.id,
-        title: t.title,
-        artist: t.artist,
-        sourceUrl: t.page || '',
-        licenceLabel: t.licence.label,
-        licenceUrl: t.licenceUrl || '',
-        rightsBasis: t.licence.kind || 'user-confirmed',
-        attribution: L.credit(t),
-        addedAt: new Date().toISOString()
+      const value = JSON.parse(localStorage.getItem(STORE_KEY) || '{}');
+      return {
+        saved: Array.isArray(value.saved) ? value.saved : [],
+        recent: Array.isArray(value.recent) ? value.recent : []
       };
-      const added = await U.importBlobs(
-        [{ blob, name: L.fileName(t.title) + '.' + t.ext }],
-        { at: U.S.eng.t, audio: true, mark: (clip) => { clip.musicSource = rights; } }
-      );
-      if (!added) throw new Error('The track could not be added to the timeline.');
-      try {
-        await navigator.clipboard.writeText(L.credit(t));
-        toast('Added to your Audio timeline. Required music credit copied.');
-      } catch (_) {
-        toast('Added to your Audio timeline. Music credit: ' + L.credit(t));
+    } catch (_) { return { saved: [], recent: [] }; }
+  }
+  function writeLibrary() {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(library)); }
+    catch (_) { U.toast('Your saved music could not be stored on this device.'); }
+  }
+  function compact(track) {
+    return {
+      providerId: String(track.providerId), title: track.title, artist: track.artist,
+      artistHandle: track.artistHandle || '', cover: track.cover || '',
+      duration: track.duration || 0, genre: track.genre || '', tags: track.tags || [],
+      description: track.description || '', page: track.page || L.SITE,
+      downloadUrl: track.downloadUrl || '', licence: track.licence || 'CC BY',
+      licenceUrl: track.licenceUrl || L.CC_BY_3, licenceVersion: track.licenceVersion || 3,
+      queryLicence: 'by'
+    };
+  }
+  function restoreTrack(item) {
+    if (!item || !item.providerId) return null;
+    return Object.assign({ provider: 'ccMixter', id: 'ccmixter:' + item.providerId,
+      previewUrl: item.downloadUrl, downloadable: !!item.downloadUrl, videoExportEligible: true }, item);
+  }
+  function isSaved(id) { return library.saved.some((t) => t.providerId === String(id)); }
+  function remember(track) {
+    const item = compact(track);
+    library.recent = [item].concat(library.recent.filter((t) => t.providerId !== item.providerId)).slice(0, 50);
+    writeLibrary();
+  }
+  function toggleSaved(track) {
+    const id = String(track.providerId);
+    if (isSaved(id)) library.saved = library.saved.filter((t) => t.providerId !== id);
+    else library.saved = [compact(track)].concat(library.saved).slice(0, 150);
+    writeLibrary();
+    return isSaved(id);
+  }
+  function status(node, value) { if (node) node.textContent = value || ''; }
+  function safeCover(value) {
+    if (typeof value !== 'string' || !value) return '';
+    try {
+      const u = new URL(value);
+      return u.protocol === 'https:' ? u.href : '';
+    } catch (_) { return ''; }
+  }
+  function copyText(value) {
+    const text = String(value || '');
+    if (!text) return Promise.reject(new Error('There is no attribution text to copy.'));
+    if (root.navigator && root.navigator.clipboard && root.navigator.clipboard.writeText) {
+      return root.navigator.clipboard.writeText(text);
+    }
+    const input = h('textarea', { value: text, readonly: true });
+    input.style.position = 'fixed'; input.style.opacity = '0';
+    root.document.body.append(input); input.select();
+    const ok = root.document.execCommand && root.document.execCommand('copy');
+    input.remove();
+    return ok ? Promise.resolve() : Promise.reject(new Error('Clipboard access is unavailable.'));
+  }
+  function creditText(track) {
+    return [
+      'Music: ' + track.title + ' by ' + track.artist,
+      'Source: ' + track.page,
+      'Licensed under: Creative Commons Attribution ' +
+        (track.licenceVersion === 2.5 ? '2.5' : (track.licenceVersion === 4 ? '4.0' : '3.0')) +
+        ': ' + (track.licenceUrl || (track.licenceVersion === 2.5 ? L.CC_BY_25 : (track.licenceVersion === 4 ? L.CC_BY_4 : L.CC_BY_3))),
+      'Changes: trimmed, edited or mixed for this video.'
+    ].join('\n');
+  }
+
+  function stopPreview() {
+    playbackSequence++;
+    try { audio.pause(); audio.removeAttribute('src'); audio.load(); } catch (_) {}
+    current = null;
+    tick();
+  }
+  async function play(track) {
+    if (!track || !track.previewUrl) {
+      U.toast('A preview file is not available for this track.');
+      return;
+    }
+    if (current && current.providerId === track.providerId) {
+      if (!audio.paused) { audio.pause(); tick(); return; }
+      try { await audio.play(); remember(track); tick(); return; }
+      catch (_) { /* reload a fresh source below */ }
+    }
+    const mine = ++playbackSequence;
+    if (U.S && U.S.eng && U.S.eng.playing) {
+      U.S.eng.pause();
+      if (U.updPlay) U.updPlay();
+    }
+    current = track;
+    tick();
+    audio.removeAttribute('crossorigin');
+    audio.src = track.previewUrl;
+    audio.load();
+    try {
+      await audio.play();
+      if (mine !== playbackSequence) return;
+      remember(track);
+      tick();
+    } catch (_) {
+      if (mine === playbackSequence) {
+        stopPreview();
+        U.toast('This ccMixter preview could not be played. Try another track or open it on ccMixter.');
       }
-    } catch (e) {
-      toast(e && e.message ? e.message : 'This track could not be added. Try another.');
-    } finally { btn.disabled = false; btn.textContent = label; }
+    }
+  }
+  audio.addEventListener('play', () => tick());
+  audio.addEventListener('pause', () => tick());
+  audio.addEventListener('timeupdate', () => tick());
+  audio.addEventListener('loadedmetadata', () => tick());
+  audio.addEventListener('ended', () => { try { audio.currentTime = 0; } catch (_) {} tick(); });
+  audio.addEventListener('error', () => {
+    if (current) status(document.querySelector('.music-status'), 'This preview could not be loaded. The original track page is available below.');
+    tick();
+  });
+
+  /* A project playing takes over the audio stage; previews must never layer over it. */
+  if (root.EdEngine && root.EdEngine.prototype && !root.EdEngine.prototype.__ccMixterPreviewSync) {
+    const originalPlay = root.EdEngine.prototype.play;
+    root.EdEngine.prototype.play = function () {
+      stopPreview();
+      return originalPlay.apply(this, arguments);
+    };
+    root.EdEngine.prototype.__ccMixterPreviewSync = true;
   }
 
   function section() {
-    let saved = read(), items = [], ticket = 0, offset = 0, timer = 0;
-    const list = h('div', { 'data-lib': 'browse' }), note = h('p', { class: 'mut small', 'aria-live': 'polite' }), foot = h('p', { class: 'mut small' }),
-      more = h('button', { class: 'btn', hidden: true, 'data-act': 'more', onclick: () => load(true) }, 'Show more');
-    /* mini player */
-    const pTitle = h('b'), pSub = h('span', { class: 'mut small' }), pBtn = h('button', { class: 'btn', 'data-act': 'player-toggle', 'aria-label': 'Play or pause', onclick: () => cur && play(cur, queue) }, '▶'),
-      pNext = h('button', { class: 'btn', 'aria-label': 'Next track', onclick: () => { const i = queue.findIndex((x) => cur && x.id === cur.id); if (queue[i + 1]) play(queue[i + 1], queue); } }, '⏭'),
-      pSeek = h('input', { type: 'range', min: 0, max: 1000, value: 0, 'aria-label': 'Position', style: 'width:100%', oninput: () => { if (audio.duration) audio.currentTime = audio.duration * pSeek.value / 1000; } }),
-      bar = h('div', { class: 'sfxrow', 'data-box': 'player', hidden: true, style: 'position:sticky;top:0;z-index:2;background:var(--bg,#111);flex-wrap:wrap' }, h('div', { class: 'nm' }, pTitle, pSub), pBtn, pNext, h('div', { style: 'flex-basis:100%' }, pSeek));
-    onTick = () => {
-      bar.hidden = !cur; if (!cur) return; pTitle.textContent = cur.title; pSub.textContent = cur.artist + ' · ' + L.mmss(audio.currentTime) + (audio.duration ? ' / ' + L.mmss(audio.duration) : '');
-      pBtn.textContent = audio.paused ? '▶' : '⏸'; if (audio.duration && document.activeElement !== pSeek) pSeek.value = Math.round(1000 * audio.currentTime / audio.duration);
-      list.querySelectorAll('[data-play]').forEach((b) => { b.textContent = cur.id === b.dataset.play && !audio.paused ? '⏸' : '▶'; });
-    };
+    const view = { tab: 'discover', query: '', genre: '', offset: 0, loading: false };
+    let tracks = [], searchTimer = 0;
+    const shell = h('section', { class: 'genesis-music' });
+    const top = h('div', { class: 'music-top' },
+      h('div', { class: 'music-brand' },
+        h('span', { class: 'music-eyebrow' }, 'GENESIS MUSIC LIBRARY'),
+        h('b', null, 'Find your soundtrack'),
+        h('span', { class: 'mut small' }, 'Free CC BY music you can add to your edit and export.')
+      ),
+      h('a', { class: 'music-powered', href: 'https://ccmixter.org/', target: '_blank', rel: 'noopener noreferrer' }, 'ccMixter ↗')
+    );
 
-    function row(t) {
-      const isSaved = () => saved.some((x) => x.id === t.id);
-      const cover = t.cover ? h('img', { src: t.cover, alt: '', loading: 'lazy', style: 'width:52px;height:52px;border-radius:8px;flex:none;object-fit:cover', onerror: function () { this.replaceWith(root.EdCovers.art(t.title, t.artist)); } }) : root.EdCovers.art(t.title, t.artist);
-      const heart = h('button', { class: 'fav' + (isSaved() ? ' on' : ''), 'data-act': 'save', 'aria-label': 'Save ' + t.title, 'aria-pressed': String(isSaved()), onclick: () => {
-        saved = isSaved() ? saved.filter((x) => x.id !== t.id) : [t].concat(saved); write(saved); heart.textContent = isSaved() ? '♥' : '♡'; heart.classList.toggle('on', isSaved()); heart.setAttribute('aria-pressed', String(isSaved()));
-        if (view.tab === 'saved') load(); } }, isSaved() ? '♥' : '♡');
-      return h('div', { class: 'sfxrow', 'data-track': t.title, 'data-src': t.src }, cover,
-        h('div', { class: 'nm' }, h('b', null, t.title), h('span', { class: 'mut small' }, t.artist + (t.dur ? ' · ' + L.mmss(t.dur) : '')), h('span', { class: 'mut small', 'data-licence': t.licence.free ? 'free' : 'locked' }, (t.licence.free ? '✓ ' : '⚠ ') + t.licence.label)),
-        h('button', { class: 'btn', 'data-play': t.id, 'aria-label': 'Play ' + t.title, onclick: () => play(t, items) }, cur && cur.id === t.id && !audio.paused ? '⏸' : '▶'), heart,
-        h('button', { class: 'btn', 'data-act': 'add-track', onclick: (e) => add(t, e.currentTarget) }, 'Add'));
-    }
-    async function load(append) {
-      const mine = ++ticket; if (!append) { offset = 0; items = []; list.textContent = ''; }
-      more.hidden = true; note.textContent = 'Loading…';
-      foot.textContent = view.tab === 'discover' ? 'Audius discovery. Tracks covered by the default Open Music License (OML) can be added with creator/source attribution. A track with an alternative or restrictive licence is flagged; check its terms before exporting. Track credits are copied when added.'
-        : view.tab === 'free' ? 'Only ccMixter tracks with an explicit CC0 or CC BY licence are shown here. Attribution is copied when you add a track; non-commercial, no-derivatives, ShareAlike and unknown terms are excluded.' : 'Tracks you saved on this device.';
-      try {
-        let got;
-        if (view.tab === 'saved') { got = saved.filter((t) => !view.q || (t.title + ' ' + t.artist).toLowerCase().includes(view.q.toLowerCase())); }
-        else if (view.tab === 'discover' && view.usable) { const r = await audiusUsable(offset); got = r.got; offset = r.next - PAGE; } else if (view.tab === 'discover') got = await audius(offset); else got = await freeTracks();
-        if (mine !== ticket) return;
-        const seen = new Set(items.map((t) => t.id)); got = got.filter((t) => !seen.has(t.id) && seen.add(t.id)); items = items.concat(got); got.forEach((t) => list.append(row(t)));
-        offset += PAGE; more.hidden = view.tab !== 'discover' || got.length < PAGE / 2;
-        note.textContent = items.length ? '' : view.tab === 'saved' ? 'Tap ♡ on a track to keep it here.' : 'Nothing found. Try another word.';
-      } catch (e) { if (mine === ticket) note.textContent = e.message || 'Music is not available right now.'; }
-    }
-    const chipRow = h('div', { class: 'libbar' });
-    function chips() {
-      chipRow.textContent = '';
-      const set = view.tab === 'discover' ? [['free:', 'Free to use'], ['', 'Trending']].concat(L.GENRES.map((g) => [g, g]), [['q:afrobeats', 'Afrobeats']]) : view.tab === 'free' ? [['q:chill', 'Chill'], ['q:epic', 'Epic'], ['q:happy', 'Happy'], ['q:dark', 'Dark'], ['q:piano', 'Piano'], ['q:afrobeat', 'Afrobeat']] : [];
-      set.forEach(([k, name]) => {
-        const isFree = k === 'free:', query = k.startsWith('q:') ? k.slice(2) : null, on = isFree ? view.usable : query ? view.q === query : view.tab === 'discover' ? !view.q && view.genre === k : view.src === k && !view.q;
-        chipRow.append(h('button', { class: 'chip' + (on ? ' on' : ''), 'data-chip': k, onclick: () => { if (isFree) { view.usable = !view.usable; } else if (query) { view.q = query; inp.value = query; } else { view.q = ''; inp.value = ''; if (view.tab === 'discover') view.genre = k; else view.src = k; } chips(); load(); } }, name));
+    const tabs = h('div', { class: 'music-tabs', role: 'tablist', 'aria-label': 'Music library sections' });
+    const search = h('input', {
+      class: 'txt', type: 'search', placeholder: 'Search songs, artists or moods',
+      'aria-label': 'Search ccMixter music', autocomplete: 'off',
+      oninput: () => {
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(() => {
+          view.query = search.value.trim(); view.offset = 0;
+          if (view.tab !== 'saved') view.tab = 'discover';
+          renderTabs(); renderTitle(); load(true);
+        }, 300);
+      }
+    });
+    const genre = h('select', { class: 'music-genre', 'aria-label': 'Filter by style' },
+      L.GENRES.map((item) => h('option', { value: item.value }, item.label)));
+    const controls = h('div', { class: 'music-controls' }, search, genre);
+    const title = h('div', { class: 'music-results-title' }, 'Latest CC BY tracks');
+    const note = h('p', { class: 'music-status mut small', role: 'status', 'aria-live': 'polite' },
+      'Connecting to ccMixter…');
+    const results = h('div', { class: 'music-results' });
+    const more = h('button', { class: 'btn music-more', type: 'button', hidden: true }, 'Load more');
+    const pCover = h('div', { class: 'music-player-cover', 'aria-hidden': 'true' }, '♫');
+    const pTitle = h('b', { class: 'music-player-title' }, 'Nothing playing');
+    const pArtist = h('span', { class: 'mut small music-player-artist' }, 'Choose a track to preview');
+    const pToggle = h('button', { class: 'btn key music-player-toggle', type: 'button', 'aria-label': 'Play or pause preview' }, '▶');
+    const pStop = h('button', { class: 'btn music-player-stop', type: 'button', 'aria-label': 'Stop preview' }, '×');
+    const pCurrent = h('span', { class: 'mut small music-time' }, '0:00');
+    const pDuration = h('span', { class: 'mut small music-time' }, '0:00');
+    const pSeek = h('input', { class: 'music-seek', type: 'range', min: 0, max: 1000, value: 0, 'aria-label': 'Preview position' });
+    const player = h('div', { class: 'music-player', hidden: true },
+      pCover,
+      h('div', { class: 'music-player-main' },
+        h('div', { class: 'music-player-copy' }, pTitle, pArtist),
+        h('div', { class: 'music-progress' }, pCurrent, pSeek, pDuration)
+      ),
+      pToggle, pStop
+    );
+    const disclaimer = h('p', { class: 'music-disclaimer mut small' },
+      'Every result is requested through ccMixter’s Attribution (lic=by) catalogue. Add to timeline downloads the audio into this project; no remote stream is used in export. Keep the creator, source and licence credit with your published video. Individual track rights remain subject to the original upload and its licence.'
+    );
+    shell.append(top, tabs, controls, title, note, results, more, player, disclaimer);
+
+    function renderTabs() {
+      tabs.textContent = '';
+      [['discover', 'Discover'], ['saved', 'Saved']].forEach(([id, label]) => {
+        const button = h('button', {
+          class: 'music-tab' + (view.tab === id ? ' active' : ''),
+          type: 'button', role: 'tab', 'aria-selected': String(view.tab === id)
+        }, label);
+        button.addEventListener('click', () => {
+          view.tab = id; view.offset = 0;
+          if (id === 'saved') search.value = '';
+          else view.query = search.value.trim();
+          renderTabs(); renderTitle(); load(true);
+        });
+        tabs.append(button);
       });
     }
-    const inp = h('input', { class: 'txt', type: 'search', value: view.q, placeholder: 'Search songs or artists', 'aria-label': 'Search music', oninput: () => { clearTimeout(timer); timer = setTimeout(() => { view.q = inp.value.trim(); chips(); load(); }, 500); } });
-    const tabs = h('div', { class: 'libbar' }, [['discover', 'Discover'], ['free', 'Free for video'], ['saved', 'Saved']].map(([k, t]) => h('button', { class: 'chip' + (view.tab === k ? ' on' : ''), 'data-music-tab': k, onclick: (e) => { view.tab = k; view.q = ''; inp.value = ''; tabs.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b === e.currentTarget)); chips(); load(); } }, t)));
-    chips(); load(); onTick();
-    return h('div', { 'data-box': 'browse' }, h('div', { class: 'sect' }, 'Music'), bar, inp, tabs, chipRow, note, list, more, foot);
+    function renderTitle() {
+      title.textContent = view.tab === 'saved' ? 'Your saved music' :
+        view.query ? 'Search results' :
+        view.genre ? (L.GENRES.find((g) => g.value === view.genre) || {}).label || view.genre : 'Latest CC BY tracks';
+      controls.hidden = view.tab === 'saved';
+    }
+    function coverNode(url) {
+      const src = safeCover(url);
+      return src ? h('img', { class: 'music-artwork', src, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' }) :
+        h('div', { class: 'music-artwork music-artwork-fallback', 'aria-hidden': 'true' }, '♫');
+    }
+    function trackRow(track) {
+      const rights = L.exportEligibility(track);
+      const playButton = h('button', {
+        class: 'btn music-track-play', type: 'button',
+        'data-play-track': track.id, 'aria-label': 'Play preview',
+        disabled: !track.previewUrl,
+        onclick: () => play(track)
+      }, current && current.providerId === track.providerId && !audio.paused ? 'Ⅱ' : '▶');
+      const saved = h('button', {
+        class: 'btn music-save', type: 'button',
+        'aria-pressed': String(isSaved(track.providerId))
+      }, isSaved(track.providerId) ? 'Saved' : 'Save');
+      saved.addEventListener('click', () => {
+        const yes = toggleSaved(track);
+        saved.textContent = yes ? 'Saved' : 'Save';
+        saved.setAttribute('aria-pressed', String(yes));
+        status(note, yes ? 'Added to your saved music.' : 'Removed from saved music.');
+      });
+      const add = h('button', {
+        class: 'btn key music-add', type: 'button',
+        disabled: !rights.allowed, title: rights.reason
+      }, 'Add to timeline');
+      add.addEventListener('click', async () => {
+        add.disabled = true;
+        status(note, 'Re-checking the licence and downloading audio…');
+        try {
+          stopPreview();
+          const result = await L.addToTimeline(track);
+          remember(track);
+          status(note, 'Added to your timeline and saved inside this project. Edit, trim and export it like any other audio clip.');
+          add.textContent = 'Added ✓';
+          add.title = 'This track is now a local project audio asset.';
+          if (result && result.metadata) { /* attribution is stored with the imported asset */ }
+        } catch (error) {
+          status(note, error && error.message ? error.message : 'This track could not be imported.');
+          add.disabled = false;
+        }
+      });
+      const copy = h('button', { class: 'btn music-save', type: 'button' }, 'Copy credit');
+      copy.addEventListener('click', () => copyText(creditText(track)).then(
+        () => status(note, 'Attribution copied. Include it with your published video.'),
+        (error) => status(note, error.message || 'Could not copy attribution.')
+      ));
+      const tags = (track.tags || []).slice(0, 3).join(' · ');
+      return h('article', { class: 'music-track', 'data-track-id': track.id },
+        coverNode(track.cover),
+        h('div', { class: 'music-track-copy' },
+          h('b', { class: 'music-track-title' }, track.title),
+          h('span', { class: 'music-track-artist mut small' }, track.artist),
+          h('span', { class: 'music-track-meta mut small' }, [track.genre, tags, L.time(track.duration)].filter(Boolean).join(' · ')),
+          h('span', { class: 'music-track-rights mut small' }, 'CC BY · Commercial video use with attribution')
+        ),
+        h('div', { class: 'music-track-actions' }, playButton, saved, copy, add),
+        h('a', { class: 'music-track-open', href: track.page, target: '_blank', rel: 'noopener noreferrer' }, 'Track & licence ↗')
+      );
+    }
+    function renderTracks(items, append) {
+      if (!append) results.textContent = '';
+      if (!items.length && !append) {
+        results.append(h('p', { class: 'mut small music-empty' }, view.tab === 'saved' ?
+          'No saved tracks yet. Save a track from Discover to keep it here.' :
+          'No matching CC BY tracks. Try a different search or style.'));
+      } else items.forEach((track) => results.append(trackRow(track)));
+      tracks = append ? tracks.concat(items) : items.slice();
+      more.hidden = items.length < PAGE || view.tab === 'saved';
+    }
+    async function load(reset) {
+      if (view.loading && !reset) return;
+      if (reset) {
+        view.offset = 0; ticket++;
+        if (requestController) requestController.abort();
+      }
+      const mine = ++ticket, tab = view.tab, query = view.query, genreValue = view.genre, offset = view.offset;
+      view.loading = true;
+      requestController = new AbortController();
+      status(note, 'Loading CC BY music…');
+      more.hidden = true;
+      if (tab === 'saved') {
+        const rows = library.saved.map(restoreTrack).filter(Boolean);
+        renderTracks(rows, false);
+        status(note, rows.length ? rows.length + ' saved tracks on this device.' : 'Your saved music appears here.');
+        view.loading = false;
+        return;
+      }
+      try {
+        const items = await L.searchTracks(query, genreValue, offset, { signal: requestController.signal });
+        if (mine !== ticket) return;
+        renderTracks(items, !reset && offset > 0);
+        status(note, items.length ? items.length + ' CC BY tracks' : 'No matches. Try a different search or style.');
+      } catch (error) {
+        if (mine !== ticket || (error && error.name === 'AbortError')) return;
+        status(note, error && error.message ? error.message : 'ccMixter is unavailable right now. Check your connection.');
+      } finally {
+        if (mine === ticket) view.loading = false;
+      }
+    }
+
+    pToggle.addEventListener('click', async () => {
+      if (!current) return;
+      if (audio.paused) {
+        try { await audio.play(); } catch (_) { U.toast('Preview could not be resumed.'); }
+      } else audio.pause();
+      tick();
+    });
+    pStop.addEventListener('click', stopPreview);
+    pSeek.addEventListener('input', () => {
+      if (Number.isFinite(audio.duration) && audio.duration > 0) audio.currentTime = audio.duration * Number(pSeek.value) / 1000;
+    });
+    tick = () => {
+      player.hidden = !current;
+      if (!current) return;
+      pTitle.textContent = current.title;
+      pArtist.textContent = current.artist;
+      pCover.textContent = current.cover ? '' : '♫';
+      pCover.style.backgroundImage = current.cover ? 'url("' + current.cover.replace(/["\\]/g, '') + '")' : '';
+      pToggle.textContent = audio.paused ? '▶' : 'Ⅱ';
+      pCurrent.textContent = L.time(audio.currentTime);
+      pDuration.textContent = L.time(audio.duration || current.duration);
+      if (audio.duration && Number.isFinite(audio.duration) && root.document.activeElement !== pSeek) {
+        pSeek.value = String(Math.round(audio.currentTime / audio.duration * 1000));
+      }
+      results.querySelectorAll('[data-play-track]').forEach((button) => {
+        const active = button.dataset.playTrack === current.id && !audio.paused;
+        button.textContent = active ? 'Ⅱ' : '▶';
+        button.setAttribute('aria-label', active ? 'Pause preview' : 'Play preview');
+      });
+    };
+
+    more.addEventListener('click', () => {
+      if (view.loading || view.tab === 'saved') return;
+      view.offset += PAGE;
+      load(false);
+    });
+    search.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') {
+        clearTimeout(searchTimer);
+        view.query = search.value.trim(); view.offset = 0;
+        view.tab = 'discover'; renderTabs(); renderTitle(); load(true);
+      }
+    });
+    genre.addEventListener('change', () => {
+      view.genre = genre.value; view.offset = 0; view.tab = 'discover';
+      renderTabs(); renderTitle(); load(true);
+    });
+
+    renderTabs(); renderTitle(); load(true); tick();
+    return shell;
   }
+
   const base = U.PANELS.audio.build;
-  U.PANELS.audio.build = function (body) { const r = base.apply(this, arguments); body.prepend(section()); return r; };
+  U.PANELS.audio.build = function (body) {
+    const result = base.apply(this, arguments);
+    body.prepend(section());
+    return result;
+  };
+  root.EdCcMixterMusic = { stopPreview, play, get current() { return current; } };
+  root.addEventListener('pagehide', stopPreview);
 })(window);

@@ -129,11 +129,15 @@
   PANELS.audio = {
     title: 'Audio',
     build(body) {
-      const lv = h('i'), lt = h('b', null, '-- dB'), meter = h('div', { class: 'prog', 'aria-label': 'Output level' }, lv); let raf = 0;
-      const loop = () => { if (!meter.isConnected) return; const d = S.eng ? S.eng.level() : -Infinity, pc = isFinite(d) ? Math.max(0, Math.min(100, (d + 60) / 60 * 100)) : 0; lv.style.width = pc + '%'; lv.style.background = d > -3 ? '#ff6b5e' : ''; lt.textContent = isFinite(d) ? d.toFixed(0) + ' dB' : '-- dB'; raf = requestAnimationFrame(loop); }; requestAnimationFrame(loop);
-      body.append(sect('Output level'), meter, lt, h('p', { class: 'mut' }, 'Plays while the timeline plays. Aim for about -18 to -8 dB; red means too loud (clipping risk).'), h('button', { class: 'btn key big', onclick: () => pick('audio/*', true, (f) => U.importBlobs(f.map((x) => ({ blob: x, name: x.name })), { audio: true })) }, I('music', 20), 'Add music or sound'),
-        h('button', { class: 'btn big' + (S.rec ? ' rec' : ''), onclick: toggleRec }, I('mic', 20), S.rec ? 'Stop recording' : 'Record voiceover'), recChips(), h('p', { class: 'mut' }, 'Built-in music and sounds are CC0: free to use, no credit needed.'),
-        h('p', { class: 'mut' }, 'Voiceover records while the timeline plays, from the playhead. Use headphones. Select an audio clip and tap Beats to drop markers your cuts snap to.'));
+      body.append(
+        sect('Add audio to your edit'),
+        h('button', { class: 'btn key big', type: 'button', onclick: () =>
+          pick('audio/*', true, (files) => U.importBlobs(files.map((file) => ({ blob: file, name: file.name })), { audio: true }))
+        }, I('music', 20), 'Import audio file'),
+        h('button', { class: 'btn big' + (S.rec ? ' rec' : ''), type: 'button', onclick: toggleRec },
+          I('mic', 20), S.rec ? 'Stop voiceover' : 'Record voiceover'),
+        h('p', { class: 'mut small' }, 'Imported files and recorded voiceovers are added to the timeline. Use audio you own or have permission to synchronize with your video.')
+      );
     }
   };
 
@@ -730,7 +734,27 @@
     }
     btns.push(h('button', { class: 'btn', onclick: () => sendFrameToStudio() }, 'Use a frame in Studio'));
     if (navigator.canShare && navigator.canShare({ files: [new File([blob], name, { type: blob.type })] })) btns.push(h('button', { class: 'btn', onclick: () => navigator.share({ files: [new File([blob], name, { type: blob.type })], title: S.p.name }).catch(() => {}) }, I('share', 18), 'Share'));
-    m = U.modal([h('h3', null, 'Your video is ready'), h('p', { class: 'mut' }, (S.lastExport && S.lastExport.res ? S.lastExport.res + 'p · ' : '') + (blob.size / 1e6).toFixed(1) + ' MB'), h('video', { src: url, controls: true, playsinline: true, class: 'rvid' }), h('div', { class: 'rbtns' }, btns), h('button', { class: 'btn', onclick: () => m.close() }, 'Done')]);
+    const credits = root.EdMusicLogic && root.EdMusicLogic.creditsForProject ? root.EdMusicLogic.creditsForProject(S.p) : '';
+    const parts = [h('h3', null, 'Your video is ready'),
+      h('p', { class: 'mut' }, (S.lastExport && S.lastExport.res ? S.lastExport.res + 'p · ' : '') + (blob.size / 1e6).toFixed(1) + ' MB'),
+      h('video', { src: url, controls: true, playsinline: true, class: 'rvid' })];
+    if (credits) {
+      const field = h('textarea', { class: 'audius-credit-text', rows: 5, readonly: true, 'aria-label': 'Audius music credits' });
+      field.value = credits;
+      const copy = h('button', { class: 'btn', type: 'button', onclick: async () => {
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) await navigator.clipboard.writeText(credits);
+          else { field.focus(); field.select(); if (!document.execCommand('copy')) throw new Error('copy unavailable'); }
+          toast('Music credits copied. Add them to your video description.');
+        } catch (_) { field.focus(); field.select(); toast('Select and copy the music credits above.'); }
+      } }, 'Copy music credits');
+      parts.push(h('div', { class: 'audius-export-credits' },
+        h('b', null, 'Music credits for your video description'),
+        h('p', { class: 'mut small' }, 'Keep these credits with your exported video.'),
+        field, copy));
+    }
+    parts.push(h('div', { class: 'rbtns' }, btns), h('button', { class: 'btn', onclick: () => m.close() }, 'Done'));
+    m = U.modal(parts);
   }
 
   U.ui = { slider, chips, swatches, tabs, sect, pick, sc, previewAt, mediaTargets, run };

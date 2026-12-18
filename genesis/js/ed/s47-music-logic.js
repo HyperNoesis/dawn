@@ -1,163 +1,485 @@
-/* Music discovery and rights logic for the editor Audio panel.
-   Audius supplies discovery/streaming; ccMixter supplies a filtered open-licence catalogue.
-   Unknown or restrictive alternative licences are never silently labelled export-safe. */
+/* ccMixter-only music library logic for Genesis Editor.
+   Search is constrained to the ccMixter Query API's Attribution (lic=by) catalogue.
+   A selected track is re-checked, downloaded into Genesis project storage, and then
+   edited/exported as an ordinary local audio asset. No remote music stream is used
+   as a project asset or export dependency. */
 (function (root) {
   'use strict';
-  const APP = 'Genesis';
-  const AUDIUS = 'https://api.audius.co';
-  const OML_URL = 'https://openaudiofoundation.org/open-music-license.pdf';
-  const OML_INFO = 'https://docs.openaudio.org/reference/open-music-license/';
-  const GENRES = ['Electronic', 'Hip-Hop/Rap', 'Pop', 'R&B/Soul', 'World', 'Ambient', 'Jazz', 'Acoustic', 'Reggae', 'Funk'];
-  const free = (label, kind, url) => ({ label, free: true, kind, url: url || '' });
-  const locked = (label, kind, url) => ({ label, free: false, kind: kind || 'restricted', url: url || '' });
 
-  const clean = (s, n) => String(s == null ? '' : s).replace(/[\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n || 160);
-  const httpUrl = (value) => {
+  const SITE = 'https://ccmixter.org';
+  const CC_BY_25 = 'https://creativecommons.org/licenses/by/2.5/';
+  const CC_BY_3 = 'https://creativecommons.org/licenses/by/3.0/';
+  const CC_BY_4 = 'https://creativecommons.org/licenses/by/4.0/';
+  const configuredProxy = root.VS && root.VS.config && typeof root.VS.config.ccMixterApiBase === 'string' && root.VS.config.ccMixterApiBase.trim()
+    ? root.VS.config.ccMixterApiBase.trim().replace(/\/+$/, '')
+    : 'https://genesis-signaling.onrender.com';
+  const API = configuredProxy ? configuredProxy + '/api/tracks' : SITE + '/api/query';
+  const PROXY_BASE = configuredProxy;
+  const PAGE_SIZE = 20;
+  const MAX_AUDIO_BYTES = 100 * 1024 * 1024;
+  const GENRES = [
+    { value: '', label: 'All styles' },
+    { value: 'afrobeats', label: 'Afrobeats' },
+    { value: 'cinematic', label: 'Cinematic' },
+    { value: 'ambient', label: 'Ambient' },
+    { value: 'electronic', label: 'Electronic' },
+    { value: 'hip_hop', label: 'Hip-hop' },
+    { value: 'jazz', label: 'Jazz' },
+    { value: 'piano', label: 'Piano' },
+    { value: 'acoustic', label: 'Acoustic' },
+    { value: 'orchestral', label: 'Orchestral' },
+    { value: 'instrumental', label: 'Instrumental' },
+    { value: 'downtempo', label: 'Downtempo' },
+    { value: 'chill', label: 'Chill' },
+    { value: 'lofi', label: 'Lo-fi' },
+    { value: 'rock', label: 'Rock' },
+    { value: 'dance', label: 'Dance' }
+  ];
+  const MIME_BY_EXT = {
+    mp3: 'audio/mpeg', m4a: 'audio/mp4', mp4: 'audio/mp4',
+    aac: 'audio/aac', wav: 'audio/wav', ogg: 'audio/ogg', oga: 'audio/ogg', flac: 'audio/flac'
+  };
+
+  const clean = (value, max) => String(value == null ? '' : value)
+    .replace(/[\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max || 180);
+
+  function safeSiteUrl(value) {
+    if (typeof value !== 'string' || !value.trim()) return '';
+    try {
+      const u = new URL(value.trim(), SITE + '/');
+      const host = u.hostname.toLowerCase();
+      if (u.protocol !== 'https:' || !(host === 'ccmixter.org' || host.endsWith('.ccmixter.org'))) return '';
+      return u.href;
+    } catch (_) { return ''; }
+  }
+
+  function safeLicenceUrl(value) {
     if (typeof value !== 'string' || !value.trim()) return '';
     try {
       const u = new URL(value.trim());
-      if (u.protocol === 'http:' && (u.hostname === 'ccmixter.org' || u.hostname.endsWith('.ccmixter.org'))) u.protocol = 'https:';
-      return u.protocol === 'https:' ? u.href : '';
+      if (!/^https?:$/.test(u.protocol) || u.hostname.toLowerCase() !== 'creativecommons.org') return '';
+      if (/^\/licenses\/by\/2\.5\/?$/i.test(u.pathname)) return CC_BY_25;
+      if (/^\/licenses\/by\/3\.0\/?$/i.test(u.pathname)) return CC_BY_3;
+      if (/^\/licenses\/by\/4\.0\/?$/i.test(u.pathname)) return CC_BY_4;
+      return '';
     } catch (_) { return ''; }
-  };
-  const fileName = (s) => clean(s, 60).replace(/[^\p{L}\p{N} ,.()-]/gu, '').trim() || 'Track';
-  const mmss = (d) => (d > 0 ? Math.floor(d / 60) + ':' + String(Math.floor(d % 60)).padStart(2, '0') : '');
-
-  /* Audius OML is the default protocol licence unless an Alternative License URI
-     is supplied in the track's human-readable metadata. An explicit alternative
-     licence is parsed conservatively: CC0 and CC BY are usable; NC, ND, SA and
-     unknown terms are not auto-cleared for an edited video. */
-  function licence(value, version, defaultOml) {
-    const raw = clean(value, 600);
-    if (!raw) return defaultOml
-      ? free('Audius Open Music License (OML)', 'oml', OML_URL)
-      : locked('Licence not verified', 'unknown');
-    const t = raw.toLowerCase().replace(/[_\s]+/g, ' ').trim();
-    const compact = t.replace(/[\s_-]+/g, '');
-    if (/(all rights reserved|copyright protected|permission required|not licensed)/i.test(raw)) return locked('All rights reserved', 'restricted');
-    if (/open music license|audius oml|\boml\b/.test(t)) return free('Audius Open Music License (OML)', 'oml', OML_URL);
-    if (/\bnon ?commercial\b|\bnc\b/.test(t) || compact.includes('by-nc')) return locked(raw + ' (non-commercial)', 'noncommercial', httpUrl(raw));
-    if (/\bno ?derivatives?\b|\bnd\b/.test(t) || compact.includes('by-nd')) return locked(raw + ' (no derivatives)', 'noderivatives', httpUrl(raw));
-    if (/\bshare ?alike\b|\bsa\b/.test(t) || compact.includes('by-sa')) return locked(raw + ' (ShareAlike needs review)', 'sharealike', httpUrl(raw));
-    if (/cc0|public domain|publicdomain|zero/.test(t)) return free('CC0 / Public Domain', 'cc0', httpUrl(raw));
-    if (/creativecommons\.org\/licenses\/by\/|creative commons attribution|\bcc ?by(?:\b|[ .-])|^attribution(?:\b|[ (])|^by(?:\s|$|\.)/i.test(raw)) {
-      const label = /^https?:/i.test(raw) ? 'CC BY (attribution required)' : clean(raw, 100) + (version && !/\d\.\d/.test(raw) ? ' ' + version : '');
-      return free(label, 'ccby', httpUrl(raw));
-    }
-    return locked('Alternative licence — review before export', 'unknown', httpUrl(raw));
   }
 
-  function licenseValue(track) {
-    if (!track || typeof track !== 'object') return '';
-    const metadata = track.metadata && typeof track.metadata === 'object' ? track.metadata : {};
-    const raw = track.license != null ? track.license
-      : track.alternativeLicense != null ? track.alternativeLicense
-      : track.alternative_license != null ? track.alternative_license
-      : track.alternativeLicenseUri != null ? track.alternativeLicenseUri
-      : track.alternative_license_uri != null ? track.alternative_license_uri
-      : metadata.license != null ? metadata.license : '';
-    const url = track.alternativeLicenseUrl || track.alternative_license_url ||
-      track.licenseUrl || track.license_url || track.licenseUri || track.license_uri ||
-      metadata.alternativeLicenseUrl || metadata.alternative_license_url ||
-      metadata.licenseUrl || metadata.license_url || metadata.licenseUri || metadata.license_uri || '';
-    if (raw && typeof raw === 'object') {
-      return {
-        text: raw.name || raw.type || raw.label || raw.license || raw.url || raw.uri || '',
-        url: raw.url || raw.uri || url
-      };
+  function safeProxyAudioUrl(value) {
+    if (!PROXY_BASE || typeof value !== 'string' || !value.trim()) return '';
+    try {
+      const base = new URL(PROXY_BASE);
+      const u = new URL(value.trim(), base.href + '/');
+      if (u.protocol !== 'https:' || u.origin !== base.origin || !/^\/api\/audio\/\d+$/.test(u.pathname)) return '';
+      return u.href;
+    } catch (_) { return ''; }
+  }
+
+  function trackPage(value, user, id) {
+    const exact = safeSiteUrl(value);
+    if (exact && /\/files\//i.test(new URL(exact).pathname)) return exact;
+    const name = clean(user, 80).replace(/[^a-z0-9_.-]/gi, '_');
+    return name && id ? SITE + '/files/' + encodeURIComponent(name) + '/' + encodeURIComponent(id) : SITE + '/';
+  }
+
+  function licenceText(row) {
+    const candidates = [
+      row && row.license_url, row && row.licenseUrl, row && row.upload_license_url,
+      row && row.license_uri, row && row.license, row && row.upload_license,
+      row && row.licence, row && row.licence_url, row && row.license_name,
+      row && row.upload_license_name
+    ];
+    for (const value of candidates) {
+      if (value && typeof value === 'object') {
+        const v = value.url || value.uri || value.name || value.code || '';
+        if (v) return String(v);
+      }
+      if (value != null && String(value).trim()) return String(value).trim();
     }
-    if (raw || url) return { text: raw || url, url };
     return '';
   }
 
-  function trackPage(permalink, id) {
-    const p = httpUrl(permalink);
-    if (p) return p;
-    if (typeof permalink === 'string' && permalink.trim()) {
-      try { return new URL(permalink.trim().replace(/^\/+/, ''), 'https://audius.co/').href; } catch (_) {}
-    }
-    return id ? 'https://audius.co/tracks/' + encodeURIComponent(id) : '';
-  }
-
-  function fromAudius(t) {
-    if (!t || !t.id || !clean(t.title)) return null;
-    const streamable = t.isStreamable != null ? t.isStreamable : t.is_streamable;
-    if (streamable === false || String(streamable).toLowerCase() === 'false' ||
-        t.isStreamGated === true || t.is_stream_gated === true) return null;
-    const user = t.user || {};
-    const artist = clean(user.name || user.handle || t.artist_name, 80) || 'Unknown artist';
-    const art = t.artwork || {};
-    const cover = httpUrl(art._480x480 || art._1000x1000 || art._150x150 || art['480x480'] || art['1000x1000'] || art['150x150'] || t.cover);
-    const rawLicense = licenseValue(t);
-    const rawText = rawLicense && typeof rawLicense === 'object' ? rawLicense.text : rawLicense;
-    const licenceInfo = licence(rawText, t.licenseVersion || t.license_version, !rawText);
-    const licenceUrl = rawLicense && typeof rawLicense === 'object' && rawLicense.url
-      ? httpUrl(rawLicense.url) : licenceInfo.url;
-    const page = trackPage(t.permalink || t.url, t.id);
-    const stream = AUDIUS + '/v1/tracks/' + encodeURIComponent(t.id) + '/stream?app_name=' + encodeURIComponent(APP);
-    const copyright = clean(t.copyrightLine || t.copyright_line || t.producerCopyrightLine || artist, 120);
-    const attribution = licenceInfo.kind === 'oml'
-      ? '"' + clean(t.title) + '" by ' + artist + ' · Copyright: ' + (copyright.startsWith('©') ? copyright : '© ' + copyright) +
-        ' · Audius Open Music License (OML): ' + OML_URL + ' · Source: ' + page
-      : '"' + clean(t.title) + '" by ' + artist + ' · ' + licenceInfo.label +
-        (licenceUrl ? ' · Licence: ' + licenceUrl : '') + (page ? ' · Source: ' + page : '');
+  function licenceFacts(row, filteredByAttribution) {
+    const raw = licenceText(row);
+    const lower = raw.toLowerCase();
+    const licenceUrl = safeLicenceUrl(raw) ||
+      safeLicenceUrl(row && (row.license_url || row.licenseUrl || row.upload_license_url || row.license_uri));
+    const forbidden = /non.?commercial|by-nc|by_nc|no.?deriv|no.?derivative|by-nd|by_nd|by-sa|by_sa|share.?alike|sampling\+?|ncsplus|bync/i.test(lower);
+    const explicitBy = /(^|[^a-z])by([^a-z]|$)|creative commons attribution|creativecommons\.org\/licenses\/by\/(3\.0|4\.0)/i.test(lower) || !!licenceUrl;
+    const allowed = !forbidden && (explicitBy || (!!filteredByAttribution && !raw));
+    const version = /2\.5/.test(raw) || licenceUrl === CC_BY_25 ? 2.5 :
+      (/4\.0/.test(raw) || licenceUrl === CC_BY_4 ? 4 : 3);
     return {
-      src: 'audius', id: 'audius:' + t.id, providerId: String(t.id), title: clean(t.title), artist,
-      artistPage: user.handle ? 'https://audius.co/' + encodeURIComponent(user.handle) : '',
-      cover, dur: Number(t.duration) || 0, genre: clean(t.genre, 40), mood: clean(t.mood, 40),
-      stream, page, licence: licenceInfo, licenceUrl: licenceUrl || (licenceInfo.kind === 'oml' ? OML_URL : ''),
-      copyright, attribution, ext: 'mp3'
+      allowed,
+      raw: clean(raw || (filteredByAttribution ? 'Attribution (ccMixter lic=by filter)' : ''), 180),
+      url: licenceUrl || (allowed ? (version === 2.5 ? CC_BY_25 : (version === 4 ? CC_BY_4 : CC_BY_3)) : ''),
+      version
     };
   }
 
-  function fromMixter(r) {
-    if (!r || !Array.isArray(r.files)) return null;
-    const f = r.files.find((x) => x && httpUrl(x.download_url) && /mp3/i.test(((x.file_format_info || {})['default-ext']) || x.download_url));
-    if (!f) return null;
-    const ps = String((f.file_format_info || {}).ps || '').split(':').map(Number);
-    const dur = ps.length === 2 && ps.every(Number.isFinite) ? ps[0] * 60 + ps[1] : 0;
-    const page = httpUrl(r.file_page_url);
-    const raw = r.license_name || r.license_url || '';
-    const licenceInfo = licence(raw, '', false);
-    const licenceUrl = httpUrl(r.license_url) || licenceInfo.url;
-    const title = clean(r.upload_name) || 'Untitled';
-    const artist = clean(r.user_real_name || r.user_name, 80) || 'Unknown artist';
-    return {
-      src: 'ccmixter', id: 'ccmixter:' + (r.upload_id || f.download_url), title, artist, cover: '',
-      dur, genre: '', stream: httpUrl(f.download_url), page, licence: licenceInfo, licenceUrl,
-      copyright: artist,
-      attribution: '"' + title + '" by ' + artist + ' · ' + licenceInfo.label +
-        (licenceUrl ? ' · Licence: ' + licenceUrl : '') + (page ? ' · Source: ' + page : ''),
-      ext: 'mp3'
-    };
-  }
-
-  /* Round-robin merge, with strict allow-list filtering and duplicate removal. */
-  function mixFree(lists) {
-    const seen = new Set(), out = [];
-    const q = lists.map((list) => (Array.isArray(list) ? list.filter((t) => t && t.licence && t.licence.free) : []));
-    let i = 0;
-    while (q.some((list) => i < list.length)) {
-      q.forEach((list) => {
-        const t = list[i];
-        if (t && !seen.has(t.id) && !seen.has((t.title + '|' + t.artist).toLowerCase())) {
-          seen.add(t.id); seen.add((t.title + '|' + t.artist).toLowerCase()); out.push(t);
+  function nestedRows(payload) {
+    if (Array.isArray(payload)) return payload;
+    if (!payload || typeof payload !== 'object') return [];
+    for (const key of ['data', 'results', 'rows', 'items', 'uploads', 'records', 'result']) {
+      const value = payload[key];
+      if (Array.isArray(value)) return value;
+      if (value && typeof value === 'object') {
+        for (const nestedKey of ['data', 'rows', 'items', 'uploads', 'results']) {
+          if (Array.isArray(value[nestedKey])) return value[nestedKey];
         }
-      });
-      i++;
+      }
     }
-    return out;
+    return [];
   }
 
-  function credit(t) {
-    if (!t) return '';
-    return t.attribution || ('"' + t.title + '" by ' + t.artist + (t.page ? ' · Source: ' + t.page : '') +
-      ' · ' + (t.licence && t.licence.label || 'Licence not verified'));
+  function valueFrom(row, names) {
+    for (const name of names) {
+      const value = row && row[name];
+      if (value != null && value !== '') return value;
+    }
+    return '';
   }
 
-  root.EdMusicLogic = {
-    APP, AUDIUS, OML_URL, OML_INFO, GENRES, licence, licenseValue, credit,
-    fileName, fromAudius, fromMixter, mixFree, mmss, httpUrl, trackPage
+  function safeImageUrl(value) {
+    if (typeof value !== 'string' || !value.trim()) return '';
+    const exact = safeSiteUrl(value);
+    if (!exact) return '';
+    const u = new URL(exact);
+    return /\.(png|jpe?g|webp|gif|avif)(?:$|\?)/i.test(u.pathname + u.search) ? exact : '';
+  }
+
+  function absoluteDownload(value) {
+    if (value && typeof value === 'object') value = value.url || value.href || value.download_url || value.src || '';
+    if (typeof value !== 'string' || !value.trim()) return '';
+    const exact = safeSiteUrl(value) || safeProxyAudioUrl(value);
+    if (!exact) return '';
+    const u = new URL(exact);
+    if (/\.(zip|rar|7z|pdf|jpg|jpeg,png|gif)(?:$|\?)/i.test(u.pathname + u.search)) return '';
+    return exact;
+  }
+
+  function extractDownload(row) {
+    const direct = valueFrom(row, [
+      'download_url', 'downloadUrl', 'download_link', 'downloadLink', 'direct_download',
+      'file_url', 'fileUrl', 'media_url', 'mediaUrl', 'stream_url', 'streamUrl',
+      'url_download', 'download', 'file'
+    ]);
+    const first = absoluteDownload(direct);
+    if (first) return first;
+
+    const groups = [row && row.links, row && row.files, row && row.downloads, row && row.media];
+    for (const group of groups) {
+      const list = Array.isArray(group) ? group : (group && typeof group === 'object' ? Object.values(group) : []);
+      for (const entry of list) {
+        const rel = clean(entry && (entry.rel || entry.type || entry.label || entry.name), 60).toLowerCase();
+        const rawUrl = entry && (entry.url || entry.href || entry.src || entry.download_url);
+        if (!rawUrl || (rel && !/download|audio|stream|mp3|media|file/i.test(rel))) continue;
+        const u = absoluteDownload(rawUrl);
+        if (u) return u;
+      }
+    }
+    return '';
+  }
+
+  function seconds(value) {
+    if (typeof value === 'string' && /^\d{1,3}:\d{2}(?::\d{2})?$/.test(value.trim())) {
+      const parts = value.trim().split(':').map(Number);
+      return parts.length === 3 ? parts[0] * 3600 + parts[1] * 60 + parts[2] : parts[0] * 60 + parts[1];
+    }
+    const n = Number(value);
+    return Number.isFinite(n) && n > 0 ? n : 0;
+  }
+
+  function time(value) {
+    const total = Math.max(0, Math.floor(Number(value) || 0));
+    const minutes = Math.floor(total / 60);
+    const seconds = total % 60;
+    return String(minutes) + ':' + String(seconds).padStart(2, '0');
+  }
+
+  function fromCcMixter(row, filteredByAttribution) {
+    if (!row || typeof row !== 'object') return null;
+    const upload = row.upload && typeof row.upload === 'object' ? row.upload : {};
+    const user = row.user && typeof row.user === 'object' ? row.user : {};
+    const file = row.file && typeof row.file === 'object' ? row.file : {};
+    const id = String(valueFrom(row, ['upload_id', 'id', 'uploadId', 'file_id', 'track_id']) ||
+      valueFrom(upload, ['upload_id', 'id']) || '');
+    const title = clean(valueFrom(row, ['upload_name', 'title', 'name', 'track_title', 'file_name']) ||
+      valueFrom(upload, ['upload_name', 'title', 'name']), 140);
+    if (!id || !title) return null;
+
+    const artist = clean(valueFrom(row, [
+      'user_real_name', 'artist_name', 'artist', 'username', 'user_name', 'uploader'
+    ]) || valueFrom(user, ['real_name', 'name', 'display_name', 'username', 'user_name', 'login']) ||
+      valueFrom(upload, ['user_real_name', 'user_name']), 100) || 'Unknown artist';
+    const artistHandle = clean(valueFrom(row, ['user_name', 'username', 'uploader']) ||
+      valueFrom(user, ['username', 'user_name', 'login']) || valueFrom(upload, ['user_name']), 80);
+    const licence = licenceFacts(Object.assign({}, row, upload), filteredByAttribution);
+    if (!licence.allowed) return null;
+
+    const page = trackPage(valueFrom(row, ['file_page_url', 'upload_url', 'permalink', 'detail_url', 'page_url', 'page']) ||
+      valueFrom(upload, ['file_page_url', 'upload_url', 'permalink']), artistHandle, id);
+    const downloadUrl = extractDownload(Object.assign({}, row, file));
+    const uploadExtra = row.upload_extra || upload.upload_extra || {};
+    const tagsValue = valueFrom(row, ['upload_tags', 'upload_tags_list', 'tags', 'tag_list', 'genre', 'genres']) ||
+      valueFrom(upload, ['upload_tags', 'tags', 'genre']) || valueFrom(uploadExtra, ['usertags']);
+    const tags = (Array.isArray(tagsValue) ? tagsValue : String(tagsValue || '').split(/[;,|]+/))
+      .map((x) => clean(typeof x === 'object' ? (x.name || x.tag || '') : x, 32))
+      .filter(Boolean).filter((x) => !/^(audio|mp3|flac|stereo|mono|kbps|vbr|attribution)$/i.test(x)).slice(0, 16);
+    const cover = safeImageUrl(valueFrom(row, ['cover_url', 'artwork_url', 'thumbnail_url', 'image_url', 'avatar_url']));
+    const files = Array.isArray(row.files) ? row.files : (Array.isArray(file.files) ? file.files : []);
+    const preferredFile = files.slice().sort((a, b) => {
+      const score = (f) => {
+        const fmt = f && f.file_format_info || {};
+        const ext = String(f && (f.file_nicname || f.file_name) || fmt['default-ext'] || '').toLowerCase();
+        const mime = String(fmt.mime_type || '').toLowerCase();
+        return (ext.includes('mp3') || mime === 'audio/mpeg') ? 0 : (ext.includes('wav') ? 1 : (ext.includes('ogg') ? 2 : (ext.includes('flac') ? 3 : 4)));
+      };
+      return score(a) - score(b);
+    })[0] || {};
+    const fmt = preferredFile.file_format_info || {};
+    const rawDuration = valueFrom(row, ['duration', 'upload_duration', 'length', 'playtime', 'track_duration']) ||
+      valueFrom(file, ['duration', 'length']) || valueFrom(fmt, ['ps', 'duration']) || '';
+    return {
+      provider: 'ccMixter',
+      id: 'ccmixter:' + id,
+      providerId: id,
+      title,
+      artist,
+      artistHandle,
+      cover,
+      duration: seconds(rawDuration),
+      genre: clean(valueFrom(row, ['genre', 'primary_tag']) || tags[0] || '', 48),
+      tags,
+      description: clean(valueFrom(row, ['description', 'upload_description', 'summary']), 320),
+      page,
+      downloadUrl,
+      previewUrl: downloadUrl,
+      licence: licence.raw || 'CC BY',
+      licenceUrl: licence.url,
+      licenceVersion: licence.version,
+      licenceCode: 'by',
+      queryLicence: 'by',
+      fileName: clean(valueFrom(row, ['file_name']) || valueFrom(preferredFile, ['file_name', 'file_nicname']) || '', 160),
+      downloadable: !!downloadUrl,
+      videoExportEligible: !!downloadUrl,
+      rightsReason: downloadUrl
+        ? 'CC BY: commercial video use and synchronisation are allowed with attribution.'
+        : 'CC BY track found, but ccMixter did not provide a usable direct audio download.',
+      uploadedAt: clean(valueFrom(row, ['upload_date', 'date', 'created_at']), 40)
+    };
+  }
+
+  function exportEligibility(track) {
+    if (!track || !track.providerId) return { allowed: false, reason: 'Track metadata is incomplete.' };
+    const licence = licenceFacts(track, track.queryLicence === 'by');
+    if (!licence.allowed) return { allowed: false, reason: 'This track is not verified as CC BY.' };
+    if (!absoluteDownload(track.downloadUrl)) return { allowed: false, reason: 'No safe direct audio download is available for this track.' };
+    return { allowed: true, reason: 'CC BY: commercial video use and synchronisation are allowed with attribution.' };
+  }
+
+  function queryUrl(query, genre, offset, limit, ids) {
+    const u = new URL(API);
+    u.searchParams.set('f', 'json');
+    u.searchParams.set('dataview', 'links_by_dl');
+    u.searchParams.set('lic', 'by');
+    u.searchParams.set('limit', String(Math.max(1, Math.min(40, limit || PAGE_SIZE))));
+    u.searchParams.set('offset', String(Math.max(0, offset || 0)));
+    u.searchParams.set('sort', 'date');
+    u.searchParams.set('ord', 'DESC');
+    if (query) {
+      u.searchParams.set('search', clean(query, 100));
+      u.searchParams.set('search_type', 'any');
+    }
+    if (genre) {
+      u.searchParams.set('tags', clean(genre, 48));
+      u.searchParams.set('type', 'any');
+    }
+    if (ids) u.searchParams.set('ids', String(ids));
+    return u.href;
+  }
+
+  async function requestUrl(url, options) {
+    options = options || {};
+    const response = await fetch(url, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+      mode: 'cors',
+      credentials: 'omit',
+      cache: 'no-store',
+      signal: options.signal
+    });
+    if (!response.ok) {
+      if (response.status === 429) throw new Error('ccMixter is receiving too many requests. Please try again shortly.');
+      throw new Error('ccMixter returned an error (' + response.status + ').');
+    }
+    const type = response.headers && response.headers.get ? (response.headers.get('content-type') || '') : '';
+    if (type && !/json|javascript|text\/plain/i.test(type)) {
+      throw new Error('ccMixter returned an unexpected catalogue format.');
+    }
+    const payload = await response.json();
+    if (payload && (payload.error || payload.error_message)) throw new Error(clean(payload.error || payload.error_message, 180));
+    return payload;
+  }
+
+  async function searchTracks(query, genre, offset, options) {
+    if (typeof genre === 'number') { options = offset; offset = genre; genre = ''; }
+    const url = queryUrl(query || '', genre || '', offset || 0, PAGE_SIZE);
+    const payload = await requestUrl(url, options);
+    return nestedRows(payload).map((row) => fromCcMixter(row, true)).filter(Boolean);
+  }
+
+  async function getTrack(id, options) {
+    const payload = await requestUrl(queryUrl('', '', 0, 5, id), options);
+    const row = nestedRows(payload).map((item) => fromCcMixter(item, true)).find((item) => item && item.providerId === String(id));
+    if (!row) throw new Error('ccMixter no longer lists this track under its Attribution licence.');
+    return row;
+  }
+
+  function extensionOf(url, suggested) {
+    const text = String(suggested || '');
+    const cleanName = text || (() => { try { return new URL(url).pathname.split('/').pop() || ''; } catch (_) { return ''; } })();
+    const m = cleanName.toLowerCase().match(/\.([a-z0-9]{2,5})(?:$|\?)/);
+    return m ? m[1] : '';
+  }
+
+  function extensionFromMime(contentType) {
+    const mime = String(contentType || '').split(';')[0].trim().toLowerCase();
+    return ({
+      'audio/mpeg': 'mp3', 'audio/mp3': 'mp3', 'audio/mp4': 'm4a',
+      'audio/x-m4a': 'm4a', 'audio/aac': 'aac', 'audio/wav': 'wav',
+      'audio/x-wav': 'wav', 'audio/ogg': 'ogg', 'application/ogg': 'ogg',
+      'audio/flac': 'flac', 'audio/x-flac': 'flac'
+    })[mime] || '';
+  }
+
+  async function downloadTrack(track, options) {
+    options = options || {};
+    const rights = exportEligibility(track);
+    if (!rights.allowed) throw new Error(rights.reason);
+    const fresh = await getTrack(track.providerId, options);
+    const checked = exportEligibility(fresh);
+    if (!checked.allowed) throw new Error(checked.reason);
+    const url = absoluteDownload(fresh.downloadUrl);
+    if (!url) throw new Error('No safe ccMixter download link is available.');
+
+    const controller = new AbortController();
+    const abortExternal = () => controller.abort();
+    if (options.signal) {
+      if (options.signal.aborted) controller.abort();
+      else options.signal.addEventListener('abort', abortExternal, { once: true });
+    }
+    const timeout = setTimeout(() => controller.abort(), 30000);
+    try {
+      const response = await fetch(url, { method: 'GET', mode: 'cors', credentials: 'omit',
+        cache: 'no-store', signal: controller.signal });
+      if (!response.ok) throw new Error('Audio download failed (' + response.status + ').');
+      const finalUrl = absoluteDownload(response.url || url);
+      if (!finalUrl) throw new Error('ccMixter redirected the download to an untrusted host.');
+      const length = Number(response.headers && response.headers.get && response.headers.get('content-length') || 0);
+      if (length > MAX_AUDIO_BYTES) throw new Error('This track is too large to import on this device.');
+      const contentType = response.headers && response.headers.get ? response.headers.get('content-type') || '' : '';
+      const extFromUrl = extensionOf(finalUrl, fresh.fileName || '');
+      const extension = Object.prototype.hasOwnProperty.call(MIME_BY_EXT, extFromUrl)
+        ? extFromUrl : extensionFromMime(contentType);
+      if (!Object.prototype.hasOwnProperty.call(MIME_BY_EXT, extension)) {
+        throw new Error('ccMixter did not return a supported audio format.');
+      }
+      if (/text\/html|application\/json/i.test(contentType)) {
+        throw new Error('ccMixter returned a webpage instead of the audio file.');
+      }
+      const raw = await response.blob();
+      if (!raw || !raw.size || raw.size > MAX_AUDIO_BYTES) throw new Error('The downloaded audio is empty or too large.');
+      const blob = /^audio\//i.test(raw.type || '') ? raw : new Blob([raw], { type: MIME_BY_EXT[extension] });
+      return { track: fresh, blob, name: clean(fresh.title, 100) + '.' + extension };
+    } catch (error) {
+      if (error && error.name === 'AbortError') throw new Error(options.signal && options.signal.aborted
+        ? 'Audio import was cancelled.' : 'Audio download timed out. Please try again.');
+      if (error instanceof TypeError) throw new Error('The ccMixter download could not be read by this browser. Open the track on ccMixter and import the downloaded file instead.');
+      throw error;
+    } finally {
+      clearTimeout(timeout);
+      if (options.signal) options.signal.removeEventListener('abort', abortExternal);
+    }
+  }
+
+  function assetMeta(track) {
+    return {
+      provider: 'ccMixter',
+      providerId: String(track.providerId),
+      title: track.title,
+      artist: track.artist,
+      artistHandle: track.artistHandle || '',
+      permalink: track.page,
+      licence: 'CC BY',
+      licenceVersion: track.licenceVersion || 3,
+      licenceUrl: track.licenceUrl || (track.licenceVersion === 2.5 ? CC_BY_25 : (track.licenceVersion === 4 ? CC_BY_4 : CC_BY_3)),
+      licenceFilter: 'ccMixter Query API lic=by',
+      attribution: track.title + ' by ' + track.artist,
+      addedAt: Date.now()
+    };
+  }
+
+  async function addToTimeline(track, options) {
+    const U = root.EdUI, M = U && U.M, S = U && U.S;
+    if (!U || !M || !S || !S.p || !S.eng) throw new Error('Open a Genesis Editor project first.');
+    const download = await downloadTrack(track, options);
+    const count = await U.importBlobs([{ blob: download.blob, name: download.name }], {
+      audio: true,
+      at: Math.max(0, Number(S.eng.t) || 0)
+    });
+    if (!count) throw new Error('The audio could not be imported into this project.');
+    const found = S.sel && M.findClip(S.p, S.sel);
+    const clip = found && (found.c || found.clip || null);
+    const asset = clip && S.p.assets && S.p.assets[clip.assetId];
+    if (!asset) throw new Error('The audio was imported, but its attribution metadata could not be attached.');
+    const metadata = assetMeta(download.track);
+    asset.ccmixter = metadata;
+    const engineAsset = S.eng.assets && S.eng.assets[clip.assetId];
+    if (engineAsset) engineAsset.ccmixter = metadata;
+    if (U.queueSave) U.queueSave();
+    return { assetId: clip.assetId, clipId: clip.id, metadata };
+  }
+
+  function audibleClips(project) {
+    if (!project || !root.EdEdit) return [];
+    if (typeof root.EdEdit.audible === 'function') {
+      const result = root.EdEdit.audible(project);
+      return result && Array.isArray(result.clips) ? result.clips : [];
+    }
+    const clips = [];
+    if (typeof root.EdEdit.walk === 'function') root.EdEdit.walk(project, (clip, lane) => {
+      if ((!lane || !lane.hidden) && clip.type === 'audio') clips.push(clip);
+    });
+    return clips;
+  }
+
+  function creditsForProject(project) {
+    if (!project || !project.assets) return '';
+    const seen = new Set(), lines = [];
+    audibleClips(project).forEach((clip) => {
+      const asset = clip.assetId && project.assets[clip.assetId];
+      const meta = asset && asset.ccmixter;
+      if (!meta || seen.has(clip.assetId)) return;
+      seen.add(clip.assetId);
+      const version = Number(meta.licenceVersion) || 3;
+      const versionLabel = version === 2.5 ? '2.5' : (version === 4 ? '4.0' : '3.0');
+      const licenceUrl = meta.licenceUrl || (version === 2.5 ? CC_BY_25 : (version === 4 ? CC_BY_4 : CC_BY_3));
+      lines.push('Music: ' + meta.title + ' by ' + meta.artist);
+      lines.push('Source: ' + (meta.permalink || SITE));
+      lines.push('Licensed under: Creative Commons Attribution ' + versionLabel + ': ' + licenceUrl);
+      lines.push('Changes: trimmed, edited or mixed as needed for this video.');
+      lines.push('');
+    });
+    return lines.join('\n').trim();
+  }
+
+  const api = {
+    API, SITE, CC_BY_25, CC_BY_3, CC_BY_4, PAGE_SIZE, MAX_AUDIO_BYTES, GENRES, clean,
+    safeSiteUrl, safeProxyAudioUrl, safeImageUrl, safeLicenceUrl, licenceText, licenceFacts, nestedRows, fromCcMixter,
+    exportEligibility, queryUrl, requestUrl, searchTracks, getTrack, downloadTrack, extensionFromMime,
+    assetMeta, addToTimeline, audibleClips, creditsForProject, extensionOf, time, PROXY_BASE
   };
-  if (typeof module !== 'undefined') module.exports = root.EdMusicLogic;
+  root.EdMusicLogic = api;
+  if (typeof module !== 'undefined') module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

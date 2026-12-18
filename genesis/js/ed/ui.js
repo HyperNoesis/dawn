@@ -367,10 +367,21 @@
     f.urls.forEach((u, k) => { const ts = (k + 0.5) * a.dur / n, left = M.ltAt(c, ts) * S.pps - tw / 2; if (left + tw < 0 || left > wpx || !u) return; strip.append(h('img', { src: u, draggable: 'false', style: 'left:' + left + 'px;width:' + tw + 'px' })); });
   }
   async function fillWave(cv, c) {
-    const blob = S.blobs[c.assetId]; if (!blob) return; const pk = await Store.peaks(c.assetId, blob), W = Math.min(3000, Math.max(8, Math.round(c.dur * S.pps)));
-    cv.width = W; cv.style.width = (c.dur * S.pps) + 'px'; const x = cv.getContext('2d'), H = cv.height; x.fillStyle = 'rgba(255,255,255,.85)';
-    if (!pk) { x.fillRect(0, H / 2 - 1, W, 2); return; }
-    for (let px = 0; px < W; px += 2) { const ts = M.srcAt(c, (px / W) * c.dur), v = pk[Math.floor(ts * 20)] || 0, hh = Math.max(1.5, v * H * 0.92); x.fillRect(px, (H - hh) / 2, 1, hh); }
+    const blob = S.blobs[c.assetId], asset = S.p.assets[c.assetId];
+    let pk = null;
+    if (blob) {
+      pk = await Store.peaks(c.assetId, blob);
+    }
+    const W = Math.min(3000, Math.max(8, Math.round(c.dur * S.pps)));
+    cv.width = W; cv.style.width = (c.dur * S.pps) + 'px';
+    const x = cv.getContext('2d'), H = cv.height; x.fillStyle = 'rgba(255,255,255,.85)';
+    if (!pk || !pk.length) { x.fillRect(0, H / 2 - 1, W, 2); return; }
+    for (let px = 0; px < W; px += 2) {
+      const ts = M.srcAt(c, (px / W) * c.dur);
+      const v = pk[Math.min(pk.length - 1, Math.max(0, Math.floor(ts * 20)))] || 0;
+      const hh = Math.max(1.5, v * H * 0.92);
+      x.fillRect(px, (H - hh) / 2, 1, hh);
+    }
   }
   function snapPt(t, ignore) {
     if (S.snapOff) return t;
@@ -545,9 +556,11 @@
     try {
       if (S.eng) { S.eng.pause(); S.eng.pool.forEach((e) => { try { e.el.removeAttribute('src'); } catch (_) { /* ignore */ } }); if (S.eng.ac) { try { S.eng.ac.close(); } catch (_) { /* ignore */ } } }
       root.EdEdit.exitAll(p); S.p = p; S.sel = null; S.multi = null; S.tool = null; S.hist = new M.History(); S.blobs = {}; S.pps = 70; S.headOff = 0;
-      $('#home').hidden = true; $('#studio').hidden = false; S.eng = new Engine($('#cv')); S.eng.onMatte = () => S.eng.refresh(); let missing = 0;
+      $('#home').hidden = true; $('#studio').hidden = false; S.eng = new Engine($('#cv')); S.eng.onMatte = () => S.eng.refresh(); let missing = 0, unavailableLegacyMusic = 0;
       for (const id of Object.keys(p.assets)) {
-        const rec = await Store.getMedia(id), a = p.assets[id]; if (!rec) { missing++; continue; }
+        const a = p.assets[id], rec = await Store.getMedia(id);
+        if (!rec && a.audius && a.audius.providerId) { unavailableLegacyMusic++; continue; }
+        if (!rec) { missing++; continue; }
         if (a.kind === 'font') { S.blobs[id] = rec.blob; root.EdText.rememberFont(id, a.name); continue; }
         const url = URL.createObjectURL(rec.blob); S.blobs[id] = rec.blob; const info = { url, kind: a.kind, dur: a.dur, w: a.w, h: a.h };
         if (a.kind === 'image') { info.img = new Image(); info.img.src = url; try { await info.img.decode(); } catch (_) { /* ignore */ } info.anim = root.EdAnim ? await root.EdAnim.load(rec.blob, (rec.meta && rec.meta.name) || a.name) : null; } S.eng.addAsset(id, info);
@@ -556,6 +569,7 @@
       S.eng.onTick = onTick; S.eng.onDrew = onDrew; S.eng.setProject(p); $('#pname').textContent = p.name;
       fitStage(); renderTimeline(); renderTools(); renderSheet(); updTime(); updPlay(); updUndo(); setScroll(0);
       if (missing) toast(missing + ' media file(s) are missing from this device');
+      if (unavailableLegacyMusic) toast(unavailableLegacyMusic + ' old Audius music reference(s) are not local audio files. Add replacement tracks from the ccMixter library.');
       if (fresh) openTool('media');
     } finally { done(); }
   }
