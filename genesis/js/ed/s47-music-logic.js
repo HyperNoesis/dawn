@@ -87,7 +87,7 @@
     const lower = raw.toLowerCase();
     const licenceUrl = safeLicenceUrl(raw) ||
       safeLicenceUrl(row && (row.license_url || row.licenseUrl || row.upload_license_url || row.license_uri));
-    const forbidden = /non.?commercial|by-nc|by_nc|no.?deriv|no.?derivative|by-nd|by_nd|sampling\+?|ncsplus|bync/i.test(lower);
+    const forbidden = /non.?commercial|by-nc|by_nc|no.?deriv|no.?derivative|by-nd|by_nd|by-sa|by_sa|share.?alike|sampling\+?|ncsplus|bync/i.test(lower);
     const explicitBy = /(^|[^a-z])by([^a-z]|$)|creative commons attribution|creativecommons\.org\/licenses\/by\/(3\.0|4\.0)/i.test(lower) || !!licenceUrl;
     const allowed = !forbidden && (explicitBy || (!!filteredByAttribution && !raw));
     const version = /4\.0/.test(raw) || licenceUrl === CC_BY_4 ? 4 : 3;
@@ -120,6 +120,14 @@
       if (value != null && value !== '') return value;
     }
     return '';
+  }
+
+  function safeImageUrl(value) {
+    if (typeof value !== 'string' || !value.trim()) return '';
+    const exact = safeSiteUrl(value);
+    if (!exact) return '';
+    const u = new URL(exact);
+    return /\.(png|jpe?g|webp|gif|avif)(?:$|\?)/i.test(u.pathname + u.search) ? exact : '';
   }
 
   function absoluteDownload(value) {
@@ -192,7 +200,7 @@
     const tags = (Array.isArray(tagsValue) ? tagsValue : String(tagsValue || '').split(/[;,|]+/))
       .map((x) => clean(typeof x === 'object' ? (x.name || x.tag || '') : x, 32))
       .filter(Boolean).slice(0, 16);
-    const cover = absoluteDownload(valueFrom(row, ['cover_url', 'artwork_url', 'thumbnail_url', 'image_url', 'avatar_url']));
+    const cover = safeImageUrl(valueFrom(row, ['cover_url', 'artwork_url', 'thumbnail_url', 'image_url', 'avatar_url']));
     const rawDuration = valueFrom(row, ['duration', 'upload_duration', 'length', 'playtime', 'track_duration']) ||
       valueFrom(file, ['duration', 'length']);
     return {
@@ -403,7 +411,7 @@
 
   const api = {
     API, SITE, CC_BY_3, CC_BY_4, PAGE_SIZE, MAX_AUDIO_BYTES, GENRES, clean,
-    safeSiteUrl, safeLicenceUrl, licenceText, licenceFacts, nestedRows, fromCcMixter,
+    safeSiteUrl, safeImageUrl, safeLicenceUrl, licenceText, licenceFacts, nestedRows, fromCcMixter,
     exportEligibility, queryUrl, requestUrl, searchTracks, getTrack, downloadTrack,
     assetMeta, addToTimeline, audibleClips, creditsForProject, extensionOf
   };
