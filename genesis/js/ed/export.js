@@ -80,16 +80,27 @@
     for (let i = 0; i < n; i++) { const pl = M.plan(p, Math.min(dur - 1e-4, i * STEP)); pl.forEach((it) => { if (it.a) { [[it.a, 1 - it.p], [it.b, it.p]].forEach(([c, v]) => { if (mult[c.id] === undefined) return; (mult[c.id] = mult[c.id] || new Float32Array(n).fill(1))[i] = v; }); } }); }
     const bufs = new Map(); let any = false, done = 0; try { await eng._gateInit(oc); } catch (_) { /* no gate */ }
     for (const c of clips) {
-      const a = eng.assets[c.assetId]; if (!a || !a.url) continue;
+      /* Project metadata is authoritative for Audius assets. A stream may have failed
+         to resolve while reopening, so do not require eng.assets[id].url to exist. */
+      const a = eng.assets[c.assetId] || p.assets && p.assets[c.assetId];
+      if (!a) continue;
+      const isAudius = !!a.audius;
+      if (!isAudius && !a.url) continue;
       if (!bufs.has(c.assetId)) {
         try {
-          /* Resolve Audius again at export time: stream URLs may be short-lived.
-             The response is decoded in memory for this render only, never written to IndexedDB. */
-          if (a.audius && root.EdAudius) a.url = await root.EdAudius.getStreamUrl(a.audius.trackId, { preview: false });
-          const ab = await (await fetch(a.url, { mode: 'cors', credentials: 'omit' })).arrayBuffer();
+          /* Resolve Audius immediately before export: stream URLs may be short-lived.
+             Decode only in memory for this render; never persist catalogue audio. */
+          let sourceUrl = a.url;
+          if (isAudius) {
+            if (!root.EdAudius) throw new Error('Audius integration is not loaded.');
+            sourceUrl = await root.EdAudius.getStreamUrl(a.audius.trackId, { preview: false });
+          }
+          const response = await fetch(sourceUrl, { mode: 'cors', credentials: 'omit' });
+          if (!response.ok) throw new Error('Audio stream request failed (' + response.status + ').');
+          const ab = await response.arrayBuffer();
           bufs.set(c.assetId, await oc.decodeAudioData(ab));
         } catch (e) {
-          if (a.audius) throw new Error('Could not load the Audius stream for “' + (a.audius.title || 'this track') + '”: ' + (e && e.message ? e.message : 'network or audio decoding failed'));
+          if (isAudius) throw new Error('Could not load the Audius stream for “' + (a.audius.title || 'this track') + '”: ' + (e && e.message ? e.message : 'network or audio decoding failed'));
           bufs.set(c.assetId, null);
         }
       }
