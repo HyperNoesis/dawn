@@ -765,7 +765,7 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 **Done when:** all 2 items meet the definition of done in Part 1
 
-### [ ] Step 3.9: Text and titles
+### [x] Step 3.9: Text and titles (done 2026-12-18; 540 generated templates, tracking is classical)
 
 *Build with:* Text layout engine on HarfBuzz-shaped glyphs to SDF atlas; bundled open-licence fonts
 
