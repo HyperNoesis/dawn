@@ -747,21 +747,21 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 **Done when:** all 6 items meet the definition of done in Part 1
 
-### [ ] Step 3.7: Speed and time
+### [~] Step 3.7: Speed and time (2026-12-18: built, checked in headless Chromium; phone and desktop checks to do, see PROGRESS.md)
 
 *Build with:* Time-remap function in `core/time`; optical flow model for interpolation
 
-- [ ] F232 Optical-flow smooth slow motion
-- [ ] F240 Stutter and repeat
+- [~] F232 Optical-flow smooth slow motion
+- [~] F240 Stutter and repeat
 
 **Done when:** all 2 items meet the definition of done in Part 1
 
-### [ ] Step 3.8: Animation and keyframes
+### [~] Step 3.8: Animation and keyframes (2026-12-18: built, checked in headless Chromium; phone and desktop checks to do, see PROGRESS.md)
 
 *Build with:* Every numeric property is `Animatable`; one evaluator shared by preview and export
 
-- [ ] F264 3D zoom (depth parallax from a photo)
-- [ ] F265 Path animation drawn on canvas
+- [~] F264 3D zoom (depth parallax from a photo)
+- [~] F265 Path animation drawn on canvas
 
 **Done when:** all 2 items meet the definition of done in Part 1
 
@@ -776,18 +776,18 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 **Done when:** all 4 items meet the definition of done in Part 1
 
-### [ ] Step 3.10: Captions and transcript
+### [~] Step 3.10: Captions and transcript (built 2026-12-18, not signed off on a phone)
 
 *Build with:* Whisper in a worker (WebGPU); server option for long files
 
 - [x] F327 Export ASS with styling
-- [ ] F329 Translate captions
-- [ ] F330 Auto emoji
+- [~] F329 Translate captions
+- [x] F330 Auto emoji
 - [x] F334 Remove repeated takes
-- [ ] F337 Speaker labels
-- [ ] F338 Profanity bleep
-- [ ] F339 Lyrics captions for your own audio
-- [ ] F340 Script-guided caption correction
+- [~] F337 Speaker labels
+- [x] F338 Profanity bleep
+- [~] F339 Lyrics captions for your own audio
+- [x] F340 Script-guided caption correction
 
 **Done when:** all 8 items meet the definition of done in Part 1
 
@@ -808,11 +808,11 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 *Build with:* Provider interface; open models on device, premium voices on server
 
-- [ ] F386 Text to speech
+- [~] F386 Text to speech
 - [ ] F387 Multiple languages
-- [ ] F388 Voice list with preview
-- [ ] F389 Speed and pitch of voice
-- [ ] F391 Turn all captions into speech
+- [~] F388 Voice list with preview
+- [~] F389 Speed and pitch of voice
+- [~] F391 Turn all captions into speech
 
 **Done when:** all 5 items meet the definition of done in Part 1
 
