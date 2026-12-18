@@ -1,7 +1,7 @@
 """Audius-only music library in the Editor Audio panel.
 Uses mocked Audius API and stream responses; real-browser network access is not needed.
-Needs: python3 -m http.server 8765 in genesis/, ffmpeg, Playwright."""
-import json, subprocess, tempfile
+Needs: python3 -m http.server 8765 in genesis/, Playwright."""
+import json, math, struct, tempfile, wave
 from playwright.sync_api import sync_playwright
 
 fails = []
@@ -11,9 +11,17 @@ def check(name, passed, detail=""):
 
 tmp = tempfile.mkdtemp()
 wav = tmp + "/licensed-audio.wav"
-subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i",
-                "sine=frequency=440:duration=3", wav], check=True)
-WAV = open(wav, "rb").read()
+with wave.open(wav, "wb") as audio_file:
+    audio_file.setnchannels(1)
+    audio_file.setsampwidth(2)
+    audio_file.setframerate(44100)
+    samples = (
+        struct.pack("<h", int(10000 * math.sin(2 * math.pi * 440 * i / 44100)))
+        for i in range(44100 * 3)
+    )
+    audio_file.writeframes(b"".join(samples))
+with open(wav, "rb") as audio_file:
+    WAV = audio_file.read()
 
 AUD = [
     {"id": "a1", "title": "Lagos Nights", "duration": 200, "genre": "Afrobeats",
