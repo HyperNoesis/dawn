@@ -79,11 +79,12 @@ with sync_playwright() as p:
     check("Audius results show title and artist",
           "Lagos Nights" in page.locator(".genesis-music").inner_text() and
           "Tunde" in page.locator(".genesis-music").inner_text())
+    rights_row = page.locator(".music-track[data-track-id='audius:a1']")
     check("track licence and Audius download setting are visible",
-          "CC BY 4.0" in page.locator(".music-track").inner_text() and
-          "Downloads enabled on Audius" in page.locator(".music-track").inner_text())
+          "CC BY 4.0" in rights_row.inner_text() and
+          "Downloads enabled on Audius" in rights_row.inner_text())
     check("downloadability is not presented as video-export permission",
-          "Video export: rights not verified" in page.locator(".music-track").inner_text())
+          "Video export: rights not verified" in rights_row.inner_text())
     check("no misleading download-to-timeline button",
           page.locator(".genesis-music [data-act='add-track']").count() == 0)
 
