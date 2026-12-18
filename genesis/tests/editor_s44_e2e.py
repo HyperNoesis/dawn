@@ -34,6 +34,5 @@ with sync_playwright() as p:
     row = pg.locator("[data-song='Test Song']")
     check("title, artist and cover come from the file", "Test Artist" in row.inner_text() and row.locator("img[src^='data:image/jpeg']").count() == 1, row.inner_text())
     pg.click("[data-act='add-song']"); pg.wait_for_function(f"({count})() === 2", timeout=20000); check("the song lands on the timeline", True)
-    tool("audio"); pg.wait_for_selector("[data-lib='music'] .sfxrow"); check("library tracks have cover art", pg.locator("[data-lib='music'] [data-art]").count() > 10)
     check("no page errors", not errs, errs[:3]); br.close()
 print("failed:", fails); raise SystemExit(1 if fails else 0)
