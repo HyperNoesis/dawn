@@ -697,7 +697,7 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 **Done when:** all 3 items meet the definition of done in Part 1
 
-### [ ] Step 3.2: Import and media bin
+### [~] Step 3.2: Import and media bin (built per commit history; marker added 2026-12-19; phone and desktop checks still to do)
 
 *Build with:* Ingest worker: demux, probe, proxy, thumbnails, waveform; OPFS
 
@@ -707,7 +707,7 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 **Done when:** all 3 items meet the definition of done in Part 1
 
-### [ ] Step 3.3: Timeline editing
+### [~] Step 3.3: Timeline editing (built per commit history; marker added 2026-12-19; phone and desktop checks still to do)
 
 *Build with:* `core/commands`, `core/timeline` (pure, Node-tested), canvas timeline renderer
 
@@ -716,7 +716,7 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 **Done when:** all 2 items meet the definition of done in Part 1
 
-### [ ] Step 3.4: Preview and canvas
+### [~] Step 3.4: Preview and canvas (built per commit history; marker added 2026-12-19; phone and desktop checks still to do)
 
 *Build with:* `engine/compositor` on WebGPU with WebGL2 fallback, in a worker on OffscreenCanvas
 
@@ -724,7 +724,7 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 **Done when:** all 1 items meet the definition of done in Part 1
 
-### [ ] Step 3.5: Clip transform and compositing
+### [~] Step 3.5: Clip transform and compositing (built per commit history; marker added 2026-12-19; phone and desktop checks still to do)
 
 *Build with:* Compositor layer node; values are animatable properties
 
@@ -734,7 +734,7 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 **Done when:** all 3 items meet the definition of done in Part 1
 
-### [ ] Step 3.6: Masks, keying and cutout
+### [~] Step 3.6: Masks, keying and cutout (built per commit history; marker added 2026-12-19; phone and desktop checks still to do)
 
 *Build with:* Matting providers (on device first), mask textures in compositor
 
@@ -747,7 +747,7 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 **Done when:** all 6 items meet the definition of done in Part 1
 
-### [ ] Step 3.7: Speed and time
+### [~] Step 3.7: Speed and time (built per commit history; marker added 2026-12-19; phone and desktop checks still to do)
 
 *Build with:* Time-remap function in `core/time`; optical flow model for interpolation
 
@@ -756,7 +756,7 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 **Done when:** all 2 items meet the definition of done in Part 1
 
-### [ ] Step 3.8: Animation and keyframes
+### [~] Step 3.8: Animation and keyframes (built per commit history; marker added 2026-12-19; phone and desktop checks still to do)
 
 *Build with:* Every numeric property is `Animatable`; one evaluator shared by preview and export
 
@@ -765,7 +765,7 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 **Done when:** all 2 items meet the definition of done in Part 1
 
-### [ ] Step 3.9: Text and titles
+### [~] Step 3.9: Text and titles (built per commit history; marker added 2026-12-19; phone and desktop checks still to do)
 
 *Build with:* Text layout engine on HarfBuzz-shaped glyphs to SDF atlas; bundled open-licence fonts
 
@@ -776,7 +776,7 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 **Done when:** all 4 items meet the definition of done in Part 1
 
-### [ ] Step 3.10: Captions and transcript
+### [~] Step 3.10: Captions and transcript (built per commit history; marker added 2026-12-19; phone and desktop checks still to do)
 
 *Build with:* Whisper in a worker (WebGPU); server option for long files
 
@@ -816,7 +816,7 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 **Done when:** all 5 items meet the definition of done in Part 1
 
-### [ ] Step 3.13: Filters and colour
+### [~] Step 3.13: Filters and colour (2026-12-19: all 7 built and unit-tested; no browser, phone or desktop check yet, see STEP_3_13_STATUS.md)
 
 *Build with:* 16-bit float colour pipeline; 3D LUT and grade shaders
 
@@ -842,7 +842,7 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 **Done when:** all 5 items meet the definition of done in Part 1
 
-### [ ] Step 3.15: Transitions
+### [~] Step 3.15: Transitions (built per commit history; marker added 2026-12-19; phone and desktop checks still to do)
 
 *Build with:* Two-input shader nodes in the same manifest format
 
@@ -850,7 +850,7 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 **Done when:** all 1 items meet the definition of done in Part 1
 
-### [ ] Step 3.16: Stickers and graphics
+### [~] Step 3.16: Stickers and graphics (built per commit history; marker added 2026-12-19; phone and desktop checks still to do)
 
 *Build with:* Vector (Lottie) and image layers
 
@@ -871,7 +871,7 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 **Done when:** all 5 items meet the definition of done in Part 1
 
-### [ ] Step 3.18: Face and body retouch
+### [~] Step 3.18: Face and body retouch (built per commit history; marker added 2026-12-19; phone and desktop checks still to do)
 
 *Build with:* Face landmarks and pose (MediaPipe); warps and masks in compositor. Off by default
 
@@ -928,7 +928,7 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 **Done when:** all 3 items meet the definition of done in Part 1
 
-### [ ] Step 3.23: Settings, help and access
+### [~] Step 3.23: Settings, help and access (built per commit history; marker added 2026-12-19; phone and desktop checks still to do)
 
 *Build with:* Shared app shell
 

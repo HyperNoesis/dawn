@@ -11,11 +11,12 @@
     BANDS.forEach(([k]) => { const v = (g.hsl && g.hsl[k]) || {}; o.hsl[k] = { h: clamp(+v.h || 0, -100, 100), s: clamp(+v.s || 0, -100, 100), l: clamp(+v.l || 0, -100, 100) }; });
     CHANS.forEach((k) => { const p = g.curves && g.curves[k]; o.curves[k] = Array.isArray(p) && p.length >= 2 ? p.map((q) => [clamp(+q[0] || 0, 0, 1), clamp(+q[1] || 0, 0, 1)]).sort((a, b) => a[0] - b[0]) : [[0, 0], [1, 1]]; });
     WHEELS.forEach((k) => { const v = (g.wheels && g.wheels[k]) || {}; o.wheels[k] = { r: clamp(+v.r || 0, -1, 1), g: clamp(+v.g || 0, -1, 1), b: clamp(+v.b || 0, -1, 1), y: clamp(+v.y || 0, -1, 1) }; });
+    if (root.EdColourPro) root.EdColourPro.attach(g, o); /* step 3.13: qualifiers, skin protect, log input */
     return o;
   }
   const isLine = (p) => p.length === 2 && p[0][0] === 0 && p[0][1] === 0 && p[1][0] === 1 && p[1][1] === 1;
   function isIdentity(g) {
-    if (!g) return true; const n = normalise(g);
+    if (!g) return true; const n = normalise(g); if (n.pro) return false;
     return BANDS.every(([k]) => !n.hsl[k].h && !n.hsl[k].s && !n.hsl[k].l) && CHANS.every((k) => isLine(n.curves[k])) && WHEELS.every((k) => !n.wheels[k].r && !n.wheels[k].g && !n.wheels[k].b && !n.wheels[k].y);
   }
   /* monotone cubic through the points (no overshoot, so a curve never folds back); returns f(x) */
@@ -49,7 +50,7 @@
     const sp = {}; CHANS.forEach((k) => { sp[k] = isLine(g.curves[k]) ? null : spline(g.curves[k]); });
     const W = g.wheels, hasW = WHEELS.some((k) => W[k].r || W[k].g || W[k].b || W[k].y), hasH = BANDS.some(([k]) => g.hsl[k].h || g.hsl[k].s || g.hsl[k].l);
     const ch = (k, i) => W[k][['r', 'g', 'b'][i]] + W[k].y;
-    return (r, gr, b) => {
+    const base = (r, gr, b) => {
       let c = [r, gr, b];
       if (hasW) c = c.map((v, i) => {
         const gain = 1 + ch('gain', i) * 0.5, lift = ch('lift', i) * 0.25, gam = Math.pow(2, -ch('gamma', i)), off = ch('offset', i) * 0.15;
@@ -62,12 +63,13 @@
       }
       return c.map((v, i) => { let o = v; if (sp.m) o = sp.m(o); const k = ['r', 'g', 'b'][i]; if (sp[k]) o = sp[k](o); return clamp(o, 0, 1); });
     };
+    return g.pro && root.EdColourPro ? root.EdColourPro.wrap(g.pro, base) : base;
   }
   const cache = new Map();
   function lutOf(g) {
     const n = normalise(g), key = JSON.stringify(n); let l = cache.get(key); if (l) return l;
-    const f = build(n), size = 17, d = new Uint8Array(size ** 3 * 4);
-    for (let b = 0; b < size; b++) for (let gg = 0; gg < size; gg++) for (let r = 0; r < size; r++) { const o = f(r / 16, gg / 16, b / 16), i = (b * size * size + gg * size + r) * 4; d[i] = Math.round(o[0] * 255); d[i + 1] = Math.round(o[1] * 255); d[i + 2] = Math.round(o[2] * 255); d[i + 3] = 255; }
+    const f = build(n), size = n.pro ? 33 : 17, d = new Uint8Array(size ** 3 * 4), q = size - 1;
+    for (let b = 0; b < size; b++) for (let gg = 0; gg < size; gg++) for (let r = 0; r < size; r++) { const o = f(r / q, gg / q, b / q), i = (b * size * size + gg * size + r) * 4; d[i] = Math.round(o[0] * 255); d[i + 1] = Math.round(o[1] * 255); d[i + 2] = Math.round(o[2] * 255); d[i + 3] = 255; }
     l = { name: 'Grade', size, d }; if (cache.size > 24) cache.delete(cache.keys().next().value); cache.set(key, l); return l;
   }
   function apply(x, g, G) { if (isIdentity(g) || !G) return 'none'; try { return G.applyToContext(x, lutOf(g), 1); } catch (e) { return 'error'; } }

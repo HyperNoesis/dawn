@@ -85,7 +85,7 @@
   const isPic = (f) => f && f.c && (f.c.type === 'video' || f.c.type === 'image');
 
   /* scopes */
-  const KINDS = [['hist', 'Histogram'], ['wave', 'Waveform'], ['vec', 'Vectorscope']];
+  const KINDS = [['hist', 'Histogram'], ['wave', 'Waveform'], ['parade', 'Parade'], ['vec', 'Vectorscope']];
   function scopeBox() {
     const W = 296, H = 100; let kind = lsGet('genesis.scope', 'hist'); if (!KINDS.some((k) => k[0] === kind)) kind = 'hist';
     const cv = h('canvas', { class: 'scope', width: W, height: H, 'data-scope': kind, 'aria-label': 'Colour scope of the preview' }), x = cv.getContext('2d');
@@ -101,6 +101,9 @@
       } else if (kind === 'wave') {
         const px = waveform(s.d, s.w, s.h, W, H); x.putImageData(new ImageData(px, W, H), 0, 0);
         x.strokeStyle = 'rgba(255,255,255,.18)'; x.lineWidth = 1; [0, 0.25, 0.5, 0.75, 1].forEach((f) => { const yy = Math.round(f * (H - 1)) + 0.5; x.beginPath(); x.moveTo(0, yy); x.lineTo(W, yy); x.stroke(); });
+      } else if (kind === 'parade' && root.EdColourPro) {
+        x.putImageData(new ImageData(root.EdColourPro.parade(s.d, s.w, s.h, W, H), W, H), 0, 0); x.strokeStyle = 'rgba(255,255,255,.18)'; x.lineWidth = 1;
+        [0, 0.25, 0.5, 0.75, 1].forEach((f) => { const yy = Math.round(f * (H - 1)) + 0.5; x.beginPath(); x.moveTo(0, yy); x.lineTo(W, yy); x.stroke(); });
       } else {
         const sz = H, px = vectorscope(s.d, sz), ox = Math.round((W - sz) / 2); x.putImageData(new ImageData(px, sz, sz), ox, 0);
         const cx = ox + sz / 2, cy = sz / 2, rr = sz / 2 - 2; x.strokeStyle = 'rgba(255,255,255,.2)'; x.beginPath(); x.arc(cx, cy, rr, 0, Math.PI * 2); x.moveTo(cx - rr, cy); x.lineTo(cx + rr, cy); x.moveTo(cx, cy - rr); x.lineTo(cx, cy + rr); x.stroke();
