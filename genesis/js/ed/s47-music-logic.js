@@ -292,6 +292,52 @@
     }
     return Array.from(ids);
   }
+  async function probeAudioStream(url, timeoutMs) {
+    const safe = httpsUrl(url);
+    if (!safe) throw new Error('Audius returned an invalid audio stream URL.');
+    const doc = root.document;
+    if (!doc || typeof doc.createElement !== 'function') throw new Error('Audio stream validation is unavailable in this browser.');
+    return new Promise((resolve, reject) => {
+      const el = doc.createElement('audio');
+      let settled = false, timer = 0;
+      const cleanup = () => {
+        if (timer) clearTimeout(timer);
+        el.removeEventListener('canplay', ready);
+        el.removeEventListener('error', failed);
+        try { el.pause(); el.removeAttribute('src'); el.load(); } catch (_) {}
+      };
+      const finish = (error) => {
+        if (settled) return;
+        settled = true; cleanup();
+        if (error) reject(error); else resolve(true);
+      };
+      const ready = () => finish(null);
+      const failed = () => finish(new Error('Audius stream failed its CORS/media readiness check.'));
+      el.preload = 'auto';
+      el.crossOrigin = 'anonymous';
+      el.muted = true;
+      el.addEventListener('canplay', ready);
+      el.addEventListener('error', failed);
+      timer = setTimeout(() => finish(new Error('Timed out validating the Audius stream before export.')), Math.max(1000, timeoutMs || 12000));
+      el.src = safe;
+      try { el.load(); } catch (_) { finish(new Error('The browser could not load the Audius stream.')); }
+    });
+  }
+  async function probeProjectStreams(engine, timeoutMs) {
+    if (!engine || !engine.p || !engine.p.assets) return [];
+    const ids = new Set();
+    audibleAudiusClips(engine.p).forEach((clip) => {
+      const asset = clip.assetId && engine.p.assets[clip.assetId];
+      if (clip.type === 'audio' && asset && asset.audius && asset.audius.providerId) ids.add(clip.assetId);
+    });
+    for (const id of ids) {
+      const asset = engine.assets && engine.assets[id];
+      if (!asset || !asset.url) throw new Error('Audius stream URL is unavailable for ' + (engine.p.assets[id].name || 'a selected track') + '.');
+      await probeAudioStream(asset.url, timeoutMs);
+    }
+    return Array.from(ids);
+  }
+
   function creditsForProject(project) {
     if (!project || !project.assets) return '';
     const ids = new Set();
@@ -329,7 +375,7 @@
     licenceValue, isOml, fromAudius, exportEligibility, streamUrl, request, unwrap, listOf,
     getTrack, searchTracks, searchPlaylists, getPlaylistTracks, searchArtists, getArtistTracks,
     waveformValues, normaliseWaveform, getWaveform, time, assetMeta, addToTimeline,
-    providers, audiusProvider, registerProvider, prepareProjectStreams, creditsForProject
+    providers, audiusProvider, registerProvider, prepareProjectStreams, probeAudioStream, probeProjectStreams, creditsForProject
   };
   root.EdMusicProviders = providers;
   root.EdMusicLogic = api;
