@@ -84,6 +84,7 @@
     if (!track || !track.providerId) return { allowed: false, reason: 'Audius track metadata is incomplete.' };
     if (track.isStreamable === false || track.isStreamGated === true) return { allowed: false, reason: 'This track is not publicly streamable.' };
     if (track.permittedKey === false) return { allowed: false, reason: 'This track is restricted to specific Audius API keys.' };
+    if (!track.license) return { allowed: false, reason: 'Audius did not provide explicit licence metadata. Preview is available; video-sync/export is not cleared.' };
     if (!isOml(track.license)) return { allowed: false, reason: 'Alternative licence requires separate rights review: ' + track.license };
     return { allowed: true, reason: 'Default Audius Open Music License; preserve attribution.' };
   }
