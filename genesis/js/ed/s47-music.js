@@ -10,14 +10,49 @@
   const cache = new Map();
   const audio = new Audio(); audio.preload = 'none'; let queue = [], cur = null, onTick = () => {};
 
+  function audiusApiKey() {
+    const cfg = root.VS && root.VS.config;
+    return cfg && typeof cfg.audiusApiKey === 'string' ? cfg.audiusApiKey.trim() : '';
+  }
   async function json(url) {
-    if (cache.has(url)) return cache.get(url);
-    const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 12000);
+    const cached = cache.get(url), now = Date.now();
+    if (cached && now - cached.at < 5 * 60 * 1000) return cached.data;
+    if (cached) cache.delete(url);
+    const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 10000);
+    const isAudius = /^https:\/\/api\.audius\.co\//i.test(url);
+    const parsed = new URL(url);
+    const hosts = isAudius
+      ? [parsed.origin, 'https://discoveryprovider.audius.co']
+      : [parsed.origin];
+    const headers = { Accept: 'application/json' };
+    const key = audiusApiKey();
+    if (isAudius && key) headers['x-api-key'] = key;
+    let lastError = null;
     try {
-      const r = await fetch(url, { signal: ctl.signal });
-      if (!r.ok) throw new Error(r.status === 429 ? 'Too many searches. Try again in a minute.' : 'The music service did not answer (' + r.status + ').');
-      const d = await r.json(); cache.set(url, d); return d;
-    } catch (e) { throw e.name === 'AbortError' ? new Error('The music service is too slow right now.') : e instanceof TypeError ? new Error('Music needs a connection.') : e; } finally { clearTimeout(timer); }
+      for (let i = 0; i < hosts.length; i++) {
+        try {
+          const target = hosts[i] + parsed.pathname + parsed.search;
+          const r = await fetch(target, { signal: ctl.signal, headers });
+          if (!r.ok) {
+            if (r.status === 429) { lastError = new Error('Audius is rate-limiting music searches. Try again shortly.'); continue; }
+            if (r.status >= 500 && i + 1 < hosts.length) { lastError = new Error('Audius is temporarily unavailable.'); continue; }
+            throw new Error(r.status === 401 || r.status === 403
+              ? 'Audius rejected the API key. Check VS.config.audiusApiKey.'
+              : 'The music service did not answer (' + r.status + ').');
+          }
+          const data = await r.json();
+          cache.set(url, { at: Date.now(), data });
+          if (cache.size > 100) cache.delete(cache.keys().next().value);
+          return data;
+        } catch (e) {
+          lastError = e;
+          if (i + 1 >= hosts.length || (e && e.name === 'AbortError')) break;
+        }
+      }
+      if (lastError && lastError.name === 'AbortError') throw new Error('Audius is taking too long. Try again.');
+      if (lastError instanceof TypeError) throw new Error('Music needs an internet connection.');
+      throw lastError || new Error('The music service is unavailable right now.');
+    } finally { clearTimeout(timer); }
   }
   const qs = (o) => new URLSearchParams(Object.keys(o).filter((k) => o[k] !== '' && o[k] != null).reduce((a, k) => (a[k] = o[k], a), {})).toString();
 
@@ -53,14 +88,42 @@
   ['play', 'pause', 'timeupdate', 'loadedmetadata', 'error'].forEach((e) => audio.addEventListener(e, () => onTick()));
 
   async function add(t, btn) {
-    if (!t.licence.free && !(await U.confirmBox('No free licence stated', 'The artist keeps their rights to "' + t.title + '". Only add it if you have their permission, or the video stays private. The credit is copied for you.', 'I have permission'))) return;
+    if (!t.licence.free && !(await U.confirmBox(
+      'No verified export licence',
+      'Genesis cannot verify video-use rights for "' + t.title + '". Add it only if you have separate permission or a licence that allows synchronising it into this video and distributing the export. This confirmation is your responsibility, not a licence from Audius.',
+      'I have permission'
+    ))) return;
     btn.disabled = true; const label = btn.textContent; btn.textContent = '…';
     try {
-      const r = await fetch(t.stream); if (!r.ok) throw new Error('x');
-      await U.importBlobs([{ blob: await r.blob(), name: L.fileName(t.title) + '.' + t.ext }], { at: U.S.eng.t, audio: true });
-      try { await navigator.clipboard.writeText(L.credit(t)); toast('Added. Credit copied: paste it in your post.'); } catch (_) { toast('Added. Credit: ' + L.credit(t)); }
-    } catch (_) { toast('This track could not be downloaded here. Try another.'); }
-    btn.disabled = false; btn.textContent = label;
+      const r = await fetch(t.stream);
+      if (!r.ok) throw new Error('The audio stream returned ' + r.status + '.');
+      const blob = await r.blob();
+      const rights = {
+        provider: t.src,
+        providerTrackId: t.providerId || t.id,
+        title: t.title,
+        artist: t.artist,
+        sourceUrl: t.page || '',
+        licenceLabel: t.licence.label,
+        licenceUrl: t.licenceUrl || '',
+        rightsBasis: t.licence.kind || 'user-confirmed',
+        attribution: L.credit(t),
+        addedAt: new Date().toISOString()
+      };
+      const added = await U.importBlobs(
+        [{ blob, name: L.fileName(t.title) + '.' + t.ext }],
+        { at: U.S.eng.t, audio: true, mark: (clip) => { clip.musicSource = rights; } }
+      );
+      if (!added) throw new Error('The track could not be added to the timeline.');
+      try {
+        await navigator.clipboard.writeText(L.credit(t));
+        toast('Added to your Audio timeline. Required music credit copied.');
+      } catch (_) {
+        toast('Added to your Audio timeline. Music credit: ' + L.credit(t));
+      }
+    } catch (e) {
+      toast(e && e.message ? e.message : 'This track could not be added. Try another.');
+    } finally { btn.disabled = false; btn.textContent = label; }
   }
 
   function section() {
@@ -92,8 +155,8 @@
     async function load(append) {
       const mine = ++ticket; if (!append) { offset = 0; items = []; list.textContent = ''; }
       more.hidden = true; note.textContent = 'Loading…';
-      foot.textContent = view.tab === 'discover' ? 'Music from independent artists on Audius. Listening is free. Tap “Free to use” to see only tracks whose artist allows them in videos. Tracks marked ⚠ are not free: ask the artist first.'
-        : view.tab === 'free' ? 'From ccMixter. These can go in your video, even a monetised one, if you credit the artist. The credit is copied when you add a track.' : 'Tracks you saved on this device.';
+      foot.textContent = view.tab === 'discover' ? 'Audius discovery. Tracks covered by the default Open Music License (OML) can be added with creator/source attribution. A track with an alternative or restrictive licence is flagged; check its terms before exporting. Track credits are copied when added.'
+        : view.tab === 'free' ? 'Only ccMixter tracks with an explicit CC0 or CC BY licence are shown here. Attribution is copied when you add a track; non-commercial, no-derivatives, ShareAlike and unknown terms are excluded.' : 'Tracks you saved on this device.';
       try {
         let got;
         if (view.tab === 'saved') { got = saved.filter((t) => !view.q || (t.title + ' ' + t.artist).toLowerCase().includes(view.q.toLowerCase())); }
