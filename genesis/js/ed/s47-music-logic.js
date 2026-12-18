@@ -305,7 +305,18 @@
     return m ? m[1] : '';
   }
 
+  function extensionFromMime(contentType) {
+    const mime = String(contentType || '').split(';')[0].trim().toLowerCase();
+    return ({
+      'audio/mpeg': 'mp3', 'audio/mp3': 'mp3', 'audio/mp4': 'm4a',
+      'audio/x-m4a': 'm4a', 'audio/aac': 'aac', 'audio/wav': 'wav',
+      'audio/x-wav': 'wav', 'audio/ogg': 'ogg', 'application/ogg': 'ogg',
+      'audio/flac': 'flac', 'audio/x-flac': 'flac'
+    })[mime] || '';
+  }
+
   async function downloadTrack(track, options) {
+    options = options || {};
     const rights = exportEligibility(track);
     if (!rights.allowed) throw new Error(rights.reason);
     const fresh = await getTrack(track.providerId, options);
@@ -315,29 +326,42 @@
     if (!url) throw new Error('No safe ccMixter download link is available.');
 
     const controller = new AbortController();
+    const abortExternal = () => controller.abort();
+    if (options.signal) {
+      if (options.signal.aborted) controller.abort();
+      else options.signal.addEventListener('abort', abortExternal, { once: true });
+    }
     const timeout = setTimeout(() => controller.abort(), 30000);
     try {
       const response = await fetch(url, { method: 'GET', mode: 'cors', credentials: 'omit',
-        cache: 'no-store', signal: options && options.signal || controller.signal });
+        cache: 'no-store', signal: controller.signal });
       if (!response.ok) throw new Error('Audio download failed (' + response.status + ').');
       const finalUrl = absoluteDownload(response.url || url);
       if (!finalUrl) throw new Error('ccMixter redirected the download to an untrusted host.');
       const length = Number(response.headers && response.headers.get && response.headers.get('content-length') || 0);
       if (length > MAX_AUDIO_BYTES) throw new Error('This track is too large to import on this device.');
-      const extension = extensionOf(finalUrl, fresh.fileName || fresh.title + '.mp3');
+      const contentType = response.headers && response.headers.get ? response.headers.get('content-type') || '' : '';
+      const extFromUrl = extensionOf(finalUrl, fresh.fileName || '');
+      const extension = Object.prototype.hasOwnProperty.call(MIME_BY_EXT, extFromUrl)
+        ? extFromUrl : extensionFromMime(contentType);
       if (!Object.prototype.hasOwnProperty.call(MIME_BY_EXT, extension)) {
-        throw new Error('This ccMixter file is not a supported audio format.');
+        throw new Error('ccMixter did not return a supported audio format.');
+      }
+      if (/text\/html|application\/json/i.test(contentType)) {
+        throw new Error('ccMixter returned a webpage instead of the audio file.');
       }
       const raw = await response.blob();
       if (!raw || !raw.size || raw.size > MAX_AUDIO_BYTES) throw new Error('The downloaded audio is empty or too large.');
-      const blob = raw.type && /^audio\//i.test(raw.type) ? raw : new Blob([raw], { type: MIME_BY_EXT[extension] });
+      const blob = /^audio\//i.test(raw.type || '') ? raw : new Blob([raw], { type: MIME_BY_EXT[extension] });
       return { track: fresh, blob, name: clean(fresh.title, 100) + '.' + extension };
     } catch (error) {
-      if (error && error.name === 'AbortError') throw new Error('Audio download timed out. Try again on a stronger connection.');
+      if (error && error.name === 'AbortError') throw new Error(options.signal && options.signal.aborted
+        ? 'Audio import was cancelled.' : 'Audio download timed out. Please try again.');
       if (error instanceof TypeError) throw new Error('The ccMixter download could not be read by this browser. Open the track on ccMixter and import the downloaded file instead.');
       throw error;
     } finally {
       clearTimeout(timeout);
+      if (options.signal) options.signal.removeEventListener('abort', abortExternal);
     }
   }
 
@@ -412,7 +436,7 @@
   const api = {
     API, SITE, CC_BY_3, CC_BY_4, PAGE_SIZE, MAX_AUDIO_BYTES, GENRES, clean,
     safeSiteUrl, safeImageUrl, safeLicenceUrl, licenceText, licenceFacts, nestedRows, fromCcMixter,
-    exportEligibility, queryUrl, requestUrl, searchTracks, getTrack, downloadTrack,
+    exportEligibility, queryUrl, requestUrl, searchTracks, getTrack, downloadTrack, extensionFromMime,
     assetMeta, addToTimeline, audibleClips, creditsForProject, extensionOf
   };
   root.EdMusicLogic = api;
