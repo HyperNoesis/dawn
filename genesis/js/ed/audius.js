@@ -225,8 +225,8 @@
     return listOf(data).map(normaliseTrack).filter(Boolean);
   }
   async function getTrack(id, options) {
-    const data = await request('/tracks', { id: [id] }, options);
-    const item = Array.isArray(data) ? data[0] : data && data.data && data.data[0] || data;
+    const data = await request('/tracks/' + encodeURIComponent(id), {}, options);
+    const item = Array.isArray(data) ? data[0] : data && data.track ? data.track : data;
     return normaliseTrack(item);
   }
   async function getStreamUrl(trackId, options) {
