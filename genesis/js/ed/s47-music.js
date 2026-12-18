@@ -111,8 +111,7 @@
       }
     });
     const genreSelect = h('select', {
-      class: 'music-genre', 'aria-label': 'Filter by genre',
-      onchange: () => { genre = genreSelect.value; load(false); }
+      class: 'music-genre', 'aria-label': 'Filter by genre'
     }, L.GENRES.map((item) => h('option', { value: item }, item || 'All genres')));
     const note = h('p', { class: 'music-status mut small', role: 'status', 'aria-live': 'polite' }, 'Loading Audius music…');
     const list = h('div', { class: 'music-results', 'data-audius-results': '1' });
@@ -246,9 +245,8 @@
   /* Keep the Audius library in the existing Audio panel, not a separate page. */
   const base = U.PANELS.audio.build;
   U.PANELS.audio.build = function (body) {
-    body.textContent = '';
-    const library = section();
-    body.append(library);
-    if (base && U.PANELS.audio.build.__keepBase) base.apply(this, arguments);
+    const result = base.apply(this, arguments);
+    body.prepend(section());
+    return result;
   };
 })(window);
