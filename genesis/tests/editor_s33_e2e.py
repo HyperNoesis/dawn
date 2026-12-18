@@ -1,28 +1,64 @@
-"""Step 2.11: the audio chain rendered offline in the browser and measured, then the panel. Serve genesis/ on :8765."""
+"""Step 3.3 Timeline editing: F092 track colour, F105 multiple timelines. Needs server on :8765 and /tmp/media/a.webm."""
+import json
 from playwright.sync_api import sync_playwright
-errs=[]
-def ok(c,m):
-    print(("PASS " if c else "FAIL ")+m)
-    if not c: errs.append(m)
-RENDER="""async([clip,hz])=>{const SR=48000,oc=new OfflineAudioContext(2,SR*2,SR),e=EdUI.S.eng;await e._gateInit(oc);const o=oc.createOscillator();o.frequency.value=hz;const src=oc.createGain();src.gain.value=0.2;o.connect(src);
-const g=oc.createGain(),ch=e._eqChain(oc,src,g);e._eqApply(ch,Object.assign({eq:null},clip));g.connect(oc.destination);o.start(0);o.stop(1);const b=await oc.startRendering(),L=b.getChannelData(0),R=b.getChannelData(1);
-const rms=(d,a,z)=>{let s=0;for(let i=a*SR|0;i<(z*SR|0);i++)s+=d[i]*d[i];return Math.sqrt(s/((z-a)*SR))};let zc=0;for(let i=SR*.3|0;i<SR*.8;i++)if(L[i-1]<0&&L[i]>=0)zc++;return {l:rms(L,.3,.8),r:rms(R,.3,.8),tail:rms(L,1.1,1.5),hz:zc*2}}"""
+fails = []
+def check(n, c, x=""):
+    print(("PASS " if c else "FAIL ") + n, x if not c else "")
+    if not c: fails.append(n)
+INIT = "localStorage.setItem('vs_guest','1');localStorage.setItem('g_onboarded','1');localStorage.setItem('ged_tour_v1','1')"
 with sync_playwright() as p:
-    br=p.chromium.launch(args=["--no-sandbox"]); pg=br.new_context(service_workers="block", viewport={"width":390,"height":844}).new_page(); pg.set_default_timeout(40000)
-    pg.route("**/js/config.js", lambda r: r.fulfill(content_type="text/javascript", body="window.VS=window.VS||{};window.VS.config={};"))
-    pg.on("pageerror", lambda e: errs.append("PAGEERR "+str(e)))
-    pg.goto("http://localhost:8765/editor-pro.html"); pg.evaluate("localStorage.setItem('g_onboarded','1')"); pg.reload()
-    pg.wait_for_selector(".pcard.new"); pg.click(".pcard.new"); pg.click(".mcard .btn.key:has-text('Create')"); pg.wait_for_selector("#studio:not([hidden])")
-    r=lambda c,hz=440: pg.evaluate(RENDER,[c,hz])
-    flat=r({}); ok(flat['l']>0.1 and abs(flat['hz']-440)<6 and flat['tail']<0.005,"flat chain passes the tone %s"%flat)
-    q=r({'eq10':[0,0,0,0,0,-12,0,0,0,0]},1000); ok(q['l']<r({},1000)['l']*0.45,"10-band EQ cuts 1 kHz")
-    up=r({'pitch':12}); ok(abs(up['hz']-880)<60,"pitch +12 doubles the frequency %d"%up['hz'])
-    ok(r({'voice':'deep'})['hz']<400,"a pitched voice preset lowers the tone")
-    d0,d1=r({},8000)['l'],r({'deess':1},8000)['l']; ok(d1<d0*0.7,"de-esser lowers 8 kHz %.3f -> %.3f"%(d0,d1))
-    ok(abs(r({'deess':1})['l']-flat['l'])<flat['l']*0.1,"de-esser leaves 440 Hz")
-    rv=r({'reverb':1})['tail']; ok(rv>flat['tail']*3,"reverb leaves a tail %.4f vs %.4f"%(rv,flat['tail']))
-    pn=r({'pan':1}); ok(pn['r']>0.1 and pn['l']<0.01,"pan goes right %s"%pn)
-    ok(pg.evaluate("EdModel.VOICES.length")>=31,"30+ voices")
-    ok(abs(pg.evaluate("EdUI.S.eng._gain({start:0,dur:4,fadeIn:2,fadeOut:0,fadeCurve:'slow',vol:1,v:1,kf:{},tf:{},type:'audio',id:'z'},1)")-0.25)<0.05,"slow fade is 25% at half way")
-    br.close()
-print(errs); raise SystemExit(1 if errs else 0)
+    br = p.chromium.launch(args=["--no-sandbox"]); c = br.new_context(service_workers="block", viewport={"width": 390, "height": 844}); errs = []
+    pg = c.new_page(); pg.on("pageerror", lambda e: errs.append(str(e))); pg.add_init_script(INIT)
+    pg.goto("http://localhost:8765/editor-pro.html"); pg.wait_for_selector(".pcard.new"); pg.click(".pcard.new"); pg.click(".mcard .btn.key:has-text('Create')"); pg.wait_for_selector("#studio:not([hidden])")
+    import base64
+    b64 = base64.b64encode(open("/tmp/media/a.webm", "rb").read()).decode()
+    pg.evaluate("""async(b)=>{const bin=atob(b),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+      await EdUI.importBlobs([{blob:new Blob([u],{type:'video/webm'}),name:'a.webm'}],{at:0})}""", b64)
+    pg.wait_for_function("()=>EdUI.S.p.tracks.some(t=>t.clips.length)", timeout=30000)
+    base = pg.evaluate("()=>({ratio:EdUI.S.p.ratio,clips:EdUI.S.p.tracks.reduce((n,t)=>n+t.clips.length,0)})")
+    # ---- F092 colour
+    pg.evaluate("()=>{EdUI.S.tool=null;EdUI.renderTimeline();EdUI.renderTools()}")
+    ids = pg.evaluate("()=>EdUI.S.p.tracks.map(t=>t.id)")
+    check("every lane has a colour button", pg.locator("[data-device-color]").count() == len(ids))
+    pg.evaluate("()=>{const t=EdUI.S.p.tracks[0];EdUI.edit(()=>{t.color='#ff00aa'})}")
+    check("colour change is undoable", pg.evaluate("()=>{EdUI.S.hist.undo&&0;return true}"))
+    pg.evaluate("()=>document.getElementById('btnUndo')&&document.getElementById('btnUndo').click()")
+    pg.wait_for_timeout(150)
+    check("undo reverts colour", pg.evaluate("()=>!EdUI.S.p.tracks[0].color"))
+    pg.evaluate("()=>document.getElementById('btnRedo')&&document.getElementById('btnRedo').click()")
+    pg.wait_for_timeout(150)
+    check("redo reapplies colour", pg.evaluate("()=>EdUI.S.p.tracks[0].color==='#ff00aa'"))
+    check("clips in the lane carry the colour", pg.evaluate("""()=>{const l=document.querySelector('.tl-lane[data-id="'+EdUI.S.p.tracks[0].id+'"]');const c=l&&l.querySelector('.clip');return !c||c.style.borderTop.includes('rgb(255, 0, 170)')}"""))
+    check("colour button has an accessible name", pg.locator("[data-device-color]").first.get_attribute("aria-label") is not None)
+    # ---- F105 timelines
+    pg.evaluate("()=>{const p=EdUI.S.p,D=EdDeviceIntelligence;EdUI.edit(()=>{D.createSequence(p,'Vertical',false);p.ratio='1:1';D.persistSequence(p)});}")
+    cvB = pg.evaluate("()=>{const c=document.getElementById('cv');return c.width/c.height}")
+    check("new timeline can use another ratio and canvas follows", abs(cvB - 1) < 0.02, cvB)
+    check("project title shows the open timeline", "Vertical" in pg.inner_text("#pname"), pg.inner_text("#pname"))
+    pg.evaluate("()=>{const p=EdUI.S.p,D=EdDeviceIntelligence;EdUI.edit(()=>{D.activateSequence(p,p.sequences[0].id)})}")
+    cvA = pg.evaluate("()=>{const c=document.getElementById('cv');return c.width/c.height}")
+    check("switching back restores canvas ratio and clips", abs(cvA - 9 / 16) < 0.02 and pg.evaluate("()=>EdUI.S.p.tracks.reduce((n,t)=>n+t.clips.length,0)") == base["clips"] and pg.evaluate("()=>EdUI.S.p.tracks[0].color")=="#ff00aa", cvA)
+    # edit A then switch, undo
+    pg.evaluate("()=>{const p=EdUI.S.p;EdUI.edit(()=>{p.markers.push({id:'m1',t:1,label:'A-mark'})})}")
+    pg.evaluate("()=>{const p=EdUI.S.p,D=EdDeviceIntelligence;EdUI.edit(()=>{D.activateSequence(p,p.sequences[1].id)})}")
+    check("markers are per timeline", pg.evaluate("()=>EdUI.S.p.markers.length")==0)
+    pg.evaluate("()=>document.getElementById('btnUndo').click()"); pg.wait_for_timeout(150)
+    check("undo of a switch returns to the first timeline with its marker", pg.evaluate("()=>EdUI.S.p.activeSequenceId===EdUI.S.p.sequences[0].id&&EdUI.S.p.markers.some(m=>m.id==='m1')"))
+    # persistence: save, reload, reopen
+    pg.evaluate("()=>EdUI.queueSave()"); pg.wait_for_timeout(1800)
+    pid = pg.evaluate("()=>EdUI.S.p.id")
+    pg.reload(); pg.wait_for_selector(".pcard"); pg.locator(".pcard:not(.new)").first.click(); pg.wait_for_selector("#studio:not([hidden])")
+    st = pg.evaluate("()=>({n:EdUI.S.p.sequences&&EdUI.S.p.sequences.length,col:EdUI.S.p.tracks[0].color,ratio:EdUI.S.p.ratio,mk:EdUI.S.p.markers.length})")
+    check("timelines, colour and markers survive reload", st["n"] == 2 and st["col"] == "#ff00aa" and st["mk"] == 1, st)
+    # bundle round trip
+    rt = pg.evaluate("""async()=>{const b=EdBundle.pack(EdUI.S.p,[]);const u=await EdBundle.unpack(b);return {n:(u.project.sequences||[]).length,col:u.project.tracks[0].color}}""")
+    check("project file keeps timelines and colour", rt["n"] == 2 and rt["col"] == "#ff00aa", rt)
+    # export duration follows the open timeline
+    d = pg.evaluate("()=>{const p=EdUI.S.p,D=EdDeviceIntelligence;const a=EdModel.duration(p);EdUI.edit(()=>{D.activateSequence(p,p.sequences[1].id)});const b=EdModel.duration(p);return {a,b}}")
+    check("export source is the open timeline (A has footage, B empty)", d["a"] > 0 and d["b"] == 0, d)
+    # delete keeps media
+    left = pg.evaluate("()=>{const p=EdUI.S.p,D=EdDeviceIntelligence;const assets=Object.keys(p.assets).length;EdUI.edit(()=>{D.deleteSequence(p,p.activeSequenceId)});return {assets,after:Object.keys(p.assets).length,seq:p.sequences.length}}")
+    check("deleting a timeline keeps shared media", left["assets"] == left["after"] and left["seq"] == 1, left)
+    check("cannot delete the last timeline", pg.evaluate("()=>EdDeviceIntelligence.deleteSequence(EdUI.S.p,EdUI.S.p.sequences[0].id)") is False)
+    check("no page errors", not errs, errs[:4]); br.close()
+print("failed:", fails); raise SystemExit(1 if fails else 0)

@@ -114,3 +114,17 @@ const room = DT.newRoomCode(require('crypto').webcrypto);
 assert(/^[a-f0-9]{40}$/.test(room), 'pairing room codes contain 160 random bits');
 
 console.log('device-intelligence unit tests passed');
+/* F162 background repeats under longer footage */
+{
+  const p = M.newProject ? M.newProject('t', '16:9') : { tracks: [{ id: 't1', kind: 'main', clips: [] }] };
+  const main = M.mainTrack(p);
+  main.clips.push({ id: 'bg', type: 'video', start: 0, dur: 2 });
+  p.tracks.push({ id: 'o1', kind: 'overlay', clips: [{ id: 'fg', type: 'video', start: 0, dur: 5 }] });
+  const n = DI.loopBackground(p, 'bg', M);
+  assert.strictEqual(n, 2, 'a 2 s background needs 2 repeats to cover 5 s');
+  assert.strictEqual(main.clips.length, 3);
+  assert.ok(main.clips[2].start + main.clips[2].dur >= 5);
+  assert.strictEqual(new Set(main.clips.map((c) => c.id)).size, 3, 'repeats get their own ids');
+  assert.strictEqual(DI.loopBackground(p, 'bg', M), 0, 'nothing to add when already covered');
+}
+console.log('background loop unit tests passed');

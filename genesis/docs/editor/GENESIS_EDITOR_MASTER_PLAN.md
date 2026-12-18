@@ -707,7 +707,7 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 **Done when:** all 3 items meet the definition of done in Part 1
 
-### [ ] Step 3.3: Timeline editing
+### [x] Step 3.3: Timeline editing (done 2026-12-18)
 
 *Build with:* `core/commands`, `core/timeline` (pure, Node-tested), canvas timeline renderer
 
@@ -716,7 +716,7 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 **Done when:** all 2 items meet the definition of done in Part 1
 
-### [ ] Step 3.4: Preview and canvas
+### [x] Step 3.4: Preview and canvas (done 2026-12-18)
 
 *Build with:* `engine/compositor` on WebGPU with WebGL2 fallback, in a worker on OffscreenCanvas
 

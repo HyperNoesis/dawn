@@ -213,10 +213,25 @@
     return { backgroundId: target.id, foregroundCount: foreground.length };
   }
 
+  /* A background shorter than the footage above it repeats (back to back) so the layer never runs out. */
+  function loopBackground(project, clipId, model) {
+    model = model || root.EdModel;
+    const main = model.mainTrack(project), base = main.clips.find((c) => c.id === clipId);
+    if (!base || !(base.dur > 0.05)) return 0;
+    let end = 0;
+    project.tracks.forEach((t) => { if (t !== main) t.clips.forEach((c) => { end = Math.max(end, Number(c.start) + Number(c.dur)); }); });
+    let added = 0, at = main.clips.reduce((m, c) => Math.max(m, Number(c.start) + Number(c.dur)), 0);
+    while (at < end - 0.001 && added < 200) {
+      const copyClip = JSON.parse(JSON.stringify(base)); copyClip.id = model.uid('c'); copyClip.start = at;
+      main.clips.push(copyClip); at += copyClip.dur; added++;
+    }
+    return added;
+  }
+
   const api = {
     naturalCompare, orderSequenceFiles, sequenceFrameMap, sanitizeSvgText,
     assTime, assColor, assEscape, exportASS, defaultTrackColor,
-    ensureSequences, persistSequence, activateSequence, createSequence, deleteSequence, promoteBackground
+    ensureSequences, persistSequence, activateSequence, createSequence, deleteSequence, promoteBackground, loopBackground
   };
   root.EdDeviceIntelligence = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
@@ -283,8 +298,9 @@
       target.fit = 'fill';
       target.tf = Object.assign({}, target.tf || {}, { x: 0, y: 0, s: 1, r: 0, o: 1 });
       target.backgroundLayer = true;
+      loopBackground(S.p, target.id, M);
     });
-    toast('Background video added. Existing main-track footage now sits above it.');
+    toast('Background video added and set to repeat under your footage. Existing main-track footage now sits above it.');
     return target.id;
   }
 
@@ -411,6 +427,15 @@
     U.hooks.beforeSave.push(() => { if (S.p && Array.isArray(S.p.sequences)) persistSequence(S.p); });
     U.hooks.beforeTimeline.push(() => { if (S.p) ensureSequences(S.p); });
     U.hooks.afterTimeline.push(decorateTrackLanes);
+    /* Show which timeline is open whenever the project has more than one. */
+    U.hooks.afterTimeline.push(() => {
+      const label = root.document && root.document.querySelector('#pname');
+      if (!label || !S.p) return;
+      if (!label.dataset.baseName || label.dataset.baseFor !== String(S.p.id)) { label.dataset.baseName = S.p.name || ''; label.dataset.baseFor = String(S.p.id); }
+      label.dataset.baseName = S.p.name || label.dataset.baseName;
+      const seqs = S.p.sequences, active = Array.isArray(seqs) && seqs.length > 1 && seqs.find((q) => q.id === S.p.activeSequenceId);
+      label.textContent = active ? label.dataset.baseName + ' · ' + active.name : label.dataset.baseName;
+    });
     U.hooks.afterTools.push(() => {
       const bar = root.document && root.document.querySelector('#tools');
       if (bar && !bar.querySelector('[data-device-hub]')) {
