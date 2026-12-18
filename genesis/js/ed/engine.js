@@ -99,7 +99,24 @@
   };
   P._el = function (c) {
     let e = this.pool.get(c.id); if (e) { e.used = performance.now(); return e; }
-    const a = this.assets[c.assetId]; if (!a || !a.url) return null; this._evict();
+    const a = this.assets[c.assetId]; if (!a) return null;
+    /* A saved project holds a durable Audius track ID, not a permanent CDN URL.
+       Retry resolution lazily if the URL could not be obtained while opening. */
+    if (!a.url && a.audius && root.EdAudius) {
+      if (!a._resolving && (!a._retryAfter || Date.now() >= a._retryAfter)) {
+        a._resolving = root.EdAudius.getStreamUrl(a.audius.trackId, { preview: false }).then((url) => {
+          a.url = url; a._resolving = null; a._retryAfter = 0;
+          if (this.playing) this._frame(this.t, true); else this.renderAt(this.t);
+          return url;
+        }).catch((error) => {
+          a._resolving = null; a._retryAfter = Date.now() + 5000; a._resolveError = error;
+          return null;
+        });
+      }
+      return null;
+    }
+    if (!a.url) return null;
+    this._evict();
     const el = document.createElement(c.type === 'audio' ? 'audio' : 'video'); el.preload = 'auto'; el.playsInline = true;
     /* Audius CDN audio is cross-origin; opt into CORS before assigning src so the
        shared Web Audio graph can monitor it and the timeline can export its mix. */
