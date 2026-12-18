@@ -804,7 +804,7 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 **Done when:** all 6 items meet the definition of done in Part 1
 
-### [ ] Step 3.12: Text to speech and voice
+### [~] Step 3.12: Text to speech and voice (2026-12-19: F386, F388, F389, F391 built and unit-tested; F387 open, English voices only; no device check, see STEP_3_12_STATUS.md)
 
 *Build with:* Provider interface; open models on device, premium voices on server
 
