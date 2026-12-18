@@ -251,14 +251,26 @@
     });
     return id;
   }
+  function audibleAudiusClips(project) {
+    if (!project || !root.EdEdit) return [];
+    if (typeof root.EdEdit.audible === 'function') {
+      const result = root.EdEdit.audible(project);
+      return result && Array.isArray(result.clips) ? result.clips : [];
+    }
+    const clips = [];
+    if (typeof root.EdEdit.walk === 'function') root.EdEdit.walk(project, (clip, lane) => {
+      if ((!lane || !lane.hidden) && clip.type === 'audio') clips.push(clip);
+    });
+    return clips;
+  }
   async function prepareProjectStreams(engine) {
-    if (!engine || !engine.p || !engine.p.assets || !root.EdEdit || !root.EdEdit.walk) return [];
-    const ids = new Set(), clips = new Map();
-    root.EdEdit.walk(engine.p, (clip, lane) => {
-      clips.set(clip.id, clip);
-      if (lane && lane.hidden) return;
+    if (!engine || !engine.p || !engine.p.assets || !root.EdEdit) return [];
+    const ids = new Set(), clipIds = new Set();
+    audibleAudiusClips(engine.p).forEach((clip) => {
       const asset = clip.assetId && engine.p.assets[clip.assetId];
-      if (clip.type === 'audio' && asset && asset.audius && asset.audius.providerId) ids.add(clip.assetId);
+      if (clip.type === 'audio' && asset && asset.audius && asset.audius.providerId) {
+        ids.add(clip.assetId); clipIds.add(clip.id);
+      }
     });
     for (const id of ids) {
       const asset = engine.p.assets[id], meta = asset.audius;
@@ -271,8 +283,10 @@
       engineAsset.url = url; engineAsset.audius = meta; engineAsset.kind = 'audio';
       engine.assets[id] = engineAsset;
       if (engine.pool && engine._drop) engine.pool.forEach((entry, clipId) => {
-        const clip = clips.get(clipId);
-        if (clip && clip.assetId === id) engine._drop(clipId, entry);
+        if (clipIds.has(clipId) && entry) {
+          const clip = audibleAudiusClips(engine.p).find((item) => item.id === clipId);
+          if (clip && clip.assetId === id) engine._drop(clipId, entry);
+        }
       });
     }
     return Array.from(ids);
@@ -280,10 +294,8 @@
   function creditsForProject(project) {
     if (!project || !project.assets) return '';
     const ids = new Set();
-    if (root.EdEdit && root.EdEdit.walk) root.EdEdit.walk(project, (clip, lane) => {
-      if (!lane || !lane.hidden) {
-        if (clip.type === 'audio' && clip.assetId && project.assets[clip.assetId] && project.assets[clip.assetId].audius) ids.add(clip.assetId);
-      }
+    audibleAudiusClips(project).forEach((clip) => {
+      if (clip.type === 'audio' && clip.assetId && project.assets[clip.assetId] && project.assets[clip.assetId].audius) ids.add(clip.assetId);
     });
     const lines = [];
     ids.forEach((id) => {
@@ -298,13 +310,27 @@
     return lines.join('\n').trim();
   }
 
+  const providers = Object.create(null);
+  function registerProvider(id, provider) {
+    if (!id || !provider || typeof provider.searchTracks !== 'function' ||
+        typeof provider.streamUrl !== 'function' || typeof provider.exportEligibility !== 'function') {
+      throw new Error('Music providers must expose search, stream and export-eligibility methods.');
+    }
+    providers[id] = provider;
+    return provider;
+  }
+  const audiusProvider = registerProvider('audius', {
+    id: 'audius', name: 'Audius', searchTracks, getTrack, streamUrl, exportEligibility,
+    searchPlaylists, getPlaylistTracks, searchArtists, getArtistTracks, getWaveform
+  });
   const api = {
     APP, API, OML_URL, PAGE_SIZE, GENRES, clean, apiKey, httpsUrl, trackPage,
     licenceValue, isOml, fromAudius, exportEligibility, streamUrl, request, unwrap, listOf,
     getTrack, searchTracks, searchPlaylists, getPlaylistTracks, searchArtists, getArtistTracks,
     waveformValues, normaliseWaveform, getWaveform, time, assetMeta, addToTimeline,
-    prepareProjectStreams, creditsForProject
+    providers, audiusProvider, registerProvider, prepareProjectStreams, creditsForProject
   };
+  root.EdMusicProviders = providers;
   root.EdMusicLogic = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);
