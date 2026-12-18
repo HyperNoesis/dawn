@@ -329,3 +329,11 @@ Plan ticks "[~]" mean built and tested in headless Chromium, not yet on a phone.
 - Limits: position only, not size or turning; a subject that leaves the picture or is covered stops the tracking there (the sticker stays at the last place); 240 samples at most per run, so very long clips are followed more coarsely; the sticker moves in canvas coordinates, so it follows what is on screen, including any crop, zoom or speed change on the footage; a flat patch (little detail) is refused; if the footage under the sticker changes cut, tracking stops. Not tried on a real phone or on real handheld footage, only synthetic footage and a moving test pattern. Text does not have a Follow button yet (that is F534).
 - Shell cache v330.
 
+## Step 3.9 — Text and titles (2026-12-18)
+
+- F278: text clips can use a project-owned image or video as a glyph fill. The media is imported into the project store, referenced by asset ID, and video fills are frame-synchronised through the editor engine so preview and export use the same source frame. The existing text outline and background remain editable.
+- F292: a visible **Vertical text** control is now in the default Text tab. It stacks Unicode grapheme clusters top-to-bottom without splitting emoji or combining marks and constrains the type size to the canvas height.
+- F299: preserved the existing `tpl-lib.js` / `tpl-ui.js` title system; strengthened its unit test to assert the reported 891-template count instead of merely checking for 700+.
+- F309: text clips now expose **Follow subject** and reuse the existing tracker to write normal editable x/y keyframes. Tracking samples the underlying footage with upper tracks hidden; it does not track the rendered title itself.
+- Added a unit test for Unicode vertical layout and expanded the text browser journey to cover the vertical control, image-fill import/render, and text tracking entry point. A separate browser test exercises actual keyframe generation for tracked text. Automated tests still need to run in CI; phone and desktop sign-off remain outstanding.
+

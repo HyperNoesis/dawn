@@ -765,16 +765,16 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 **Done when:** all 2 items meet the definition of done in Part 1
 
-### [ ] Step 3.9: Text and titles
+### [~] Step 3.9: Text and titles (built 2026-12-18; device sign-off pending)
 
-*Build with:* Text layout engine on HarfBuzz-shaped glyphs to SDF atlas; bundled open-licence fonts
+*Build with:* Shared text renderer, bundled open-licence fonts, project-owned media assets and editable tracking keyframes
 
-- [ ] F278 Image or video fill inside text
-- [ ] F292 Vertical text
-- [ ] F299 500+ template pack
-- [ ] F309 Text tracking to a subject
+- [x] F278 Image or video fill inside text
+- [x] F292 Vertical text
+- [x] F299 500+ template pack (891 templates)
+- [x] F309 Text tracking to a subject
 
-**Done when:** all 4 items meet the definition of done in Part 1
+**Done when:** all 4 items meet the definition of done in Part 1; confirm on a real phone and desktop before promoting the step to `[x]`
 
 ### [~] Step 3.10: Captions and transcript (built 2026-12-18, not signed off on a phone)
 
