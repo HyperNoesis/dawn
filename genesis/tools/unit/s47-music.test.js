@@ -2,66 +2,110 @@
 const assert = require('assert');
 const L = require('../../js/ed/s47-music-logic.js');
 
-const track = L.fromAudius({
-  id: 'D7KyD',
-  title: 'Night\nDrive',
-  user: { name: 'Ada', handle: 'ada' },
-  artwork: {
-    _150x150: 'https://cdn.example/150.jpg',
-    _480x480: 'https://cdn.example/480.jpg'
-  },
-  duration: 187,
+const row = {
+  upload_id: '70881',
+  upload_name: 'Night Drive',
+  user_real_name: 'Ada',
+  user_name: 'ada',
+  upload_license: 'by',
+  upload_url: 'https://ccmixter.org/files/ada/70881',
+  download_url: 'https://ccmixter.org/files/ada/70881/download/Night_Drive.mp3',
+  duration: '3:07',
   genre: 'Electronic',
-  mood: 'Chill',
-  playCount: 3200,
-  permalink: 'https://audius.co/ada/night-drive',
-  isStreamable: 'true',
-  isStreamGated: false
-});
+  upload_tags: 'electronic;chill;instrumental',
+  cover_url: 'https://ccmixter.org/images/ada.jpg'
+};
 
-assert.ok(track, 'a valid public Audius track is normalized');
+const track = L.fromCcMixter(row, true);
+assert.ok(track, 'a CC BY upload from the lic=by catalogue is normalized');
+assert.strictEqual(track.provider, 'ccMixter');
+assert.strictEqual(track.id, 'ccmixter:70881');
+assert.strictEqual(track.providerId, '70881');
 assert.strictEqual(track.title, 'Night Drive');
 assert.strictEqual(track.artist, 'Ada');
-assert.strictEqual(track.cover, 'https://cdn.example/480.jpg');
 assert.strictEqual(track.duration, 187);
-assert.strictEqual(track.page, 'https://audius.co/ada/night-drive');
-assert.strictEqual(track.streamUrl, 'https://api.audius.co/v1/tracks/D7KyD/stream');
-assert.strictEqual(track.provider, 'Audius');
-assert.strictEqual(track.plays, 3200);
-assert.strictEqual(track.license, '', 'missing licence metadata remains explicitly unknown');
-assert.strictEqual(track.downloadable, false);
-assert.strictEqual(track.videoExportEligible, false, 'streamability is never treated as export permission');
+assert.strictEqual(track.genre, 'Electronic');
+assert.strictEqual(track.page, row.upload_url);
+assert.strictEqual(track.downloadUrl, row.download_url);
+assert.strictEqual(track.previewUrl, row.download_url);
+assert.strictEqual(track.licenceCode, 'by');
+assert.strictEqual(track.licenceVersion, 3);
+assert.strictEqual(track.licenceUrl, L.CC_BY_3);
+assert.strictEqual(track.videoExportEligible, true);
+assert.strictEqual(L.exportEligibility(track).allowed, true);
 
-const rightsTrack = L.fromAudius({
-  id: 'license-check', title: 'Rights Check', isStreamable: true,
-  license: 'CC BY 4.0', isDownloadable: true
+const query = new URL(L.queryUrl('night drive', 'afrobeats', 20, 20));
+assert.strictEqual(query.origin + query.pathname, L.API);
+assert.strictEqual(query.searchParams.get('f'), 'json');
+assert.strictEqual(query.searchParams.get('dataview'), 'links_by_dl');
+assert.strictEqual(query.searchParams.get('lic'), 'by');
+assert.strictEqual(query.searchParams.get('search'), 'night drive');
+assert.strictEqual(query.searchParams.get('search_type'), 'any');
+assert.strictEqual(query.searchParams.get('tags'), 'afrobeats');
+assert.strictEqual(query.searchParams.get('type'), 'any');
+assert.strictEqual(query.searchParams.get('offset'), '20');
+
+assert.deepStrictEqual(L.nestedRows({ data: [row] }), [row]);
+assert.deepStrictEqual(L.nestedRows({ results: [row] }), [row]);
+assert.deepStrictEqual(L.nestedRows({ uploads: [row] }), [row]);
+assert.deepStrictEqual(L.nestedRows([{ upload_id: '1' }]), [{ upload_id: '1' }]);
+
+assert.strictEqual(L.fromCcMixter({ upload_id: '2', upload_name: 'Unknown' }, true).licenceCode, 'by',
+  'the explicit ccMixter lic=by filter can fill a missing display field');
+assert.strictEqual(L.fromCcMixter(Object.assign({}, row, { upload_license: 'nc' }), true), null,
+  'non-commercial uploads are rejected');
+assert.strictEqual(L.fromCcMixter(Object.assign({}, row, { upload_license: 'by-nc' }), true), null,
+  'CC BY-NC uploads are rejected');
+assert.strictEqual(L.fromCcMixter(Object.assign({}, row, { upload_license: 'by-nd' }), true), null,
+  'CC BY-ND uploads are rejected');
+assert.strictEqual(L.fromCcMixter(Object.assign({}, row, { upload_license: 'by-sa' }), true), null,
+  'CC BY-SA uploads are excluded from the default library because ShareAlike needs separate treatment');
+assert.strictEqual(L.fromCcMixter(Object.assign({}, row, { upload_license: 'sampling+' }), true), null,
+  'Sampling+ uploads are rejected');
+assert.strictEqual(L.fromCcMixter({ upload_name: 'Missing ID' }, true), null);
+assert.strictEqual(L.fromCcMixter(Object.assign({}, row, { download_url: 'https://evil.example/music.mp3' }), true).downloadUrl, '',
+  'downloads from non-ccMixter hosts are rejected');
+assert.strictEqual(L.fromCcMixter(Object.assign({}, row, { download_url: 'http://ccmixter.org/music.mp3' }), true).downloadUrl, '',
+  'non-HTTPS downloads are rejected');
+
+assert.strictEqual(L.safeSiteUrl('https://ccmixter.org/files/ada/1'), 'https://ccmixter.org/files/ada/1');
+assert.strictEqual(L.safeSiteUrl('https://sub.ccmixter.org/file.mp3'), 'https://sub.ccmixter.org/file.mp3');
+assert.strictEqual(L.safeSiteUrl('https://evil.example/file.mp3'), '');
+assert.strictEqual(L.safeSiteUrl('javascript:alert(1)'), '');
+assert.strictEqual(L.safeImageUrl('https://ccmixter.org/images/cover.jpg'), 'https://ccmixter.org/images/cover.jpg');
+assert.strictEqual(L.safeImageUrl('https://evil.example/cover.jpg'), '');
+assert.strictEqual(L.safeLicenceUrl('https://creativecommons.org/licenses/by/3.0/'), L.CC_BY_3);
+assert.strictEqual(L.safeLicenceUrl('https://creativecommons.org/licenses/by-sa/4.0/'), '');
+assert.strictEqual(L.exportEligibility(Object.assign({}, track, { downloadUrl: '' })).allowed, false);
+assert.strictEqual(L.exportEligibility(Object.assign({}, track, { licence: 'CC BY-NC' })).allowed, false);
+assert.strictEqual(L.extensionOf(track.downloadUrl, ''), 'mp3');
+assert.strictEqual(L.extensionFromMime('audio/mpeg; charset=binary'), 'mp3');
+assert.strictEqual(L.extensionFromMime('audio/mp4'), 'm4a');
+assert.strictEqual(L.extensionFromMime('text/html'), '');
+
+const meta = L.assetMeta(track);
+assert.strictEqual(meta.provider, 'ccMixter');
+assert.strictEqual(meta.licence, 'CC BY');
+assert.strictEqual(meta.licenceUrl, L.CC_BY_3);
+assert.strictEqual(meta.permalink, row.upload_url);
+
+global.EdEdit = {
+  audible(project) {
+    return { clips: [{ id: 'clip1', type: 'audio', assetId: 'asset1' }] };
+  }
+};
+const credits = L.creditsForProject({
+  assets: {
+    asset1: {
+      id: 'asset1', kind: 'audio', name: track.title,
+      ccmixter: meta
+    }
+  },
+  tracks: []
 });
-assert.strictEqual(rightsTrack.license, 'CC BY 4.0');
-assert.strictEqual(rightsTrack.downloadable, true);
-assert.strictEqual(rightsTrack.videoExportEligible, false,
-  'download availability and a visible licence label do not silently authorize video export');
+assert.ok(credits.includes('Music: Night Drive by Ada'));
+assert.ok(credits.includes('https://ccmixter.org/files/ada/70881'));
+assert.ok(credits.includes('https://creativecommons.org/licenses/by/3.0/'));
+assert.ok(credits.includes('Changes: trimmed, edited or mixed'));
 
-const keyed = L.fromAudius({
-  id: 'D7KyD', title: 'Night Drive', user: { name: 'Ada' },
-  isStreamable: true
-}, 'public-example-key');
-assert.ok(keyed.streamUrl.includes('api_key=public-example-key'), 'public API key is passed only to the stream endpoint');
-
-assert.strictEqual(L.fromAudius({ id: 'x', title: 'Blocked', isStreamable: 'false' }), null);
-assert.strictEqual(L.fromAudius({ id: 'x', title: 'Gated', isStreamGated: true }), null);
-assert.strictEqual(L.fromAudius({ id: 'x', title: 'Flagged', parentalWarningType: 'explicit' }), null);
-assert.strictEqual(L.fromAudius({ title: 'Missing ID' }), null);
-assert.strictEqual(L.fromAudius({ id: 'x', title: 'Bad artwork', artwork: { _480x480: 'javascript:alert(1)' } }).cover, '',
-  'non-HTTPS artwork is ignored');
-assert.strictEqual(L.httpsUrl('http://example.com/a.mp3'), '', 'only HTTPS URLs are retained');
-assert.strictEqual(L.trackPage('/artist/track', 'x'), 'https://audius.co/artist/track');
-assert.strictEqual(L.trackPage('javascript:alert(1)', 'x'), 'https://audius.co/tracks/x',
-  'script URLs from untrusted track metadata are rejected');
-assert.strictEqual(L.trackPage('https://evil.example/track', 'x'), 'https://audius.co/tracks/x',
-  'external track-page hosts are rejected');
-assert.strictEqual(L.fromAudius({ id: 'x', title: 'Explicit flag', is_explicit: true }), null);
-assert.strictEqual(L.fromAudius({ id: 'x', title: 'Mature warning', parental_warning_type: 'mature' }), null);
-assert.strictEqual(L.time(187), '3:07');
-assert.strictEqual(L.time(0), '0:00');
-
-console.log('PASS Audius-only music logic: metadata, streamability, artwork, URL safety');
+console.log('PASS ccMixter music logic: API query, CC BY filtering, safe downloads, metadata and export attribution');
