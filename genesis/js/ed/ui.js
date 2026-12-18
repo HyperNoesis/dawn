@@ -371,25 +371,6 @@
     let pk = null;
     if (blob) {
       pk = await Store.peaks(c.assetId, blob);
-    } else if (asset && asset.audius && root.EdMusicLogic && root.EdMusicLogic.getWaveform) {
-      const engineAsset = S.eng && S.eng.assets[c.assetId];
-      if (engineAsset && engineAsset.waveform) pk = engineAsset.waveform;
-      else if (engineAsset && !engineAsset.waveformLoaded) {
-        if (!engineAsset.waveformPromise) {
-          engineAsset.waveformPromise = root.EdMusicLogic.getWaveform(asset.audius.providerId, asset.dur)
-            .then((peaks) => {
-              engineAsset.waveformPromise = null;
-              engineAsset.waveformLoaded = true;
-              engineAsset.waveform = peaks || null;
-              return peaks;
-            }).catch(() => {
-              engineAsset.waveformPromise = null;
-              engineAsset.waveformLoaded = true;
-              return null;
-            });
-        }
-        pk = await engineAsset.waveformPromise;
-      }
     }
     const W = Math.min(3000, Math.max(8, Math.round(c.dur * S.pps)));
     cv.width = W; cv.style.width = (c.dur * S.pps) + 'px';
@@ -575,18 +556,10 @@
     try {
       if (S.eng) { S.eng.pause(); S.eng.pool.forEach((e) => { try { e.el.removeAttribute('src'); } catch (_) { /* ignore */ } }); if (S.eng.ac) { try { S.eng.ac.close(); } catch (_) { /* ignore */ } } }
       root.EdEdit.exitAll(p); S.p = p; S.sel = null; S.multi = null; S.tool = null; S.hist = new M.History(); S.blobs = {}; S.pps = 70; S.headOff = 0;
-      $('#home').hidden = true; $('#studio').hidden = false; S.eng = new Engine($('#cv')); S.eng.onMatte = () => S.eng.refresh(); let missing = 0, unavailableAudius = 0;
+      $('#home').hidden = true; $('#studio').hidden = false; S.eng = new Engine($('#cv')); S.eng.onMatte = () => S.eng.refresh(); let missing = 0, unavailableLegacyMusic = 0;
       for (const id of Object.keys(p.assets)) {
         const a = p.assets[id], rec = await Store.getMedia(id);
-        if (!rec && a.audius && a.audius.providerId && root.EdMusicLogic) {
-          /* Audius projects keep a provider track reference, not an audio blob.
-             Rebuild a short-lived stream URL whenever the project is reopened. */
-          const info = { url: root.EdMusicLogic.streamUrl(a.audius.providerId), kind: 'audio',
-            dur: a.dur || 3, audius: a.audius, w: 0, h: 0 };
-          S.eng.addAsset(id, info);
-          if (!info.url) unavailableAudius++;
-          continue;
-        }
+        if (!rec && a.audius && a.audius.providerId) { unavailableLegacyMusic++; continue; }
         if (!rec) { missing++; continue; }
         if (a.kind === 'font') { S.blobs[id] = rec.blob; root.EdText.rememberFont(id, a.name); continue; }
         const url = URL.createObjectURL(rec.blob); S.blobs[id] = rec.blob; const info = { url, kind: a.kind, dur: a.dur, w: a.w, h: a.h };
@@ -596,7 +569,7 @@
       S.eng.onTick = onTick; S.eng.onDrew = onDrew; S.eng.setProject(p); $('#pname').textContent = p.name;
       fitStage(); renderTimeline(); renderTools(); renderSheet(); updTime(); updPlay(); updUndo(); setScroll(0);
       if (missing) toast(missing + ' media file(s) are missing from this device');
-      if (unavailableAudius) toast(unavailableAudius + ' Audius music reference(s) could not be restored.');
+      if (unavailableLegacyMusic) toast(unavailableLegacyMusic + ' old Audius music reference(s) are not local audio files. Add replacement tracks from the ccMixter library.');
       if (fresh) openTool('media');
     } finally { done(); }
   }
