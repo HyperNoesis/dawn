@@ -462,7 +462,20 @@
       S.p = p; S.sel = null; S.multi = null; S.tool = null; S.hist = new M.History(); S.blobs = {}; S.pps = 70;
       $('#home').hidden = true; $('#studio').hidden = false; S.eng = new Engine($('#cv')); S.eng.onMatte = () => S.eng.refresh(); let missing = 0;
       for (const id of Object.keys(p.assets)) {
-        const rec = await Store.getMedia(id), a = p.assets[id]; if (!rec) { missing++; continue; }
+        const a = p.assets[id];
+        /* Audius tracks are stream references, not imported media files. Resolve a fresh
+           authorised stream URL when opening the project; never persist the audio bytes. */
+        if (a && a.audius && root.EdAudius) {
+          try {
+            const url = await root.EdAudius.getStreamUrl(a.audius.trackId, { preview: false });
+            S.eng.addAsset(id, { url, kind: 'audio', dur: a.dur || 0.1 });
+          } catch (e) {
+            missing++;
+            console.warn('Audius track could not be re-resolved:', a.audius.trackId, e);
+          }
+          continue;
+        }
+        const rec = await Store.getMedia(id); if (!rec) { missing++; continue; }
         const url = URL.createObjectURL(rec.blob); S.blobs[id] = rec.blob; const info = { url, kind: a.kind, dur: a.dur, w: a.w, h: a.h };
         if (a.kind === 'image') { info.img = new Image(); info.img.src = url; try { await info.img.decode(); } catch (_) { /* ignore */ } info.anim = root.EdAnim ? await root.EdAnim.load(rec.blob, (rec.meta && rec.meta.name) || a.name) : null; } S.eng.addAsset(id, info);
         if (a.proxy) { const px = await Store.getMedia(id + ':px'); if (px && px.blob) info.purl = URL.createObjectURL(px.blob); } else if (a.kind === 'video') setTimeout(() => makeProxy(id, rec.blob, a), 1500);
