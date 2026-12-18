@@ -81,7 +81,15 @@
     const bufs = new Map(); let any = false, done = 0; try { await eng._gateInit(oc); } catch (_) { /* no gate */ }
     for (const c of clips) {
       const a = eng.assets[c.assetId]; if (!a || !a.url) continue;
-      if (!bufs.has(c.assetId)) { try { const ab = await (await fetch(a.url)).arrayBuffer(); bufs.set(c.assetId, await oc.decodeAudioData(ab)); } catch (_) { bufs.set(c.assetId, null); } }
+      if (!bufs.has(c.assetId)) {
+        try {
+          /* Resolve Audius again at export time: stream URLs may be short-lived.
+             The response is decoded in memory for this render only, never written to IndexedDB. */
+          if (a.audius && root.EdAudius) a.url = await root.EdAudius.getStreamUrl(a.audius.trackId, { preview: false });
+          const ab = await (await fetch(a.url, { mode: 'cors', credentials: 'omit' })).arrayBuffer();
+          bufs.set(c.assetId, await oc.decodeAudioData(ab));
+        } catch (_) { bufs.set(c.assetId, null); }
+      }
       let buf = bufs.get(c.assetId); done++; if (onProgress) onProgress(done / clips.length); if (!buf) continue;
       /* reversed video: play a reversed copy of the sound, starting where the reversed source range begins */
       let off = Math.max(0, c.in);
@@ -205,7 +213,15 @@
     try {
       /* audio is mixed up front (offline, quick) and encoded after the frames, so a cancel wastes little */
       cut = await openCutouts(eng, o.onStatus);
-      let mix = null; try { mix = ac ? await mixAudio(eng, dur, (v) => prog(v * 0.05)) : null; } catch (_) { mix = null; }
+      const hasAudiusAudio = p.tracks.some((tr) => !tr.hidden && (tr.clips || []).some((c) => c.type === 'audio' && p.assets[c.assetId] && p.assets[c.assetId].audius));
+      if (hasAudiusAudio && !ac) throw new Error('This device cannot encode MP4 audio. Use a browser with AAC or Opus AudioEncoder support.');
+      let mix = null;
+      try { mix = ac ? await mixAudio(eng, dur, (v) => prog(v * 0.05)) : null; }
+      catch (e) {
+        if (hasAudiusAudio) throw new Error('Audius music could not be included in this MP4 export: ' + (e && e.message ? e.message : 'audio decoding failed'));
+        mix = null;
+      }
+      if (hasAudiusAudio && !mix) throw new Error('Audius music was not decoded. Export stopped rather than silently producing a video without its music.');
       for (let i = start; i < total && !cancelled; i++) {
         if (encErr) throw new Error('Video encoder failed: ' + (encErr.message || encErr));
         const t = Math.min(dur - 1e-3, i / fps); await eng.renderAt(t);
