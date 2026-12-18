@@ -385,7 +385,7 @@
           root.document.documentElement.dir = on ? 'rtl' : 'ltr';
           root.document.body.style.direction = on ? 'rtl' : '';
           toast('Right-to-left layout ' + (on ? 'enabled' : 'disabled') + '.');
-        } }, rtl() ? 'Disable RTL layout' : 'Enable RTL layout'))));
+        } }, rtl() ? 'Disable RTL layout' : 'Enable RTL layout')));
     let modal; modal = U.modal([content, h('div', { class: 'mbtns' }, h('button', { class: 'btn key', onclick: () => modal.close() }, 'Close'))]);
   }
 
