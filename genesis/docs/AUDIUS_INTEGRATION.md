@@ -1,35 +1,33 @@
-# Audius music in Editor Pro
+# Genesis Music Library
 
-## What it does
+Genesis Editor's Audio panel includes a provider-backed music library. Audius is the first catalogue provider; the library UI is deliberately independent of Audius so additional catalogues can implement the same provider contract.
 
-- Searches Audius tracks and loads trending results in the Editor's Audio panel.
-- Previews tracks using Audius' stream endpoint.
-- Adds eligible tracks as ordinary audio clips on the editor timeline. Existing timeline controls provide positioning, trimming, fades, volume and sync.
-- Re-resolves the streaming URL when a project reopens and again when MP4 export starts.
-- Uses the existing offline audio mixer and WebCodecs MP4 muxer, so selected Audius music is mixed into the rendered MP4 rather than only played in the preview.
-- Does not write an Audius audio file to Genesis' media store. The export mix is decoded transiently in memory.
-- Shows copyable music credits after export: artist, copyright information when supplied, source link and the Audius Open Music License link.
+## User workflow
 
-## Licence handling
+1. Open a Genesis Editor project and choose **Audio**.
+2. Browse Discover, Tracks, Playlists, Artists, Saved or Recent.
+3. Search the Audius catalogue or filter tracks by genre.
+4. Preview a track in the persistent library player.
+5. Save tracks locally as metadata references, or add eligible tracks to the editor timeline.
+6. Edit the resulting native audio clip with Genesis timeline controls: position, trim, fades, gain, EQ and ducking.
+7. Export using Genesis' audio mix and media encoder pipeline.
 
-The Audius Open Music License Section 1.2 provides Music Players a broad licence, including rights to reproduce, publicly perform, distribute, digitally transmit and stream Licensed Material in connection with the Music Player service, with a right to sublicense. Section 1.3 describes Alternative Licenses and requires a URI in the human-readable licence field. Section 1.5 sets attribution requirements for commercial use. See the [Open Music License](https://openaudiofoundation.org/open-music-license).
+## Architecture
 
-Genesis treats an absent licence field or an explicit OML reference as the default OML path. It does not silently treat a declared alternative licence as OML. Tracks marked gated, unavailable or non-streamable are not inserted as full-timeline tracks.
+- `js/ed/audius.js` implements the Audius read-only catalogue and stream provider.
+- `js/ed/music-library.js` implements the provider registry, local saved/recent collections, player dock and library experience.
+- `js/ed/engine.js` owns timeline preview playback.
+- `js/ed/export.js` resolves Audius track references again at export time and decodes/mixes stream data in memory.
+- Project data persists track IDs and attribution metadata, not catalogue audio bytes.
 
-## API configuration
+A future catalogue provider can be registered with `EdMusicLibrary.registerProvider(id, provider)`. A provider must supply `searchTracks`, `getStreamUrl` and `addToTimeline`; the UI uses optional discovery methods for playlists and artists.
 
-The integration uses the public read-only Audius REST API at `https://api.audius.co/v1`. The API documents read-only access without credentials for most endpoints; a public API key may be supplied at runtime as `window.GENESIS_AUDIUS_API_KEY` for higher rate limits or API-key-gated tracks. Do not place an API secret or bearer token in browser code.
+## Access and rights
 
-Official API reference: [Audius API](https://docs.audius.co/api/).
+The library previews only publicly streamable tracks. Full video export is deliberately more restrictive: the current automated path accepts the default Audius Open Music License and blocks gated tracks, API-key-restricted tracks and alternative licences that require separate review. It retains artist/source/copyright metadata and provides copyable attribution after export.
 
-## Test
+This is an implementation guard, not a legal determination that every track may be used in every commercial or distribution scenario. Do not download or persist Audius catalogue audio. Stream resolution and export must succeed at runtime; failures must stop export rather than silently omit selected music.
 
-Run from the `genesis` directory:
+## Validation
 
-    node tools/unit/audius-integration.test.js
-
-The unit test uses a mocked streaming response; it does not require an Audius account or download catalog audio.
-
-## Device and browser validation still required
-
-The implementation must be checked against the actual Audius API/CORS response and on Android Chrome. MP4 export requires WebCodecs `VideoEncoder` and `AudioEncoder` support plus the bundled `mp4-muxer`. If stream CORS or audio decoding fails, MP4 export stops with an explicit error rather than silently exporting without the selected Audius music.
+The unit suite covers provider route wiring, track/playlist/artist normalisation, preview availability, export eligibility and credit generation. Live Audius service availability, CDN CORS and Android-device encoder support still require real-device validation.
