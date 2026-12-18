@@ -99,6 +99,9 @@ assert.strictEqual(L.extensionOf(track.downloadUrl, ''), 'mp3');
 assert.strictEqual(L.extensionFromMime('audio/mpeg; charset=binary'), 'mp3');
 assert.strictEqual(L.extensionFromMime('audio/mp4'), 'm4a');
 assert.strictEqual(L.extensionFromMime('text/html'), '');
+assert.strictEqual(L.time(0), '0:00');
+assert.strictEqual(L.time(61.9), '1:01');
+assert.strictEqual(L.time(187), '3:07');
 
 const meta = L.assetMeta(track);
 assert.strictEqual(meta.provider, 'ccMixter');
