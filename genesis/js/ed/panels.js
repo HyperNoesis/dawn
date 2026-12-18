@@ -129,11 +129,15 @@
   PANELS.audio = {
     title: 'Audio',
     build(body) {
-      const lv = h('i'), lt = h('b', null, '-- dB'), meter = h('div', { class: 'prog', 'aria-label': 'Output level' }, lv); let raf = 0;
-      const loop = () => { if (!meter.isConnected) return; const d = S.eng ? S.eng.level() : -Infinity, pc = isFinite(d) ? Math.max(0, Math.min(100, (d + 60) / 60 * 100)) : 0; lv.style.width = pc + '%'; lv.style.background = d > -3 ? '#ff6b5e' : ''; lt.textContent = isFinite(d) ? d.toFixed(0) + ' dB' : '-- dB'; raf = requestAnimationFrame(loop); }; requestAnimationFrame(loop);
-      body.append(sect('Output level'), meter, lt, h('p', { class: 'mut' }, 'Plays while the timeline plays. Aim for about -18 to -8 dB; red means too loud (clipping risk).'), h('button', { class: 'btn key big', onclick: () => pick('audio/*', true, (f) => U.importBlobs(f.map((x) => ({ blob: x, name: x.name })), { audio: true })) }, I('music', 20), 'Add music or sound'),
-        h('button', { class: 'btn big' + (S.rec ? ' rec' : ''), onclick: toggleRec }, I('mic', 20), S.rec ? 'Stop recording' : 'Record voiceover'), recChips(), h('p', { class: 'mut' }, 'Built-in music and sounds are CC0: free to use, no credit needed.'),
-        h('p', { class: 'mut' }, 'Voiceover records while the timeline plays, from the playhead. Use headphones. Select an audio clip and tap Beats to drop markers your cuts snap to.'));
+      body.append(
+        sect('Add audio to your edit'),
+        h('button', { class: 'btn key big', type: 'button', onclick: () =>
+          pick('audio/*', true, (files) => U.importBlobs(files.map((file) => ({ blob: file, name: file.name })), { audio: true }))
+        }, I('music', 20), 'Import audio file'),
+        h('button', { class: 'btn big' + (S.rec ? ' rec' : ''), type: 'button', onclick: toggleRec },
+          I('mic', 20), S.rec ? 'Stop voiceover' : 'Record voiceover'),
+        h('p', { class: 'mut small' }, 'Imported files and recorded voiceovers are added to the timeline. Use audio you own or have permission to synchronize with your video.')
+      );
     }
   };
 
