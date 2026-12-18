@@ -579,7 +579,13 @@
     if (hasAudius && (!root.EdMusicLogic || !root.EdMusicLogic.prepareProjectStreams)) {
       throw new Error('Audius export integration is unavailable. Export stopped to protect the selected music.');
     }
-    if (hasAudius) await root.EdMusicLogic.prepareProjectStreams(this);
+    if (hasAudius) {
+      await root.EdMusicLogic.prepareProjectStreams(this);
+      if (typeof root.EdMusicLogic.probeProjectStreams !== 'function') {
+        throw new Error('Audius stream readiness validation is unavailable. Export stopped rather than risking silent audio.');
+      }
+      await root.EdMusicLogic.probeProjectStreams(this);
+    }
     this.initAudio(); if (!this.ac) throw new Error('Audio engine unavailable in this browser');
     await this.ac.resume(); this.mon.gain.value = 0; const prev = this.long; this.setSize(o.long); this.t = 0; await this.renderAt(0);
     const stream = this.cv.captureStream(o.fps || 30); this.dest.stream.getAudioTracks().forEach((tk) => stream.addTrack(tk));
