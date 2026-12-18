@@ -29,7 +29,7 @@
       const rec = await st.getRecording(d.id), m = (rec && rec.meta) || {};
       const recipe = SR.make({ environmentId: raw.envId || m.environment, aspect: m.aspect });
       const cleanId = await st.saveRecording(blob, SR.cleanMeta(d.id, recipe, { createdAt: m.createdAt, fps: raw.fps || m.fps, title: 'Clean camera' }));
-      if (cleanId) await st.updateRecordingMeta(d.id, { scene: recipe, cleanId });
+      if (cleanId) await st.updateRecordingMeta(d.id, { scene: recipe, cleanId, cues: d.cues || [] });
     } catch (e) { try { console.warn('Genesis: clean camera copy not saved', e); } catch (_) { /* ignore */ } }
   }
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', setupToggle); else setupToggle();

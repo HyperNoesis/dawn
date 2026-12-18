@@ -1,0 +1,37 @@
+/* Genesis show setup sheet, and the after-take card on phones */
+.flow-sheet :focus-visible{outline:2px solid #d6ad70;outline-offset:1px}
+.flow-sheet{position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center}
+.flow-card{width:min(520px,100%);max-height:88dvh;display:flex;flex-direction:column;background:#161618;color:#f4f0e8;border:1px solid #2a2a2e;border-radius:18px 18px 0 0;font:14px/1.4 system-ui,sans-serif}
+@media (min-width:700px){.flow-sheet{align-items:center}.flow-card{border-radius:18px}}
+.flow-card header,.flow-card footer{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 16px}
+.flow-card h2{margin:0;font-size:18px}.flow-card h3{margin:14px 0 6px;font-size:13px;color:#a9a59c;font-weight:600}
+.flow-body{overflow:auto;padding:0 16px 8px}
+.flow-x{min-width:44px;min-height:44px;background:none;border:0;color:inherit;font-size:16px;cursor:pointer}
+.flow-shows{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.flow-shows button{text-align:left;min-height:56px;padding:8px 10px;border-radius:12px;border:1px solid #34343a;background:#1f1f22;color:inherit;cursor:pointer}
+.flow-sheet .flow-shows button[aria-pressed="true"]{border-color:#d6ad70!important;box-shadow:inset 0 0 0 1px #d6ad70}
+.flow-shows b,.flow-check b{display:block;font-size:14px}.flow-shows small,.flow-check small{display:block;color:#a9a59c;font-size:12px}
+.flow-card input[type=text],.flow-card textarea{box-sizing:border-box;width:100%;min-height:44px;margin:0 0 8px;padding:10px 12px;border-radius:10px;border:1px solid #34343a;background:#0f0f10;color:inherit;font:inherit}
+.flow-check{display:flex;gap:10px;align-items:flex-start;margin:6px 0;min-height:44px;cursor:pointer}.flow-check input{width:20px;height:20px;margin-top:2px;accent-color:#d6ad70;flex:0 0 auto}
+.flow-sheet button.flow-go{width:100%;min-height:48px;border:0;border-radius:12px;background:#d6ad70!important;color:#111!important;font-weight:700;font-size:15px;cursor:pointer}
+.flow-say{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:1100;background:#f4f0e8;color:#111;padding:10px 14px;border-radius:10px;font:600 13px system-ui,sans-serif;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;text-align:center}
+.flow-say.on{opacity:1}
+/* short (wide-shape) previews: keep both start buttons inside the picture */
+#studioShell .preview-overlay{overflow:auto;justify-content:safe center;gap:6px}
+#studioShell .preview-overlay .flow-start,#studioShell .preview-overlay #startBtn,#studioShell .preview-overlay a.btn{min-height:44px;flex:0 0 auto}
+/* after a take: its own sheet above the tool drawers, never squeezed inside the picture */
+body>.ux-done{position:fixed!important;z-index:900;left:50%!important;right:auto;top:auto;bottom:12px!important;transform:translateX(-50%);width:min(520px,calc(100% - 24px))!important;max-height:80dvh;overflow:auto;box-shadow:0 0 0 100vmax rgba(0,0,0,.55)}
+body>.ux-done .ux-done-thumb{width:96px;flex:0 0 96px;align-self:flex-start;height:auto}
+body>.ux-done .ux-done-body{flex:1;min-width:0}
+/* one row for the two start buttons, so the first-run hint does not cover "Plain camera" */
+#studioShell .preview-overlay .flow-row{display:flex;flex-wrap:nowrap;max-width:100%;gap:8px;justify-content:center;flex:0 0 auto}
+body>.ux-done{background:#161618}
+#studioShell .preview-overlay .flow-row>.btn{min-width:0;padding:0 14px;font-size:14px}
+/* an older rule labels the library link "Projects" with ::after, and it also hit the Delete button */
+.ux-done-actions button.ghost::after{content:none}
+/* after a take: two choices first, the rest behind them */
+.ux-choice{display:grid!important;grid-template-columns:1fr 1fr;gap:8px}
+.ux-choice .btn,.ux-next .btn{min-height:44px}
+.ux-next{margin-top:8px}.ux-next[hidden]{display:none!important}
+.ux-more{margin-top:8px}.ux-more summary{color:#a9a59c;font-size:13px;min-height:36px;display:flex;align-items:center;cursor:pointer}
+.ux-cancel{margin-top:10px;min-height:44px}

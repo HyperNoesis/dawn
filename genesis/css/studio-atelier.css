@@ -1,0 +1,104 @@
+/* Genesis Studio visual system (docs/STUDIO_UI_ARCHITECTURE.md). One accent, three button kinds, camera first. Loaded last. */
+#studioShell, body>.flow-sheet, body>.ux-done, body>.at-more{
+  --s-bg:#0B0B0C;--s-surface:#151517;--s-raised:#1F1F22;--s-line:rgba(255,255,255,.10);--s-text:#F5F2EC;--s-dim:#A8A49B;--s-gold:#D6AD70;--s-rec:#FF4D45;
+  --border-strong:var(--s-line);--g-focus:var(--s-gold);--focus:var(--s-gold);--ai:var(--s-gold);--info:var(--s-gold);--g-info:var(--s-gold);--g-intelligence:var(--s-gold);--cyan:var(--s-gold);
+}
+#studioShell :focus-visible, body>.at-more :focus-visible, body>.ux-done :focus-visible{outline:2px solid var(--s-gold)!important;outline-offset:2px!important}
+#studioShell{background:var(--s-bg)}
+/* buttons: primary (gold), secondary (raised), no coloured outlines */
+#studioShell .btn:not(.primary), #studioShell .control-panel button, body>.ux-done .btn:not(.primary){border-color:transparent!important;border-radius:12px!important}
+#studioShell .btn:not(.primary), body>.ux-done .btn:not(.primary){background:var(--s-raised)!important;color:var(--s-text)!important}
+#studioShell .btn.primary, body>.ux-done .btn.primary{background:var(--s-gold)!important;border-color:var(--s-gold)!important;color:#141009!important;border-radius:12px!important}
+#studioShell .control-panel select, #studioShell .control-panel input[type=text], #studioShell .control-panel textarea{background:var(--s-raised)!important;border:1px solid var(--s-line)!important;border-radius:12px!important;min-height:48px}
+#studioShell .control-panel input[type=checkbox]{width:22px;height:22px;accent-color:var(--s-gold)}
+/* headings: sentence case, no rules, no AI badges */
+#studioShell .control-panel h3{text-transform:none!important;letter-spacing:0!important;font:600 13px/1.4 Inter,system-ui,sans-serif!important;color:var(--s-dim)!important;border:0!important;padding-bottom:0!important}
+#studioShell .control-panel h3::after, #studioShell .control-panel h3::before{display:none}
+#studioShell .control-panel hr, #studioShell .v3-ai, #studioShell .creator-stage-nav, #studioShell .stage-strip{display:none!important}
+#studioShell #inspTitle::before{content:none!important}
+/* camera first: nothing dims the room, one quiet set of choices at the bottom of the picture */
+#studioShell .preview-overlay{background:linear-gradient(transparent 55%,rgba(0,0,0,.7))!important;justify-content:flex-end!important;padding:16px}
+#studioShell .preview-overlay #startBtn{display:none!important}
+#studioShell .preview-overlay .flow-row{flex-direction:column;align-items:center}
+#studioShell .preview-overlay .flow-start{background:rgba(20,20,22,.82)!important;color:var(--s-text)!important;border:1px solid var(--s-line)!important;border-radius:999px!important;min-height:48px;padding:0 22px}
+#studioShell .preview-overlay a.btn{background:transparent!important;font-weight:500;font-size:13px;text-decoration:underline;color:var(--s-dim)!important}
+#studioShell .preview-hint, #studioShell [class*="ux-steps"], #studioShell .ux-guide{display:none!important}
+/* one bottom bar */
+#atDock{display:none}
+@media (max-width:900px){
+  html body #studioShell{grid-template-rows:auto minmax(0,1fr)}
+  html body #studioShell .studio-body{display:flex!important;flex-direction:column;min-height:0;overflow:hidden}
+  html body #studioShell .preview-area{flex:1 1 0!important;min-height:0;padding:4px 8px!important}
+  html body #studioShell .tool-rail, html body #studioShell .transport{display:none!important}
+  #studioShell .studio-topbar>:not(#backHomeLink):not(.at-title):not(.at-show):not(.at-menu){display:none!important}
+  #studioShell .studio-topbar{display:flex;gap:8px;align-items:center}
+  .at-title{font:700 17px/1 Inter,system-ui,sans-serif;color:var(--s-text)}
+  .at-show{margin-left:auto;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--s-line);background:var(--s-raised);color:var(--s-text);font:600 14px Inter,system-ui,sans-serif;white-space:nowrap}
+  .at-menu{width:48px;height:48px;border:0;background:none;color:var(--s-text);font-size:22px}
+  #atDock{display:grid;grid-template-columns:1fr 1fr 96px 1fr 1fr;align-items:center;padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:var(--s-bg);flex:0 0 auto}
+  #atDock .at-tool{display:flex;flex-direction:column;align-items:center;gap:4px;min-height:56px;justify-content:center;background:none;border:0;color:var(--s-dim);font:600 12px Inter,system-ui,sans-serif}
+  #atDock .at-tool[aria-pressed=true]{color:var(--s-gold)}
+  #atDock svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+  .at-center{display:flex;justify-content:center}
+  #atDock button.at-start{width:80px;height:80px;border-radius:50%!important;border:0;background:var(--s-gold);color:#141009;font:700 13px/1.15 Inter,system-ui,sans-serif;padding:6px}
+  #atDock .at-start:disabled{opacity:.7}
+  #atDock #recordBtn{width:76px!important;height:76px!important;min-width:0!important;border-radius:50%!important;padding:0!important;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:transparent!important;border:4px solid var(--s-text)!important;color:var(--s-text)}
+  #atDock #recordBtn::before{content:"";width:52px;height:52px;border-radius:50%;background:var(--s-rec);flex:0 0 auto}
+  #atDock #recordBtn.recording::before{width:24px;height:24px;border-radius:6px}
+  #atDock #recordBtn>*{display:none!important}
+  /* drawer: under half the screen, the picture stays visible above it */
+  html body #studioShell .control-panel{left:0!important;right:0!important;bottom:0!important;width:auto!important;height:46dvh!important;max-height:46dvh!important;border-radius:20px 20px 0 0!important;border:0!important;background:var(--s-surface)!important;box-shadow:none!important}
+  html body #studioShell.sheet-open .studio-body{padding-bottom:46dvh}
+  html body #studioShell.sheet-open .preview-area{height:auto!important;flex:1 1 0!important;align-self:stretch}
+  html body #studioShell.sheet-open #atDock{display:none}
+  .at-sub{display:flex;gap:8px;overflow-x:auto;padding:8px 16px;flex:0 0 auto;scrollbar-width:none}
+  .at-sub button{flex:0 0 auto;min-height:44px;padding:0 16px;border:0;border-radius:999px!important;background:var(--s-raised);color:var(--s-dim);font:600 14px Inter,system-ui,sans-serif}
+  .at-sub button[aria-pressed=true]{background:var(--s-gold);color:#141009}
+}
+@media (min-width:901px){ .at-title,.at-show,.at-menu,.at-sub{display:none!important} }
+body>.at-more .flow-card{background:var(--s-surface);border-color:var(--s-line)}
+body>.at-more .at-list button{display:block;width:100%;min-height:52px;text-align:left;border:0;background:none;color:var(--s-text);font:500 15px Inter,system-ui,sans-serif;border-bottom:1px solid var(--s-line);cursor:pointer}
+#studioShell .control-panel .control-section :is(h3)+:is(.divider,.rule){display:none}
+#studioShell .control-panel .at-sub button[aria-pressed=true]{background:var(--s-gold)!important;color:#141009!important}
+#studioShell .ux-chip em{display:none}
+/* the group words were cut off in the narrow rail */
+#studioShell #toolRail .tool-group-label{display:none!important}
+/* phones already have "Set up a show" in the top bar: do not repeat it on the picture */
+@media (max-width:900px){ #studioShell .preview-overlay .flow-start{display:none!important} }
+
+/* ---- drawers ---- */
+#studioShell .control-panel{font-family:Inter,system-ui,sans-serif}
+#studioShell .control-panel .control-section{padding:0 16px 24px!important}
+#studioShell .control-panel :is(.honesty-note,.v3-note,.muted,.seg-state,.v3-live,.text-dim){border:0!important;background:none!important;padding:0!important;margin:4px 0 8px!important;font-size:13px;line-height:1.5;color:var(--s-dim)!important}
+#studioShell .control-panel :is(.honesty-note,.v3-note):empty, #studioShell .control-panel .v3-why, #studioShell #costInfo{display:none!important}
+#studioShell .control-panel [hidden]{display:none!important}
+.at-needcam{margin:8px 16px;font-size:13px;color:var(--s-gold)}
+.at-needcam[hidden]{display:none}
+.at-why>summary{display:inline-flex;align-items:center;min-height:36px;cursor:pointer;font-size:13px;color:var(--s-dim);text-decoration:underline;list-style:none}
+.at-why>summary::-webkit-details-marker, .at-sec>summary::-webkit-details-marker{display:none}
+.at-sec{border-bottom:1px solid var(--s-line)}
+.at-sec:last-of-type{border-bottom:0}
+.at-sec>summary{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:52px;cursor:pointer;list-style:none}
+.at-sec>summary::after{content:"";width:8px;height:8px;border:solid var(--s-dim);border-width:0 2px 2px 0;transform:rotate(45deg);flex:0 0 auto;margin-right:4px;transition:transform .18s}
+.at-sec[open]>summary::after{transform:rotate(225deg)}
+.at-sec[open]{padding-bottom:12px}
+#studioShell .control-panel .at-sec>summary>:is(h3,h4){flex:1;display:flex;align-items:center;gap:8px;margin:0!important;padding:0!important;color:var(--s-text)!important;font-size:15px!important;text-transform:none!important;letter-spacing:0!important;border:0!important}
+#studioShell .control-panel h4{text-transform:none!important;letter-spacing:0!important;border:0!important}
+#studioShell .control-panel summary svg{display:none}
+#studioShell .control-panel .v3-reset{margin-left:auto;border:0!important;background:none!important;color:var(--s-dim)!important;font-weight:500;min-height:44px;padding:0 8px}
+/* switches */
+#studioShell .control-panel input[type=checkbox]{appearance:none;-webkit-appearance:none;width:44px!important;height:26px!important;flex:0 0 44px;border-radius:999px!important;background:#3a3a3f;border:0!important;position:relative;cursor:pointer;margin:0 8px 0 0;transition:background .18s}
+#studioShell .control-panel input[type=checkbox]::before{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .18s}
+#studioShell .control-panel input[type=checkbox]:checked{background:var(--s-gold)}
+#studioShell .control-panel input[type=checkbox]:checked::before{transform:translateX(18px)}
+#studioShell .control-panel input[type=checkbox]::after{display:none!important}
+#studioShell .control-panel label:has(input[type=checkbox]){display:flex;align-items:center;gap:8px;min-height:48px;font-size:14px;color:var(--s-text)}
+#studioShell .control-panel input[type=range]{accent-color:var(--s-gold);width:100%;min-height:44px}
+#studioShell .control-panel input[type=color]{width:56px;height:44px;border:0;background:none;padding:0}
+#studioShell .control-panel button.btn{min-height:48px}
+#studioShell .control-panel .upload-card{border:1px solid var(--s-line)!important;border-style:solid!important;background:var(--s-raised)!important;border-radius:12px!important;min-height:52px}
+#studioShell .control-panel .info-card{border:0!important;background:none!important;padding:0!important}
+@media (prefers-reduced-motion:reduce){.at-sec>summary::after,#studioShell .control-panel input[type=checkbox],#studioShell .control-panel input[type=checkbox]::before{transition:none}}
+#studioShell .control-panel .at-sub button{padding:0 12px!important}
+/* desktop rail: labels never wrap or clip */
+@media (min-width:901px){#toolRail .tool-tab .tab-label{font-size:11px;white-space:nowrap;letter-spacing:0}}

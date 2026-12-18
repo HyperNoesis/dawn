@@ -131,6 +131,9 @@
     else if (peak != null && peak > -3) { setChip('mic', 'warn', 'Too loud'); advice.push('Your voice is peaking. Move back from the mic or speak a little softer.'); heardVoice = true; }
     else if (peak != null && peak > -45) { setChip('mic', 'good', peak > -30 ? 'Good' : 'Quiet'); heardVoice = true; quietSince = 0; if (peak <= -30) advice.push('Your mic is a little quiet. Move closer.'); }
     else { if (!quietSince) quietSince = Date.now(); setChip('mic', 'idle', heardVoice ? 'Quiet' : 'Say hi'); if (!heardVoice && Date.now() - quietSince > 4000) advice.push('Say a few words to check your mic.'); }
+    // Distance: how much of the picture the cutout covers (only while the cutout runs)
+    let cov = null; try { const ds = VS.diagState && VS.diagState(); cov = ds && ds.coveragePct; } catch (e) {}
+    if (cov != null && cov > 2) { if (cov < 10) advice.push('Move a little closer so your head and shoulders fill the picture.'); else if (cov > 65) advice.push('Move back a little so your head and shoulders fit.'); }
     // Camera: real decoded frames per second
     const v = $('video'); const q = v && v.getVideoPlaybackQuality ? v.getVideoPlaybackQuality() : null; const now = performance.now();
     if (q && lastT && now - lastT > 900) { fps = Math.round((q.totalVideoFrames - lastDecoded) * 1000 / (now - lastT)); lastDecoded = q.totalVideoFrames; lastT = now; }
@@ -171,21 +174,26 @@
     const thumb = d.thumb ? '<img class="ux-done-thumb" alt="Thumbnail of your recording" src="' + d.thumb + '">' : '<div class="ux-done-thumb ux-done-thumb--empty" aria-hidden="true">' + icon('video', 26) + '</div>';
     card.innerHTML = thumb +
       '<div class="ux-done-body"><h3>' + (projectId ? 'Take saved to this project' : 'Saved on this device') + '</h3><p class="ux-done-meta">' + fmt(d.durationMs || 0) + ' \u00b7 ' + (d.mb ? d.mb + ' MB' : 'ready') + '</p>' +
-      '<div class="ux-done-actions">' +
+      '<div class="ux-done-actions ux-choice">' +
+      '<button type="button" class="btn primary sm" data-a="use" aria-expanded="false">' + icon('play', 15) + '<span>Use this</span></button>' +
+      '<button type="button" class="btn sm" data-a="retake">' + icon('video', 15) + '<span>Retake</span></button></div>' +
+      '<div class="ux-done-actions ux-next" hidden>' +
       (d.id
-        ? '<a class="btn primary sm" data-a="review" href="take.html?id=' + encodeURIComponent(d.id) + (projectId ? '&project=' + encodeURIComponent(projectId) : '') + '">' + icon('play', 15) + '<span>Review take</span></a>' +
-          '<a class="btn sm" data-a="edit" href="editor-pro.html?rec=' + encodeURIComponent(d.id) + (projectId ? '&project=' + encodeURIComponent(projectId) : '') + '">' + icon('crop', 15) + '<span>Open in Editor</span></a>'
+        ? '<a class="btn primary sm" data-a="edit" href="editor-pro.html?rec=' + encodeURIComponent(d.id) + (projectId ? '&project=' + encodeURIComponent(projectId) : '') + '">' + icon('crop', 15) + '<span>Edit</span></a>' +
+          '<a class="btn sm" data-a="review" href="take.html?id=' + encodeURIComponent(d.id) + (projectId ? '&project=' + encodeURIComponent(projectId) : '') + '">' + icon('play', 15) + '<span>Watch</span></a>'
         : '') +
-      '<button type="button" class="btn sm" data-a="dl">' + icon('download', 15) + '<span>Download</span></button>' +
       (canShareFile(d) ? '<button type="button" class="btn sm" data-a="share">' + icon('upload', 15) + '<span>Share</span></button>' : '') +
+      '</div>' +
+      '<details class="ux-more"><summary>More</summary><div class="ux-done-actions">' +
+      '<button type="button" class="btn sm" data-a="dl">' + icon('download', 15) + '<span>Download' + (d.mb ? ' \u00b7 ' + d.mb + ' MB' : '') + '</span></button>' +
       '<button type="button" class="btn sm" data-a="trim">' + icon('crop', 15) + '<span>Trim</span></button>' +
-      '<button type="button" class="btn sm" data-a="retake">' + icon('video', 15) + '<span>Record again</span></button>' +
       '<a class="btn ghost sm" href="library.html">' + icon('projects', 15) + '<span>Open Library</span></a>' +
-      (d.id ? '<button type="button" class="btn ghost sm" data-a="del">Delete this take</button>' : '') + '</div>' +
+      (d.id ? '<button type="button" class="btn ghost sm" data-a="del">Delete this take</button>' : '') + '</div></details>' +
       '<p class="ux-done-meta">Your take stays in the project. Retake keeps it; delete only when you no longer need it.</p></div>' +
       '<button type="button" class="ux-done-x" aria-label="Close">' + icon('close', 16) + '</button>';
-    frame.appendChild(card);
-    const dl = card.querySelector('[data-a="dl"]'); (card.querySelector('[data-a="edit"]') || dl).focus({ preventScroll: true });
+    document.body.appendChild(card);   // above the tool drawers, never squeezed inside the picture
+    const dl = card.querySelector('[data-a="dl"]'); const useB = card.querySelector('[data-a="use"]'), nextRow = card.querySelector('.ux-next'); useB.focus({ preventScroll: true });
+    useB.addEventListener('click', () => { nextRow.hidden = !nextRow.hidden; useB.setAttribute('aria-expanded', String(!nextRow.hidden)); const e = nextRow.querySelector('a,button'); if (!nextRow.hidden && e) e.focus({ preventScroll: true }); });
     dl.addEventListener('click', () => { if (d.link) d.link.click(); });
     card.querySelector('[data-a="trim"]').addEventListener('click', () => {
       const tab = document.querySelector('.tool-tab[data-target="panel-recordings"]'); if (tab) tab.click();
@@ -236,6 +244,23 @@
     }, 1000);
   }
 
+  /* loading: name the step, and let the person stop it */
+  (function loadingSteps() {
+    const ov = $('previewOverlay'), t = $('overlayTitle'); if (!ov || !t) return;
+    let cancel = null, busy = false;
+    const run = () => {
+      if (busy) return; busy = true;
+      const on = ov.dataset.state === 'preparing';
+      if (on) {
+        const x = t.textContent;
+        if (/^Loading model/i.test(x)) t.textContent = 'Step 1 of 2 \u00b7 Getting the cutout ready';
+        else if (/^Starting/i.test(x)) t.textContent = 'Step 2 of 2 \u00b7 Starting your camera';
+        if (!cancel) { cancel = document.createElement('button'); cancel.type = 'button'; cancel.className = 'btn ghost sm ux-cancel'; cancel.textContent = 'Cancel'; cancel.addEventListener('click', () => location.reload()); ov.appendChild(cancel); }
+      } else if (cancel) { cancel.remove(); cancel = null; }
+      busy = false;
+    };
+    if (window.MutationObserver) { const mo = new MutationObserver(run); mo.observe(t, { childList: true, characterData: true, subtree: true }); mo.observe(ov, { attributes: true, attributeFilter: ['data-state'] }); }
+  })();
   buildGuide();
   tickReady();
 })();

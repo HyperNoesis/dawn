@@ -123,9 +123,9 @@
   modeButtons.forEach((button) => button.addEventListener('click', () => setMode(button.dataset.studioMode)));
   window.addEventListener('vs:recording-started', () => setMode('live'));
   window.addEventListener('vs:recording-saved', () => { editCardOpen = true; setMode('edit'); });
-  if (frame && window.MutationObserver) new MutationObserver(() => {
-    if (mode === 'edit' && editCardOpen && !frame.querySelector('.ux-done')) { editCardOpen = false; setMode('setup'); }
-  }).observe(frame, { childList: true });
+  if (window.MutationObserver) new MutationObserver(() => {   // the after-take card sits directly in <body>
+    if (mode === 'edit' && editCardOpen && !document.querySelector('.ux-done')) { editCardOpen = false; setMode('setup'); }
+  }).observe(document.body, { childList: true });
 
   /* ---- restore desktop preference without overriding the phone/tablet layout ---- */
   const savedInspector = LS.get('g_studio_insp');

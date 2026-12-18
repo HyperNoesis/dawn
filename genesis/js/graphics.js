@@ -383,10 +383,10 @@
     const name = $('gfxName'), title = $('gfxTitle'), accent = $('gfxAccent'), ltBtn = $('gfxLtToggle'), tOn = $('gfxTickerOn'), tText = $('gfxTickerText'), tSpeed = $('gfxTickerSpeed'), clk = $('gfxClock'), live = $('gfxLive'), list = $('gfxRundown');
     name.value = state.lt.name; title.value = state.lt.title; accent.innerHTML = Object.keys(ACCENTS).map((k) => '<option>' + k + '</option>').join(''); accent.value = state.lt.accent; tText.value = state.ticker.text; tSpeed.value = state.ticker.speed;
     const ltOn = () => state.lt.shownAt != null && (state.lt.hiddenAt == null || state.lt.hiddenAt < state.lt.shownAt);
-    function sync() { ltBtn.textContent = ltOn() ? 'Hide lower third' : 'Show lower third'; }
+    function sync() { ltBtn.textContent = ltOn() ? 'Take off screen' : 'Show on screen'; }
     function renderList() {
       list.innerHTML = '';
-      if (!state.rundown.length) { list.innerHTML = '<li class="honesty-note">Rundown is empty. Fill Name and Title above, then tap Add to rundown.</li>'; return; }
+      if (!state.rundown.length) { list.innerHTML = '<li class="honesty-note">No saved titles yet.</li>'; return; }
       state.rundown.forEach((it, i) => {
         const li = document.createElement('li'); li.style.cssText = 'display:flex;gap:8px;margin:6px 0;align-items:center;';
         const go = document.createElement('button'); go.type = 'button'; go.className = 'btn ghost sm'; go.style.cssText = 'flex:1;min-height:44px;text-align:left;'; go.textContent = (i < 9 ? (i + 1) + '. ' : '') + it.name + ' – ' + it.title; go.addEventListener('click', () => { api.showLT(it); name.value = it.name; title.value = it.title; accent.value = it.accent; sync(); });

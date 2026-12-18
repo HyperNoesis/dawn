@@ -118,7 +118,7 @@
     if (c.fadeOut > 0) g *= clamp((c.dur - lt) / c.fadeOut, 0, 1);
     if (c.duck > 0) g *= M.duckGain(this.p, c, t);
     if (c.par) g *= root.EdEdit.parentGain(c, t);
-    return clamp(g, 0, 2.5);
+    return Number.isFinite(g) ? clamp(g, 0, 2.5) : 0;
   };
 
   /* reversed video: play a reversed copy of the sound through the clip's own gain/EQ/voice chain, re-anchored if it drifts */

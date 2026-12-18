@@ -164,7 +164,7 @@
           candidate.__genesisLongpipeLocked = true;
           if (V.MatteEngines.reportActive) V.MatteEngines.reportActive(candidate, null);
           modnetProvider = candidate;
-          showBenchNote('Longpipe starts with the camera. Press Start.');
+          showBenchNote('The cutout starts when your camera does.');
           return modnetProvider;
         }
         throw new Error('Longpipe is the only matting engine in this build, and it was not selected.');

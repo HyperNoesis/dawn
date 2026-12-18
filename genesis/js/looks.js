@@ -14,6 +14,10 @@
       env: 'color-backdrop-studio', aspect: '9:16', zoom: 1.0, realism: 0.7, gfx: { accent: 'Gold', ticker: false, clock: false, live: false } },
     { id: 'interview', grade: { id: 'warm', strength: 0.5 }, name: 'Interview', about: 'Interview studio, blue accent, lower third ready',
       env: 'interview-studio', aspect: '16:9', zoom: 1.0, realism: 0.7, gfx: { accent: 'Blue', ticker: false, clock: false, live: false } },
+    { id: 'church', grade: { id: 'warm', strength: 0.5 },    name: 'Church', about: 'Calm backdrop, gold titles',
+      env: 'moody-blue-backdrop', aspect: '16:9', zoom: 1.0, realism: 0.7, gfx: { accent: 'Gold', ticker: false, clock: false, live: false } },
+    { id: 'product', grade: { id: 'vivid', strength: 0.5 },  name: 'Product', about: 'Concrete studio, 9:16 for selling',
+      env: 'concrete-studio', aspect: '9:16', zoom: 1.0, realism: 0.7, gfx: { accent: 'Gold', ticker: false, clock: false, live: false } },
   ];
   const KEY = 'vs_look';
   window.VS = window.VS || {};

@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="css/genesis-system.css">
 <link rel="stylesheet" href="css/atelier-tokens.css">
 <link rel="stylesheet" href="css/ui.css">
+<script src="js/audio-safe.js"></script>
 <script>(function(){try{var d=document.documentElement,s={};try{s=JSON.parse(localStorage.getItem('genesis.appearance.v1')||'{}')}catch(e){}var m=s.mode||'dark',k=m==='system'?(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches):m==='dark',a=s.accent;if(!a||(a==='violet'&&!localStorage.getItem('genesis.atelier.v2')))a='amber';d.dataset.theme=k?'dark':'light';d.dataset.style=s.style||'atelier';d.dataset.accent=a;d.dataset.density=s.density||'creator';d.style.colorScheme=k?'dark':'light'}catch(e){}})()</script>
 <link rel="stylesheet" href="css/prelaunch.css">
 <link rel="stylesheet" href="css/gx-studio.css">
@@ -22,7 +23,7 @@
 <style>#overlayTitle:empty,#overlaySub:empty{display:none}</style>
 <script>(function(d){d.dataset.theme="dark";d.style.colorScheme="dark"})(document.documentElement)</script>
 <link rel="stylesheet" href="css/system-v3.css">
-<link rel="stylesheet" href="css/targets-v3.css"><link rel="stylesheet" href="css/states.css"><link rel="stylesheet" href="css/pass-v3.css">
+<link rel="stylesheet" href="css/targets-v3.css"><link rel="stylesheet" href="css/states.css"><link rel="stylesheet" href="css/pass-v3.css"><link rel="stylesheet" href="css/flow.css"><link rel="stylesheet" href="css/studio-atelier.css">
 </head>
 <body>
   <div id="nav-root"></div>
@@ -53,23 +54,23 @@
     <div class="studio-body" id="studioBody">
       <!-- LEFT: tool rail -->
       <div class="tool-rail" id="toolRail" role="tablist" aria-label="Studio tools">
-        <button class="tool-tab active" data-target="panel-env" title="Environment" role="tab" aria-selected="true"><span class="tab-label">Scene</span></button>
+        <button class="tool-tab active" data-target="panel-env" title="Environment" role="tab" aria-selected="true"><span class="tab-label">Room</span></button>
         <button class="tool-tab" data-target="panel-looks" title="Looks" role="tab" aria-selected="false"><span class="tab-label">Looks</span></button>
-        <button class="tool-tab" data-target="panel-show" title="Show" role="tab" aria-selected="false"><span class="tab-label">Show</span></button>
+        <button class="tool-tab" data-target="panel-show" title="Show" role="tab" aria-selected="false"><span class="tab-label">Show steps</span></button>
         <button class="tool-tab" data-target="panel-audio" title="Audio" role="tab" aria-selected="false"><span class="tab-label">Audio</span></button>
         <button class="tool-tab" data-target="panel-camera" title="Camera &amp; audio" role="tab" aria-selected="false"><span class="tab-label">Camera</span></button>
-        <button class="tool-tab" data-target="panel-composition" title="Framing" role="tab" aria-selected="false"><span class="tab-label">Framing</span></button>
-        <button class="tool-tab" data-target="panel-realism" title="Realism" role="tab" aria-selected="false"><span class="tab-label">Realism</span></button>
-        <button class="tool-tab" data-target="panel-refine" title="Refine mask" role="tab" aria-selected="false"><span class="tab-label">Mask</span></button>
-        <button class="tool-tab" data-target="panel-graphics" title="Graphics" role="tab" aria-selected="false"><span class="tab-label">Graphics</span></button>
-        <button class="tool-tab" data-target="panel-prompter" data-title="Teleprompter" title="Teleprompter" role="tab" aria-selected="false"><span class="tab-label">Prompter</span></button>
+        <button class="tool-tab" data-target="panel-composition" title="Framing" role="tab" aria-selected="false"><span class="tab-label">Shape</span></button>
+        <button class="tool-tab" data-target="panel-realism" title="Realism" role="tab" aria-selected="false"><span class="tab-label">Blend</span></button>
+        <button class="tool-tab" data-target="panel-refine" title="Refine mask" role="tab" aria-selected="false"><span class="tab-label">Cutout</span></button>
+        <button class="tool-tab" data-target="panel-graphics" title="Graphics" role="tab" aria-selected="false"><span class="tab-label">Titles</span></button>
+        <button class="tool-tab" data-target="panel-prompter" data-title="Teleprompter" title="Teleprompter" role="tab" aria-selected="false"><span class="tab-label">Script</span></button>
         <button class="tool-tab" data-target="panel-captions" title="Captions" role="tab" aria-selected="false"><span class="tab-label">Captions</span></button>
-        <button class="tool-tab" data-target="panel-content" title="Content overlay" role="tab" aria-selected="false"><span class="tab-label">Content</span></button>
-        <button class="tool-tab" data-target="panel-templates" title="Templates" role="tab" aria-selected="false"><span class="tab-label">Presets</span></button>
+        <button class="tool-tab" data-target="panel-content" title="Content overlay" role="tab" aria-selected="false"><span class="tab-label">Screens</span></button>
+        <button class="tool-tab" data-target="panel-templates" title="Templates" role="tab" aria-selected="false"><span class="tab-label">My brand</span></button>
         <button class="tool-tab" data-target="panel-quality" title="Quality" role="tab" aria-selected="false"><span class="tab-label">Quality</span></button>
-        <button class="tool-tab" data-target="panel-recordings" title="Recordings" role="tab" aria-selected="false"><span class="tab-label">Recordings</span></button>
-        <button class="tool-tab" data-target="panel-live" title="Live streaming" role="tab" aria-selected="false"><span class="tab-label">Go Live</span></button>
-        <button class="tool-tab" data-target="panel-advanced" title="Advanced" role="tab" aria-selected="false"><span class="tab-label">Advanced</span></button>
+        <button class="tool-tab" data-target="panel-recordings" title="Recordings" role="tab" aria-selected="false"><span class="tab-label">Takes</span></button>
+        <button class="tool-tab" data-target="panel-live" title="Live streaming" role="tab" aria-selected="false"><span class="tab-label">Go live</span></button>
+        <button class="tool-tab" data-target="panel-advanced" title="Advanced" role="tab" aria-selected="false"><span class="tab-label">Diagnostics</span></button>
       </div>
 
       <!-- CENTER: live preview -->
@@ -107,7 +108,7 @@
       <div class="control-panel">
 
         <div class="control-section active" id="panel-env">
-          <h3>Choose environment</h3>
+          <h3>Rooms</h3>
           <div id="envMiniGrid" class="env-mini-grid"></div>
           <select id="envSelect" aria-label="Selected environment" style="display:none;"></select>
 
@@ -182,66 +183,66 @@
           <div class="field">
             <select id="micSelect" aria-label="Microphone device"><option value="">Default</option></select>
           </div>
-          <h3>Camera startup</h3>
+          <h3>Start-up</h3>
           <label class="toggle-row">
             <input type="checkbox" id="autoStartToggle" aria-describedby="autoStartHelp">
-            <span>Allow automatic camera start on future visits (optional)</span>
+            <span>Start the camera automatically next time</span>
           </label>
           <p class="honesty-note" id="autoStartHelp">Off by default. Genesis only attempts this if you explicitly enable it and your browser has already granted camera permission. You can turn it off here at any time.</p>
         </div>
 
         <div class="control-section" id="panel-composition">
-          <h3>Aspect ratio</h3>
+          <h3>Picture shape</h3>
           <div class="seg-control" id="aspectSegControl" role="radiogroup" aria-label="Aspect ratio"></div>
 
-          <h3>Zoom &amp; pan</h3>
+          <h3>Zoom and position</h3>
           <div class="field">
             <label for="zoomRange">Zoom <span id="zoomVal">1.0x</span></label>
             <input type="range" id="zoomRange" min="1" max="3" step="0.05" value="1" aria-label="Zoom level">
           </div>
           <div class="field">
-            <label for="panXRange">Pan horizontal</label>
+            <label for="panXRange">Move left or right</label>
             <input type="range" id="panXRange" min="0" max="1" step="0.01" value="0.5" aria-label="Horizontal pan">
           </div>
           <div class="field">
-            <label for="panYRange">Pan vertical</label>
+            <label for="panYRange">Move up or down</label>
             <input type="range" id="panYRange" min="0" max="1" step="0.01" value="0.5" aria-label="Vertical pan">
           </div>
-          <button class="btn ghost sm full" id="resetPanBtn" type="button">Reset pan</button>
-          <button class="btn ghost sm full" id="fitHeadBtn" type="button">Fit me in frame (auto zoom &amp; pan)</button>
+          <button class="btn ghost sm full" id="resetPanBtn" type="button">Centre me</button>
+          <button class="btn ghost sm full" id="fitHeadBtn" type="button">Fit me in the frame</button>
 
           <h3>Guides</h3>
           <label class="toggle-row">
             <input type="checkbox" id="guidesToggle">
-            <span>Safe-area &amp; rule-of-thirds guides</span>
+            <span>Framing guides</span>
           </label>        </div>
 
         <div class="control-section" id="panel-realism">
-          <h3>Make it believable</h3>
+          <h3>Blend me into the room</h3>
           <label class="toggle-row">
             <input type="checkbox" id="realismToggle" checked>
-            <span>One-click realism pass</span>
+            <span>Blend automatically</span>
           </label>
           <div class="field">
-            <label for="realismIntensity">Intensity <span id="realismIntensityVal">70%</span></label>
+            <label for="realismIntensity">Strength <span id="realismIntensityVal">70%</span></label>
             <input type="range" id="realismIntensity" min="0" max="100" step="5" value="70" aria-label="Realism intensity">
           </div>
 
-          <h3>Techniques</h3>
-          <label class="toggle-row"><input type="checkbox" id="toneMatchToggle" checked><span>White balance / exposure match</span></label>
-          <label class="toggle-row"><input type="checkbox" id="shadowToggle" checked><span>Contact shadow</span></label>
-          <label class="toggle-row"><input type="checkbox" id="lightWrapToggle" checked><span>Light wrap / rim light</span></label>
-          <label class="toggle-row"><input type="checkbox" id="grainToggle" checked><span>Grain match</span></label>
+          <h3>Fine tune</h3>
+          <label class="toggle-row"><input type="checkbox" id="toneMatchToggle" checked><span>Match the room light</span></label>
+          <label class="toggle-row"><input type="checkbox" id="shadowToggle" checked><span>Shadow under me</span></label>
+          <label class="toggle-row"><input type="checkbox" id="lightWrapToggle" checked><span>Room light on my edges</span></label>
+          <label class="toggle-row"><input type="checkbox" id="grainToggle" checked><span>Match picture grain</span></label>
 
           <h3>Compare</h3>
           <label class="toggle-row">
             <input type="checkbox" id="abPreviewToggle">
-            <span>A/B split preview (left: off, right: on)</span>
+            <span>Compare before and after</span>
           </label>        </div>
 
         <div class="control-section" id="panel-refine">
           <section class="seg-card" aria-labelledby="segH">
-            <h3 id="segH">Background removal</h3>
+            <h3 id="segH">Cutout</h3>
             <div class="seg-presets" id="segPresets" role="radiogroup" aria-label="Background removal">
               <button type="button" role="radio" aria-checked="false" data-preset="auto"><b>Auto</b><small>Let Genesis choose the best quality for this device.</small></button>
               <button type="button" role="radio" aria-checked="false" data-preset="balanced"><b>Balanced</b><small>A balance of edge detail and smooth preview.</small></button>
@@ -337,23 +338,23 @@
           <h3>Audio</h3>
           <p class="honesty-note">Processing runs on this device. Recording and Go Live use the processed sound. Use headphones if you hear echo.</p>
           <div class="field"><label for="audioPreset">Sound</label><select id="audioPreset" aria-label="Sound preset"></select></div>
-          <label class="toggle-row"><input type="checkbox" id="audioNs" checked><span>Reduce background noise (your browser's built-in filter)</span></label>
+          <label class="toggle-row"><input type="checkbox" id="audioNs" checked><span>Reduce background noise</span></label>
           <label class="toggle-row"><input type="checkbox" id="audioEc" checked><span>Remove echo</span></label>
           <h3>Level</h3>
           <div aria-hidden="true" style="height:10px;background:var(--g-raised);border:1px solid var(--g-border);border-radius:6px;overflow:hidden;"><div id="audioBar" style="height:100%;width:0;background:var(--g-key);transition:width .08s linear;"></div></div>
           <p id="audioReadout" class="honesty-note" aria-live="off">Start the camera to see your level.</p>
           <p id="audioNote" class="honesty-note" aria-live="polite"></p>
-          <h3>Music bed</h3>
+          <h3>Background music</h3>
           <p class="honesty-note">Pick your own music file. Only use music you have the right to broadcast. It loops, goes into your recording and stream, and dips while you talk.</p>
-          <div class="field"><label for="mixMusicFile">Music file</label><input type="file" id="mixMusicFile" accept="audio/*"></div>
+          <div class="field"><label for="mixMusicFile">Choose music</label><input type="file" id="mixMusicFile" accept="audio/*"></div>
           <div style="display:flex;gap:8px;"><button class="btn primary" id="mixPlay" type="button" style="min-height:44px;flex:1;">Play music</button><button class="btn ghost" id="mixStop" type="button" style="min-height:44px;flex:1;">Stop</button></div>
           <div class="field"><label for="mixVol">Music volume</label><input type="range" id="mixVol" min="0" max="100" value="35"></div>
-          <label class="toggle-row"><input type="checkbox" id="mixDenoise"><span>Remove background noise (AI, on this device)</span></label>
+          <label class="toggle-row"><input type="checkbox" id="mixDenoise"><span>Stronger noise removal</span></label>
           <div class="field"><label for="mixDenoiseEngine">Noise removal engine</label><select id="mixDenoiseEngine"><option value="rnnoise">RNNoise (light, default)</option><option value="longpipe">Longpipe (higher quality, picks by device)</option></select></div>
           <p id="mixDenoiseNote" class="honesty-note" role="status" style="margin-top:0;border:0;padding-top:4px;">Off by default. Works best for fans, hum and keyboard noise. Adds about 10 ms delay and a little battery use. Not yet tried on a phone.</p>
-          <label class="toggle-row"><input type="checkbox" id="mixDuck" checked><span>Lower the music while I talk</span></label>
+          <label class="toggle-row"><input type="checkbox" id="mixDuck" checked><span>Quieten music when I speak</span></label>
           <div class="field"><label for="mixDuckDb">How much to lower it</label><input type="range" id="mixDuckDb" min="3" max="30" value="12"></div>
-          <label class="toggle-row"><input type="checkbox" id="mixMonitor"><span>Let me hear music and sounds (use headphones, or you will get echo)</span></label>
+          <label class="toggle-row"><input type="checkbox" id="mixMonitor"><span>Play it to me (use headphones)</span></label>
           <p id="mixNote" class="honesty-note" role="status"></p>
           <h3>Soundboard</h3>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
@@ -373,11 +374,11 @@
           <button class="btn ghost" id="looksUndo" type="button" style="min-height:44px; margin-top:10px; width:100%;" disabled>Undo last look</button>
           <p id="looksStatus" class="honesty-note" aria-live="polite"></p>
 
-          <h4 style="margin:16px 0 4px;">Colour grade</h4>
+          <h4 style="margin:16px 0 4px;">Colour style</h4>
           <p class="honesty-note">Changes the colour of YOU (not the room). These are tone and colour grades. You can also load your own .cube LUT below.</p>
           <div id="gradeList" style="display:grid; grid-template-columns:1fr 1fr; gap:8px;"></div>
           <div class="field"><label for="gradeStrength">Grade strength</label><input type="range" id="gradeStrength" min="0" max="100" step="5" value="100"></div>
-          <h4>Light and colour</h4>
+          <h4>Fine tune colour</h4>
           <div class="field"><label for="gradeExposure">Exposure <span id="gradeExposureVal">0</span></label><input type="range" id="gradeExposure" min="-100" max="100" step="5" value="0"></div>
           <div class="field"><label for="gradeTemp">Temperature, cool to warm <span id="gradeTempVal">0</span></label><input type="range" id="gradeTemp" min="-100" max="100" step="5" value="0"></div>
           <div class="field"><label for="gradeTint">Tint, green to magenta <span id="gradeTintVal">0</span></label><input type="range" id="gradeTint" min="-100" max="100" step="5" value="0"></div>
@@ -402,7 +403,7 @@
         </div>
 
         <div class="control-section" id="panel-show">
-          <h3>Show (run of show)</h3>
+          <h3>Show steps</h3>
           <p class="honesty-note">A list of steps. Tap NEXT (or press Space, the right arrow or Page Down; many presentation clickers send Page Down) and each step can change your lower third, banner, card, ticker, look and audio at once. Back and tapping an earlier step rebuild the on-screen graphics from your steps, so a card you no longer want goes away.</p>
           <div id="showNow" class="show-now" aria-live="polite"></div>
           <div style="display:flex; gap:8px; margin:8px 0;">
@@ -421,13 +422,13 @@
             <h3 id="showEditorTitle">Edit step</h3>
             <div class="field"><label for="seLabel">Step name</label><input type="text" id="seLabel" maxlength="60" style="width:100%;"></div>
             <div class="field"><label for="seSay">Note to yourself (only you see it)</label><input type="text" id="seSay" maxlength="160" style="width:100%;"></div>
-            <div class="field"><label for="seLt">Lower third</label><select id="seLt"><option value="">Leave as it is</option><option value="show">Show</option><option value="hide">Hide</option></select></div>
+            <div class="field"><label for="seLt">Name title</label><select id="seLt"><option value="">Leave as it is</option><option value="show">Show</option><option value="hide">Hide</option></select></div>
             <div class="field"><label for="seLtName">Name</label><input type="text" id="seLtName" maxlength="60" style="width:100%;"></div>
             <div class="field"><label for="seLtTitle">Title or topic</label><input type="text" id="seLtTitle" maxlength="90" style="width:100%;"></div>
             <div class="field"><label for="seLtSecs">Hide it by itself after (seconds, 0 = stay)</label><input type="number" id="seLtSecs" min="0" max="600" value="6" style="width:100%;"></div>
-            <div class="field"><label for="seBanner">Breaking banner</label><select id="seBanner"><option value="">Leave as it is</option><option value="show">Show</option><option value="hide">Hide</option></select></div>
+            <div class="field"><label for="seBanner">Headline banner</label><select id="seBanner"><option value="">Leave as it is</option><option value="show">Show</option><option value="hide">Hide</option></select></div>
             <div class="field"><label for="seBannerText">Headline</label><input type="text" id="seBannerText" maxlength="140" style="width:100%;"></div>
-            <div class="field"><label for="seCard">Full-screen card</label><select id="seCard"><option value="">Leave as it is</option><option value="show">Show</option><option value="hide">Hide</option></select></div>
+            <div class="field"><label for="seCard">Full-screen message</label><select id="seCard"><option value="">Leave as it is</option><option value="show">Show</option><option value="hide">Hide</option></select></div>
             <div class="field"><label for="seCardTitle">Card big text</label><input type="text" id="seCardTitle" maxlength="80" style="width:100%;"></div>
             <div class="field"><label for="seCardSub">Card smaller text</label><input type="text" id="seCardSub" maxlength="140" style="width:100%;"></div>
             <div class="field"><label for="seTicker">Ticker</label><select id="seTicker"><option value="">Leave as it is</option><option value="show">On</option><option value="hide">Off</option></select></div>
@@ -445,30 +446,30 @@
         </div>
 
         <div class="control-section" id="panel-graphics">
-          <h3>Broadcast graphics</h3>
+          <h3>Name title</h3>
           <p class="honesty-note">These appear in your recording and live stream. Keys 1 to 9 trigger rundown items, H hides the lower third.</p>
           <div class="field"><label for="gfxName">Name</label><input type="text" id="gfxName" maxlength="60" style="width:100%;"></div>
           <div class="field"><label for="gfxTitle">Title or topic</label><input type="text" id="gfxTitle" maxlength="90" style="width:100%;"></div>
           <div class="field"><label for="gfxAccent">Colour</label><select id="gfxAccent"></select></div>
           <div style="display:flex; gap:8px; margin:8px 0;">
-            <button class="btn primary" id="gfxLtToggle" type="button" style="min-height:44px;flex:2;">Show lower third</button>
-            <button class="btn ghost" id="gfxAddRundown" type="button" style="min-height:44px;flex:1;">Add to rundown</button>
+            <button class="btn primary" id="gfxLtToggle" type="button" style="min-height:44px;flex:2;">Show on screen</button>
+            <button class="btn ghost" id="gfxAddRundown" type="button" style="min-height:44px;flex:1;">Save for later</button>
           </div>
-          <h3>Rundown</h3>
+          <h3>Saved titles</h3>
           <ul id="gfxRundown" style="list-style:none;padding:0;margin:0;"></ul>
-          <h3>News ticker</h3>
+          <h3>Scrolling news bar</h3>
           <label class="toggle-row"><input type="checkbox" id="gfxTickerOn"><span>Show the ticker</span></label>
           <div class="field"><label for="gfxTickerText">Ticker text</label><input type="text" id="gfxTickerText" maxlength="300" style="width:100%;"></div>
           <div class="field"><label for="gfxTickerSpeed">Ticker speed</label><input type="range" id="gfxTickerSpeed" min="30" max="260" step="10" value="90"></div>
           <h3>Tags</h3>
           <label class="toggle-row"><input type="checkbox" id="gfxClock"><span>Clock (top right)</span></label>
           <label class="toggle-row"><input type="checkbox" id="gfxLive"><span>LIVE tag (top left). It is a label only; it does not start a stream.</span></label>
-          <h3>Lower-third style</h3>
+          <h3>Title style</h3>
           <div class="field"><label for="gfxTemplate">Style</label><select id="gfxTemplate"></select></div>
-          <h3>Breaking banner</h3>
+          <h3>Headline banner</h3>
           <div class="field"><label for="gfxBannerText">Headline</label><input type="text" id="gfxBannerText" maxlength="140" style="width:100%;"></div>
           <button class="btn ghost" id="gfxBannerToggle" type="button" style="min-height:44px;width:100%;">Show banner</button>
-          <h3>Full-screen card</h3>
+          <h3>Full-screen message</h3>
           <p class="honesty-note">Covers the picture, for "Starting soon", "Be right back" or a thank-you. Add a web address to show a QR code on it.</p>
           <div class="field"><label for="gfxCardTitle">Big text</label><input type="text" id="gfxCardTitle" maxlength="80" style="width:100%;"></div>
           <div class="field"><label for="gfxCardSub">Smaller text</label><input type="text" id="gfxCardSub" maxlength="140" style="width:100%;"></div>
@@ -488,7 +489,7 @@
           <label class="toggle-row"><input type="checkbox" id="gfxBugOn"><span>Show my channel name (top right)</span></label>
           <div class="field"><label for="gfxBugText">Channel name</label><input type="text" id="gfxBugText" maxlength="24" style="width:100%;"></div>
           <label class="toggle-row"><input type="checkbox" id="gfxBugLogo"><span>Include my logo (from the Templates tab) when I have one</span></label>
-          <h4 style="margin:16px 0 6px;">Brand kit</h4>
+          <h4 style="margin:16px 0 6px;">My brand</h4>
           <p class="honesty-note">Upload your logo in the Templates tab first. Genesis reads its main colours on this device and uses them for every graphic. Black and white logos have no colour to read, so pick colours by hand.</p>
           <button class="btn primary" id="brandFromLogo" type="button" style="min-height:44px;width:100%;">Make my graphics match my logo</button>
           <div style="display:flex;gap:12px;margin:8px 0;align-items:center;">
@@ -520,11 +521,11 @@
         </div>
 
         <div class="control-section" id="panel-prompter">
-          <h3>Teleprompter</h3>
+          <h3>Script</h3>
           <p class="honesty-note">Only you see this. It is never recorded or streamed.</p>
-          <label class="toggle-row"><input type="checkbox" id="prompterShow"><span>Show the teleprompter over the preview</span></label>
+          <label class="toggle-row"><input type="checkbox" id="prompterShow"><span>Show my script on screen</span></label>
           <div class="field"><label for="prompterScript">Your script</label><textarea id="prompterScript" rows="8" placeholder="Paste or type your script here" style="width:100%;"></textarea></div>
-          <div class="field"><label for="prompterFile">Or load a text file</label><input type="file" id="prompterFile" accept=".txt,text/plain"></div>
+          <div class="field"><label for="prompterFile">Or open a text file</label><input type="file" id="prompterFile" accept=".txt,text/plain"></div>
           <p id="prompterInfo" class="honesty-note"></p>
           <div class="field"><label for="prompterSpeed">Speed</label><input type="range" id="prompterSpeed" min="5" max="200" step="5" value="40"></div>
           <div style="display:flex; gap:8px; margin:6px 0;">
@@ -536,13 +537,13 @@
           <button class="btn ghost" id="prompterLearn" type="button" style="min-height:44px;width:100%;">Learn my reading pace</button>
           <p id="prompterLearnNote" class="honesty-note"></p>
           <div class="field"><label for="prompterSize">Text size</label><input type="range" id="prompterSize" min="18" max="72" step="2" value="34"></div>
-          <label class="toggle-row"><input type="checkbox" id="prompterMirror"><span>Mirror text (for a glass teleprompter)</span></label>
+          <label class="toggle-row"><input type="checkbox" id="prompterMirror"><span>Mirror the text</span></label>
           <div style="display:flex; gap:8px; margin-top:8px;">
             <button class="btn primary" id="prompterToggle" type="button" style="min-height:44px;flex:2;">Start scrolling</button>
             <button class="btn ghost" id="prompterReset" type="button" style="min-height:44px;flex:1;">Back to top</button>
           </div>
           <p class="honesty-note">Keys: Space start/pause, Up/Down speed.</p>
-          <h4 style="margin:14px 0 4px;">Phone remote</h4>
+          <h4 style="margin:14px 0 4px;">Control from another phone</h4>
           <p class="honesty-note">Control the prompter and the Show (NEXT / Back) from a second phone. It uses the signalling server in js/config.js; only commands travel through it, never your video or script.</p>
           <button class="btn ghost" id="remoteStart" type="button" style="min-height:44px;width:100%;">Create remote link</button>
           <p id="remoteStatus" class="honesty-note"></p>
@@ -554,7 +555,7 @@
           <h3>Live captions</h3>
           <label class="toggle-row">
             <input type="checkbox" id="captionsToggle">
-            <span>Transcribe while recording or live</span>
+            <span>Show captions while I talk</span>
           </label>
           <div class="field"><label for="captionLang">Language</label>
             <select id="captionLang" aria-label="Caption language">
@@ -574,8 +575,8 @@
           <div id="captionsList" class="recordings-mini" style="margin-top:14px;"></div>        </div>
 
         <div class="control-section" id="panel-content">
-          <h3>Content overlays</h3>          <div class="field">
-            <label for="layoutModeSelect">Layout (uses your first overlay above)</label>
+          <h3>Screens and slides</h3>          <div class="field">
+            <label for="layoutModeSelect">Layout</label>
             <select id="layoutModeSelect">
               <option value="default">Corner insets (default)</option>
               <option value="sidebyside">Side-by-side</option>
@@ -599,7 +600,7 @@
           <input type="file" id="contentUpload" aria-label="Upload content images" accept="image/*" multiple style="display:none;">
           <input type="file" id="contentUploadPdf" aria-label="Upload a PDF document" accept="application/pdf" style="display:none;">
           <div id="camSection" class="info-card" style="margin-top:14px;">
-            <h3 style="margin-top:0;">Second phone as a camera</h3>
+            <h3 style="margin-top:0;">Use a second phone</h3>
             <p class="honesty-note" style="margin-top:0;">Scan the code with another phone. Only video is sent, straight phone to phone. Works best on the same Wi-Fi. Sound is not sent.</p>
             <button type="button" class="btn ghost full" id="camStart" style="min-height:44px;">Add a phone camera</button>
             <p id="camStatus" class="honesty-note" role="status" aria-live="polite"></p>
@@ -610,7 +611,7 @@
           </div>
           <div id="overlayList"></div>
 
-          <h3 style="margin-top:16px;">PiP presets</h3>          <div id="pipPresetList" style="display:flex; gap:8px;"></div>
+          <h3 style="margin-top:16px;">Saved layouts</h3>          <div id="pipPresetList" style="display:flex; gap:8px;"></div>
 
           <h3 style="margin-top:16px;">Director mode</h3>          <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
             <button type="button" class="btn ghost sm" id="directorAddCue">+ Add cue from current scene</button>
@@ -643,9 +644,9 @@
         </div>
 
         <div class="control-section" id="panel-templates">
-          <h3>Brand kit</h3>
+          <h3>My brand</h3>
           <div class="field">
-            <label for="brandColorInput">Brand color</label>
+            <label for="brandColorInput">Brand colour</label>
             <input type="color" id="brandColorInput" value="#5e6ad2" style="height:36px; padding:2px; cursor:pointer;">
           </div>
           <div class="upload-card" id="logoUploadTrigger">
@@ -658,20 +659,20 @@
             <span>Show logo watermark on preview + recordings</span>
           </label>
 
-          <h3>Save current setup</h3>
+          <h3>Save this setup</h3>
           <div class="field">
-            <label for="templateNameInput">Template name</label>
+            <label for="templateNameInput">Name this setup</label>
             <input type="text" id="templateNameInput" placeholder="e.g. Weekly update look">
           </div>
-          <button class="btn primary sm full" id="saveTemplateBtn" type="button">Save as template</button>
+          <button class="btn primary sm full" id="saveTemplateBtn" type="button">Save setup</button>
 
-          <h3>Saved templates</h3>
+          <h3>Saved setups</h3>
           <div id="templateList"></div>        </div>
 
         <div class="control-section" id="panel-quality">
-          <h3>Live</h3>
+          <h3>Right now</h3>
           <p class="v3-live" id="qualityLive" role="status">Start the camera to see the live frame rate.</p>
-          <h3>Quality mode</h3>
+          <h3>Speed or quality</h3>
           <div class="seg-control" id="qualitySegControl"></div>
           <p class="honesty-note" id="deviceTierNote" style="display:none; margin-top:0;"></p>
           <select id="qualitySelect" aria-label="Segmentation quality preset" style="display:none;">
@@ -680,13 +681,13 @@
             <option value="quality">quality</option>
             <option value="ultra">ultra</option>
           </select>
-          <h3>Export</h3>
+          <h3>Recording file</h3>
           <div class="field">
-            <label for="keepRawToggle"><input type="checkbox" id="keepRawToggle"> Keep original for Enhance</label>
+            <label for="keepRawToggle"><input type="checkbox" id="keepRawToggle"> Keep clean camera copy</label>
             <p class="muted" style="margin:4px 0 0">Also saves your untouched camera footage while recording, so "Enhance quality" can give a cleaner cut-out afterwards. Uses more storage and a little more phone power: leave it off for live use or on a weak phone.</p>
           </div>
           <div class="field">
-            <label for="bitrateSelect">Bitrate</label>
+            <label for="bitrateSelect">Video quality</label>
             <select id="bitrateSelect">
               <option value="4000000">Standard (4 Mbps)</option>
               <option value="8000000" selected>High (8 Mbps)</option>
@@ -703,7 +704,7 @@
           </div>        </div>
 
         <div class="control-section" id="panel-recordings">
-          <h3>Saved on this device</h3>
+          <h3>My takes</h3>
           <div id="draftRecoveryBanner" style="display:none;"></div>
           <p id="recFormatNote" class="honesty-note"></p>
           <p class="honesty-note">Review recent takes here. For trimming, markers, sequences and export, open the full editor.</p>
@@ -711,20 +712,20 @@
             <a class="btn primary full" href="editor-pro.html">Open editor</a>
             <a class="btn ghost full" href="library.html">View all in Library</a>
           </div>
-          <button class="btn ghost" id="recMarkerBtn" type="button" style="min-height:44px;width:100%;">Add a chapter marker while recording (key M)</button>
+          <button class="btn ghost" id="recMarkerBtn" type="button" style="min-height:44px;width:100%;">Mark this moment</button>
           <p id="recMarkerStatus" class="honesty-note" role="status"></p>
-          <button class="btn ghost" id="baBtn" type="button" style="min-height:44px;width:100%;margin-top:10px;">Save before and after pictures (for my website)</button>
+          <button class="btn ghost" id="baBtn" type="button" style="min-height:44px;width:100%;margin-top:10px;">Save before and after pictures</button>
           <p id="baMsg" class="honesty-note" role="status"></p>
           <div id="recordingsList" class="recordings-mini"></div>        </div>
 
         <div class="control-section" id="panel-live">
-          <h3>Go live wizard</h3>
+          <h3>Go live</h3>
           <div id="liveWizard">
             <div class="wizard-step" data-step="1">
               <p class="text-dim" style="font-size:13px; margin-bottom:8px;">Step 1 of 3 — where do you want to go live?</p>
               <button type="button" class="btn ghost full wizard-choice" data-dest="youtube" style="margin-bottom:6px;">YouTube</button>
               <button type="button" class="btn ghost full wizard-choice" data-dest="twitch" style="margin-bottom:6px;">Twitch</button>
-              <button type="button" class="btn ghost full wizard-choice" data-dest="whip">I already have a WHIP URL</button>
+              <button type="button" class="btn ghost full wizard-choice" data-dest="whip">Another service</button>
             </div>
 
             <div class="wizard-step" data-step="2-relay" style="display:none;">
@@ -964,6 +965,7 @@
   <script src="js/providers/longpipe-pro.js"></script>
   <script src="js/app.js"></script>
   <script src="js/studio-ux.js"></script>
+  <script src="js/flow.js"></script>
   <script defer src="js/studio-v3.js"></script>
 <script src="js/studio-shell.js"></script>
 <script src="js/studio-flow.js"></script>
@@ -978,5 +980,7 @@
 <script src="js/haptics.js"></script>
 <script src="js/tooltips.js"></script>
 <script src="js/system-ui.js"></script><script src="js/studio-extra.js"></script>
+<script src="js/studio-atelier.js"></script>
+<script src="js/studio-drawers.js"></script>
 </body>
 </html>

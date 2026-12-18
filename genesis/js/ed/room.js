@@ -28,6 +28,21 @@
     } catch (e) { U.toast(e && e.cancelled ? e.message : 'Cutout failed: ' + (e && e.message || e)); return false; }
   }
 
+  /* Titles that were on screen while recording become ordinary, editable text clips (the clean camera has none burned in). */
+  const CUE_LOOK = {
+    lt: { y: 0.34, t: { size: 20, color: '#111111', bg: '#D6AD70', bgOp: 1, align: 'left' } },
+    banner: { y: 0.4, t: { size: 18, color: '#ffffff', bg: '#B3261E', bgOp: 1 } },
+    card: { y: 0, t: { size: 30, color: '#ffffff', bg: '#000000', bgOp: 0.75 } },
+  };
+  function addCues(cues, dur) {
+    (Array.isArray(cues) ? cues : []).forEach((q) => {
+      const look = q && CUE_LOOK[q.type], from = Math.max(0, Number(q && q.from) || 0), to = Math.min(dur, Number(q && q.to) || 0);
+      if (!look || !q.str || to - from < 0.3) return;
+      const c = M.textClip(from, String(q.str).slice(0, 220), Object.assign({}, look.t)); c.dur = to - from; c.tf.y = look.y; c.aIn = 'fade'; c.aOut = 'fade';
+      M.addClip(S.p, c);
+    });
+  }
+
   /* Returns true when the take was opened as room + person; false means "open it the normal way". */
   async function openTake(id) {
     const st = root.VS && root.VS.storage; if (!st) return false;
@@ -43,7 +58,7 @@
       try {
         const cleanAssetId = await registerAsset(cb, name + ' (clean camera)', meta.cleanId), roomAssetId = await registerAsset(roomBlob, 'Room', M.uid('a'));
         const dur = (S.p.assets[cleanAssetId] && S.p.assets[cleanAssetId].dur) || 3;
-        S.tool = null; SR.applyTake(S.p, M, { recipe: meta.scene, roomAssetId, cleanAssetId, dur }); S.sel = null; U.changed(); U.fitStage();
+        S.tool = null; SR.applyTake(S.p, M, { recipe: meta.scene, roomAssetId, cleanAssetId, dur }); addCues(meta.cues, dur); S.sel = null; U.changed(); U.fitStage();
       } finally { done(); }
       U.toast('Opened with the clean camera. Preparing the cutout, then tap Room to change the room'); sync(); cutoutPerson(); return true;
     } catch (e) { U.toast('Could not open the clean camera, opening the finished take instead'); return false; }
