@@ -164,9 +164,15 @@
 
   function audiusAssetIds(project) {
     const ids = new Set();
-    if (!project || !root.EdEdit || !root.EdEdit.walk) return ids;
-    root.EdEdit.walk(project, (clip, lane) => {
-      if (lane && lane.hidden) return;
+    if (!project || !root.EdEdit) return ids;
+    let clips = [];
+    if (typeof root.EdEdit.audible === 'function') {
+      const audible = root.EdEdit.audible(project);
+      clips = audible && Array.isArray(audible.clips) ? audible.clips : [];
+    } else if (typeof root.EdEdit.walk === 'function') {
+      root.EdEdit.walk(project, (clip, lane) => { if (!lane || !lane.hidden) clips.push(clip); });
+    }
+    clips.forEach((clip) => {
       const asset = clip.assetId && project.assets && project.assets[clip.assetId];
       if (clip.type === 'audio' && asset && asset.audius && asset.audius.providerId) ids.add(clip.assetId);
     });
