@@ -791,7 +791,7 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 **Done when:** all 8 items meet the definition of done in Part 1
 
-### [~] Step 3.11: Audio (implemented 2026-12-18; browser/device verification pending)
+### [~] Step 3.11: Audio (partial implementation 2026-12-18; browser/device verification pending)
 
 *Build with:* AudioWorklet graph shared by preview and offline render (`audio/chain.js`)
 
@@ -799,7 +799,7 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 - [~] F359 Auto montage to music (beat-aligned main-track cuts; needs browser/device verification)
 - [~] F360 Fit music to video length (loop/trim with fades; needs browser/device verification)
 - [~] F372 Echo and room-reverb removal (experimental room-tail suppression; not full dereverberation)
-- [~] F381 Vocal isolation (on-device ONNX model integration; model download/runtime verification pending)
+- [ ] F381 Vocal isolation (disabled pending confirmation of the model-weight commercial-use terms)
 - [~] F382 Remove vocals (karaoke) (on-device ONNX model integration; model download/runtime verification pending)
 
 **Done when:** all 6 items meet the definition of done in Part 1

@@ -130,7 +130,6 @@
           if(asset&&asset.dur>0){c.in=clamp(c.in||0,0,Math.max(0,asset.dur-d));c.dur=Math.min(d,Math.max(0.6,asset.dur-c.in));}
           else c.dur=d;
         });
-        main.clips=main.clips.filter(c=>!clips.includes(c)||clips.indexOf(c)<cuts.length-1);
         M.tidy(S.p);
       });
       U.toast('Montage aligned to '+(cuts.length-1)+' musical beat intervals.');
@@ -173,7 +172,8 @@
   }
   async function separate(kind) {
     const {U,M,S,clip,blob}=await run();
-    const model=kind==='vocals'?'UVR-MDX-NET-Voc_FT':'UVR_MDXNET_KARA_2';
+    if(kind==='vocals') throw new Error('Vocal-isolation model use is disabled until its commercial-use terms are independently confirmed.');
+    const model='UVR_MDXNET_KARA_2';
     const done=U.busy('Loading the on-device separation model…');
     let objectUrl=null, urls=[];
     try {
@@ -207,9 +207,9 @@
       button('Auto montage to music',autoMontage,'Align video cuts to detected beats.'),
       button('Fit music to video',fitMusic,'Loop or trim the selected track with clean fades.'),
       button('Reduce room echo',reduceRoomTail,'Experimental tail suppression; keeps the original unchanged.'),
-      button('Isolate vocals',()=>separate('vocals'),'Downloads the vocal model on first use (~67 MB). Runs locally.'),
+      h('button',{class:'btn audio-suite-action',disabled:true,title:'Model-weight commercial-use terms are not sufficiently verified.'},h('span',null,'Vocal isolation'),h('small',{class:'mut'},'Unavailable pending model-weight licence verification.')),
       button('Remove vocals / karaoke',()=>separate('instrumental'),'Downloads the karaoke model on first use (~30 MB). Runs locally.'),
-      h('p',{class:'mut small'},'Source separation uses web-audio-separation (MIT) and ONNX Runtime Web. Model files are downloaded on demand and cached by the browser. Room-tail reduction is a lightweight DSP treatment, not studio-grade dereverberation.')
+      h('p',{class:'mut small'},'Vocal removal uses web-audio-separation (MIT) with the UVR karaoke model whose published licence is MIT. The separate vocal-isolation model remains disabled pending a clear commercial-use determination. Model files are downloaded on demand and cached by the browser. Room-tail reduction is a lightweight DSP treatment, not studio-grade dereverberation.')
     );
     body.append(section);
   }
