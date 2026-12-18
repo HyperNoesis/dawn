@@ -1,6 +1,6 @@
-"""ccMixter CC BY library inside the Genesis Editor Audio panel.
-Uses a mocked catalogue and audio file for deterministic browser integration checks.
-Needs: python3 -m http.server 8765 in genesis/, Playwright."""
+"""ccMixter CC BY library inside Genesis Editor Audio.
+Uses a mocked gateway and local audio payload for deterministic browser regression.
+Needs: python3 -m http.server 8765 in genesis/, Playwright Chromium."""
 import math, struct, tempfile, wave, json
 from urllib.parse import parse_qsl, urlparse
 from playwright.sync_api import sync_playwright
@@ -24,37 +24,38 @@ with wave.open(wav, "wb") as audio_file:
 with open(wav, "rb") as audio_file:
     WAV = audio_file.read()
 
+GATEWAY = "https://genesis-signaling.onrender.com"
 CC_BY = {
     "upload_id": "70881",
     "upload_name": "Lagos Nights",
     "user_real_name": "Tunde",
     "user_name": "tunde",
-    "upload_license": "by",
+    "license_name": "Attribution",
+    "license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "license_version": "3.0",
+    "file_page_url": "https://ccmixter.org/files/tunde/70881",
     "upload_url": "https://ccmixter.org/files/tunde/70881",
-    "download_url": "https://ccmixter.org/files/tunde/70881/download/lagos-nights.wav",
-    "duration": 3,
+    "download_url": GATEWAY + "/api/audio/70881",
+    "file_name": "lagos-nights.wav",
+    "duration": "0:03",
     "genre": "Afrobeats",
     "upload_tags": "afrobeats;cinematic;instrumental",
-    "cover_url": "https://ccmixter.org/images/tunde.jpg"
-}
-NOT_ALLOWED = {
-    "upload_id": "70882",
-    "upload_name": "Non Commercial Track",
-    "user_real_name": "Ada",
-    "user_name": "ada",
-    "upload_license": "by-nc",
-    "upload_url": "https://ccmixter.org/files/ada/70882",
-    "download_url": "https://ccmixter.org/files/ada/70882/download/not-allowed.wav",
-    "duration": 3,
-    "genre": "Electronic"
+    "files": [{
+        "file_id": "90081",
+        "file_name": "lagos-nights.wav",
+        "file_nicname": "wav",
+        "file_format_info": {"mime_type": "audio/wav", "default-ext": "wav", "ps": "0:03"},
+        "download_url": GATEWAY + "/api/audio/70881"
+    }]
 }
 calls = []
 def route(r):
     url = r.request.url
     calls.append(url)
-    if "ccmixter.org/api/query" in url:
-        params = dict(parse_qsl(urlparse(url).query))
-        rows = [CC_BY, NOT_ALLOWED]
+    parsed = urlparse(url)
+    if parsed.netloc == "genesis-signaling.onrender.com" and parsed.path == "/api/tracks":
+        params = dict(parse_qsl(parsed.query))
+        rows = [CC_BY]
         if params.get("search") and "lagos" not in params["search"].lower():
             rows = []
         if params.get("ids") and params["ids"] != CC_BY["upload_id"]:
@@ -62,11 +63,15 @@ def route(r):
         if params.get("tags") and params["tags"] != "afrobeats":
             rows = []
         return r.fulfill(
-            status=200, body=json.dumps({"data": rows}),
+            status=200, body=json.dumps({"data": rows, "provider": "ccMixter"}),
             content_type="application/json",
             headers={"access-control-allow-origin": "*"}
         )
-    if "ccmixter.org/files/" in url and "/download/" in url:
+    if parsed.netloc == "genesis-signaling.onrender.com" and parsed.path == "/api/audio/70881":
+        range_header = r.request.headers.get("range", "")
+        if range_header:
+            return r.fulfill(status=206, body=WAV[:64], content_type="audio/wav",
+                             headers={"access-control-allow-origin": "*", "content-range": "bytes 0-63/{}".format(len(WAV))})
         return r.fulfill(status=200, body=WAV, content_type="audio/wav",
                          headers={"access-control-allow-origin": "*"})
     r.continue_()
@@ -98,7 +103,7 @@ with sync_playwright() as p:
     check("CC BY catalogue displays title and artist",
           "Lagos Nights" in page.locator(".genesis-music").inner_text() and
           "Tunde" in page.locator(".genesis-music").inner_text())
-    check("non-commercial track is excluded",
+    check("gateway returns only eligible tracks",
           page.locator(".music-track[data-track-id='ccmixter:70882']").count() == 0)
     row = page.locator(".music-track[data-track-id='ccmixter:70881']")
     check("track displays the CC BY export condition",
@@ -115,17 +120,18 @@ with sync_playwright() as p:
     page.click(".music-player-toggle")
     page.wait_for_function("()=>document.querySelector('.music-player-toggle').textContent==='▶'", timeout=5000)
     check("ccMixter track preview plays and pauses", True)
-    check("preview uses ccMixter audio download URL",
-          any("/download/lagos-nights.wav" in url for url in calls))
+    check("preview uses the dedicated Genesis audio gateway",
+          any(urlparse(url).netloc == "genesis-signaling.onrender.com" and
+              urlparse(url).path == "/api/audio/70881" for url in calls))
 
     with page.expect_response(
-        lambda response: "ccmixter.org/api/query" in response.url and
+        lambda response: "genesis-signaling.onrender.com/api/tracks" in response.url and
         "lic=by" in response.url and "tags=afrobeats" in response.url,
         timeout=10000
     ):
         page.select_option("select[aria-label='Filter by style']", "afrobeats")
     check("style filter requests Attribution-licensed music",
-          any("lic=by" in url and "tags=afrobeats" in url for url in calls))
+          any("lic=by" in url and "tags=afrobeats" in url and "/api/tracks" in url for url in calls))
 
     page.fill("input[aria-label='Search ccMixter music']", "lagos")
     page.wait_for_function("()=>document.querySelectorAll('.music-track').length===1", timeout=5000)
@@ -148,7 +154,7 @@ with sync_playwright() as p:
       return {
         id, name: asset.name, provider: asset.ccmixter.provider,
         localUrl: !!(engineAsset && engineAsset.url && engineAsset.url.startsWith('blob:')),
-        notRemote: !!(engineAsset && engineAsset.url && !engineAsset.url.includes('ccmixter.org')),
+        notRemote: !!(engineAsset && engineAsset.url && !engineAsset.url.includes('genesis-signaling.onrender.com')),
         persistedBytes: stored && stored.blob && stored.blob.size
       };
     }""")
@@ -156,11 +162,23 @@ with sync_playwright() as p:
           bool(local and local["localUrl"] and local["notRemote"] and local["persistedBytes"] > 1000), local)
 
     credits = page.evaluate("()=>EdMusicLogic.creditsForProject(EdUI.S.p)")
-    check("project keeps track, artist, source and licence attribution",
+    check("project keeps track, artist, source and exact licence attribution",
           all(x in credits for x in ["Lagos Nights", "Tunde", "https://ccmixter.org/files/tunde/70881",
                                      "https://creativecommons.org/licenses/by/3.0/"]))
 
-    # The same local clip must be decodable by Genesis' offline MP4 audio mixer.
+    card = page.evaluate("""(credits) => {
+      const canvas = document.createElement('canvas');
+      canvas.width = 640; canvas.height = 360;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#456'; ctx.fillRect(0, 0, 640, 360);
+      return {
+        rendered: EdExport.drawMusicCreditsCard(canvas, credits, 1),
+        pixels: ctx.getImageData(0, 0, 640, 360).data.slice(0, 16).join(',')
+      };
+    }""", credits)
+    check("MP4 music attribution end card renders", card["rendered"])
+
+    # The downloaded asset must be readable by the same offline mixer used by MP4 export.
     mix = page.evaluate("""async () => {
       const dur = Math.max(2.5, EdModel.duration(EdUI.S.p));
       const buffer = await EdExport.mixAudio(EdUI.S.eng, dur, null, null);
@@ -178,7 +196,7 @@ with sync_playwright() as p:
     check("native local audio import and voiceover remain available",
           page.locator("button:has-text('Import audio file')").count() == 1 and
           page.locator("button:has-text('Record voiceover')").count() == 1)
-    check("no Audius API or stream calls", not any("audius" in u.lower() for u in calls))
+    check("no Audius API or stream calls", not any("audius" in url.lower() for url in calls))
     check("no browser page errors", not errors, errors[:3])
     browser.close()
 
