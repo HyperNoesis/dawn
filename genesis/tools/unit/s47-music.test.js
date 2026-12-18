@@ -28,6 +28,18 @@ assert.strictEqual(track.page, 'https://audius.co/ada/night-drive');
 assert.strictEqual(track.streamUrl, 'https://api.audius.co/v1/tracks/D7KyD/stream');
 assert.strictEqual(track.provider, 'Audius');
 assert.strictEqual(track.plays, 3200);
+assert.strictEqual(track.license, '', 'missing licence metadata remains explicitly unknown');
+assert.strictEqual(track.downloadable, false);
+assert.strictEqual(track.videoExportEligible, false, 'streamability is never treated as export permission');
+
+const rightsTrack = L.fromAudius({
+  id: 'license-check', title: 'Rights Check', isStreamable: true,
+  license: 'CC BY 4.0', isDownloadable: true
+});
+assert.strictEqual(rightsTrack.license, 'CC BY 4.0');
+assert.strictEqual(rightsTrack.downloadable, true);
+assert.strictEqual(rightsTrack.videoExportEligible, false,
+  'download availability and a visible licence label do not silently authorize video export');
 
 const keyed = L.fromAudius({
   id: 'D7KyD', title: 'Night Drive', user: { name: 'Ada' },
