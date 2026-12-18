@@ -475,7 +475,33 @@
     const l = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4']; return l.find((m) => { try { return MediaRecorder.isTypeSupported(m); } catch (_) { return false; } }) || '';
   }
   P.exportVideo = async function (o) {
-    this.pause(); this.initAudio(); if (!this.ac) throw new Error('Audio engine unavailable in this browser');
+    this.pause();
+    /* The MediaRecorder/WebM path must treat Audius exactly like MP4: re-check
+       current catalogue rights and resolve a fresh stream before capturing audio. */
+    const project = this.p, audiusIds = new Set();
+    project.tracks.forEach((track) => {
+      if (track.hidden) return;
+      (track.clips || []).forEach((clip) => {
+        const asset = project.assets && project.assets[clip.assetId];
+        if (clip.type === 'audio' && asset && asset.audius) audiusIds.add(clip.assetId);
+      });
+    });
+    for (const assetId of audiusIds) {
+      const metadata = project.assets[assetId], ref = metadata.audius;
+      if (!root.EdAudius) throw new Error('Audius integration is not loaded. Export stopped to protect selected music.');
+      const latest = await root.EdAudius.getTrack(ref.trackId);
+      if (!latest) throw new Error('Audius no longer returns “' + (ref.title || 'this track') + '”.');
+      const rights = root.EdAudius.eligibility(latest.raw || latest);
+      if (!rights.allowed) throw new Error('Audius music cannot be included in this export: ' + rights.reason);
+      const url = await root.EdAudius.getStreamUrl(ref.trackId, { preview: false });
+      const liveAsset = this.assets[assetId] || { kind: 'audio', dur: metadata.dur || 0.1 };
+      liveAsset.url = url; liveAsset.audius = ref; this.assets[assetId] = liveAsset;
+      this.pool.forEach((entry, clipId) => {
+        const found = M.findClip(project, clipId);
+        if (found && found.c && found.c.assetId === assetId) this._drop(clipId, entry);
+      });
+    }
+    this.initAudio(); if (!this.ac) throw new Error('Audio engine unavailable in this browser');
     await this.ac.resume(); this.mon.gain.value = 0; const prev = this.long; this.setSize(o.long); this.t = 0; await this.renderAt(0);
     const stream = this.cv.captureStream(o.fps || 30); this.dest.stream.getAudioTracks().forEach((tk) => stream.addTrack(tk));
     const mime = pickMime(), rec = new MediaRecorder(stream, Object.assign({ videoBitsPerSecond: o.bitrate || 8e6, audioBitsPerSecond: 160000 }, mime ? { mimeType: mime } : {}));
