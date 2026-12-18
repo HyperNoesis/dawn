@@ -38,7 +38,7 @@
     return clean(value, 240);
   }
   function isOml(value) {
-    return !value || /open.?music.?license|openaudiofoundation\.org\/open-music-license|(^|\b)oml($|\b)/i.test(String(value));
+    return !!String(value || '').trim() && /open.?music.?license|openaudiofoundation\.org\/open-music-license|(^|\b)oml($|\b)/i.test(String(value));
   }
   function fromAudius(track, key) {
     if (!track || !track.id || !clean(track.title)) return null;
