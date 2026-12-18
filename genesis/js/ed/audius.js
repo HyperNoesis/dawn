@@ -180,7 +180,7 @@
     const at = Math.max(0, Number(S.eng.t) || 0);
     U.edit(() => {
       S.p.assets[id] = asset;
-      S.eng.addAsset(id, { url, kind: 'audio', dur: asset.dur });
+      S.eng.addAsset(id, { url, kind: 'audio', dur: asset.dur, audius: asset.audius });
       const clip = M.baseClip({
         type: 'audio', assetId: id, start: at, dur: asset.dur,
         in: 0, vol: 0.85, fadeIn: 0, fadeOut: 0,
