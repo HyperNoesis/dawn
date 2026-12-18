@@ -40,7 +40,7 @@
     if (/\bno ?derivatives?\b|\bnd\b/.test(t) || compact.includes('by-nd')) return locked(raw + ' (no derivatives)', 'noderivatives', httpUrl(raw));
     if (/\bshare ?alike\b|\bsa\b/.test(t) || compact.includes('by-sa')) return locked(raw + ' (ShareAlike needs review)', 'sharealike', httpUrl(raw));
     if (/cc0|public domain|publicdomain|zero/.test(t)) return free('CC0 / Public Domain', 'cc0', httpUrl(raw));
-    if (/creativecommons\.org\/licenses\/by\/|creative commons attribution|\bcc ?by(?:\b|[ .-])|^attribution(?:\b|[ (])/i.test(raw)) {
+    if (/creativecommons\.org\/licenses\/by\/|creative commons attribution|\bcc ?by(?:\b|[ .-])|^attribution(?:\b|[ (])|^by(?:\s|$|\.)/i.test(raw)) {
       const label = /^https?:/i.test(raw) ? 'CC BY (attribution required)' : clean(raw, 100) + (version && !/\d\.\d/.test(raw) ? ' ' + version : '');
       return free(label, 'ccby', httpUrl(raw));
     }
