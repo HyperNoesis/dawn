@@ -49,6 +49,11 @@
       artwork['480x480'] || artwork['1000x1000'] || artwork['150x150']
     );
     const id = String(track.id);
+    const rawLicense = track.license != null ? track.license : (track.license_url || track.licenseUrl || '');
+    const license = clean(rawLicense, 240);
+    const rawDownloadable = track.isDownloadable != null ? track.isDownloadable
+      : (track.is_downloadable != null ? track.is_downloadable : track.downloadable);
+    const downloadable = rawDownloadable === true || String(rawDownloadable).toLowerCase() === 'true';
     const streamParams = new URLSearchParams();
     if (apiKey) streamParams.set('api_key', apiKey);
     const suffix = streamParams.toString();
@@ -64,6 +69,10 @@
       genre: clean(track.genre, 40),
       mood: clean(track.mood, 40),
       plays: Math.max(0, Number(track.playCount || track.play_count) || 0),
+      license,
+      downloadable,
+      /* Streamability and download availability are not proof of video-sync/export rights. */
+      videoExportEligible: false,
       page: trackPage(track.permalink || track.url, id),
       streamUrl: API + '/v1/tracks/' + encodeURIComponent(id) + '/stream' + (suffix ? '?' + suffix : '')
     };
