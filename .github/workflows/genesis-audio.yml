@@ -5,6 +5,7 @@ on:
     branches: [editor]
     paths:
       - "genesis/editor-pro.html"
+      - "genesis/sw.js"
       - "genesis/css/editor-pro.css"
       - "genesis/js/ed/panels.js"
       - "genesis/js/ed/s47-music.js"
@@ -15,6 +16,7 @@ on:
   pull_request:
     paths:
       - "genesis/editor-pro.html"
+      - "genesis/sw.js"
       - "genesis/css/editor-pro.css"
       - "genesis/js/ed/panels.js"
       - "genesis/js/ed/s47-music.js"
