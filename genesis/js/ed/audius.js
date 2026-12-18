@@ -260,10 +260,18 @@
     if (!(peakMax > 0)) return new Float32Array(peaks.length);
     const target = Math.max(1, Math.min(12000, Math.ceil((Number(duration) || (peaks.length / 20)) * 20)));
     const out = new Float32Array(target);
+    let outputMax = 0;
     for (let i = 0; i < target; i++) {
       const position = target === 1 ? 0 : i * (peaks.length - 1) / (target - 1);
       const lo = Math.floor(position), hi = Math.min(peaks.length - 1, lo + 1), mix = position - lo;
       out[i] = Math.max(0, Math.min(1, (peaks[lo] * (1 - mix) + peaks[hi] * mix) / peakMax));
+      if (out[i] > outputMax) outputMax = out[i];
+    }
+    /* Resampling can interpolate just beside a sharp source peak. Restore the
+       envelope's full-scale peak after interpolation so the timeline waveform
+       doesn't become artificially quieter than its source metadata. */
+    if (outputMax > 0 && outputMax < 1) {
+      for (let i = 0; i < out.length; i++) out[i] = Math.min(1, out[i] / outputMax);
     }
     return out;
   }
