@@ -229,6 +229,49 @@
     const item = Array.isArray(data) ? data[0] : data && data.track ? data.track : data;
     return normaliseTrack(item);
   }
+
+  function waveformValues(data) {
+    if (Array.isArray(data)) return data;
+    if (!data || typeof data !== 'object') return [];
+    const keys = ['peaks', 'waveform', 'samples', 'amplitude', 'envelope', 'values', 'left', 'data'];
+    for (const key of keys) {
+      const found = data[key];
+      if (Array.isArray(found)) return found;
+      if (found && typeof found === 'object') {
+        const nested = waveformValues(found);
+        if (nested.length) return nested;
+      }
+    }
+    return [];
+  }
+  function normaliseWaveform(data, duration) {
+    const source = waveformValues(data);
+    if (!source.length) return null;
+    const peaks = source.map((item) => {
+      if (Array.isArray(item)) return Math.max.apply(null, item.map((v) => Math.abs(Number(v) || 0)));
+      if (item && typeof item === 'object') return Math.max(
+        Math.abs(Number(item.peak) || 0), Math.abs(Number(item.value) || 0),
+        Math.abs(Number(item.left) || 0), Math.abs(Number(item.right) || 0)
+      );
+      return Math.abs(Number(item) || 0);
+    }).filter((v) => Number.isFinite(v));
+    if (!peaks.length) return null;
+    const peakMax = Math.max.apply(null, peaks);
+    if (!(peakMax > 0)) return new Float32Array(peaks.length);
+    const target = Math.max(1, Math.min(12000, Math.ceil((Number(duration) || (peaks.length / 20)) * 20)));
+    const out = new Float32Array(target);
+    for (let i = 0; i < target; i++) {
+      const position = target === 1 ? 0 : i * (peaks.length - 1) / (target - 1);
+      const lo = Math.floor(position), hi = Math.min(peaks.length - 1, lo + 1), mix = position - lo;
+      out[i] = Math.max(0, Math.min(1, (peaks[lo] * (1 - mix) + peaks[hi] * mix) / peakMax));
+    }
+    return out;
+  }
+  async function getWaveform(trackId, duration, options) {
+    if (duration && typeof duration === 'object') { options = duration; duration = 0; }
+    const data = await request('/tracks/' + encodeURIComponent(trackId) + '/waveform', {}, options);
+    return normaliseWaveform(data, duration);
+  }
   async function getStreamUrl(trackId, options) {
     options = options || {};
     const data = await request('/tracks/' + encodeURIComponent(trackId) + '/stream', {
@@ -349,7 +392,7 @@
     request, unwrap, listOf, normaliseTrack, normalisePlaylist, normaliseArtist,
     searchTracks, trendingTracks, searchPlaylists, trendingPlaylists,
     getPlaylist, getPlaylistTracks, searchArtists, getArtist, getArtistTracks, getTrack,
-    getStreamUrl, licenseValue, isOml, eligibility, canPreview, artistOf, artistIdOf,
+    getStreamUrl, getWaveform, normaliseWaveform, licenseValue, isOml, eligibility, canPreview, artistOf, artistIdOf,
     artworkOf, permalinkOf, trackAsset, addToTimeline, creditsForProject,
     togglePreview, stopPreview
   };
