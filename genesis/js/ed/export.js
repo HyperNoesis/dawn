@@ -62,7 +62,6 @@
     for (const c of clips) {
       const projectAsset = p.assets && p.assets[c.assetId], a = eng.assets[c.assetId] || projectAsset;
       if (!a || !a.url) {
-        if (projectAsset && projectAsset.audius) throw new Error('Audius stream URL is unavailable for ' + (projectAsset.name || 'a selected track') + '.');
         continue;
       }
       if (!bufs.has(c.assetId)) {
@@ -72,7 +71,6 @@
           const ab = await response.arrayBuffer();
           bufs.set(c.assetId, await oc.decodeAudioData(ab));
         } catch (error) {
-          if (a.audius) throw new Error('Could not fetch/decode Audius audio for ' + (a.audius.title || 'a selected track') + ': ' + (error && error.message ? error.message : error));
           bufs.set(c.assetId, null);
         }
       }
@@ -162,23 +160,6 @@
     return { count: clips.length, tier, close() { eng.exportMatte = null; open.forEach((o) => { try { o.dispose(); } catch (_) { /* ignore */ } }); open.clear(); stills.clear(); } };
   }
 
-  function audiusAssetIds(project) {
-    const ids = new Set();
-    if (!project || !root.EdEdit) return ids;
-    let clips = [];
-    if (typeof root.EdEdit.audible === 'function') {
-      const audible = root.EdEdit.audible(project);
-      clips = audible && Array.isArray(audible.clips) ? audible.clips : [];
-    } else if (typeof root.EdEdit.walk === 'function') {
-      root.EdEdit.walk(project, (clip, lane) => { if (!lane || !lane.hidden) clips.push(clip); });
-    }
-    clips.forEach((clip) => {
-      const asset = clip.assetId && project.assets && project.assets[clip.assetId];
-      if (clip.type === 'audio' && asset && asset.audius && asset.audius.providerId) ids.add(clip.assetId);
-    });
-    return ids;
-  }
-
   /* ---------- resumable export ----------
      The video is encoded in 2-second segments that each start on a key frame. After every segment its encoded chunks are saved in IndexedDB,
      so a cancel, a crash or a closed tab loses at most 2 seconds. Resuming replays the saved chunks into a fresh muxer and carries on
@@ -205,11 +186,6 @@
     if (!root.Mp4Muxer || !root.VideoEncoder) throw new Error('This browser cannot encode MP4.');
     const St = root.EdStore, p = eng.p, jid = jobIdOf(p); let persist = o.persist !== false && !!(St && St.putJob);
     eng.pause();
-    const audiusIds = audiusAssetIds(p);
-    if (audiusIds.size) {
-      if (!root.EdMusicLogic || !root.EdMusicLogic.prepareProjectStreams) throw new Error('Audius export integration is unavailable. Export stopped to protect the selected music.');
-      await root.EdMusicLogic.prepareProjectStreams(eng);
-    }
     const prevLong = eng.long, dur = M.duration(p), job0 = o.resume || null;
     const OPT = root.EdExportOpts, rr = job0 ? job0.range : o.range, rng = rr && OPT ? OPT.clampRange(rr.start, rr.end, dur) : null, edur = rng ? rng.duration : dur;
     const fps = job0 ? job0.fps : (o.fps || 30), total = Math.max(1, Math.round(edur * fps)), SEG = segFramesOf(fps);
@@ -217,7 +193,6 @@
     let vc = await pickVideoCodec(w, h, fps, bitrate, job0 ? job0.codec.name : o.codecName); if (!vc) throw new Error('This device cannot encode ' + w + '×' + h + (fps > 30 ? ' at ' + fps + ' fps' : '') + ' video. Try a lower resolution or frame rate.');
     if (job0 && (job0.codec.codec !== vc.codec || job0.w !== w || job0.h !== h || job0.total !== total)) { await discardJob(p); throw new Error('This export cannot be resumed (the device settings changed). Start it again.'); }
     const ac = await pickAudioCodec();
-    if (audiusIds.size && !ac) throw new Error('This device cannot encode the audio format required for the selected Audius music.');
     let cancelled = false, keep = false; o.cancel = (k) => { cancelled = true; keep = !!k; };
     const prog = (v) => o.onProgress && o.onProgress(clamp(v, 0, 1));
     const target = new Mp4Muxer.ArrayBufferTarget();
@@ -253,10 +228,8 @@
       try {
         mix = ac ? await mixAudio(eng, rng ? rng.end : dur, (v) => prog(v * 0.05), rng) : null;
       } catch (error) {
-        if (audiusIds.size) throw new Error('Audius music could not be mixed into the MP4 export: ' + (error && error.message ? error.message : error));
         mix = null;
       }
-      if (audiusIds.size && !mix) throw new Error('The MP4 audio mix was empty. Export stopped rather than dropping the selected Audius music.');
       for (let i = start; i < total && !cancelled; i++) {
         if (encErr) throw new Error('Video encoder failed: ' + (encErr.message || encErr));
         const t = Math.min(dur - 1e-3, (rng ? rng.start : 0) + i / fps); await eng.renderAt(t);
