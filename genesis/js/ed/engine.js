@@ -100,7 +100,11 @@
   P._el = function (c) {
     let e = this.pool.get(c.id); if (e) { e.used = performance.now(); return e; }
     const a = this.assets[c.assetId]; if (!a || !a.url) return null; this._evict();
-    const el = document.createElement(c.type === 'audio' ? 'audio' : 'video'); el.preload = 'auto'; el.playsInline = true; el.src = (this.useProxy !== false && a.purl) || a.url;
+    const el = document.createElement(c.type === 'audio' ? 'audio' : 'video'); el.preload = 'auto'; el.playsInline = true;
+    /* Audius CDN audio is cross-origin; opt into CORS before assigning src so the
+       shared Web Audio graph can monitor it and the timeline can export its mix. */
+    if (a.audius) el.crossOrigin = 'anonymous';
+    el.src = (this.useProxy !== false && a.purl) || a.url;
     e = { el, node: null, gain: null, video: c.type !== 'audio', used: performance.now(), shown: false }; this.pool.set(c.id, e); this._wire(e); return e;
   };
   /* Proxy media: preview plays the light copy (a.purl); export switches it off and always reads the original. */
