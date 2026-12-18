@@ -10,10 +10,7 @@ def check(name, passed, detail=""):
     if not passed: fails.append(name)
 
 tmp = tempfile.mkdtemp()
-clip = tmp + "/picture.mp4"
 wav = tmp + "/licensed-audio.wav"
-subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i",
-                "testsrc2=size=360x640:rate=30:duration=4", "-pix_fmt", "yuv420p", clip], check=True)
 subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i",
                 "sine=frequency=440:duration=3", wav], check=True)
 WAV = open(wav, "rb").read()
@@ -63,12 +60,8 @@ with sync_playwright() as p:
     page.click(".pcard.new")
     page.click(".mcard .btn.key:has-text('Create')")
     page.wait_for_selector("#studio:not([hidden])")
-    page.click(".seg button:has-text('This device')")
-    with page.expect_file_chooser() as file_chooser:
-        page.click("button:has-text('Choose photos')")
-    file_chooser.value.set_files([clip])
-    page.wait_for_selector(".clip.t-video", timeout=30000)
-    page.evaluate("()=>{EdUI.selectClip(null);EdUI.S.tool='audio';EdUI.renderSheet()}")
+    # Open Audio directly; a video fixture is not required to validate this panel.
+    page.evaluate("()=>{EdUI.S.tool='audio';EdUI.renderSheet()}")
     page.wait_for_selector(".genesis-music .music-track", timeout=15000)
 
     check("one Audius library appears inside Audio", page.locator(".genesis-music").count() == 1)
@@ -107,7 +100,7 @@ with sync_playwright() as p:
     check("genre filter remains compact and usable",
           page.locator("select[aria-label='Filter by genre'] option").count() >= 8)
 
-    page.evaluate("()=>{EdUI.selectClip(null);EdUI.S.tool='audio';EdUI.renderSheet()}")
+    page.evaluate("()=>{EdUI.S.tool='audio';EdUI.renderSheet()}")
     page.wait_for_selector("button:has-text('Import audio file')")
     n = page.evaluate(clip_count)
     with page.expect_file_chooser() as audio_chooser:
