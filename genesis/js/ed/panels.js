@@ -734,7 +734,27 @@
     }
     btns.push(h('button', { class: 'btn', onclick: () => sendFrameToStudio() }, 'Use a frame in Studio'));
     if (navigator.canShare && navigator.canShare({ files: [new File([blob], name, { type: blob.type })] })) btns.push(h('button', { class: 'btn', onclick: () => navigator.share({ files: [new File([blob], name, { type: blob.type })], title: S.p.name }).catch(() => {}) }, I('share', 18), 'Share'));
-    m = U.modal([h('h3', null, 'Your video is ready'), h('p', { class: 'mut' }, (S.lastExport && S.lastExport.res ? S.lastExport.res + 'p · ' : '') + (blob.size / 1e6).toFixed(1) + ' MB'), h('video', { src: url, controls: true, playsinline: true, class: 'rvid' }), h('div', { class: 'rbtns' }, btns), h('button', { class: 'btn', onclick: () => m.close() }, 'Done')]);
+    const credits = root.EdMusicLogic && root.EdMusicLogic.creditsForProject ? root.EdMusicLogic.creditsForProject(S.p) : '';
+    const parts = [h('h3', null, 'Your video is ready'),
+      h('p', { class: 'mut' }, (S.lastExport && S.lastExport.res ? S.lastExport.res + 'p · ' : '') + (blob.size / 1e6).toFixed(1) + ' MB'),
+      h('video', { src: url, controls: true, playsinline: true, class: 'rvid' })];
+    if (credits) {
+      const field = h('textarea', { class: 'audius-credit-text', rows: 5, readonly: true, 'aria-label': 'Audius music credits' });
+      field.value = credits;
+      const copy = h('button', { class: 'btn', type: 'button', onclick: async () => {
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) await navigator.clipboard.writeText(credits);
+          else { field.focus(); field.select(); if (!document.execCommand('copy')) throw new Error('copy unavailable'); }
+          toast('Music credits copied. Add them to your video description.');
+        } catch (_) { field.focus(); field.select(); toast('Select and copy the music credits above.'); }
+      } }, 'Copy music credits');
+      parts.push(h('div', { class: 'audius-export-credits' },
+        h('b', null, 'Music credits for your video description'),
+        h('p', { class: 'mut small' }, 'Keep these credits with your exported video.'),
+        field, copy));
+    }
+    parts.push(h('div', { class: 'rbtns' }, btns), h('button', { class: 'btn', onclick: () => m.close() }, 'Done'));
+    m = U.modal(parts);
   }
 
   U.ui = { slider, chips, swatches, tabs, sect, pick, sc, previewAt, mediaTargets, run };
