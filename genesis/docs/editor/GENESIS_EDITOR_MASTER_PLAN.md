@@ -724,7 +724,7 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 **Done when:** all 1 items meet the definition of done in Part 1
 
-### [ ] Step 3.5: Clip transform and compositing
+### [x] Step 3.5: Clip transform and compositing (done 2026-12-18)
 
 *Build with:* Compositor layer node; values are animatable properties
 
