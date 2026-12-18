@@ -734,7 +734,7 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 **Done when:** all 3 items meet the definition of done in Part 1
 
-### [ ] Step 3.6: Masks, keying and cutout
+### [x] Step 3.6: Masks, keying and cutout (done 2026-12-18; classical methods, no ML)
 
 *Build with:* Matting providers (on device first), mask textures in compositor
 
