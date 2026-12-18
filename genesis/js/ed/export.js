@@ -160,6 +160,65 @@
     return { count: clips.length, tier, close() { eng.exportMatte = null; open.forEach((o) => { try { o.dispose(); } catch (_) { /* ignore */ } }); open.clear(); stills.clear(); } };
   }
 
+  function drawMusicCreditsCard(canvas, credits, alpha) {
+    if (!canvas || !credits || !String(credits).trim()) return false;
+    const ctx = canvas.getContext && canvas.getContext('2d');
+    if (!ctx) return false;
+    const blocks = String(credits).split(/\n\s*\n/).map((part) => {
+      const lines = part.split(/\n/).map((line) => line.trim()).filter(Boolean);
+      const pick = (prefix) => (lines.find((line) => line.toLowerCase().startsWith(prefix)) || '').replace(/^[^:]+:\s*/, '');
+      return { title: pick('music:'), source: pick('source:'), licence: pick('licensed under:') };
+    }).filter((b) => b.title || b.source);
+    if (!blocks.length) return false;
+
+    const w = canvas.width, h = canvas.height, a = clamp(alpha == null ? 1 : alpha, 0, 1);
+    const margin = Math.round(Math.min(w, h) * 0.055);
+    const panelTop = Math.round(h * 0.12), panelBottom = Math.round(h * 0.88);
+    const panelH = panelBottom - panelTop;
+    const titleSize = Math.max(18, Math.min(52, Math.round(h * 0.052)));
+    const available = Math.max(1, panelH - titleSize * 2.1 - margin);
+    const perTrack = Math.max(1, blocks.length);
+    const font = Math.max(12, Math.min(Math.round(h * 0.026), Math.floor(available / (perTrack * 2.2))));
+    const metaFont = Math.max(10, Math.round(font * 0.68));
+    const rowH = Math.round(font * 1.25 + metaFont * 1.45);
+    const totalH = titleSize * 1.7 + rowH * blocks.length;
+    const startY = Math.max(panelTop + titleSize * 2, panelTop + (panelH - totalH) / 2 + titleSize * 1.4);
+    const maxW = w - margin * 2;
+
+    ctx.save();
+    ctx.globalAlpha = a;
+    ctx.fillStyle = 'rgba(4, 8, 14, 0.92)';
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
+    ctx.fillRect(margin * 0.6, panelTop, w - margin * 1.2, panelH);
+    ctx.strokeStyle = 'rgba(224, 193, 137, 0.72)';
+    ctx.lineWidth = Math.max(1, h / 900);
+    ctx.strokeRect(margin * 0.6, panelTop, w - margin * 1.2, panelH);
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = '#e6cda5';
+    ctx.font = '700 ' + titleSize + 'px system-ui, sans-serif';
+    ctx.fillText('MUSIC CREDITS', margin, startY - titleSize * 0.3, maxW);
+    ctx.fillStyle = '#f4f5f7';
+    ctx.font = '600 ' + font + 'px system-ui, sans-serif';
+    let y = startY + titleSize * 0.65;
+    blocks.forEach((block) => {
+      const title = block.title || 'Music by credited ccMixter artist';
+      ctx.fillStyle = '#f4f5f7';
+      ctx.font = '600 ' + font + 'px system-ui, sans-serif';
+      ctx.fillText(title, margin, y, maxW);
+      y += font * 1.3;
+      ctx.fillStyle = '#cbd1d9';
+      ctx.font = '400 ' + metaFont + 'px system-ui, sans-serif';
+      const source = (block.source || 'https://ccmixter.org/').replace(/^https?:\/\//, '');
+      const licence = block.licence.replace(/^https?:\/\//, '');
+      ctx.fillText(licence + (source ? '  ·  ' + source : ''), margin, y, maxW);
+      y += metaFont * 1.65 + font * 0.15;
+    });
+    ctx.restore();
+    return true;
+  }
+
   /* ---------- resumable export ----------
      The video is encoded in 2-second segments that each start on a key frame. After every segment its encoded chunks are saved in IndexedDB,
      so a cancel, a crash or a closed tab loses at most 2 seconds. Resuming replays the saved chunks into a fresh muxer and carries on
@@ -189,6 +248,10 @@
     const prevLong = eng.long, dur = M.duration(p), job0 = o.resume || null;
     const OPT = root.EdExportOpts, rr = job0 ? job0.range : o.range, rng = rr && OPT ? OPT.clampRange(rr.start, rr.end, dur) : null, edur = rng ? rng.duration : dur;
     const fps = job0 ? job0.fps : (o.fps || 30), total = Math.max(1, Math.round(edur * fps)), SEG = segFramesOf(fps);
+    const musicCredits = o.includeMusicCredits !== false && root.EdMusicLogic && root.EdMusicLogic.creditsForProject
+      ? root.EdMusicLogic.creditsForProject(p) : '';
+    const creditCardSeconds = Math.min(5, edur);
+    const creditCardStart = Math.max(0, edur - creditCardSeconds);
     eng.setSize(job0 ? job0.long : o.long); const w = eng.w, h = eng.h, bitrate = job0 ? job0.bitrate : (o.bitrate || bitrateFor(w, h, fps, 0.16));
     let vc = await pickVideoCodec(w, h, fps, bitrate, job0 ? job0.codec.name : o.codecName); if (!vc) throw new Error('This device cannot encode ' + w + '×' + h + (fps > 30 ? ' at ' + fps + ' fps' : '') + ' video. Try a lower resolution or frame rate.');
     if (job0 && (job0.codec.codec !== vc.codec || job0.w !== w || job0.h !== h || job0.total !== total)) { await discardJob(p); throw new Error('This export cannot be resumed (the device settings changed). Start it again.'); }
@@ -232,7 +295,12 @@
       }
       for (let i = start; i < total && !cancelled; i++) {
         if (encErr) throw new Error('Video encoder failed: ' + (encErr.message || encErr));
-        const t = Math.min(dur - 1e-3, (rng ? rng.start : 0) + i / fps); await eng.renderAt(t);
+        const relTime = i / fps;
+        const t = Math.min(dur - 1e-3, (rng ? rng.start : 0) + relTime); await eng.renderAt(t);
+        if (musicCredits && relTime >= creditCardStart) {
+          const fade = clamp((relTime - creditCardStart) / 0.35, 0, 1);
+          drawMusicCreditsCard(eng.cv, musicCredits, fade);
+        }
         const frame = new VideoFrame(eng.cv, { timestamp: Math.round(i * 1e6 / fps), duration: Math.round(1e6 / fps) });
         venc.encode(frame, { keyFrame: i % SEG === 0 }); frame.close();
         while (venc.encodeQueueSize > 6) await sleep(4);
@@ -253,6 +321,6 @@
     } finally { eng.exact = false; try { if (cut) cut.close(); } catch (_) { /* ignore */ } try { if (venc.state !== 'closed') venc.close(); } catch (_) { /* ignore */ } eng.setSize(prevLong); await eng.renderAt(0); }
   }
 
-  root.EdExport = { PRESETS, longSide, bitrateFor, avcCodec, capabilities, exportMp4, mixAudio, pickVideoCodec, openCutouts, projSig, sigOf, pendingJob, discardJob, segFramesOf, fnv };
+  root.EdExport = { PRESETS, longSide, bitrateFor, avcCodec, capabilities, exportMp4, mixAudio, pickVideoCodec, openCutouts, drawMusicCreditsCard, projSig, sigOf, pendingJob, discardJob, segFramesOf, fnv };
   if (typeof module !== 'undefined') module.exports = root.EdExport;
 })(typeof window !== 'undefined' ? window : globalThis);
