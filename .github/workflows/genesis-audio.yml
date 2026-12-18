@@ -99,6 +99,9 @@ jobs:
           cat /tmp/genesis-audio-http.log
           exit 1
 
+      - name: Probe ccMixter API response from server-side Node fetch
+        run: node tests/ccmixter_node_probe.js
+
       - name: Verify live ccMixter API and download CORS in Chromium
         run: python tests/ccmixter_live_smoke.py
 
