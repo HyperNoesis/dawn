@@ -333,6 +333,7 @@
         };
         const items = found.filter(withinLength);
         renderTracks(items, !reset && offset > 0);
+        more.hidden = found.length < PAGE || view.tab === 'saved';
         status(note, items.length ? items.length + ' licensed tracks matching your filters' :
           'No tracks match that mood and duration. Try a broader search.');
       } catch (error) {

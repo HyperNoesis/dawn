@@ -131,7 +131,7 @@ Rail, library, preview, inspector, full-width timeline, shortcuts and command pa
 - [ ] F023 🟡 Single-tab lock
 - [ ] F027 Choose frame rate at creation
 
-**Done when:** all 6 items meet the definition of done in Part 1; confirm catalogue filtering, timeline/export, separation model runtime, and mobile performance before marking [x]
+**Done when:** all 6 items meet the definition of done in Part 1
 
 ### [ ] Step 1.5: Import and media bin
 
@@ -802,7 +802,7 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 - [ ] F381 Vocal isolation (disabled pending confirmation of the model-weight commercial-use terms)
 - [~] F382 Remove vocals (karaoke) (on-device ONNX model integration; model download/runtime verification pending)
 
-**Done when:** all 6 items meet the definition of done in Part 1
+**Done when:** all 6 items meet the definition of done in Part 1; verify catalogue filters, timeline/export, source-separation model runtime, and mobile performance before marking [x]
 
 ### [ ] Step 3.12: Text to speech and voice
 
