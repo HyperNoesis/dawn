@@ -24,3 +24,7 @@ echo "test media ready in $out"
 # wm.png / stk.png: a magenta watermark and a cyan sticker
 ff -f lavfi -i "color=c=0xff00ff:s=200x100" -frames:v 1 wm.png
 ff -f lavfi -i "color=c=0x00ffff:s=120x120" -frames:v 1 stk.png
+# subj.webm (step 3.16 tracking): an 80x80 test pattern moving over a still, blurred-noise picture.
+# Centre of the pattern at time t on the 640x360 frame: x = 140 + 120 t, y = 180 + 40 sin(3 t).
+ff -f lavfi -i "nullsrc=s=640x360:d=1,geq=random(1)*255:128:128,gblur=sigma=3,eq=contrast=2.5" -frames:v 1 -update 1 bgnoise.png
+ff -loop 1 -framerate 30 -t 4 -i bgnoise.png -f lavfi -i testsrc2=size=80x80:rate=30 -filter_complex "[0][1]overlay=x='100+120*t':y='140+40*sin(t*3)':shortest=1,format=yuv420p" $V subj.webm
