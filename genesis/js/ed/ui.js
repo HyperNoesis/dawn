@@ -317,17 +317,22 @@
       if (Array.isArray(asset.audius.waveform)) pk = asset.audius.waveform;
       else {
         const engineAsset = S.eng && S.eng.assets[c.assetId];
-        if (engineAsset) {
+        if (engineAsset && !engineAsset.waveformLoaded) {
           if (!engineAsset.waveformPromise) {
             engineAsset.waveformPromise = root.EdAudius.getWaveform(asset.audius.trackId, asset.dur)
               .then((peaks) => {
                 engineAsset.waveformPromise = null;
+                engineAsset.waveformLoaded = true;
                 if (peaks && peaks.length) {
                   asset.audius.waveform = Array.from(peaks);
                   queueSave();
                 }
                 return peaks;
-              }).catch(() => { engineAsset.waveformPromise = null; return null; });
+              }).catch(() => {
+                engineAsset.waveformPromise = null;
+                engineAsset.waveformLoaded = true;
+                return null;
+              });
           }
           pk = await engineAsset.waveformPromise;
         }
