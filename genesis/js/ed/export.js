@@ -93,6 +93,12 @@
           let sourceUrl = a.url;
           if (isAudius) {
             if (!root.EdAudius) throw new Error('Audius integration is not loaded.');
+            /* Re-check current catalogue access and licence at export time; project
+               metadata can outlive a creator's availability or licence changes. */
+            const latest = await root.EdAudius.getTrack(a.audius.trackId);
+            if (!latest) throw new Error('Audius no longer returns this track.');
+            const rights = root.EdAudius.eligibility(latest.raw || latest);
+            if (!rights.allowed) throw new Error(rights.reason || 'This track is not cleared for video export.');
             sourceUrl = await root.EdAudius.getStreamUrl(a.audius.trackId, { preview: false });
           }
           const response = await fetch(sourceUrl, { mode: 'cors', credentials: 'omit' });
