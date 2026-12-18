@@ -190,6 +190,13 @@
     return Number.isFinite(n) && n > 0 ? n : 0;
   }
 
+  function time(value) {
+    const total = Math.max(0, Math.floor(Number(value) || 0));
+    const minutes = Math.floor(total / 60);
+    const seconds = total % 60;
+    return String(minutes) + ':' + String(seconds).padStart(2, '0');
+  }
+
   function fromCcMixter(row, filteredByAttribution) {
     if (!row || typeof row !== 'object') return null;
     const upload = row.upload && typeof row.upload === 'object' ? row.upload : {};
@@ -471,7 +478,7 @@
     API, SITE, CC_BY_25, CC_BY_3, CC_BY_4, PAGE_SIZE, MAX_AUDIO_BYTES, GENRES, clean,
     safeSiteUrl, safeProxyAudioUrl, safeImageUrl, safeLicenceUrl, licenceText, licenceFacts, nestedRows, fromCcMixter,
     exportEligibility, queryUrl, requestUrl, searchTracks, getTrack, downloadTrack, extensionFromMime,
-    assetMeta, addToTimeline, audibleClips, creditsForProject, extensionOf, PROXY_BASE
+    assetMeta, addToTimeline, audibleClips, creditsForProject, extensionOf, time, PROXY_BASE
   };
   root.EdMusicLogic = api;
   if (typeof module !== 'undefined') module.exports = api;
