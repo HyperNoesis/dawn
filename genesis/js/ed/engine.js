@@ -106,7 +106,9 @@
   P._el = function (c) {
     let e = this.pool.get(c.id); if (e && e.aid !== c.assetId) { this._drop(c.id, e); e = null; } /* replaced media */ if (e) { e.used = performance.now(); return e; }
     const a = this.assets[c.assetId]; if (!a || !a.url) return null; this._evict();
-    const el = document.createElement(c.type === 'audio' ? 'audio' : 'video'); el.preload = 'auto'; el.playsInline = true; el.src = (this.useProxy !== false && a.purl) || a.url;
+    const el = document.createElement(c.type === 'audio' ? 'audio' : 'video'); el.preload = 'auto'; el.playsInline = true;
+    if (a.audius) el.crossOrigin = 'anonymous';
+    el.src = (this.useProxy !== false && a.purl) || a.url;
     e = { el, node: null, gain: null, video: c.type !== 'audio', used: performance.now(), shown: false, aid: c.assetId }; this.pool.set(c.id, e); this._wire(e); return e;
   };
   /* Proxy media: preview plays the light copy (a.purl); export switches it off and always reads the original. */
@@ -560,7 +562,13 @@
     const l = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4']; return l.find((m) => { try { return MediaRecorder.isTypeSupported(m); } catch (_) { return false; } }) || '';
   }
   P.exportVideo = async function (o) {
-    this.pause(); this.initAudio(); if (!this.ac) throw new Error('Audio engine unavailable in this browser');
+    this.pause();
+    /* Resolve and re-check provider-backed tracks before the MediaRecorder path
+       starts. A missing Audius source must never become a silent exported video. */
+    if (root.EdMusicLogic && root.EdMusicLogic.prepareProjectStreams) {
+      await root.EdMusicLogic.prepareProjectStreams(this);
+    }
+    this.initAudio(); if (!this.ac) throw new Error('Audio engine unavailable in this browser');
     await this.ac.resume(); this.mon.gain.value = 0; const prev = this.long; this.setSize(o.long); this.t = 0; await this.renderAt(0);
     const stream = this.cv.captureStream(o.fps || 30); this.dest.stream.getAudioTracks().forEach((tk) => stream.addTrack(tk));
     const mime = pickMime(), rec = new MediaRecorder(stream, Object.assign({ videoBitsPerSecond: o.bitrate || 8e6, audioBitsPerSecond: 160000 }, mime ? { mimeType: mime } : {}));
