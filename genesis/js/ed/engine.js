@@ -107,7 +107,6 @@
     let e = this.pool.get(c.id); if (e && e.aid !== c.assetId) { this._drop(c.id, e); e = null; } /* replaced media */ if (e) { e.used = performance.now(); return e; }
     const a = this.assets[c.assetId]; if (!a || !a.url) return null; this._evict();
     const el = document.createElement(c.type === 'audio' ? 'audio' : 'video'); el.preload = 'auto'; el.playsInline = true;
-    if (a.audius) el.crossOrigin = 'anonymous';
     el.src = (this.useProxy !== false && a.purl) || a.url;
     e = { el, node: null, gain: null, video: c.type !== 'audio', used: performance.now(), shown: false, aid: c.assetId }; this.pool.set(c.id, e); this._wire(e); return e;
   };
@@ -563,29 +562,7 @@
   }
   P.exportVideo = async function (o) {
     this.pause();
-    /* Resolve and re-check provider-backed tracks before the MediaRecorder path
-       starts. A missing provider module or stream must never become silent output. */
-    let audibleClips = [];
-    if (root.EdEdit && typeof root.EdEdit.audible === 'function') {
-      const result = root.EdEdit.audible(this.p);
-      audibleClips = result && Array.isArray(result.clips) ? result.clips : [];
-    } else if (root.EdEdit && typeof root.EdEdit.walk === 'function') {
-      root.EdEdit.walk(this.p, (clip, lane) => { if (!lane || !lane.hidden) audibleClips.push(clip); });
-    }
-    const hasAudius = audibleClips.some((clip) => {
-      const asset = clip && this.p.assets && this.p.assets[clip.assetId];
-      return clip && clip.type === 'audio' && asset && asset.audius && asset.audius.providerId;
-    });
-    if (hasAudius && (!root.EdMusicLogic || !root.EdMusicLogic.prepareProjectStreams)) {
-      throw new Error('Audius export integration is unavailable. Export stopped to protect the selected music.');
-    }
-    if (hasAudius) {
-      await root.EdMusicLogic.prepareProjectStreams(this);
-      if (typeof root.EdMusicLogic.probeProjectStreams !== 'function') {
-        throw new Error('Audius stream readiness validation is unavailable. Export stopped rather than risking silent audio.');
-      }
-      await root.EdMusicLogic.probeProjectStreams(this);
-    }
+    this.pause();
     this.initAudio(); if (!this.ac) throw new Error('Audio engine unavailable in this browser');
     await this.ac.resume(); this.mon.gain.value = 0; const prev = this.long; this.setSize(o.long); this.t = 0; await this.renderAt(0);
     const stream = this.cv.captureStream(o.fps || 30); this.dest.stream.getAudioTracks().forEach((tk) => stream.addTrack(tk));
