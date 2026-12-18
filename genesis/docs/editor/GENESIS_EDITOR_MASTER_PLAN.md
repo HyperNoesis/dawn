@@ -769,10 +769,10 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 *Build with:* Shared text renderer, bundled open-licence fonts, project-owned media assets and editable tracking keyframes
 
-- [x] F278 Image or video fill inside text
-- [x] F292 Vertical text
+- [~] F278 Image or video fill inside text
+- [~] F292 Vertical text
 - [x] F299 500+ template pack (891 templates)
-- [x] F309 Text tracking to a subject
+- [~] F309 Text tracking to a subject
 
 **Done when:** all 4 items meet the definition of done in Part 1; confirm on a real phone and desktop before promoting the step to `[x]`
 
