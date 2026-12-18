@@ -791,7 +791,7 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 **Done when:** all 8 items meet the definition of done in Part 1
 
-### [ ] Step 3.11: Audio
+### [~] Step 3.11: Audio (2026-12-19: built and unit-tested; no phone or desktop check yet, see STEP_3_11_STATUS.md)
 
 *Build with:* AudioWorklet graph shared by preview and offline render (`audio/chain.js`)
 
