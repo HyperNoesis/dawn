@@ -1,0 +1,49 @@
+name: Genesis Audius Music Integration
+
+on:
+  pull_request:
+    paths:
+      - "genesis/js/ed/audius.js"
+      - "genesis/js/ed/music-library.js"
+      - "genesis/js/ed/engine.js"
+      - "genesis/js/ed/export.js"
+      - "genesis/js/ed/ui.js"
+      - "genesis/tools/unit/audius-integration.test.js"
+      - "genesis/tools/unit/music-library.test.js"
+      - ".github/workflows/genesis-audius.yml"
+  push:
+    branches: [main]
+    paths:
+      - "genesis/js/ed/audius.js"
+      - "genesis/js/ed/music-library.js"
+      - "genesis/js/ed/engine.js"
+      - "genesis/js/ed/export.js"
+      - "genesis/js/ed/ui.js"
+      - "genesis/tools/unit/audius-integration.test.js"
+      - "genesis/tools/unit/music-library.test.js"
+      - ".github/workflows/genesis-audius.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  audius-library:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Validate changed editor JavaScript
+        run: |
+          node --check genesis/js/ed/audius.js
+          node --check genesis/js/ed/music-library.js
+          node --check genesis/js/ed/engine.js
+          node --check genesis/js/ed/export.js
+          node --check genesis/js/ed/ui.js
+      - name: Test Audius catalogue, waveform, rights and credits
+        working-directory: genesis
+        run: node tools/unit/audius-integration.test.js
+      - name: Test music-library provider, favourites and recent history
+        working-directory: genesis
+        run: node tools/unit/music-library.test.js
