@@ -337,3 +337,13 @@ Plan ticks "[~]" mean built and tested in headless Chromium, not yet on a phone.
 - F309: text clips now expose **Follow subject** and reuse the existing tracker to write normal editable x/y keyframes. Tracking samples the underlying footage with upper tracks hidden; it does not track the rendered title itself.
 - Added a unit test for Unicode vertical layout and expanded the text browser journey to cover the vertical control, image-fill import/render, and text tracking entry point. A separate browser test exercises actual keyframe generation for tracked text. Automated tests still need to run in CI; phone and desktop sign-off remain outstanding.
 
+
+## Step 3.11 — Audio implementation (2026-12-18)
+
+- F353: extended the existing ccMixter CC BY music library with mood and duration filters. Tracks remain re-checked against the attribution-only catalogue before local import; the existing credit metadata path remains intact.
+- F359: added beat-aware montage timing using the existing model beat detector and decoded audio peaks. Video/image clips are re-timed on the main track; the original media assets remain non-destructive.
+- F360: added fit-to-picture duration using repeated local audio clips or trim, with fades at the head/tail. It reuses the same project asset and remains compatible with the existing preview/offline export audio mix.
+- F372: added an experimental tail suppressor that attenuates low-level decay after transients and imports a processed copy. This is explicitly not represented as studio-grade echo cancellation or full dereverberation.
+- F381/F382: added lazy browser-side source separation using the MIT web-audio-separation package and ONNX Runtime Web; vocal and karaoke models load only when invoked. The original clip is preserved; separated stems are imported as new local audio clips.
+- Added focused pure-logic unit coverage for beat-cut selection, duration fitting, and tail gain. Browser playback, cross-origin model loading, model stem ordering, long-file performance, and real phone/desktop export remain to be checked.
+

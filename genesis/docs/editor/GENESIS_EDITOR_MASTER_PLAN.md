@@ -131,7 +131,7 @@ Rail, library, preview, inspector, full-width timeline, shortcuts and command pa
 - [ ] F023 🟡 Single-tab lock
 - [ ] F027 Choose frame rate at creation
 
-**Done when:** all 6 items meet the definition of done in Part 1
+**Done when:** all 6 items meet the definition of done in Part 1; confirm catalogue filtering, timeline/export, separation model runtime, and mobile performance before marking [x]
 
 ### [ ] Step 1.5: Import and media bin
 
@@ -791,16 +791,16 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 **Done when:** all 8 items meet the definition of done in Part 1
 
-### [ ] Step 3.11: Audio
+### [~] Step 3.11: Audio (implemented 2026-12-18; browser/device verification pending)
 
 *Build with:* AudioWorklet graph shared by preview and offline render (`audio/chain.js`)
 
-- [ ] F353 Music search by mood and length
-- [ ] F359 Auto montage to music
-- [ ] F360 Fit music to video length
-- [ ] F372 Echo and room-reverb removal
-- [ ] F381 Vocal isolation
-- [ ] F382 Remove vocals (karaoke)
+- [~] F353 Music search by mood and length (ccMixter CC BY; mood and duration filters added)
+- [~] F359 Auto montage to music (beat-aligned main-track cuts; needs browser/device verification)
+- [~] F360 Fit music to video length (loop/trim with fades; needs browser/device verification)
+- [~] F372 Echo and room-reverb removal (experimental room-tail suppression; not full dereverberation)
+- [~] F381 Vocal isolation (on-device ONNX model integration; model download/runtime verification pending)
+- [~] F382 Remove vocals (karaoke) (on-device ONNX model integration; model download/runtime verification pending)
 
 **Done when:** all 6 items meet the definition of done in Part 1
 
@@ -2534,3 +2534,4 @@ Supabase for accounts (already present), object storage for sync with resumable 
 - [CapCut ChatGPT plugin, Nov 2026](https://routenote.com/radar/capcut-launches-chatgpt-plugin-for-ai-powered-video-editing/)
 - [CapCut terms controversy, TechRadar](https://www.techradar.com/pro/popular-video-editing-app-capcut-wants-to-use-any-content-you-produce-for-free-forever-heres-what-you-should-know)
 - [WebCodecs codec support data](https://webcodecsfundamentals.org/datasets/codec-analysis-2026/)
+

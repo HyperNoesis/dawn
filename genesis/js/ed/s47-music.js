@@ -147,7 +147,7 @@
   }
 
   function section() {
-    const view = { tab: 'discover', query: '', genre: '', offset: 0, loading: false };
+    const view = { tab: 'discover', query: '', genre: '', mood: '', length: 'any', offset: 0, loading: false };
     let tracks = [], searchTimer = 0;
     const shell = h('section', { class: 'genesis-music' });
     const top = h('div', { class: 'music-top' },
@@ -174,7 +174,13 @@
     });
     const genre = h('select', { class: 'music-genre', 'aria-label': 'Filter by style' },
       L.GENRES.map((item) => h('option', { value: item.value }, item.label)));
-    const controls = h('div', { class: 'music-controls' }, search, genre);
+    const mood = h('select', { class: 'music-genre', 'aria-label': 'Filter by mood' },
+      [['', 'Any mood'], ['uplifting', 'Uplifting'], ['calm', 'Calm'], ['cinematic', 'Cinematic'], ['dramatic', 'Dramatic'], ['energetic', 'Energetic'], ['happy', 'Happy'], ['dark', 'Dark'], ['inspiring', 'Inspiring'], ['romantic', 'Romantic']]
+        .map((item) => h('option', { value: item[0] }, item[1])));
+    const length = h('select', { class: 'music-genre', 'aria-label': 'Filter by track length' },
+      [['any', 'Any length'], ['short', 'Under 1 min'], ['medium', '1–3 min'], ['long', '3–5 min'], ['extended', 'Over 5 min']]
+        .map((item) => h('option', { value: item[0] }, item[1])));
+    const controls = h('div', { class: 'music-controls music-controls-audio' }, search, genre, mood, length);
     const title = h('div', { class: 'music-results-title' }, 'Latest CC BY tracks');
     const note = h('p', { class: 'music-status mut small', role: 'status', 'aria-live': 'polite' },
       'Connecting to ccMixter…');
@@ -219,7 +225,7 @@
     }
     function renderTitle() {
       title.textContent = view.tab === 'saved' ? 'Your saved music' :
-        view.query ? 'Search results' :
+        view.query || view.mood ? 'Music for ' + (view.mood || view.query) :
         view.genre ? (L.GENRES.find((g) => g.value === view.genre) || {}).label || view.genre : 'Latest CC BY tracks';
       controls.hidden = view.tab === 'saved';
     }
@@ -313,10 +319,22 @@
         return;
       }
       try {
-        const items = await L.searchTracks(query, genreValue, offset, { signal: requestController.signal });
+        const moodValue = view.mood;
+        const searchQuery = [query, moodValue].filter(Boolean).join(' ');
+        const found = await L.searchTracks(searchQuery, genreValue, offset, { signal: requestController.signal });
         if (mine !== ticket) return;
+        const withinLength = (track) => {
+          if (view.length === 'any') return true;
+          if (!track.duration) return false;
+          if (view.length === 'short') return track.duration < 60;
+          if (view.length === 'medium') return track.duration >= 60 && track.duration < 180;
+          if (view.length === 'long') return track.duration >= 180 && track.duration <= 300;
+          return track.duration > 300;
+        };
+        const items = found.filter(withinLength);
         renderTracks(items, !reset && offset > 0);
-        status(note, items.length ? items.length + ' CC BY tracks' : 'No matches. Try a different search or style.');
+        status(note, items.length ? items.length + ' licensed tracks matching your filters' :
+          'No tracks match that mood and duration. Try a broader search.');
       } catch (error) {
         if (mine !== ticket || (error && error.name === 'AbortError')) return;
         status(note, error && error.message ? error.message : 'ccMixter is unavailable right now. Check your connection.');
@@ -370,6 +388,14 @@
     });
     genre.addEventListener('change', () => {
       view.genre = genre.value; view.offset = 0; view.tab = 'discover';
+      renderTabs(); renderTitle(); load(true);
+    });
+    mood.addEventListener('change', () => {
+      view.mood = mood.value; view.offset = 0; view.tab = 'discover';
+      renderTabs(); renderTitle(); load(true);
+    });
+    length.addEventListener('change', () => {
+      view.length = length.value; view.offset = 0; view.tab = 'discover';
       renderTabs(); renderTitle(); load(true);
     });
 

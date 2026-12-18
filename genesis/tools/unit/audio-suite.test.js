@@ -1,0 +1,10 @@
+const assert=require('assert');
+const A=require('../../js/ed/s49-audio-suite.js');
+assert.deepStrictEqual(A.fitPlan(10,25).map(x=>[x.start,x.dur]),[[0,10],[10,10],[20,5]]);
+assert.deepStrictEqual(A.fitPlan(60,30).map(x=>[x.start,x.dur]),[[0,30]]);
+assert.deepStrictEqual(A.beatCuts([0,.5,1,1.5,2,2.5,3,3.5,4,4.5,5,5.5,6],3,2),[0,2,4]);
+const quiet=A.roomTailGain([.9,.6,.3,.1,.03,.01,.005],1);
+assert.strictEqual(quiet.length,7);
+assert.ok(quiet.every(x=>x>=.08&&x<=1));
+assert.strictEqual(A.peakEnvelope({numberOfChannels:1,sampleRate:4,length:4,getChannelData:()=>new Float32Array([0,.2,-.8,.1])},1)[0],.8);
+console.log('audio suite pure logic tests passed');

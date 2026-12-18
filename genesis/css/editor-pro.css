@@ -264,3 +264,7 @@ dl.meta{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0;font-s
   .music-artwork{width:42px;height:42px}
   .music-track-open{font-size:.66rem}
 }
+
+/* Phase 3.11: responsive mood and duration discovery controls */
+.music-controls-audio{grid-template-columns:minmax(0,1.5fr) repeat(3,minmax(0,1fr))}
+@media(max-width:520px){.music-controls-audio{grid-template-columns:repeat(2,minmax(0,1fr))}.music-controls-audio .txt{grid-column:1/-1}}
