@@ -43,6 +43,12 @@ assert.strictEqual(L.fromAudius({ id: 'x', title: 'Bad artwork', artwork: { _480
   'non-HTTPS artwork is ignored');
 assert.strictEqual(L.httpsUrl('http://example.com/a.mp3'), '', 'only HTTPS URLs are retained');
 assert.strictEqual(L.trackPage('/artist/track', 'x'), 'https://audius.co/artist/track');
+assert.strictEqual(L.trackPage('javascript:alert(1)', 'x'), 'https://audius.co/tracks/x',
+  'script URLs from untrusted track metadata are rejected');
+assert.strictEqual(L.trackPage('https://evil.example/track', 'x'), 'https://audius.co/tracks/x',
+  'external track-page hosts are rejected');
+assert.strictEqual(L.fromAudius({ id: 'x', title: 'Explicit flag', is_explicit: true }), null);
+assert.strictEqual(L.fromAudius({ id: 'x', title: 'Mature warning', parental_warning_type: 'mature' }), null);
 assert.strictEqual(L.time(187), '3:07');
 assert.strictEqual(L.time(0), '0:00');
 
