@@ -1,0 +1,10 @@
+'use strict';
+const assert = require('assert');
+globalThis.window = globalThis;
+require('../../js/ed/text.js');
+const T = globalThis.EdText;
+assert.strictEqual(T.verticalize('ABC'), 'A\nB\nC');
+assert.strictEqual(T.verticalize('A👨‍👩‍👧e\u0301'), 'A\n👨‍👩‍👧\ne\u0301', 'vertical layout must preserve grapheme clusters');
+assert.strictEqual(T.verticalize('a\nb'), 'a\nb', 'line breaks should not create empty glyphs');
+assert.strictEqual(T.verticalize(''), '', 'empty text remains empty');
+console.log('text features: vertical grapheme layout OK');

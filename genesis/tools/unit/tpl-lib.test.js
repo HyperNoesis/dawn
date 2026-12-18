@@ -5,7 +5,7 @@ const X = require('../../js/ed/tpl-lib.js');
 require('../../js/ed/fonts-data.js');
 const fonts = new Set(globalThis.EdFontList.map((f) => f[0]));
 const all = X.all();
-assert(all.length >= 700, 'at least 700 templates, got ' + all.length);
+assert.strictEqual(all.length, 891, 'the title library must contain all 891 templates; got ' + all.length);
 assert.strictEqual(new Set(all.map((t) => t.id)).size, all.length, 'ids are unique');
 const sig = new Set();
 for (const t of all) {
