@@ -49,19 +49,25 @@
 
   function licenseValue(track) {
     if (!track || typeof track !== 'object') return '';
+    const metadata = track.metadata && typeof track.metadata === 'object' ? track.metadata : {};
     const raw = track.license != null ? track.license
-      : track.licenseUrl != null ? track.licenseUrl
-      : track.license_url != null ? track.license_url
-      : track.licenseUri != null ? track.licenseUri
-      : track.license_uri != null ? track.license_uri
       : track.alternativeLicense != null ? track.alternativeLicense
       : track.alternative_license != null ? track.alternative_license
-      : track.metadata && (track.metadata.license || track.metadata.licenseUrl || track.metadata.license_url);
-    if (raw && typeof raw === 'object') return {
-      text: raw.name || raw.type || raw.label || raw.license || raw.url || raw.uri || '',
-      url: raw.url || raw.uri || ''
-    };
-    return raw || '';
+      : track.alternativeLicenseUri != null ? track.alternativeLicenseUri
+      : track.alternative_license_uri != null ? track.alternative_license_uri
+      : metadata.license != null ? metadata.license : '';
+    const url = track.alternativeLicenseUrl || track.alternative_license_url ||
+      track.licenseUrl || track.license_url || track.licenseUri || track.license_uri ||
+      metadata.alternativeLicenseUrl || metadata.alternative_license_url ||
+      metadata.licenseUrl || metadata.license_url || metadata.licenseUri || metadata.license_uri || '';
+    if (raw && typeof raw === 'object') {
+      return {
+        text: raw.name || raw.type || raw.label || raw.license || raw.url || raw.uri || '',
+        url: raw.url || raw.uri || url
+      };
+    }
+    if (raw || url) return { text: raw || url, url };
+    return '';
   }
 
   function trackPage(permalink, id) {
