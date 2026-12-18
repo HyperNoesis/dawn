@@ -397,6 +397,7 @@
       const row = slider('Speed', -1, 2, 0.01, () => Math.log10(c.speed), (v) => { M.setSpeed(S.p, c, Math.pow(10, v)); length.value = c.dur.toFixed(2); }, (v) => fmtX(Math.pow(10, v)), true);
       body.append(row, chips([[0.5, '0.5x'], [1, '1x'], [2, '2x'], [4, '4x'], [10, '10x'], [50, '50x'], [100, '100x']], Math.round(c.speed * 100) / 100, (v) => edit(() => M.setSpeed(S.p, c, v))), lengthRow,
         sect('Pitch'), chips([[true, 'Keep pitch'], [false, 'Change with speed']], c.keepPitch !== false, (v) => edit(() => { c.keepPitch = v; })));
+      if (root.EdSpeed) body.append(...root.EdSpeed.panel(c));
       if (c.speed > M.MAX_PLAY_RATE) body.append(h('p', { class: 'mut' }, 'Above 16x the clip has no sound.'));
       if (c.type === 'video') {
         const cur = M.hasCurve(c) ? 'custom' : 'none', names = { montage: 'Montage', hero: 'Hero', bullet: 'Bullet', flashIn: 'Flash in', flashOut: 'Flash out', jump: 'Jump' };
