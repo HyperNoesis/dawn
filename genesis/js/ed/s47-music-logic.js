@@ -6,10 +6,14 @@
 (function (root) {
   'use strict';
 
-  const API = 'https://ccmixter.org/api/query';
   const SITE = 'https://ccmixter.org';
+  const CC_BY_25 = 'https://creativecommons.org/licenses/by/2.5/';
   const CC_BY_3 = 'https://creativecommons.org/licenses/by/3.0/';
   const CC_BY_4 = 'https://creativecommons.org/licenses/by/4.0/';
+  const configuredProxy = root.VS && root.VS.config && typeof root.VS.config.ccMixterApiBase === 'string'
+    ? root.VS.config.ccMixterApiBase.trim().replace(/\\/+$/, '') : '';
+  const API = configuredProxy ? configuredProxy + '/api/tracks' : SITE + '/api/query';
+  const PROXY_BASE = configuredProxy;
   const PAGE_SIZE = 20;
   const MAX_AUDIO_BYTES = 100 * 1024 * 1024;
   const GENRES = [
@@ -52,10 +56,21 @@
     if (typeof value !== 'string' || !value.trim()) return '';
     try {
       const u = new URL(value.trim());
-      if (u.protocol !== 'https:' || u.hostname.toLowerCase() !== 'creativecommons.org') return '';
-      if (/^\/licenses\/by\/3\.0\/?$/i.test(u.pathname)) return CC_BY_3;
-      if (/^\/licenses\/by\/4\.0\/?$/i.test(u.pathname)) return CC_BY_4;
+      if (!/^https?:$/.test(u.protocol) || u.hostname.toLowerCase() !== 'creativecommons.org') return '';
+      if (/^\\/licenses\\/by\\/2\\.5\\/?$/i.test(u.pathname)) return CC_BY_25;
+      if (/^\\/licenses\\/by\\/3\\.0\\/?$/i.test(u.pathname)) return CC_BY_3;
+      if (/^\\/licenses\\/by\\/4\\.0\\/?$/i.test(u.pathname)) return CC_BY_4;
       return '';
+    } catch (_) { return ''; }
+  }
+
+  function safeProxyAudioUrl(value) {
+    if (!PROXY_BASE || typeof value !== 'string' || !value.trim()) return '';
+    try {
+      const base = new URL(PROXY_BASE);
+      const u = new URL(value.trim(), base.href + '/');
+      if (u.protocol !== 'https:' || u.origin !== base.origin || !/^\\/api\\/audio\\/\\d+$/.test(u.pathname)) return '';
+      return u.href;
     } catch (_) { return ''; }
   }
 
@@ -70,7 +85,8 @@
     const candidates = [
       row && row.license_url, row && row.licenseUrl, row && row.upload_license_url,
       row && row.license_uri, row && row.license, row && row.upload_license,
-      row && row.licence, row && row.licence_url, row && row.license_name
+      row && row.licence, row && row.licence_url, row && row.license_name,
+      row && row.upload_license_name
     ];
     for (const value of candidates) {
       if (value && typeof value === 'object') {
@@ -94,7 +110,7 @@
     return {
       allowed,
       raw: clean(raw || (filteredByAttribution ? 'Attribution (ccMixter lic=by filter)' : ''), 180),
-      url: licenceUrl || (allowed ? (version === 4 ? CC_BY_4 : CC_BY_3) : ''),
+      url: licenceUrl || (allowed ? (version === 2.5 ? CC_BY_25 : (version === 4 ? CC_BY_4 : CC_BY_3)) : ''),
       version
     };
   }
@@ -124,7 +140,7 @@
 
   function safeImageUrl(value) {
     if (typeof value !== 'string' || !value.trim()) return '';
-    const exact = safeSiteUrl(value);
+    const exact = safeSiteUrl(value) || safeProxyAudioUrl(value);
     if (!exact) return '';
     const u = new URL(exact);
     return /\.(png|jpe?g|webp|gif|avif)(?:$|\?)/i.test(u.pathname + u.search) ? exact : '';
@@ -192,17 +208,29 @@
     const licence = licenceFacts(Object.assign({}, row, upload), filteredByAttribution);
     if (!licence.allowed) return null;
 
-    const page = trackPage(valueFrom(row, ['upload_url', 'permalink', 'detail_url', 'page_url', 'page']) ||
-      valueFrom(upload, ['upload_url', 'permalink']), artistHandle, id);
+    const page = trackPage(valueFrom(row, ['file_page_url', 'upload_url', 'permalink', 'detail_url', 'page_url', 'page']) ||
+      valueFrom(upload, ['file_page_url', 'upload_url', 'permalink']), artistHandle, id);
     const downloadUrl = extractDownload(Object.assign({}, row, file));
-    const tagsValue = valueFrom(row, ['upload_tags', 'tags', 'tag_list', 'genre', 'genres']) ||
-      valueFrom(upload, ['upload_tags', 'tags', 'genre']);
+    const uploadExtra = row.upload_extra || upload.upload_extra || {};
+    const tagsValue = valueFrom(row, ['upload_tags', 'upload_tags_list', 'tags', 'tag_list', 'genre', 'genres']) ||
+      valueFrom(upload, ['upload_tags', 'tags', 'genre']) || valueFrom(uploadExtra, ['usertags']);
     const tags = (Array.isArray(tagsValue) ? tagsValue : String(tagsValue || '').split(/[;,|]+/))
       .map((x) => clean(typeof x === 'object' ? (x.name || x.tag || '') : x, 32))
-      .filter(Boolean).slice(0, 16);
+      .filter(Boolean).filter((x) => !/^(audio|mp3|flac|stereo|mono|kbps|vbr|attribution)$/i.test(x)).slice(0, 16);
     const cover = safeImageUrl(valueFrom(row, ['cover_url', 'artwork_url', 'thumbnail_url', 'image_url', 'avatar_url']));
+    const files = Array.isArray(row.files) ? row.files : (Array.isArray(file.files) ? file.files : []);
+    const preferredFile = files.slice().sort((a, b) => {
+      const score = (f) => {
+        const fmt = f && f.file_format_info || {};
+        const ext = String(f && (f.file_nicname || f.file_name) || fmt['default-ext'] || '').toLowerCase();
+        const mime = String(fmt.mime_type || '').toLowerCase();
+        return (ext.includes('mp3') || mime === 'audio/mpeg') ? 0 : (ext.includes('wav') ? 1 : (ext.includes('ogg') ? 2 : (ext.includes('flac') ? 3 : 4)));
+      };
+      return score(a) - score(b);
+    })[0] || {};
+    const fmt = preferredFile.file_format_info || {};
     const rawDuration = valueFrom(row, ['duration', 'upload_duration', 'length', 'playtime', 'track_duration']) ||
-      valueFrom(file, ['duration', 'length']);
+      valueFrom(file, ['duration', 'length']) || valueFrom(fmt, ['ps', 'duration']) || '';
     return {
       provider: 'ccMixter',
       id: 'ccmixter:' + id,
@@ -223,6 +251,7 @@
       licenceVersion: licence.version,
       licenceCode: 'by',
       queryLicence: 'by',
+      fileName: clean(valueFrom(row, ['file_name']) || valueFrom(preferredFile, ['file_name', 'file_nicname']) || '', 160),
       downloadable: !!downloadUrl,
       videoExportEligible: !!downloadUrl,
       rightsReason: downloadUrl
@@ -375,7 +404,7 @@
       permalink: track.page,
       licence: 'CC BY',
       licenceVersion: track.licenceVersion || 3,
-      licenceUrl: track.licenceUrl || CC_BY_3,
+      licenceUrl: track.licenceUrl || (track.licenceVersion === 2.5 ? CC_BY_25 : (track.licenceVersion === 4 ? CC_BY_4 : CC_BY_3)),
       licenceFilter: 'ccMixter Query API lic=by',
       attribution: track.title + ' by ' + track.artist,
       addedAt: Date.now()
@@ -434,10 +463,10 @@
   }
 
   const api = {
-    API, SITE, CC_BY_3, CC_BY_4, PAGE_SIZE, MAX_AUDIO_BYTES, GENRES, clean,
-    safeSiteUrl, safeImageUrl, safeLicenceUrl, licenceText, licenceFacts, nestedRows, fromCcMixter,
+    API, SITE, CC_BY_25, CC_BY_3, CC_BY_4, PAGE_SIZE, MAX_AUDIO_BYTES, GENRES, clean,
+    safeSiteUrl, safeProxyAudioUrl, safeImageUrl, safeLicenceUrl, licenceText, licenceFacts, nestedRows, fromCcMixter,
     exportEligibility, queryUrl, requestUrl, searchTracks, getTrack, downloadTrack, extensionFromMime,
-    assetMeta, addToTimeline, audibleClips, creditsForProject, extensionOf
+    assetMeta, addToTimeline, audibleClips, creditsForProject, extensionOf, PROXY_BASE
   };
   root.EdMusicLogic = api;
   if (typeof module !== 'undefined') module.exports = api;
