@@ -183,6 +183,7 @@
     const view = { tab: 'discover', genre: 'All', query: '', offset: 0, hasMore: false, loading: false, playlist: null, artist: null, collection: null };
     let activeRows = [];
     let moreButton = null;
+    let loadSequence = 0;
 
     function setStatus(message) { text(status, message); }
     function tabButton(id, label) {
@@ -297,13 +298,19 @@
       card.addEventListener('click', () => openArtist(item));
       return card;
     }
-    function renderCollections(items, type) {
-      content.innerHTML = '';
-      const grid = h('div', { class: 'ml-grid' });
+    function renderCollections(items, type, append) {
+      let grid = append ? content.querySelector('.ml-grid') : null;
+      if (!grid) {
+        content.innerHTML = '';
+        grid = h('div', { class: 'ml-grid' });
+        content.append(grid);
+      }
       items.forEach((item) => grid.append(type === 'artist' ? artistCard(item) : playlistCard(item)));
-      if (!items.length) content.append(h('div', { class: 'ml-empty' }, h('b', null, 'Nothing here yet'), h('span', null, 'Try another search.')));
-      else content.append(grid);
-      activeRows = items.slice();
+      if (!items.length && !append) {
+        grid.remove();
+        content.append(h('div', { class: 'ml-empty' }, h('b', null, 'Nothing here yet'), h('span', null, 'Try another search.')));
+      }
+      activeRows = append ? activeRows.concat(items) : items.slice();
       view.hasMore = items.length >= PAGE_SIZE;
       renderMore();
     }
@@ -339,36 +346,46 @@
       } catch (error) { setStatus(error.message || 'Artist tracks could not be loaded.'); }
     }
     async function loadCurrent(reset) {
-      if (view.loading) return;
+      if (view.loading && !reset) return;
       if (reset) view.offset = 0;
+      const sequence = ++loadSequence;
+      const tab = view.tab, query = view.query, offset = view.offset, genre = view.genre;
       view.loading = true; setStatus('Loading music…');
       if (reset) content.innerHTML = '';
       try {
         let rows = [];
-        if (view.playlist || view.artist) { view.loading = false; return; }
-        if (view.tab === 'saved') {
+        if (view.playlist || view.artist) return;
+        if (tab === 'saved') {
           rows = library.favourites.map(trackForLibrary).filter(Boolean);
+          if (sequence !== loadSequence) return;
           renderTracks(rows, false); setStatus(rows.length + ' saved tracks on this device');
-        } else if (view.tab === 'recent') {
+        } else if (tab === 'recent') {
           rows = library.recent.map(trackForLibrary).filter(Boolean);
+          if (sequence !== loadSequence) return;
           renderTracks(rows, false); setStatus(rows.length + ' recently played tracks');
-        } else if (view.tab === 'playlists') {
-          rows = view.query ? await root.EdAudius.searchPlaylists(view.query, view.offset, { limit: PAGE_SIZE }) :
-            await root.EdAudius.trendingPlaylists({ offset: view.offset, limit: PAGE_SIZE });
-          renderCollections(rows, 'playlist'); setStatus(rows.length + ' playlists');
-        } else if (view.tab === 'artists') {
-          rows = await root.EdAudius.searchArtists(view.query, view.offset, { limit: PAGE_SIZE, sortMethod: 'popular' });
-          renderCollections(rows, 'artist'); setStatus(rows.length + ' artists');
+        } else if (tab === 'playlists') {
+          rows = query ? await root.EdAudius.searchPlaylists(query, offset, { limit: PAGE_SIZE }) :
+            await root.EdAudius.trendingPlaylists({ offset, limit: PAGE_SIZE });
+          if (sequence !== loadSequence) return;
+          renderCollections(rows, 'playlist', !reset && offset > 0);
+          setStatus(rows.length + ' playlists');
+        } else if (tab === 'artists') {
+          rows = await root.EdAudius.searchArtists(query, offset, { limit: PAGE_SIZE, sortMethod: 'popular' });
+          if (sequence !== loadSequence) return;
+          renderCollections(rows, 'artist', !reset && offset > 0);
+          setStatus(rows.length + ' artists');
         } else {
-          const filters = { limit: PAGE_SIZE, offset: view.offset, sortMethod: sort.value || 'relevant' };
-          if (view.genre !== 'All') filters.genre = view.genre;
-          rows = view.query ? await root.EdAudius.searchTracks(view.query, view.offset, filters) :
+          const filters = { limit: PAGE_SIZE, offset, sortMethod: sort.value || 'relevant' };
+          if (genre !== 'All') filters.genre = genre;
+          rows = query ? await root.EdAudius.searchTracks(query, offset, filters) :
             await root.EdAudius.trendingTracks(filters);
-          renderTracks(rows, !reset && view.offset > 0);
-          setStatus(rows.length + (view.query ? ' matching tracks' : ' trending tracks'));
-          if (view.tab === 'discover' && reset && !view.query) {
+          if (sequence !== loadSequence) return;
+          renderTracks(rows, !reset && offset > 0);
+          setStatus(rows.length + (query ? ' matching tracks' : ' trending tracks'));
+          if (tab === 'discover' && reset && !query) {
             try {
               const playlists = await root.EdAudius.trendingPlaylists({ limit: 6 });
+              if (sequence !== loadSequence) return;
               if (playlists.length) {
                 content.append(h('div', { class: 'ml-section-title' }, 'Trending playlists'));
                 const grid = h('div', { class: 'ml-grid ml-grid-compact' });
@@ -379,10 +396,13 @@
           }
         }
       } catch (error) {
+        if (sequence !== loadSequence) return;
         if (reset) content.innerHTML = '';
         content.append(h('div', { class: 'ml-empty' }, h('b', null, 'Music catalogue unavailable'), h('span', null, error.message || 'Check your connection and try again.')));
         setStatus('Audius could not be reached.');
-      } finally { view.loading = false; }
+      } finally {
+        if (sequence === loadSequence) view.loading = false;
+      }
     }
 
     function renderDock() {
