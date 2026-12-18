@@ -58,9 +58,9 @@
     try {
       const u = new URL(value.trim());
       if (!/^https?:$/.test(u.protocol) || u.hostname.toLowerCase() !== 'creativecommons.org') return '';
-      if (/^\\/licenses\\/by\\/2\\.5\\/?$/i.test(u.pathname)) return CC_BY_25;
-      if (/^\\/licenses\\/by\\/3\\.0\\/?$/i.test(u.pathname)) return CC_BY_3;
-      if (/^\\/licenses\\/by\\/4\\.0\\/?$/i.test(u.pathname)) return CC_BY_4;
+      if (/^\/licenses\/by\/2\.5\/?$/i.test(u.pathname)) return CC_BY_25;
+      if (/^\/licenses\/by\/3\.0\/?$/i.test(u.pathname)) return CC_BY_3;
+      if (/^\/licenses\/by\/4\.0\/?$/i.test(u.pathname)) return CC_BY_4;
       return '';
     } catch (_) { return ''; }
   }
@@ -70,7 +70,7 @@
     try {
       const base = new URL(PROXY_BASE);
       const u = new URL(value.trim(), base.href + '/');
-      if (u.protocol !== 'https:' || u.origin !== base.origin || !/^\\/api\\/audio\\/\\d+$/.test(u.pathname)) return '';
+      if (u.protocol !== 'https:' || u.origin !== base.origin || !/^\/api\/audio\/\d+$/.test(u.pathname)) return '';
       return u.href;
     } catch (_) { return ''; }
   }
