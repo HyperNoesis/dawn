@@ -468,7 +468,7 @@
         if (a && a.audius && root.EdAudius) {
           try {
             const url = await root.EdAudius.getStreamUrl(a.audius.trackId, { preview: false });
-            S.eng.addAsset(id, { url, kind: 'audio', dur: a.dur || 0.1 });
+            S.eng.addAsset(id, { url, kind: 'audio', dur: a.dur || 0.1, audius: a.audius });
           } catch (e) {
             missing++;
             console.warn('Audius track could not be re-resolved:', a.audius.trackId, e);
