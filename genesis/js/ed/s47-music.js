@@ -145,7 +145,7 @@
         }, 300);
       }
     });
-    const genre = h('select', { class: 'music-genre', 'aria-label': 'Filter music by genre' },
+    const genre = h('select', { class: 'music-genre', 'aria-label': 'Filter by genre' },
       L.GENRES.map((item) => h('option', { value: item }, item || 'All genres')));
     const controls = h('div', { class: 'music-controls' }, search, genre);
     const status = h('p', { class: 'music-status mut small', role: 'status', 'aria-live': 'polite' }, 'Connecting to Audius…');
