@@ -69,6 +69,11 @@
     tick();
   }
   async function play(track) {
+    if (current && current.providerId === track.providerId) {
+      if (!audio.paused) { audio.pause(); tick(); return; }
+      try { await audio.play(); remember(track); tick(); return; }
+      catch (_) { /* Resolve a fresh stream URL below. */ }
+    }
     const mine = ++playbackSequence;
     if (U.S && U.S.eng && U.S.eng.playing) {
       U.S.eng.pause();
