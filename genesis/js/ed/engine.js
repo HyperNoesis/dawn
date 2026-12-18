@@ -187,7 +187,11 @@
     this._draw(M.plan(this.p, t), t);
   };
   P.play = function () {
-    if (this.playing) return; this.initAudio(); this.dur = M.duration(this.p); if (this.dur <= 0) return;
+    if (this.playing) return;
+    /* The library preview and editor timeline share the sound stage: never layer
+       an independent catalogue preview over project playback. */
+    if (root.EdMusicLibrary && root.EdMusicLibrary.stopPlayback) root.EdMusicLibrary.stopPlayback();
+    this.initAudio(); this.dur = M.duration(this.p); if (this.dur <= 0) return;
     if (this.t >= this.dur - 0.05) this.t = 0; this.tok++; this.playing = true; this._t0 = performance.now(); this._tb = this.t;
     const loop = () => {
       if (!this.playing) return;
