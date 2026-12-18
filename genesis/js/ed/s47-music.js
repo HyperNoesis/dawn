@@ -81,7 +81,9 @@
     return [
       'Music: ' + track.title + ' by ' + track.artist,
       'Source: ' + track.page,
-      'Licensed under Creative Commons Attribution ' + (track.licenceVersion || 3) + '.0: ' + (track.licenceUrl || L.CC_BY_3),
+      'Licensed under: Creative Commons Attribution ' +
+        (track.licenceVersion === 2.5 ? '2.5' : (track.licenceVersion === 4 ? '4.0' : '3.0')) +
+        ': ' + (track.licenceUrl || (track.licenceVersion === 2.5 ? L.CC_BY_25 : (track.licenceVersion === 4 ? L.CC_BY_4 : L.CC_BY_3))),
       'Changes: trimmed, edited or mixed for this video.'
     ].join('\n');
   }
