@@ -25,7 +25,8 @@ with open(wav, "rb") as audio_file:
 
 AUD = [
     {"id": "a1", "title": "Lagos Nights", "duration": 200, "genre": "Afrobeats",
-     "isStreamable": "true", "user": {"name": "Tunde", "handle": "tunde"},
+     "isStreamable": "true", "license": "CC BY 4.0", "isDownloadable": true,
+     "user": {"name": "Tunde", "handle": "tunde"},
      "artwork": {}, "permalink": "/tunde/lagos-nights"},
     {"id": "a2", "title": "Open Road", "duration": 180, "genre": "Pop",
      "isStreamable": "true", "user": {"name": "Ada", "handle": "ada"},
@@ -78,6 +79,11 @@ with sync_playwright() as p:
     check("Audius results show title and artist",
           "Lagos Nights" in page.locator(".genesis-music").inner_text() and
           "Tunde" in page.locator(".genesis-music").inner_text())
+    check("track licence and Audius download setting are visible",
+          "CC BY 4.0" in page.locator(".music-track").inner_text() and
+          "Downloads enabled on Audius" in page.locator(".music-track").inner_text())
+    check("downloadability is not presented as video-export permission",
+          "Video export: rights not verified" in page.locator(".music-track").inner_text())
     check("no misleading download-to-timeline button",
           page.locator(".genesis-music [data-act='add-track']").count() == 0)
 
