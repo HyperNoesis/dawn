@@ -22,12 +22,14 @@
   }
 
   function trackPage(permalink, id) {
-    const exact = httpsUrl(permalink);
-    if (exact) return exact;
     if (typeof permalink === 'string' && permalink.trim()) {
-      try { return new URL(permalink.trim().replace(/^\/+/, ''), 'https://audius.co/').href; } catch (_) {}
+      try {
+        const url = new URL(permalink.trim(), 'https://audius.co/');
+        const host = url.hostname.toLowerCase();
+        if (url.protocol === 'https:' && (host === 'audius.co' || host.endsWith('.audius.co'))) return url.href;
+      } catch (_) {}
     }
-    return id ? 'https://audius.co/tracks/' + encodeURIComponent(id) : '';
+    return id ? 'https://audius.co/tracks/' + encodeURIComponent(id) : 'https://audius.co/';
   }
 
   function fromAudius(track, apiKey) {
