@@ -1,0 +1,97 @@
+name: Genesis Audio Panel Regression
+
+on:
+  push:
+    branches: [editor]
+    paths:
+      - "genesis/editor-pro.html"
+      - "genesis/css/editor-pro.css"
+      - "genesis/js/ed/panels.js"
+      - "genesis/js/ed/s47-music.js"
+      - "genesis/js/ed/s47-music-logic.js"
+      - "genesis/tools/unit/s47-music.test.js"
+      - "genesis/tests/editor_s47_music_e2e.py"
+      - ".github/workflows/genesis-audio.yml"
+  pull_request:
+    paths:
+      - "genesis/editor-pro.html"
+      - "genesis/css/editor-pro.css"
+      - "genesis/js/ed/panels.js"
+      - "genesis/js/ed/s47-music.js"
+      - "genesis/js/ed/s47-music-logic.js"
+      - "genesis/tools/unit/s47-music.test.js"
+      - "genesis/tests/editor_s47_music_e2e.py"
+      - ".github/workflows/genesis-audio.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: genesis-audio-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  audio-panel:
+    name: Audius Audio panel unit + browser regression
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: genesis
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install ffmpeg for generated test media
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+
+      - name: Validate Audio module syntax
+        run: |
+          node --check js/ed/s47-music.js
+          node --check js/ed/s47-music-logic.js
+          node --check js/ed/panels.js
+
+      - name: Run Audius metadata and URL-safety unit tests
+        run: node tools/unit/s47-music.test.js
+
+      - name: Install Playwright and Chromium
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install playwright==1.49.1
+          python -m playwright install --with-deps chromium
+
+      - name: Start the editor web server
+        run: |
+          python -m http.server 8765 --bind 127.0.0.1 >/tmp/genesis-audio-http.log 2>&1 &
+          echo $! >/tmp/genesis-audio-http.pid
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:8765/editor-pro.html >/dev/null; then
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/genesis-audio-http.log
+          exit 1
+
+      - name: Run Audio panel browser journey
+        run: python tests/editor_s47_music_e2e.py
+
+      - name: Upload web-server diagnostics on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: genesis-audio-http-log
+          path: /tmp/genesis-audio-http.log
