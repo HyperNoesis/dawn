@@ -1,4 +1,4 @@
-name: Genesis Audio Panel Regression
+name: Genesis ccMixter Music Integration
 
 on:
   push:
@@ -7,22 +7,34 @@ on:
       - "genesis/editor-pro.html"
       - "genesis/sw.js"
       - "genesis/css/editor-pro.css"
+      - "genesis/js/config.js"
+      - "genesis/js/ed/ui.js"
+      - "genesis/js/ed/engine.js"
+      - "genesis/js/ed/export.js"
+      - "genesis/js/ed/s40-export.js"
       - "genesis/js/ed/panels.js"
       - "genesis/js/ed/s47-music.js"
       - "genesis/js/ed/s47-music-logic.js"
       - "genesis/tools/unit/s47-music.test.js"
       - "genesis/tests/editor_s47_music_e2e.py"
+      - "genesis/tests/ccmixter_live_smoke.py"
       - ".github/workflows/genesis-audio.yml"
   pull_request:
     paths:
       - "genesis/editor-pro.html"
       - "genesis/sw.js"
       - "genesis/css/editor-pro.css"
+      - "genesis/js/config.js"
+      - "genesis/js/ed/ui.js"
+      - "genesis/js/ed/engine.js"
+      - "genesis/js/ed/export.js"
+      - "genesis/js/ed/s40-export.js"
       - "genesis/js/ed/panels.js"
       - "genesis/js/ed/s47-music.js"
       - "genesis/js/ed/s47-music-logic.js"
       - "genesis/tools/unit/s47-music.test.js"
       - "genesis/tests/editor_s47_music_e2e.py"
+      - "genesis/tests/ccmixter_live_smoke.py"
       - ".github/workflows/genesis-audio.yml"
   workflow_dispatch:
 
@@ -30,14 +42,14 @@ permissions:
   contents: read
 
 concurrency:
-  group: genesis-audio-${{ github.ref }}
+  group: genesis-ccmixter-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   audio-panel:
-    name: Audius Audio panel unit + browser regression
+    name: ccMixter discovery, local import and export attribution
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     defaults:
       run:
         working-directory: genesis
@@ -55,13 +67,17 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Validate Audio module syntax
+      - name: Validate Editor Audio and export module syntax
         run: |
           node --check js/ed/s47-music.js
           node --check js/ed/s47-music-logic.js
           node --check js/ed/panels.js
+          node --check js/ed/ui.js
+          node --check js/ed/engine.js
+          node --check js/ed/export.js
+          node --check js/ed/s40-export.js
 
-      - name: Run Audius metadata and URL-safety unit tests
+      - name: Run ccMixter licence and download safety unit tests
         run: node tools/unit/s47-music.test.js
 
       - name: Install Playwright and Chromium
@@ -83,12 +99,15 @@ jobs:
           cat /tmp/genesis-audio-http.log
           exit 1
 
-      - name: Run Audio panel browser journey
+      - name: Verify live ccMixter API and download CORS in Chromium
+        run: python tests/ccmixter_live_smoke.py
+
+      - name: Run ccMixter discovery, preview, timeline and offline mix browser journey
         run: python tests/editor_s47_music_e2e.py
 
       - name: Upload web-server diagnostics on failure
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: genesis-audio-http-log
+          name: genesis-ccmixter-http-log
           path: /tmp/genesis-audio-http.log
