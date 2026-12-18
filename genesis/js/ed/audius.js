@@ -40,8 +40,12 @@
   }
   function eligibility(track) {
     if (!track || !track.id) return { allowed: false, reason: 'Audius did not return a valid track.' };
-    if (track.is_available === false || track.is_streamable === false) {
-      return { allowed: false, reason: 'This track is not currently streamable through the Audius API.' };
+    if (track.is_delete === true || track.is_available === false || track.is_streamable === false) {
+      return { allowed: false, reason: 'This track is not currently available for streaming through the Audius API.' };
+    }
+    if (Array.isArray(track.allowed_api_keys) && track.allowed_api_keys.length &&
+        (!API_KEY || !track.allowed_api_keys.includes(API_KEY))) {
+      return { allowed: false, reason: 'This track is restricted to specific Audius API keys.' };
     }
     if (track.is_stream_gated === true) {
       return { allowed: false, reason: 'This track has streaming access restrictions. Preview or access it through Audius.' };
@@ -108,7 +112,7 @@
         permalink: permalinkOf(track),
         artwork: artworkOf(track),
         license: license || 'Audius Open Music License (default)',
-        copyrightLine: track.copyright_line || '',
+        copyrightLine: track.copyright_line || (typeof track.rights_controller === 'string' ? track.rights_controller : track.rights_controller && (track.rights_controller.name || track.rights_controller.display_name)) || '',
         producerCopyrightLine: track.producer_copyright_line || '',
         rightsBasis: 'Audius Open Music License, Section 1.2',
         addedAt: Date.now()
