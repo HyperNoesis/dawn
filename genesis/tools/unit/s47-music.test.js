@@ -36,6 +36,8 @@ assert.strictEqual(L.exportEligibility(track).allowed, true);
 
 const query = new URL(L.queryUrl('night drive', 'afrobeats', 20, 20));
 assert.strictEqual(query.origin + query.pathname, L.API);
+assert.strictEqual(query.origin, 'https://genesis-signaling.onrender.com');
+assert.strictEqual(L.safeProxyAudioUrl(L.PROXY_BASE + '/api/audio/71569'), L.PROXY_BASE + '/api/audio/71569');
 assert.strictEqual(query.searchParams.get('f'), 'json');
 assert.strictEqual(query.searchParams.get('dataview'), 'links_by_dl');
 assert.strictEqual(query.searchParams.get('lic'), 'by');
@@ -63,6 +65,21 @@ assert.strictEqual(L.fromCcMixter(Object.assign({}, row, { upload_license: 'by-s
 assert.strictEqual(L.fromCcMixter(Object.assign({}, row, { upload_license: 'sampling+' }), true), null,
   'Sampling+ uploads are rejected');
 assert.strictEqual(L.fromCcMixter({ upload_name: 'Missing ID' }, true), null);
+
+const historical = L.fromCcMixter(Object.assign({}, row, {
+  license_url: 'http://creativecommons.org/licenses/by/2.5/',
+  license_name: 'Attribution',
+  download_url: L.PROXY_BASE + '/api/audio/71569'
+}), true);
+assert.ok(historical, 'historical CC BY 2.5 uploads are accepted');
+assert.strictEqual(historical.licenceVersion, 2.5);
+assert.strictEqual(historical.licenceUrl, L.CC_BY_25);
+assert.strictEqual(historical.downloadUrl, L.PROXY_BASE + '/api/audio/71569');
+assert.strictEqual(L.assetMeta(historical).licenceUrl, L.CC_BY_25);
+assert.ok(L.safeLicenceUrl('http://creativecommons.org/licenses/by/2.5/'));
+assert.strictEqual(L.safeLicenceUrl('https://creativecommons.org/licenses/by-nc/2.5/'), '');
+
+
 assert.strictEqual(L.fromCcMixter(Object.assign({}, row, { download_url: 'https://evil.example/music.mp3' }), true).downloadUrl, '',
   'downloads from non-ccMixter hosts are rejected');
 assert.strictEqual(L.fromCcMixter(Object.assign({}, row, { download_url: 'http://ccmixter.org/music.mp3' }), true).downloadUrl, '',
@@ -105,7 +122,7 @@ const credits = L.creditsForProject({
 });
 assert.ok(credits.includes('Music: Night Drive by Ada'));
 assert.ok(credits.includes('https://ccmixter.org/files/ada/70881'));
-assert.ok(credits.includes('https://creativecommons.org/licenses/by/3.0/'));
+assert.ok(credits.includes('Licensed under: Creative Commons Attribution 3.0: https://creativecommons.org/licenses/by/3.0/'));
 assert.ok(credits.includes('Changes: trimmed, edited or mixed'));
 
 console.log('PASS ccMixter music logic: API query, CC BY filtering, safe downloads, metadata and export attribution');
