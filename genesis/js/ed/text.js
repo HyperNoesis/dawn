@@ -9,6 +9,8 @@
   const isRTL = (s) => { for (const ch of String(s)) if (STRONG.test(ch)) return RTL.test(ch); return false; };
   const seg = typeof Intl !== 'undefined' && Intl.Segmenter ? new Intl.Segmenter() : null;
   const graphemes = (s) => (seg ? Array.from(seg.segment(s), (g) => g.segment) : Array.from(s));
+  /* F292: keep grapheme clusters intact while stacking them top-to-bottom. */
+  function verticalize(s) { return graphemes(String(s || '').replace(/[\r\n]/g, '')).join('\n'); }
 
   const CASES = [['none', 'As typed'], ['upper', 'UPPER'], ['lower', 'lower'], ['title', 'Title Case']];
   function applyCase(s, mode) {
@@ -95,12 +97,29 @@
 
   /* o: { w, h (canvas), an (animation state), px, py, rot, scale, alpha, lt, ease, back, tri } -> hit box */
   function draw(x, c, o) {
-    const T = c.text, w = o.w, an = o.an, lt = o.lt, k = w / 360, fs = T.size * k;
+    const T = c.text, w = o.w, an = o.an, lt = o.lt, k = w / 360;
     if (T.gfx && T.gfx.type === 'ticker') return ticker(x, c, o);
     const cx = w / 2 + o.px * w + an.dx * w, cy = o.h / 2 + o.py * o.h + an.dy * o.h;
     x.save(); x.translate(cx, cy); x.rotate((o.rot + an.rot) * Math.PI / 180); x.scale(o.scale, o.scale); x.globalAlpha = clamp(o.alpha, 0, 1);
-    x.font = (T.italic ? 'italic ' : '') + (T.bold ? '700 ' : '500 ') + fs + 'px ' + T.font; x.textBaseline = 'alphabetic'; x.textAlign = 'left';
-    const str = applyCase(gfxText(c, lt), T.case), complex = isComplex(str);
+    let mediaPattern = null;
+    if (o.fillSrc && x.createPattern) {
+      try {
+        mediaPattern = x.createPattern(o.fillSrc, 'no-repeat');
+        const sw = o.fillSrc.videoWidth || o.fillSrc.naturalWidth || o.fillSrc.width;
+        const sh = o.fillSrc.videoHeight || o.fillSrc.naturalHeight || o.fillSrc.height;
+        if (mediaPattern && mediaPattern.setTransform && sw > 0 && sh > 0) {
+          mediaPattern.setTransform({ a: w / sw, b: 0, c: 0, d: o.h / sh, e: -w / 2, f: -o.h / 2 });
+        } else if (mediaPattern) mediaPattern = x.createPattern(o.fillSrc, 'repeat');
+      } catch (_) { mediaPattern = null; }
+    }
+    const raw = applyCase(gfxText(c, lt), T.case);
+    const str = T.vertical ? verticalize(raw) : raw, complex = isComplex(str);
+    const fs0 = T.size * k;
+    const fs = T.vertical
+      ? Math.min(fs0, Math.max(5, o.h * 0.84 / (Math.max(1, graphemes(raw).length) * clamp(T.lineH || 1.25, 0.7, 3))))
+      : fs0;
+    x.font = (T.italic ? 'italic ' : '') + (T.bold ? '700 ' : '500 ') + fs + 'px ' + T.font;
+    x.textBaseline = 'alphabetic'; x.textAlign = 'left';
     if (T.spacing && !complex && 'letterSpacing' in x) x.letterSpacing = (T.spacing * k) + 'px'; /* spacing would break joined scripts */
     const boxW = w * clamp(T.boxW || 0.86, 0.15, 1), lines = wrap((s) => x.measureText(s).width, str, boxW), lh = fs * clamp(T.lineH || 1.25, 0.7, 3), th = lines.length * lh;
     const outlines = (T.outlines || []).filter((q) => q && q.color && q.w > 0), curve = complex ? 0 : clamp(T.curve || 0, -100, 100);
@@ -151,7 +170,7 @@
     /* one pass paints either the shadow or the letters, so a shadow never lands on a neighbouring letter */
     const put = (s, xx, yy, isShadow) => {
       if (T.stroke) { x.lineWidth = (T.strokeW || 3) * k; x.lineJoin = 'round'; x.strokeStyle = T.stroke; x.strokeText(s, xx, yy); }
-      x.fillStyle = color; x.fillText(s, xx, yy);
+      x.fillStyle = mediaPattern && !isShadow ? mediaPattern : color; x.fillText(s, xx, yy);
       if (T.underline && !isShadow) { const uw = x.measureText(s).width, uy = yy + fs * 0.14, uh = Math.max(1, fs * 0.07); if (T.stroke) { x.lineWidth = (T.strokeW || 3) * k * 0.6; x.strokeRect(xx, uy, uw, uh); } x.fillRect(xx, uy, uw, uh); }
     };
     const paint = (isShadow) => {
@@ -216,7 +235,7 @@
           else if (pass === 'mark') { if (u.st && u.st.mark) { x.fillStyle = u.st.mark; x.fillRect(px - fs * 0.06, py - fs * 0.86, u.w + fs * 0.12, fs * 1.12); } }
           else {
             if (T.stroke) { x.lineWidth = (T.strokeW || 3) * k; x.lineJoin = 'round'; x.strokeStyle = T.stroke; x.strokeText(s, px, py); }
-            x.fillStyle = fill; x.fillText(s, px, py);
+            x.fillStyle = mediaPattern && pass !== 'shadow' ? mediaPattern : fill; x.fillText(s, px, py);
             if (((u.st && u.st.underline != null) ? u.st.underline : T.underline) && pass !== 'shadow') x.fillRect(px, py + fs * 0.14, u.w, Math.max(1, fs * 0.07));
             if (times && pass !== 'shadow' && times[u.wi]) {
               const p = clamp((lt - times[u.wi][0]) / Math.max(0.01, times[u.wi][1] - times[u.wi][0]), 0, 1), done = clamp(p * u.wordW - u.off, 0, u.w);
@@ -289,5 +308,5 @@
   const isLoaded = (css) => { const n = bundledName(css); return !n || !!(jobs.get(n) && jobs.get(n).done); };
   function ready(p) { const names = new Set(); const add = (c) => { if (c.type === 'text') { const n = bundledName(c.text.font); if (n) names.add(n); } }; if (root.EdEdit) root.EdEdit.walk(p, add); else p.tracks.forEach((tr) => tr.clips.forEach(add)); return Promise.all(Array.from(names, load)); }
 
-  root.EdText = { CASES, SHADOW, applyCase, wrap, graphemes, isRTL, isComplex, parseHex, draw, styleOf, applyStyle, applyToAll, saved, saveStyle, removeStyle, inkCount, styleAt, wordTimes, gfxText, userCss, userFonts, rememberFont, forgetFont, addFontData, list, cssFor, bundledName, load, isLoaded, ready };
+  root.EdText = { CASES, SHADOW, applyCase, wrap, graphemes, verticalize, isRTL, isComplex, parseHex, draw, styleOf, applyStyle, applyToAll, saved, saveStyle, removeStyle, inkCount, styleAt, wordTimes, gfxText, userCss, userFonts, rememberFont, forgetFont, addFontData, list, cssFor, bundledName, load, isLoaded, ready };
 })(typeof window !== 'undefined' ? window : globalThis);

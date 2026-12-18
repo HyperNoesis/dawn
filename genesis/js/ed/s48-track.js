@@ -64,7 +64,8 @@
     const sz = sizeOf(), cv = h('canvas', { width: 300, height: Math.round(300 * sz.h / sz.w), 'aria-label': 'First frame. Tap the subject to follow.', style: 'width:100%;height:auto;display:block;border-radius:10px;touch-action:none;background:#111' });
     const mark = h('div', { 'data-track-mark': '1', style: 'position:absolute;border:2px solid #D6AD70;border-radius:6px;box-shadow:0 0 0 1px #0008;pointer-events:none' });
     const wrap = h('div', { style: 'position:relative' }, cv, mark);
-    const note = h('p', { class: 'mut small', role: 'status', 'aria-live': 'polite' }, 'Tap the thing the sticker should follow.');
+    const targetName = c.type === 'text' ? 'text' : c.type === 'sticker' ? 'sticker' : 'clip';
+    const note = h('p', { class: 'mut small', role: 'status', 'aria-live': 'polite' }, 'Tap the subject the ' + targetName + ' should follow.');
     const bar = h('progress', { max: 100, value: 0, hidden: true, style: 'width:100%;height:10px' });
     const startT = () => (fromPlayhead ? Math.min(Math.max(S.eng.t, c.start), c.start + c.dur - 0.1) : c.start);
     const drawMark = () => {
@@ -103,7 +104,8 @@
     title: 'Follow a subject', needsSel: true, keep: true,
     build(body) {
       const f = U.selClip(); if (!f) return; const c = f.c;
-      body.append(h('p', { class: 'mut' }, 'Pick something in the footage and this ' + (c.type === 'sticker' ? 'sticker' : 'clip') + ' moves with it. The movement becomes ordinary position keyframes you can edit.'),
+      const targetName = c.type === 'text' ? 'text' : c.type === 'sticker' ? 'sticker' : 'clip';
+      body.append(h('p', { class: 'mut' }, 'Pick something in the footage and this ' + targetName + ' moves with it. The movement becomes ordinary position keyframes you can edit.'),
         h('button', { class: 'btn key big', 'data-act': 'track-open', onclick: () => open(c.id) }, 'Choose subject'),
         h('p', { class: 'mut small' }, 'It follows position only, not size or turning. If the subject leaves the picture or is covered, following stops there.'));
       if (c.tracked) body.append(h('p', { class: 'mut', 'data-track-info': '1' }, 'Following the footage with ' + c.tracked.keys + ' keyframes.'),

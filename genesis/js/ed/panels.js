@@ -197,7 +197,19 @@
         const ta = h('textarea', { class: 'txt area', rows: 3 }); ta.value = T.str; let snap = null;
         ta.addEventListener('focus', () => { snap = M.snap(S.p); }); ta.addEventListener('input', () => live(() => { T.str = ta.value || ' '; }));
         ta.addEventListener('change', () => { if (snap) { S.hist.push(snap); snap = null; } U.renderTimeline(); U.updUndo(); }); body.append(ta);
-        body.append(h('div', { class: 'row' }, h('label', null, 'Align'), chips([['left', 'Left'], ['center', 'Center'], ['right', 'Right'], ['justify', 'Justify']], T.align, (v) => edit(() => { T.align = v; }))));
+        const fillAsset = T.fillAssetId && S.p.assets[T.fillAssetId];
+        body.append(
+          h('div', { class: 'row' }, h('label', null, 'Align'), chips([['left', 'Left'], ['center', 'Center'], ['right', 'Right'], ['justify', 'Justify']], T.align, (v) => edit(() => { T.align = v; }))),
+          h('div', { class: 'chips' },
+            h('button', { class: 'chip' + (T.vertical ? ' on' : ''), 'data-act': 'vertical-text', 'aria-pressed': String(!!T.vertical), onclick: () => edit(() => { T.vertical = !T.vertical; }) }, 'Vertical text')),
+          sect('Image/video fill'),
+          h('div', { class: 'chips' },
+            h('button', { class: 'chip', 'data-act': 'text-fill-media', onclick: () => pick('image/*,video/*', false, (files) => setTextFill(c.id, files[0])) }, fillAsset ? 'Change image/video' : 'Choose image/video'),
+            fillAsset ? h('button', { class: 'chip warn', 'data-act': 'text-fill-clear', onclick: () => edit(() => { delete T.fillAssetId; }) }, 'Remove fill') : ''),
+          h('p', { class: 'mut small' }, fillAsset
+            ? 'Filled with ' + (fillAsset.name || 'project media') + '. Video follows the text clip in preview and export.'
+            : 'A picture or video is clipped to the letter shapes. Text outline and background stay editable.')
+        );
       } else if (sub === 'style') {
         const X = root.EdText, sh = T.shadow ? Object.assign({}, X.SHADOW, T.shadow) : null, pct = (v) => Math.round(v * 100) + '%';
         const toggle = (label, on, fn) => h('button', { class: 'chip' + (on ? ' on' : ''), 'aria-pressed': String(!!on), onclick: () => edit(fn) }, label);
@@ -227,6 +239,38 @@
       }
     }
   };
+  async function setTextFill(clipId, file) {
+    if (!file) return;
+    const current = M.findClip(S.p, clipId);
+    if (!current || current.c.type !== 'text') return;
+    const done = U.busy('Preparing text fill…');
+    try {
+      const info = await Store.probe(file, file.name);
+      if (info.kind !== 'image' && info.kind !== 'video') throw new Error('Choose a picture or video for the text fill.');
+      const id = M.uid('a');
+      await Store.putMedia(id, file, { name: file.name });
+      S.blobs[id] = file;
+      let anim = null;
+      if (info.kind === 'image' && root.EdAnim) {
+        try { anim = await root.EdAnim.load(file, file.name); } catch (_) { anim = null; }
+      }
+      S.eng.addAsset(id, {
+        url: info.url, kind: info.kind, img: info.img, anim,
+        dur: anim ? anim.total : info.dur, w: info.w, h: info.h
+      });
+      const f = M.findClip(S.p, clipId);
+      if (!f || f.c.type !== 'text') throw new Error('The text clip is no longer available.');
+      edit(() => {
+        S.p.assets[id] = { id, kind: info.kind, name: file.name, dur: info.dur || 0, w: info.w || 0, h: info.h || 0 };
+        f.c.text.fillAssetId = id;
+      });
+      S.eng.refresh(); U.renderTimeline(); U.renderSheet(); U.queueSave();
+      toast('Image/video fill applied to text');
+    } catch (e) {
+      toast(e && e.message ? e.message : 'Could not use that media as a text fill');
+    } finally { done(); }
+  }
+
   function addText(preset) { edit(() => { const c = M.textClip(S.eng.t, 'Your text', preset ? Object.assign({}, preset) : null); M.addClip(S.p, c); S.sel = c.id; S.sub = 'text'; }); }
 
   /* ---------- stickers ---------- */

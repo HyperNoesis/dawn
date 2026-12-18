@@ -146,6 +146,18 @@
     const need = new Map(), mult = {};
     pl.forEach((it) => { if (it.c) need.set(it.c.id, it.c); else { need.set(it.a.id, it.a); need.set(it.b.id, it.b); mult[it.a.id] = 1 - it.p; mult[it.b.id] = it.p; } });
     M.activeOf(this.p, ['audio'], t).forEach((c) => need.set(c.id, c));
+    /* F278: video used as a text fill is a silent source synced for preview and export. */
+    M.activeOf(this.p, ['text'], t).forEach((c) => {
+      if (c.type !== 'text' || !c.text || !c.text.fillAssetId) return;
+      const a = this.p.assets[c.text.fillAssetId];
+      if (!a || a.kind !== 'video') return;
+      const id = 'text-fill:' + c.id;
+      need.set(id, {
+        id, type: 'video', assetId: a.id, start: c.start, dur: c.dur,
+        in: 0, speed: 1, vol: 0, muted: true, keepPitch: true,
+        fadeIn: 0, fadeOut: 0, kf: {}, filter: { id: 'none', k: 100 }
+      });
+    });
     /* compounds: their own clips play through media elements of their own (ids are "compound/child") */
     const open = (c) => {
       if (c.type !== 'compound') return; const v = root.EdEdit.view(this.p, c);
@@ -531,8 +543,21 @@
   };
   P._text = function (c, t) {
     const lt = t - c.start, an = this._anim(c, lt), T = root.EdText;
+    let fillSrc = null;
+    const id = c.text && c.text.fillAssetId, a = id && this.p.assets[id], ea = id && this.assets[id];
+    if (a && ea && a.kind === 'image') {
+      fillSrc = ea.anim && root.EdAnim ? root.EdAnim.frameAt(ea.anim, lt) : (ea.img && ea.img.complete ? ea.img : null);
+    } else if (a && ea && a.kind === 'video') {
+      const e = this.pool.get('text-fill:' + c.id);
+      if (e && e.el.readyState >= 2) fillSrc = e.el;
+    }
     if (!T.isLoaded(c.text.font)) T.load(T.bundledName(c.text.font)).then((ok) => { if (ok && !this.playing) this._draw(M.plan(this.p, this.t), this.t); });
-    this.boxes[c.id] = T.draw(this.x, c, { w: this.w, h: this.h, an, lt, ease: M.ease, back, tri, px: M.propAt(c, 'x', lt), py: M.propAt(c, 'y', lt), rot: M.propAt(c, 'r', lt), scale: M.propAt(c, 's', lt) * an.s, alpha: M.propAt(c, 'o', lt) * an.a });
+    this.boxes[c.id] = T.draw(this.x, c, {
+      w: this.w, h: this.h, an, lt, ease: M.ease, back, tri, fillSrc,
+      px: M.propAt(c, 'x', lt), py: M.propAt(c, 'y', lt),
+      rot: M.propAt(c, 'r', lt), scale: M.propAt(c, 's', lt) * an.s,
+      alpha: M.propAt(c, 'o', lt) * an.a
+    });
   };
   P._sticker = function (c, t) {
     const x = this.x, w = this.w, h = this.h, lt = t - c.start, an = this._anim(c, lt);
