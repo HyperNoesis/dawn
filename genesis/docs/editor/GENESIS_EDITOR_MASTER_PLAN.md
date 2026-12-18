@@ -687,7 +687,7 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 **Goal:** Smart tools that run on the phone, or say clearly why they cannot.
 
-### [ ] Step 3.1: Projects and home
+### [x] Step 3.1: Projects and home (done 2026-12-19; built in the device-intelligence work, checked in tests/editor_device_e2e.py)
 
 *Build with:* `services/store.js`, OPFS media store, service worker
 
@@ -697,7 +697,7 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 **Done when:** all 3 items meet the definition of done in Part 1
 
-### [ ] Step 3.2: Import and media bin
+### [~] Step 3.2: Import and media bin (2026-12-19: built and tested; F042 QR import still needs a real phone and network test)
 
 *Build with:* Ingest worker: demux, probe, proxy, thumbnails, waveform; OPFS
 
@@ -928,7 +928,7 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 **Done when:** all 3 items meet the definition of done in Part 1
 
-### [ ] Step 3.23: Settings, help and access
+### [x] Step 3.23: Settings, help and access (done 2026-12-19; checked in tests/editor_device_e2e.py)
 
 *Build with:* Shared app shell
 
