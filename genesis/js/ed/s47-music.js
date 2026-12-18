@@ -241,7 +241,9 @@
       resultsTitle.textContent = query ? 'Search results' : 'Trending this week';
     });
     genreSelect.addEventListener('change', () => {
+      genre = genreSelect.value;
       resultsTitle.textContent = query ? 'Search results' : (genre || 'Trending this week');
+      load(false);
     });
 
     load(false);
