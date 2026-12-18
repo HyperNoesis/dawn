@@ -88,6 +88,18 @@ with sync_playwright() as p:
     page.click(".music-player-toggle")
     page.wait_for_function("()=>document.querySelector('.music-player-toggle').textContent==='▶'", timeout=5000)
     check("Audius preview plays and pauses", True)
+    check("preview requested the official Audius stream endpoint",
+          any("/v1/tracks/a1/stream" in url for url in calls))
+
+    # Genre selection must issue a new API request with the selected genre.
+    with page.expect_response(
+        lambda response: "api.audius.co" in response.url and
+        "/v1/tracks/trending" in response.url and "genre=Afrobeats" in response.url,
+        timeout=10000
+    ):
+        page.select_option("select[aria-label='Filter by genre']", "Afrobeats")
+    check("genre filter sends the selected genre to Audius",
+          any("genre=Afrobeats" in url for url in calls))
 
     page.fill("input[aria-label='Search Audius music']", "lagos")
     page.wait_for_function("()=>document.querySelectorAll('.music-track').length===1", timeout=5000)
