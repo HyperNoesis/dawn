@@ -564,10 +564,22 @@
   P.exportVideo = async function (o) {
     this.pause();
     /* Resolve and re-check provider-backed tracks before the MediaRecorder path
-       starts. A missing Audius source must never become a silent exported video. */
-    if (root.EdMusicLogic && root.EdMusicLogic.prepareProjectStreams) {
-      await root.EdMusicLogic.prepareProjectStreams(this);
+       starts. A missing provider module or stream must never become silent output. */
+    let audibleClips = [];
+    if (root.EdEdit && typeof root.EdEdit.audible === 'function') {
+      const result = root.EdEdit.audible(this.p);
+      audibleClips = result && Array.isArray(result.clips) ? result.clips : [];
+    } else if (root.EdEdit && typeof root.EdEdit.walk === 'function') {
+      root.EdEdit.walk(this.p, (clip, lane) => { if (!lane || !lane.hidden) audibleClips.push(clip); });
     }
+    const hasAudius = audibleClips.some((clip) => {
+      const asset = clip && this.p.assets && this.p.assets[clip.assetId];
+      return clip && clip.type === 'audio' && asset && asset.audius && asset.audius.providerId;
+    });
+    if (hasAudius && (!root.EdMusicLogic || !root.EdMusicLogic.prepareProjectStreams)) {
+      throw new Error('Audius export integration is unavailable. Export stopped to protect the selected music.');
+    }
+    if (hasAudius) await root.EdMusicLogic.prepareProjectStreams(this);
     this.initAudio(); if (!this.ac) throw new Error('Audio engine unavailable in this browser');
     await this.ac.resume(); this.mon.gain.value = 0; const prev = this.long; this.setSize(o.long); this.t = 0; await this.renderAt(0);
     const stream = this.cv.captureStream(o.fps || 30); this.dest.stream.getAudioTracks().forEach((tk) => stream.addTrack(tk));
