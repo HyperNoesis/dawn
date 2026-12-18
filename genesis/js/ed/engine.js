@@ -292,6 +292,7 @@
     const x = L.x, w = this.w, h = this.h; x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; x.filter = 'none'; x.clearRect(0, 0, w, h);
     let s = this._src(c, t); if (!s) return false; let sw = s.videoWidth || s.naturalWidth || s.width, sh = s.videoHeight || s.naturalHeight || s.height; if (!sw || !sh) return false;
     const lt = t - c.start, pre = this._prep(c, lt, s, sw, sh); s = pre.s; sw = pre.sw; sh = pre.sh;
+    if (c.p3d && c.type === 'image' && root.EdMotion) { const q = root.EdMotion.warp(c, s, sw, sh, lt); s = q.s; sw = q.sw; sh = q.sh; } /* F264 */
     const an = this._anim(c, lt), px = M.propAt(c, 'x', lt) + an.dx, py = M.propAt(c, 'y', lt) + an.dy, ps = M.propAt(c, 's', lt) * an.s, pr = M.propAt(c, 'r', lt) + an.rot;
     const qx = M.propAt(c, 'sx', lt), qy = M.propAt(c, 'sy', lt);
     const cr = M.cropOf(c), ms = M.maskOf(c), cw = sw * (1 - cr.l - cr.r), ch = sh * (1 - cr.t - cr.b); if (cw < 2 || ch < 2) return false;

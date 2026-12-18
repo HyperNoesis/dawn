@@ -756,12 +756,12 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 **Done when:** all 2 items meet the definition of done in Part 1
 
-### [ ] Step 3.8: Animation and keyframes
+### [~] Step 3.8: Animation and keyframes (2026-12-18: built, checked in headless Chromium; phone and desktop checks to do, see PROGRESS.md)
 
 *Build with:* Every numeric property is `Animatable`; one evaluator shared by preview and export
 
-- [ ] F264 3D zoom (depth parallax from a photo)
-- [ ] F265 Path animation drawn on canvas
+- [~] F264 3D zoom (depth parallax from a photo)
+- [~] F265 Path animation drawn on canvas
 
 **Done when:** all 2 items meet the definition of done in Part 1
 

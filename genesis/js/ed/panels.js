@@ -532,6 +532,7 @@
       const sl = (label, prop, min, max, step, fmt) => { const r = slider(label, min, max, step, () => M.propAt(c, prop, lt()), (v) => { M.setProp(c, prop, v, lt()); }, fmt); rows.push(r); return r; };
       const ez = h('div'); const drawEase = () => { ez.innerHTML = ''; const cur = M.easeAt(c, lt()); if (!cur) return; ez.append(sect('Easing into next keyframe'), h('div', { class: 'chips' }, M.EASINGS.map((e) => h('button', { class: 'chip' + (cur === e[0] ? ' on' : ''), onclick: () => edit(() => M.setEase(c, lt(), e[0], false)) }, e[1])).concat(h('button', { class: 'chip', onclick: () => edit(() => M.setEase(c, 0, cur, true)) }, 'Use for all'))), easeEditor(cur)); };
       body.append(kf, kfNav(c), ez);
+      if (root.EdMotion && /^(video|image|sticker|text|compound)$/.test(c.type)) body.append(...root.EdMotion.panel(c));
       if (media || c.type === 'sticker') {
         const pickAnim = (key, v) => { edit(() => { c[key] = v; if (key === 'aCombo') { c.aIn = c.aOut = 'none'; } else c.aCombo = 'none'; }); previewAt(key === 'aOut' ? c.start + c.dur - 0.9 : c.start, key === 'aCombo' ? 2500 : 1200); };
         body.append(sect('In'), chips(M.CLIP_IN, c.aIn || 'none', (v) => pickAnim('aIn', v)), sect('Out'), chips(M.CLIP_OUT, c.aOut || 'none', (v) => pickAnim('aOut', v)),

@@ -300,3 +300,8 @@ Plan ticks "[~]" mean built and tested in headless Chromium, not yet on a phone.
 - F240 stutter and repeat: a slice from the playhead played 2 to 6 times; later clips on the same track move along. F232 smooth slow motion: rendered on the device to a new 30 fps clip by block-matching motion estimation and a WebGL2 warp; the original sound stays, slowed, on its own track. Code: `js/ed/s44-speed.js`, controls in the Speed panel.
 - Checked: `tools/unit/s44-speed.test.js`, `tests/editor_s44_speed_e2e.py` (headless Chromium, phone width, includes export). On a 1.8 s test pattern the in-between frames scored 25.2 dB PSNR against 22.2 dB for repeated frames.
 - Limits: not a neural model; fast or hidden movement can smear; 60 s of output per clip; long side capped at 1280; other tracks do not shift with a stutter. Not tried on a real phone or at desktop size.
+
+## 2026-12-18: Step 3.8 Animation and keyframes
+- F264 3D zoom on photos (push in, pull out, side, circle). F265 drawn motion path, turned into ordinary position keyframes. Code: `js/ed/s45-motion.js`, controls in the Animate panel.
+- Checked: `tools/unit/s45-motion.test.js`, `tests/editor_s45_motion_e2e.py` (headless Chromium, phone width, with export).
+- Limits: no depth model; depth comes from the tapped subject area plus a ground gradient, so straight lines can bend. The tap ignores crop. Path speed is constant. Not tried on a real photo, a real phone or desktop size.
