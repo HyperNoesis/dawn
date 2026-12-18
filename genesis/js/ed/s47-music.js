@@ -11,6 +11,7 @@
   const audio = new Audio();
   audio.preload = 'none';
   let current = null, request = null, tick = () => {};
+  const responseCache = new Map();
 
   function apiKey() {
     const cfg = root.VS && root.VS.config;
@@ -34,16 +35,19 @@
   }
 
   async function fetchTracks(query, genre, offset) {
+    const url = endpoint(query, genre, offset);
+    const key = apiKey();
+    const cached = responseCache.get(url);
+    if (cached && Date.now() - cached.at < 3 * 60 * 1000) return cached.tracks;
     if (request) request.abort();
     request = new AbortController();
     const controller = request;
     const timer = setTimeout(() => controller.abort(), 12000);
     try {
       const headers = { Accept: 'application/json' };
-      const key = apiKey();
       if (key) headers['x-api-key'] = key;
-      const response = await fetch(endpoint(query, genre, offset), {
-        method: 'GET', headers, signal: controller.signal, cache: 'no-store'
+      const response = await fetch(url, {
+        method: 'GET', headers, signal: controller.signal, cache: 'default'
       });
       if (!response.ok) {
         if (response.status === 429) throw new Error('Audius is busy. Try again shortly.');
@@ -52,7 +56,10 @@
       }
       const payload = await response.json();
       if (!payload || !Array.isArray(payload.data)) throw new Error('Audius returned an unexpected response.');
-      return payload.data.map((track) => L.fromAudius(track, key)).filter(Boolean);
+      const tracks = payload.data.map((track) => L.fromAudius(track, key)).filter(Boolean);
+      responseCache.set(url, { at: Date.now(), tracks });
+      if (responseCache.size > 60) responseCache.delete(responseCache.keys().next().value);
+      return tracks;
     } catch (error) {
       if (error && error.name === 'AbortError') throw new Error('Audius took too long. Please try again.');
       if (error instanceof TypeError) throw new Error('Could not reach Audius. Check your connection.');
@@ -226,7 +233,7 @@
     const controls = h('div', { class: 'music-controls' }, search, genreSelect);
     const resultsTitle = h('div', { class: 'music-results-title' }, 'Trending this week');
     const disclaimer = h('p', { class: 'music-disclaimer mut small' },
-      'Audius tracks preview here by streaming. Directly placing Audius streams into exported videos is not enabled until video-sync and export permissions are confirmed. To use music in your video now, import an audio file you own or have separately licensed.'
+      'Audius tracks preview here by streaming. Directly placing Audius streams into exported videos is not enabled until video-sync and export permissions are confirmed. Import an audio file you own or have separately licensed to put music on your timeline. Audius requires users aged 13–17 to have prior parent or legal-guardian permission.'
     );
     const wrap = h('section', { class: 'genesis-music' }, top, controls, player, resultsTitle, note, list, more, disclaimer);
 
