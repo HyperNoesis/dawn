@@ -37,6 +37,8 @@
     if (streamable === false || String(streamable).toLowerCase() === 'false') return null;
     const gated = track.isStreamGated != null ? track.isStreamGated : track.is_stream_gated;
     if (gated === true || String(gated).toLowerCase() === 'true') return null;
+    const warning = clean(track.parentalWarningType || track.parental_warning_type || '');
+    if (/explicit|adult|mature|nsfw/i.test(warning) || track.isExplicit === true || track.is_explicit === true) return null;
 
     const user = track.user || {};
     const artwork = track.artwork || {};
