@@ -94,7 +94,7 @@ with sync_playwright() as p:
     page.click(".pcard.new")
     page.click(".mcard .btn.key:has-text('Create')")
     page.wait_for_selector("#studio:not([hidden])")
-    page.evaluate("()=>{EdUI.S.tool='audio';EdUI.renderSheet()}")
+    page.evaluate("()=>EdUI.openTool('audio')")
     page.wait_for_selector(".music-track[data-track-id='ccmixter:70881']", timeout=15000)
 
     check("one ccMixter library appears inside Audio", page.locator(".genesis-music").count() == 1)
