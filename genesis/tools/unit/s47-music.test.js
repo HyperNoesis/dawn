@@ -6,7 +6,7 @@ assert.ok(lic('CC0').free && lic('Public Domain').free && lic('Attribution CC BY
 assert.ok(!lic('cc by-nc').free && !lic('Attribution-NonCommercial').free && !lic('by-nd').free && !lic('cc by-nc-sa 4.0').free);
 assert.ok(!lic('').free && !lic(null).free && !lic('All rights reserved').free && !lic('Some made-up thing').free);
 assert.ok(/ShareAlike/.test(lic('by-sa', '4.0').label)); assert.strictEqual(lic('cc by', '4.0').label, 'cc by 4.0');
-assert.ok(/not for monetised/.test(lic('by-nc').label));
+assert.ok(/non-commercial/.test(lic('by-nc').label));
 /* Audius */
 const a = L.fromAudius({ id: 'D7KyD', title: 'Night\nDrive', user: { name: 'Ada', handle: 'ada' }, artwork: { _150x150: 'https://x/150.jpg', _480x480: 'https://x/480.jpg' }, duration: 187, genre: 'Electronic', permalink: 'https://audius.co/ada/night-drive', isStreamable: true, license: 'Attribution CC BY' });
 assert.strictEqual(a.title, 'Night Drive'); assert.strictEqual(a.cover, 'https://x/480.jpg'); assert.strictEqual(a.stream, 'https://api.audius.co/v1/tracks/D7KyD/stream?app_name=Genesis'); assert.ok(a.licence.free); assert.strictEqual(a.page, 'https://audius.co/ada/night-drive');
