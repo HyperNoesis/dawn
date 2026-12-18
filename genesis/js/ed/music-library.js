@@ -41,8 +41,7 @@
       id: t.id, title: t.title, duration: t.duration, artist: t.artist,
       artistId: t.artistId, artwork: t.artwork, permalink: t.permalink,
       genre: t.genre, mood: t.mood, license: t.license,
-      isStreamable: t.isStreamable, isStreamGated: t.isStreamGated,
-      raw: t.raw || null
+      isStreamable: t.isStreamable, isStreamGated: t.isStreamGated
     };
   }
   function trackForLibrary(item) {
