@@ -264,7 +264,7 @@
     function renderTracks(tracks, append) {
       if (!append) content.innerHTML = '';
       if (!tracks.length && !append) {
-        content.append(h('div', { class: 'ml-empty' }, h('b', null, 'No music found'), h('span', null, 'Try a different search or choose another genre.'));
+        content.append(h('div', { class: 'ml-empty' }, h('b', null, 'No music found'), h('span', null, 'Try a different search or choose another genre.')));
       } else tracks.forEach((track) => content.append(trackCard(track)));
       activeRows = append ? activeRows.concat(tracks) : tracks.slice();
       view.hasMore = tracks.length >= PAGE_SIZE;
