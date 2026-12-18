@@ -776,18 +776,18 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 **Done when:** all 4 items meet the definition of done in Part 1
 
-### [ ] Step 3.10: Captions and transcript
+### [~] Step 3.10: Captions and transcript (built 2026-12-18, not signed off on a phone)
 
 *Build with:* Whisper in a worker (WebGPU); server option for long files
 
 - [x] F327 Export ASS with styling
-- [ ] F329 Translate captions
-- [ ] F330 Auto emoji
+- [~] F329 Translate captions
+- [x] F330 Auto emoji
 - [x] F334 Remove repeated takes
-- [ ] F337 Speaker labels
-- [ ] F338 Profanity bleep
-- [ ] F339 Lyrics captions for your own audio
-- [ ] F340 Script-guided caption correction
+- [~] F337 Speaker labels
+- [x] F338 Profanity bleep
+- [~] F339 Lyrics captions for your own audio
+- [x] F340 Script-guided caption correction
 
 **Done when:** all 8 items meet the definition of done in Part 1
 

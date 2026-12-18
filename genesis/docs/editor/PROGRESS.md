@@ -287,3 +287,12 @@ Plan ticks "[~]" mean built and tested in headless Chromium, not yet on a phone.
 - 116 original motion stickers (`tools/library/build-motion.py`), 1,852 Fluent 3D stickers (MIT), 35 synthesised sounds (ambience, applause, trailer, glitch).
 - 51 of 53 browser suites pass. Still open: B21 golden frames, export speed on this machine; phone test.
 - Not done by ear: the 35 new sounds need listening before release.
+
+
+## 2026-12-18: Step 3.10 Captions and transcript
+- Logic `js/ed/s46-logic.js` (pure), controls `js/ed/s46-captions.js` (added to the Captions panel). F327 (ASS) and F334 (repeated takes) were already in.
+- F330 emoji: one per caption after the text, from about 100 keywords; add and remove. F338 bad words: common swear words starred, and optionally the sound under each word is cut out and muted, with one "Bleeps" audio clip (two undo steps: the cuts, then the clip). F340: paste the written text; it is lined up with what was heard and the captions take its wording, timing kept. F339: paste lyrics; Whisper hears the song, lyric lines are timed to it (one caption per line, word timing kept for karaoke).
+- F337 speakers: labels "Speaker 1: ..." from pauses (a guess, says so), rename, set per caption, coloured label. No voice recognition: it cannot tell two voices apart. F329: uses the browser's own translator (Chrome Translator API) so nothing leaves the device; any other browser gets a plain message saying why. Whisper's English translation (F328) is unchanged.
+- Alignment: global match of written words to heard words, misheard words keep the heard word's time, extra written words are spaced between neighbours, speech outside the text is free.
+- Checked: `tools/unit/s46-captions.test.js`; `tests/editor_s46_e2e.py` (28 checks, headless Chromium at phone width, Whisper and the translator faked). All unit tests pass; related browser suites pass. `editor_s121_e2e` B12 fails on the branch before this change too (the new Device button has no command).
+- Limits (so F329, F337, F339 and the step stay `[~]`): not tried on a real phone; real Whisper not run on singing, accuracy unmeasured; translator only in recent desktop Chrome; swear list is English only; Bleep cuts the clips, so linked pairs are not split together.
