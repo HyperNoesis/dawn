@@ -90,6 +90,7 @@
   function queueItem(o, ratio) {
     const p = ratioCopy(S.p, ratio || S.p.ratio), E = g.EdExport, r = M.ratioOf(p.ratio), long = E.longSide(o.res, r);
     const opt = { long, fps: o.fps, bitrate: o.mbps ? o.mbps * 1e6 : E.bitrateFor(long, o.res, o.fps, o.q), codecName: o.codec || undefined, persist: false };
+    if (o.includeMusicCredits != null) opt.includeMusicCredits = o.includeMusicCredits;
     if (o.inT != null || o.outT != null) { const rg = span(o); opt.range = { start: rg.start, end: rg.end }; }
     return { p, opt, label: p.ratio + ' · ' + o.res + 'p · ' + o.fps + ' fps' + (o.codec ? ' · ' + o.codec.toUpperCase() : ''), name: fileBase(p.name) + '_' + p.ratio.replace(':', 'x') + '_' + o.res + 'p.mp4', blob: null, error: '' };
   }
@@ -208,6 +209,36 @@
   api.panel = function (o, ctx) {
     const box = h('div', { 'data-ctl': 'ex219' }), redraw = ctx.draw;
     if (ctx.mp4) {
+      const musicCredits = g.EdMusicLogic && g.EdMusicLogic.creditsForProject ? g.EdMusicLogic.creditsForProject(S.p) : '';
+      if (musicCredits) {
+        if (o.includeMusicCredits == null) o.includeMusicCredits = true;
+        const creditFile = new Blob([musicCredits + '\\n'], { type: 'text/plain;charset=utf-8' });
+        const creditToggle = chip(
+          o.includeMusicCredits ? 'End-card credits: On' : 'End-card credits: Off',
+          () => { o.includeMusicCredits = !o.includeMusicCredits; redraw(); },
+          !!o.includeMusicCredits,
+          { 'data-act': 'music-credits' }
+        );
+        const copyCredits = chip('Copy music credits', async () => {
+          try {
+            if (navigator.clipboard && navigator.clipboard.writeText) await navigator.clipboard.writeText(musicCredits);
+            else {
+              const field = h('textarea', { value: musicCredits, readonly: true });
+              field.style.position = 'fixed'; field.style.opacity = '0'; document.body.append(field); field.select();
+              const ok = document.execCommand && document.execCommand('copy'); field.remove();
+              if (!ok) throw new Error('Clipboard access is unavailable.');
+            }
+            toast('Music credits copied for your video description.');
+          } catch (_) { toast('Could not copy music credits. Save the text file instead.'); }
+        });
+        box.append(
+          sect('Music attribution'),
+          h('p', { class: 'mut small' }, o.includeMusicCredits
+            ? 'Genesis will add a visible credits card to the final 5 seconds of this MP4. Save the matching text file for your video description.'
+            : 'The visible credits card is off. You still need to provide the required attribution when publishing this video.'),
+          h('div', { class: 'chips' }, creditToggle, copyCredits, link(creditFile, fileBase(S.p.name) + '_music-credits.txt', 'Save credits'))
+        );
+      }
       const codecRow = h('div', { class: 'chips', 'data-ctl': 'codec' });
       const rate = h('input', { type: 'number', class: 'numfld', min: MBPS.min, max: MBPS.max, step: 0.5, placeholder: 'Auto', value: o.mbps || '', 'aria-label': 'Bitrate in Mbps', onchange: () => { o.mbps = cleanMbps(rate.value); redraw(); } });
       box.append(sect('Codec'), codecRow, sect('Bitrate (Mbps)'), h('div', { class: 'chips' }, rate, o.mbps ? chip('Auto', () => { o.mbps = null; redraw(); }) : ''));
