@@ -842,20 +842,20 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 **Done when:** all 5 items meet the definition of done in Part 1
 
-### [ ] Step 3.15: Transitions
+### [~] Step 3.15: Transitions (2026-12-18: checked in headless Chromium; phone and desktop checks to do, see PROGRESS.md)
 
 *Build with:* Two-input shader nodes in the same manifest format
 
-- [ ] F492 100+ transition pack
+- [x] F492 100+ transition pack
 
 **Done when:** all 1 items meet the definition of done in Part 1
 
-### [ ] Step 3.16: Stickers and graphics
+### [~] Step 3.16: Stickers and graphics (2026-12-18: built, checked in headless Chromium; live GIF service and phone checks to do, see PROGRESS.md)
 
 *Build with:* Vector (Lottie) and image layers
 
-- [ ] F502 GIF search from a licensed provider
-- [ ] F503 Sticker tracking to a subject
+- [~] F502 GIF search from a licensed provider
+- [~] F503 Sticker tracking to a subject
 
 **Done when:** all 2 items meet the definition of done in Part 1
 
