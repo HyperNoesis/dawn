@@ -1,10 +1,10 @@
-/* Music in the Audio panel: Discover (Audius), Free for video (ccMixter and Openverse), Saved, and a mini player.
+/* Music in the Audio panel: Discover (Audius), Free for video (ccMixter), Saved, and a mini player.
    Logic and the shape of each service's answer: s47-music-logic.js. Nothing is bundled and nothing is stored on a server. */
 (function (root) {
   'use strict';
   const U = root.EdUI, L = root.EdMusicLogic; if (!U || !U.PANELS.audio || !L) return;
   const h = U.h, toast = U.toast, KEY = 'genesis.music.saved', PAGE = 30;
-  const view = { tab: 'discover', genre: '', q: '', src: 'all' };
+  const view = { tab: 'discover', genre: '', q: '', src: 'all', usable: false };
   const read = () => { try { const v = JSON.parse(localStorage.getItem(KEY)); return Array.isArray(v) ? v : []; } catch (_) { return []; } };
   const write = (v) => { try { localStorage.setItem(KEY, JSON.stringify(v.slice(0, 200))); } catch (_) { /* private mode: not kept */ } };
   const cache = new Map();
@@ -26,16 +26,17 @@
     const d = await json(L.AUDIUS + (view.q ? '/v1/tracks/search?' + qs(Object.assign({ query: view.q }, base)) : '/v1/tracks/trending?' + qs(Object.assign({ time: 'week', genre: view.genre }, base))));
     return (d.data || []).map(L.fromAudius).filter(Boolean);
   }
+  /* "Free to use": keep paging Audius until enough tracks with a free licence turn up (most tracks are all rights reserved) */
+  async function audiusUsable(offset) {
+    let out = [], o = offset, n = 0; while (out.length < PAGE / 2 && n++ < 4) { const got = await audius(o); if (!got.length) break; out = out.concat(got.filter((t) => t.licence.free)); o += PAGE; }
+    return { got: out, next: o };
+  }
   async function mixter() {
     const d = await json('https://ccmixter.org/api/query?' + qs(view.q ? { f: 'json', limit: 30, sort: 'rank', search: view.q, search_type: 'any' } : { f: 'json', limit: 30, sort: 'rank', tags: 'instrumental' }));
     return (Array.isArray(d) ? d : []).map(L.fromMixter).filter(Boolean);
   }
-  async function openverse() {
-    const d = await json('https://api.openverse.org/v1/audio/?' + qs({ q: view.q || 'instrumental', license_type: 'commercial,modification', category: 'music', page_size: 20 }));
-    return (d.results || []).map(L.fromOpenverse).filter(Boolean);
-  }
   async function freeTracks() {
-    const jobs = [['ccmixter', mixter], ['openverse', openverse]].filter(([k]) => view.src === 'all' || view.src === k);
+    const jobs = [['ccmixter', mixter]];
     const done = await Promise.allSettled(jobs.map(([, f]) => f())), ok = done.filter((x) => x.status === 'fulfilled');
     if (!ok.length) throw done[0].reason;
     return L.mixFree(ok.map((x) => x.value));
@@ -91,14 +92,14 @@
     async function load(append) {
       const mine = ++ticket; if (!append) { offset = 0; items = []; list.textContent = ''; }
       more.hidden = true; note.textContent = 'Loading…';
-      foot.textContent = view.tab === 'discover' ? 'Music from independent artists on Audius. Listening is free. Tracks marked ⚠ are all rights reserved: ask the artist before using them in a video.'
-        : view.tab === 'free' ? 'From ccMixter and Openverse. These can go in your video, even a monetised one, if you credit the artist. The credit is copied when you add a track.' : 'Tracks you saved on this device.';
+      foot.textContent = view.tab === 'discover' ? 'Music from independent artists on Audius. Listening is free. Tap “Free to use” to see only tracks whose artist allows them in videos. Tracks marked ⚠ are not free: ask the artist first.'
+        : view.tab === 'free' ? 'From ccMixter. These can go in your video, even a monetised one, if you credit the artist. The credit is copied when you add a track.' : 'Tracks you saved on this device.';
       try {
         let got;
         if (view.tab === 'saved') { got = saved.filter((t) => !view.q || (t.title + ' ' + t.artist).toLowerCase().includes(view.q.toLowerCase())); }
-        else if (view.tab === 'discover') got = await audius(offset); else got = await freeTracks();
+        else if (view.tab === 'discover' && view.usable) { const r = await audiusUsable(offset); got = r.got; offset = r.next - PAGE; } else if (view.tab === 'discover') got = await audius(offset); else got = await freeTracks();
         if (mine !== ticket) return;
-        const seen = new Set(items.map((t) => t.id)); got = got.filter((t) => !seen.has(t.id)); items = items.concat(got); got.forEach((t) => list.append(row(t)));
+        const seen = new Set(items.map((t) => t.id)); got = got.filter((t) => !seen.has(t.id) && seen.add(t.id)); items = items.concat(got); got.forEach((t) => list.append(row(t)));
         offset += PAGE; more.hidden = view.tab !== 'discover' || got.length < PAGE / 2;
         note.textContent = items.length ? '' : view.tab === 'saved' ? 'Tap ♡ on a track to keep it here.' : 'Nothing found. Try another word.';
       } catch (e) { if (mine === ticket) note.textContent = e.message || 'Music is not available right now.'; }
@@ -106,10 +107,10 @@
     const chipRow = h('div', { class: 'libbar' });
     function chips() {
       chipRow.textContent = '';
-      const set = view.tab === 'discover' ? [['', 'Trending']].concat(L.GENRES.map((g) => [g, g]), [['q:afrobeats', 'Afrobeats']]) : view.tab === 'free' ? [['all', 'All'], ['ccmixter', 'ccMixter'], ['openverse', 'Openverse'], ['q:chill', 'Chill'], ['q:epic', 'Epic'], ['q:happy', 'Happy'], ['q:dark', 'Dark'], ['q:piano', 'Piano'], ['q:afrobeat', 'Afrobeat']] : [];
+      const set = view.tab === 'discover' ? [['free:', 'Free to use'], ['', 'Trending']].concat(L.GENRES.map((g) => [g, g]), [['q:afrobeats', 'Afrobeats']]) : view.tab === 'free' ? [['q:chill', 'Chill'], ['q:epic', 'Epic'], ['q:happy', 'Happy'], ['q:dark', 'Dark'], ['q:piano', 'Piano'], ['q:afrobeat', 'Afrobeat']] : [];
       set.forEach(([k, name]) => {
-        const query = k.startsWith('q:') ? k.slice(2) : null, on = query ? view.q === query : view.tab === 'discover' ? !view.q && view.genre === k : view.src === k && !view.q;
-        chipRow.append(h('button', { class: 'chip' + (on ? ' on' : ''), 'data-chip': k, onclick: () => { if (query) { view.q = query; inp.value = query; } else { view.q = ''; inp.value = ''; if (view.tab === 'discover') view.genre = k; else view.src = k; } chips(); load(); } }, name));
+        const isFree = k === 'free:', query = k.startsWith('q:') ? k.slice(2) : null, on = isFree ? view.usable : query ? view.q === query : view.tab === 'discover' ? !view.q && view.genre === k : view.src === k && !view.q;
+        chipRow.append(h('button', { class: 'chip' + (on ? ' on' : ''), 'data-chip': k, onclick: () => { if (isFree) { view.usable = !view.usable; } else if (query) { view.q = query; inp.value = query; } else { view.q = ''; inp.value = ''; if (view.tab === 'discover') view.genre = k; else view.src = k; } chips(); load(); } }, name));
       });
     }
     const inp = h('input', { class: 'txt', type: 'search', value: view.q, placeholder: 'Search songs or artists', 'aria-label': 'Search music', oninput: () => { clearTimeout(timer); timer = setTimeout(() => { view.q = inp.value.trim(); chips(); load(); }, 500); } });

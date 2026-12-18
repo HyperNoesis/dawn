@@ -18,14 +18,10 @@ const m = L.fromMixter({ upload_id: 7, upload_name: 'Sunrise', user_name: 'dj', 
 assert.strictEqual(m.stream, 'https://ccmixter.org/content/dj/a.mp3'); assert.strictEqual(m.dur, 185); assert.ok(m.licence.free);
 assert.strictEqual(L.fromMixter({ upload_name: 'x', files: [{ download_url: 'https://a/b.zip', file_format_info: { 'default-ext': 'zip' } }] }), null);
 assert.ok(!L.fromMixter({ upload_name: 'x', license_name: 'Attribution Noncommercial (3.0)', files: [{ download_url: 'https://a/b.mp3' }] }).licence.free);
-/* Openverse */
-const o = L.fromOpenverse({ id: 'u1', title: 'Piano', creator: 'Bo', url: 'https://cdn/p.mp3', thumbnail: 'https://cdn/t.jpg', license: 'by-sa', license_version: '4.0', duration: 90000, filetype: 'mp3', foreign_landing_url: 'https://site/p' });
-assert.strictEqual(o.licence.label, 'CC BY-SA 4.0'); assert.strictEqual(o.dur, 90); assert.ok(o.licence.free);
-assert.strictEqual(L.fromOpenverse({ title: 'x', url: 'http://insecure/x.mp3' }), null);
 /* mixing */
 const mk = (id, t, ar, f) => ({ id, title: t, artist: ar, licence: { free: f } });
 const mix = L.mixFree([[mk('a1', 'A', 'x', true), mk('a2', 'B', 'x', true), mk('a3', 'locked', 'x', false)], [mk('b1', 'C', 'y', true), mk('b2', 'a', 'X', true)]]);
 assert.deepStrictEqual(mix.map((t) => t.id), ['a1', 'b1', 'a2'], 'turns, no locked, no same title and artist twice');
 assert.strictEqual(L.credit(Object.assign({}, a, { src: 'audius' })), 'Night Drive by Ada (https://audius.co/ada/night-drive) · Attribution CC BY · via Audius');
 assert.strictEqual(L.fileName('Hé/llo: "x"?'), 'Héllo x'); assert.strictEqual(L.mmss(187), '3:07'); assert.strictEqual(L.mmss(0), '');
-console.log('PASS s47 music logic: licences, three services, mixing');
+console.log('PASS s47 music logic: licences, two services, mixing');

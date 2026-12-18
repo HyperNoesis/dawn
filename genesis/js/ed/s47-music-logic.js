@@ -1,4 +1,4 @@
-/* Music discovery logic (pure, Node-tested): turns Audius, ccMixter and Openverse answers into one track shape and decides
+/* Music discovery logic (pure, Node-tested): turns Audius and ccMixter answers into one track shape and decides
    which licences let a song go into a video. UI: s47-music.js */
 (function (root) {
   'use strict';
@@ -21,7 +21,7 @@
   }
   const clean = (s, n) => String(s == null ? '' : s).replace(/[\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n || 120);
   const fileName = (s) => clean(s, 60).replace(/[^\p{L}\p{N} ,.()-]/gu, '').trim() || 'Track';
-  const credit = (t) => t.title + ' by ' + t.artist + (t.page ? ' (' + t.page + ')' : '') + ' · ' + t.licence.label + (t.src === 'audius' ? ' · via Audius' : t.src === 'ccmixter' ? ' · via ccMixter' : ' · via Openverse');
+  const credit = (t) => t.title + ' by ' + t.artist + (t.page ? ' (' + t.page + ')' : '') + ' · ' + t.licence.label + (t.src === 'audius' ? ' · via Audius' : ' · via ccMixter');
   const httpUrl = (u) => (typeof u === 'string' && /^https:\/\//i.test(u) ? u : '');
 
   function fromAudius(t) {
@@ -38,11 +38,6 @@
     return { src: 'ccmixter', id: 'ccmixter:' + (r.upload_id || f.download_url), title: clean(r.upload_name) || 'Untitled', artist: clean(r.user_real_name || r.user_name, 60) || 'Unknown artist', cover: '',
       dur, genre: '', stream: httpUrl(f.download_url), page: httpUrl(r.file_page_url), licence: licence(r.license_name || r.license_url ? (r.license_name || '') : ''), ext: 'mp3' };
   }
-  function fromOpenverse(x) {
-    if (!x || !httpUrl(x.url)) return null;
-    return { src: 'openverse', id: 'openverse:' + (x.id || x.url), title: clean(x.title) || 'Untitled', artist: clean(x.creator, 60) || 'Unknown artist', cover: httpUrl(x.thumbnail),
-      dur: Number(x.duration) ? Number(x.duration) / 1000 : 0, genre: '', stream: httpUrl(x.url), page: httpUrl(x.foreign_landing_url), licence: licence('cc ' + (x.license || ''), x.license_version), ext: /^(mp3|ogg|wav)$/i.test(x.filetype || '') ? x.filetype.toLowerCase() : 'mp3' };
-  }
   /* one list from several: only tracks that may go in a video, no repeats, sources taking turns so one cannot fill the screen */
   function mixFree(lists) {
     const seen = new Set(), out = []; const q = lists.map((l) => l.filter((t) => t && t.licence.free)); let i = 0;
@@ -50,6 +45,6 @@
     return out;
   }
   const mmss = (d) => (d > 0 ? Math.floor(d / 60) + ':' + String(Math.floor(d % 60)).padStart(2, '0') : '');
-  root.EdMusicLogic = { APP, AUDIUS, GENRES, licence, credit, fileName, fromAudius, fromMixter, fromOpenverse, mixFree, mmss, httpUrl };
+  root.EdMusicLogic = { APP, AUDIUS, GENRES, licence, credit, fileName, fromAudius, fromMixter, mixFree, mmss, httpUrl };
   if (typeof module !== 'undefined') module.exports = root.EdMusicLogic;
 })(typeof window !== 'undefined' ? window : globalThis);
