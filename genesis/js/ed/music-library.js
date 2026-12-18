@@ -80,7 +80,7 @@
   }
   function text(node, value) { if (node) node.textContent = value == null ? '' : String(value); }
 
-  let activeTrack = null, audio = null, currentProvider = 'audius', dockRefs = null;
+  let activeTrack = null, audio = null, currentProvider = 'audius', dockRefs = null, playbackSequence = 0;
   function getAudio() {
     if (audio) return audio;
     audio = new Audio();
@@ -114,6 +114,7 @@
     }
   }
   async function playTrack(track) {
+    const sequence = ++playbackSequence;
     const provider = providers[currentProvider];
     const normal = track && track.raw ? track : root.EdAudius.normaliseTrack(track);
     if (!normal) throw new Error('This track could not be loaded.');
@@ -121,8 +122,11 @@
     if (!permitted.allowed) throw new Error(permitted.reason || 'This track cannot be previewed.');
     const editor = U && U.S && U.S.eng;
     if (editor && editor.playing) { editor.pause(); if (U.updPlay) U.updPlay(); }
-    const player = getAudio();
     const url = await provider.getStreamUrl(normal.id, { preview: true });
+    /* Ignore a late response if the user has picked another track or started
+       timeline playback while this catalogue request was in flight. */
+    if (sequence !== playbackSequence) return null;
+    const player = getAudio();
     try { player.pause(); } catch (_) { /* ignore */ }
     player.crossOrigin = 'anonymous';
     player.src = url;
@@ -130,10 +134,11 @@
     touchRecent(normal);
     updateDock();
     await player.play();
-    updateDock();
+    if (sequence === playbackSequence) updateDock();
     return normal;
   }
   function stopPlayback() {
+    playbackSequence++;
     if (!audio) return;
     audio.pause();
     audio.currentTime = 0;
