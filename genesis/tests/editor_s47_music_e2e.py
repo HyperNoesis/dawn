@@ -110,13 +110,13 @@ with sync_playwright() as p:
 
     page.evaluate("()=>{EdUI.S.tool='audio';EdUI.renderSheet()}")
     page.wait_for_selector("button:has-text('Import audio file')")
+    check("voiceover option remains available", page.locator("button:has-text('Record voiceover')").count() == 1)
     n = page.evaluate(clip_count)
     with page.expect_file_chooser() as audio_chooser:
         page.click("button:has-text('Import audio file')")
     audio_chooser.value.set_files([wav])
     page.wait_for_function(f"({clip_count})() === {n + 1}", timeout=15000)
     check("separately licensed local audio still imports to the editor timeline", True)
-    check("voiceover option remains available", page.locator("button:has-text('Record voiceover')").count() == 1)
     check("no ccMixter or Openverse API calls", not any("ccmixter" in u.lower() or "openverse" in u.lower() for u in calls))
     check("no browser page errors", not errors, errors[:3])
     browser.close()
