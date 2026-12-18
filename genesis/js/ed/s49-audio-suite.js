@@ -183,7 +183,9 @@
       objectUrl=URL.createObjectURL(blob);
       urls=await separator.separate(objectUrl);
       if(!Array.isArray(urls)||!urls.length) throw new Error('The model did not return a separated stem.');
-      const response=await fetch(urls[0]); if(!response.ok) throw new Error('Could not read the separated audio.');
+      /* MDXSeparator writes secondary first and primary second. For KARA_2 the primary is the instrumental stem. */
+      const primaryStemUrl=urls.length>1?urls[1]:urls[0];
+      const response=await fetch(primaryStemUrl); if(!response.ok) throw new Error('Could not read the separated audio.');
       const out=await response.blob();
       const name=kind==='vocals'?'Isolated vocals.wav':'Instrumental (vocals removed).wav';
       const count=await U.importBlobs([{blob:out,name}],{audio:true,at:clip.start});
@@ -208,7 +210,7 @@
       button('Fit music to video',fitMusic,'Loop or trim the selected track with clean fades.'),
       button('Reduce room echo',reduceRoomTail,'Experimental tail suppression; keeps the original unchanged.'),
       h('button',{class:'btn audio-suite-action',disabled:true,title:'Model-weight commercial-use terms are not sufficiently verified.'},h('span',null,'Vocal isolation'),h('small',{class:'mut'},'Unavailable pending model-weight licence verification.')),
-      button('Remove vocals / karaoke',()=>separate('instrumental'),'Downloads the karaoke model on first use (~30 MB). Runs locally.'),
+      button('Remove vocals / karaoke',()=>separate('instrumental'),'Downloads the MIT karaoke model on first use (~53 MB). Keeps backing vocals; runs locally.'),
       h('p',{class:'mut small'},'Vocal removal uses web-audio-separation (MIT) with the UVR karaoke model whose published licence is MIT. The separate vocal-isolation model remains disabled pending a clear commercial-use determination. Model files are downloaded on demand and cached by the browser. Room-tail reduction is a lightweight DSP treatment, not studio-grade dereverberation.')
     );
     body.append(section);
