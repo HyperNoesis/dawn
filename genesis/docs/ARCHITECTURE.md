@@ -11,8 +11,7 @@ Camera (getUserMedia)
   -> optional: MediaRecorder -> downloadable .webm
 ```
 
-Nothing here requires an API key, a server, or a monthly bill. It runs by
-opening index.html in a browser.
+Camera capture and local compositing remain on-device. Optional AI image generation uses the separate authenticated Genesis image gateway and requires a configured server-side provider account.
 
 ## What's NOT built yet, on purpose (per the "no fake demo" rule)
 
@@ -26,7 +25,7 @@ These are visible in the UI as disabled/labeled-honest, not faked:
 
 Text-to-environment generation and live streaming are no longer on this
 list — both are real:
-- Text-to-environment: Pollinations.ai (free, no key). See docs/MODEL_PROVIDER.md.
+- Text-to-image and environment generation: GenesisAI.image -> the authenticated Genesis image gateway -> Cloudflare Workers AI running FLUX.2 Klein 4B. Provider credentials remain server-side.
 - Live streaming: WHIP publisher in js/providers/stream-provider.js. Real
   WebRTC out, but it is not RTMP — it needs a WHIP-compatible ingest URL
   (self-hosted MediaMTX/OvenMediaEngine are the free path; Cloudflare
