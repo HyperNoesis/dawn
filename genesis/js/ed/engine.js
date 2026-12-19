@@ -249,10 +249,27 @@
   };
   /* F071: an adjustment layer re-draws what is already on screen through its own colour settings */
   P._adjust = function (c, t) {
+    if (c.spot) return this._spot(c, t);
     const w = this.w, h = this.h; if (!this.A || this.A.cv.width !== w || this.A.cv.height !== h) this.A = mk(w, h);
     this.A.x.clearRect(0, 0, w, h); this.A.x.drawImage(this.cv, 0, 0);
     if (!this._layer(c, t, this.L[0])) return; this._tfx(c, t, this.L[0]); delete this.boxes[c.id];
     const x = this.x; x.save(); x.globalAlpha = clamp(M.propAt(c, 'o', t - c.start), 0, 1); x.globalCompositeOperation = 'source-atop'; x.drawImage(this.L[0].cv, 0, 0); x.restore();
+  };
+  /* Step 3.19 F536/F537: a blur or pixelate patch that sits where tf.x and tf.y put it (so tracking and keyframes move it) and hides what is under it */
+  P._spot = function (c, t) {
+    const w = this.w, h = this.h, sp = c.spot, lt = t - c.start; if (!this.A || this.A.cv.width !== w || this.A.cv.height !== h) this.A = mk(w, h);
+    const A = this.A; A.x.clearRect(0, 0, w, h); A.x.drawImage(this.cv, 0, 0);
+    const cx = w / 2 + M.propAt(c, 'x', lt) * w, cy = h / 2 + M.propAt(c, 'y', lt) * h, k = M.propAt(c, 's', lt), rx = Math.max(2, (sp.w || 0.2) * k * w / 2), ry = Math.max(2, rx * (sp.ar || 1)), amt = clamp((sp.amt == null ? 60 : sp.amt) / 100, 0, 1);
+    const K = this.K, kx = K.x; kx.setTransform(1, 0, 0, 1, 0, 0); kx.globalCompositeOperation = 'source-over'; kx.globalAlpha = 1; kx.filter = 'none'; kx.clearRect(0, 0, w, h);
+    if (sp.kind === 'pixel') {
+      const cell = Math.max(2, (4 + amt * 40) * this._u()), sw = Math.max(1, Math.ceil(2 * rx / cell)), sh = Math.max(1, Math.ceil(2 * ry / cell));
+      if (!this._P) this._P = mk(64, 64); const Pp = this._P; Pp.cv.width = sw; Pp.cv.height = sh; Pp.x.imageSmoothingEnabled = true; Pp.x.clearRect(0, 0, sw, sh);
+      Pp.x.drawImage(A.cv, cx - rx, cy - ry, rx * 2, ry * 2, 0, 0, sw, sh); kx.imageSmoothingEnabled = false; kx.drawImage(Pp.cv, 0, 0, sw, sh, cx - rx, cy - ry, rx * 2, ry * 2); kx.imageSmoothingEnabled = true;
+    } else { kx.filter = 'blur(' + (4 + amt * 36) * this._u() + 'px)'; kx.drawImage(A.cv, 0, 0); kx.filter = 'none'; }
+    const fe = clamp((sp.feather == null ? 25 : sp.feather) / 100, 0, 1) * Math.min(rx, ry) * 0.6;
+    kx.globalCompositeOperation = 'destination-in'; if (fe >= 0.5) kx.filter = 'blur(' + fe.toFixed(1) + 'px)'; kx.fillStyle = '#000'; kx.beginPath();
+    if (sp.shape === 'rect') kx.rect(cx - rx, cy - ry, rx * 2, ry * 2); else kx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); kx.fill(); kx.filter = 'none'; kx.globalCompositeOperation = 'source-over';
+    const x = this.x; x.save(); x.globalAlpha = clamp(M.propAt(c, 'o', lt), 0, 1); x.drawImage(K.cv, 0, 0); x.restore(); delete this.boxes[c.id];
   };
   P._src = function (c, t) {
     if (c.type === 'compound') { const n = this._nests && this._nests.get(c.id); return n ? n.out.cv : null; }

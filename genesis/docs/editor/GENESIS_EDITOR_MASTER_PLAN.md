@@ -883,16 +883,16 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 **Done when:** all 5 items meet the definition of done in Part 1
 
-### [ ] Step 3.19: Tracking
+### [~] Step 3.19: Tracking (2026-12-19: built, checked in headless Chromium; phone and desktop checks to do, see PROGRESS.md)
 
 *Build with:* Point, box and segmentation trackers writing keyframes the user can edit
 
-- [ ] F533 Track object
-- [ ] F534 Attach text to track
-- [ ] F535 Attach sticker to track
-- [ ] F536 Attach mask or blur to track
-- [ ] F537 Face auto-blur for privacy
-- [ ] F540 Manual track correction
+- [~] F533 Track object
+- [~] F534 Attach text to track
+- [~] F535 Attach sticker to track
+- [~] F536 Attach mask or blur to track
+- [~] F537 Face auto-blur for privacy
+- [~] F540 Manual track correction
 
 **Done when:** all 6 items meet the definition of done in Part 1
 
