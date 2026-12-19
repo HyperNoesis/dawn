@@ -147,6 +147,13 @@
   }
   async function init(){
     const user=await V.renderNav('image');if(!user)return;
+    const query = new URLSearchParams(root.location.search || '');
+    const incomingPrompt = query.get('prompt');
+    const incomingRatio = query.get('ratio');
+    const incomingStyle = query.get('style');
+    if (incomingPrompt) $('isPrompt').value = incomingPrompt.slice(0, 1000);
+    if (incomingRatio && RATIOS[incomingRatio]) $('isRatio').value = incomingRatio;
+    if (incomingStyle && STYLES.some(s => s.id === incomingStyle)) activeStyle = incomingStyle;
     $('isPrompt').addEventListener('input',count);
     $('isAddRefs').addEventListener('click',()=>$('isFiles').click());
     $('isFiles').addEventListener('change',e=>{addFiles(e.target.files);e.target.value='';});
