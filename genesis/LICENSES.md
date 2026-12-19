@@ -16,7 +16,7 @@ projects' own repos/model cards as found in research on 30 Sep 2026.
 
 | MatAnyone / MatAnyone 2 | S-Lab licence, non-commercial | No, unless you get written permission from the authors. NOT included in the app. v0.82: only reachable in server/studio-export as `--engine matanyone2` (fetch with WITH_MATANYONE2=1), labelled reference/benchmark only. Beeble (beeble.ai) states it runs MatAnyone under a direct licence agreement, so a commercial licence from the authors exists as a route. Do not use its output in a paid service without that |
 | onnxruntime-web | Not checked in this research | Verify before launch |
-| AI-generated scene images (Pollinations.ai "Create World") | Not checked | Read their terms for commercial use of generated images before you sell scenes |
+| FLUX.2 Klein 4B image model | Apache License 2.0 (model); Cloudflare Workers AI service terms also apply | Confirm Cloudflare service terms and output-use rules before commercial release |
 
 ## Why this matters
 Advanced Adaptive is the automatic route: it starts with a device-appropriate local matte, then benchmarks UltraMatte (PP-MattingV2 + EdgeTAM + boundary tiles), Hybrid, and PP-MattingV2. MODNet and MediaPipe remain bootstrap/fallback paths. RVM is not an automatic candidate; it is only selected explicitly, and its GPL-3.0 obligations still need review for a closed-source paid distribution. The live route does not include custom Genesis MatteNet weights: the MatteNet document is a specification only.
