@@ -18,7 +18,7 @@ in `app.js`.
 | Provider | Status | Cost |
 |---|---|---|
 | Static gradients / user-uploaded image | ACTIVE | $0 |
-| Text-to-image API | NOT CONNECTED | Typically cents per generated image, varies by provider — get current pricing before wiring in |
+| FLUX.2 Klein 4B via Genesis image gateway | CODE INTEGRATED · SERVICE CONFIG REQUIRED | Cloudflare Workers AI; app-side daily usage guards apply, subject to Cloudflare account configuration |
 
 ## Livestreaming
 
