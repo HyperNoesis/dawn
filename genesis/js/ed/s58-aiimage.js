@@ -137,20 +137,5 @@
     body.append(note('Made with FLUX.2 [klein] 4B by Black Forest Labs (Apache 2.0), run by Genesis AI. Beta: it will keep improving.', 'small'));
   }
 
-  /* ---------- hooks into the Genesis AI panel ---------- */
-  const hubCard = () => h('button', { class: 'gx-card', type: 'button', 'data-feature': 'image', onclick: () => go('image') }, h('span', { class: 'gx-cico' }, ico('image', 24)),
-    h('span', { class: 'gx-ctext' }, h('b', null, 'AI Image ', beta()), h('span', null, 'Make a picture from words, change a frame, or combine up to four pictures.'), h('em', null, 'Needs AI · Beta')), ico('chev', 18));
-  const bridge = () => h('div', { class: 'ai-bridge' }, sect('AI backdrop', 'Beta'), note('Want a real picture instead of a designed one? Describe it and AI makes one.', 'small'),
-    h('button', { class: 'btn', type: 'button', 'data-act': 'bd-aiimage', onclick: () => { const B = EC.ST.back || {}; if (B.desc && !ST.prompt) ST.prompt = B.desc; ST.style = 'studio'; if (B.ratio) ST.ratio = B.ratio; go('image'); } }, aiLabel('Backdrop'), beta()));
-  const P = U.PANELS.genai, origBuild = P.build, origTitle = P.title;
-  P.title = function () { return EC.ST.view === 'image' ? 'AI Image' : origTitle.apply(this, arguments); };
-  P.build = function (body) {
-    if (EC.ST.view === 'image') { body.classList.add('gx', 'ai'); view(body); return; }
-    origBuild.apply(this, arguments);
-    if (EC.ST.view === 'hub') { const a = body.querySelector('[data-feature="backdrop"]'); if (a && !body.querySelector('[data-feature="image"]')) a.after(hubCard()); }
-    else if (EC.ST.view === 'backdrop' && !EC.ST.busy) body.append(bridge());
-  };
-  /* Other tools (the agent, thumbnails) can open it with words already filled in: EdAIImage.open({ prompt, ratio, style }). */
-  function openWith(o) { o = o || {}; if (o.prompt) ST.prompt = String(o.prompt).slice(0, 600); if (o.ratio) ST.ratio = o.ratio; if (o.style) ST.style = o.style; EC.ST.view = 'image'; EC.ST.note = ''; U.openTool('genai'); }
-  root.EdAIImage = { ST, open: openWith, make, addFrame, addFiles, state };
+  /* Primary image creation now lives in the standalone Create workspace (image.html), not the Genesis AI assistant. */
 })(window);
