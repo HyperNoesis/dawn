@@ -33,7 +33,9 @@
       missing:'The image service URL is not configured in this build.',
       offline:'You are offline. Connect to the internet and try again.',
       down:'The Genesis image service is unavailable or waking up. Refresh and retry.',
-      off:'The FLUX image model is not configured on the server yet.',
+      missing_account_id:'The image server is missing CF_ACCOUNT_ID. Add your Cloudflare account ID to the genesis-signaling Render service.',
+      missing_api_token:'The image server is missing CF_API_TOKEN. Add its Cloudflare Workers AI token to the genesis-signaling Render service.',
+      off:'The image model is not enabled on the server yet.',
       budget:'Today’s free image allowance has been used. It resets daily.',
       sign_in:'Sign in to create images.',
       not_ready:'The Genesis image service is not configured yet.'
