@@ -1,0 +1,100 @@
+/* Genesis Editor Workbench v1 — responsive workspace layer. Existing editor panels and state remain authoritative. */
+.ew-dock { display: none; }
+.ew-dock[hidden] { display: none !important; }
+.ew-dock-heading { display: flex; flex-direction: column; gap: 5px; padding: 16px 14px 14px; border-bottom: 1px solid var(--line); min-width: 0; }
+.ew-eyebrow, .ew-dock-label, .ew-more-title { color: var(--mut); font-size: 11px; font-weight: 750; letter-spacing: .1em; }
+.ew-project-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 700; }
+.ew-project-meta { color: var(--mut); font-size: 12px; font-variant-numeric: tabular-nums; }
+.ew-dock-actions, .ew-dock-quick { display: grid; grid-template-columns: 1fr; gap: 6px; padding: 12px; }
+.ew-dock-section { padding: 10px 12px 2px; }
+.ew-dock-section .ew-dock-label { display: block; padding: 0 2px 8px; }
+.ew-dock-quick { padding: 0 0 10px; }
+.ew-action { display: flex; min-height: 44px; width: 100%; align-items: center; justify-content: flex-start; gap: 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--raised); color: var(--text); font: inherit; font-size: 13px; font-weight: 600; text-align: left; }
+.ew-action .ic { color: var(--mut); }
+.ew-action.primary { min-height: 48px; border-color: transparent; background: var(--key); color: var(--ink); }
+.ew-action.primary .ic { color: var(--ink); }
+.ew-assets-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 16px 14px 8px; border-top: 1px solid var(--line); }
+.ew-text-action { padding: 6px 2px; border: 0; background: none; color: var(--key); font: inherit; font-size: 12px; font-weight: 650; }
+.ew-assets-list { display: flex; flex-direction: column; gap: 2px; padding: 0 8px 18px; }
+.ew-asset-row { display: flex; align-items: center; gap: 9px; min-height: 44px; width: 100%; padding: 6px; border: 0; border-radius: 6px; background: transparent; color: var(--text); text-align: left; }
+.ew-asset-row:active { background: var(--raised); }
+.ew-asset-row > .ic { flex: 0 0 22px; color: var(--mut); }
+.ew-asset-copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ew-asset-copy b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 650; }
+.ew-asset-copy small, .ew-empty { color: var(--mut); font-size: 12px; }
+.ew-empty { margin: 8px 6px; line-height: 1.5; }
+.ew-more-menu { position: fixed; z-index: 90; display: flex; flex-direction: column; gap: 2px; max-height: min(52dvh, 420px); overflow: auto; padding: 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--raised); box-shadow: 0 12px 32px rgba(0,0,0,.34); }
+.ew-more-menu[hidden] { display: none !important; }
+.ew-more-title { padding: 7px 10px 8px; }
+.ew-more-menu .tool { display: flex; min-height: 44px; flex-direction: row; align-items: center; justify-content: flex-start; gap: 10px; padding: 8px 10px; border-radius: 6px; color: var(--text); text-align: left; font-size: 13px; }
+.ew-more-menu .tool:active, .ew-more-menu .tool.on { background: var(--wb-3); color: var(--key); }
+.ew-more-trigger { border-left: 1px solid var(--line) !important; margin-left: 4px; }
+#studio button:focus-visible, #editorMediaDock button:focus-visible, .ew-more-menu button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+@media (max-width: 640px) {
+  .tools .tool { min-height: 48px; min-width: 62px; padding: 7px 7px 5px; font-size: 12px; }
+  .tools .tool > .ic { width: 24px; height: 24px; }
+  .sheet { max-height: 40dvh; }
+  .sheet-open .studio { --tlh: 92px; }
+  .sh-head { min-height: 38px; }
+  .ew-more-menu { max-width: calc(100vw - 24px); }
+}
+@media (min-width: 980px) {
+  .studio {
+    --tlh: 252px;
+    grid-template-columns: 76px minmax(0, 1fr) 356px;
+    grid-template-rows: auto minmax(0, 1fr) auto var(--tlh);
+    grid-template-areas: "top top top" "tools stage side" "trans trans side" "tl tl tl";
+  }
+  .studio .tools {
+    grid-area: tools;
+    display: flex !important;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 4px;
+    overflow-x: hidden;
+    overflow-y: auto;
+    padding: 10px 6px;
+    border-top: 0;
+    border-right: 1px solid var(--line);
+    border-radius: 0;
+  }
+  .studio .tools .tool { min-width: 0; width: 100%; min-height: 48px; flex-direction: column; gap: 4px; padding: 6px 2px; font-size: 11px; }
+  .studio .sheet {
+    grid-area: side;
+    display: flex !important;
+    flex-direction: column;
+    min-height: 0;
+    max-height: none;
+    border: 0;
+    border-left: 1px solid var(--line);
+    border-radius: 0;
+  }
+  .studio .sheet::before { display: none; }
+  .studio .sheet .sh-head { min-height: 48px; padding: 4px 12px 4px 16px; border-bottom: 1px solid var(--line); }
+  .studio .sheet .sh-body { min-height: 0; flex: 1; padding: 12px 14px 18px; }
+  .sheet-open .studio .tools { display: flex !important; }
+  .sheet-open .studio { --tlh: 252px; }
+  .studio .stage { min-width: 0; min-height: 0; }
+  .studio .trans { min-height: 54px; }
+  .ew-dock[hidden] { display: none !important; }
+}
+@media (min-width: 1200px) {
+  .studio {
+    grid-template-columns: 76px 244px minmax(360px, 1fr) 372px;
+    grid-template-rows: auto minmax(0, 1fr) auto var(--tlh);
+    grid-template-areas: "top top top top" "tools dock stage side" "trans trans trans side" "tl tl tl tl";
+  }
+  .ew-dock {
+    grid-area: dock;
+    display: flex;
+    min-height: 0;
+    flex-direction: column;
+    overflow: auto;
+    background: var(--wb-1);
+    border-right: 1px solid var(--line);
+  }
+  .ew-dock[hidden] { display: none !important; }
+  .ew-dock-actions { padding-bottom: 8px; }
+}
