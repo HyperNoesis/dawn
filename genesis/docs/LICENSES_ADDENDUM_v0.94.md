@@ -10,4 +10,5 @@
 | VideoMaMa++ | code/weights under review | Not available; watch |
 | SAM2 / EdgeTAM | Apache-2.0 | Mask guide only, not alpha |
 | MediaPipe, MODNet | Apache-2.0 | Fallbacks |
+| MediaPipe Pose (@mediapipe/pose 0.5.1675469404, lite model) | Apache-2.0 | Body effects (F467), vendored in vendor/mediapipe/pose |
 User trust: all matting runs on-device; no frames are uploaded.

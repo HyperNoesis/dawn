@@ -316,6 +316,7 @@
       }
     }
     x.filter = 'none';
+    if (c.body && root.EdBody) { x.save(); place(x); root.EdBody.draw(x, c, lt, dw, dh, cr); x.restore(); } /* F467 */
     if (c.lut && c.lut.id && root.EdGpu) this._lut(x, c);
     this._tone(x, a);
     if (c.grade && root.EdColour) root.EdColour.apply(x, c.grade, root.EdGpu);

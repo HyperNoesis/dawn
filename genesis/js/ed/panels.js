@@ -329,6 +329,7 @@
         const g = sc(); if (g) previewAt(g.c.start, 1500);
       } }, (root.EdPreviews ? root.EdPreviews.tile('fx', fx.id) : h('i', { class: 'fxd' })), h('span', null, fx.n)))));
       if (cur) fxControls(body, cur);
+      if (root.EdBody) { const vc = sc(); const v = vc && vc.c.type === 'video' ? vc.c : null; body.append(v ? root.EdBody.panel(v) : h('p', { class: 'mut' }, 'Body effects: select a video clip first.')); }
       if (cur) body.append(slider('Intensity', 0, 100, 1, () => (cur.fxi == null ? 65 : cur.fxi), (v) => { cur.fxi = v; }, (v) => Math.round(v) + '%'));
       body.append(h('p', { class: 'mut' }, cur ? 'Drag the effect’s edges on the timeline to choose where it starts and ends.' : 'An effect is added at the playhead and applies to everything beneath it.'));
     }

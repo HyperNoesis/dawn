@@ -830,15 +830,15 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 **Done when:** all 7 items meet the definition of done in Part 1
 
-### [ ] Step 3.14: Video effects
+### [~] Step 3.14: Video effects (2026-12-19: built, checked in headless Chromium; phone and desktop checks to do, see PROGRESS.md)
 
 *Build with:* Effect manifest (JSON) + WGSL/GLSL shader; same file drives preview tile and export
 
-- [ ] F463 Weather family: rain, snow, fog, sparks
-- [ ] F465 Comic, sketch, halftone, posterise
-- [ ] F466 Neon edges and subject echo
-- [ ] F467 Body effects (follow pose)
-- [ ] F469 Photo effects: 3D depth motion
+- [~] F463 Weather family: rain, snow, fog, sparks
+- [~] F465 Comic, sketch, halftone, posterise
+- [~] F466 Neon edges and subject echo
+- [~] F467 Body effects (follow pose)
+- [~] F469 Photo effects: 3D depth motion
 
 **Done when:** all 5 items meet the definition of done in Part 1
 

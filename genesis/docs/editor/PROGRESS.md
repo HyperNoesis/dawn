@@ -334,3 +334,10 @@ Plan ticks "[~]" mean built and tested in headless Chromium, not yet on a phone.
 - F584: 120 fps in the Export panel, shown only when the phone's encoder supports it at that size. Checked headless: 1 s export is 120/1 fps, 120 frames.
 - F599: Export > Transparent background saves PNG frames in a ZIP (cap 900 frames, sound not included). Checked: corners alpha 0, sticker opaque. WebM/VP9 alpha not offered: this Chromium cannot encode it and the bundled muxer drops alpha data.
 - Shell cache v339.
+## 2026-12-19: Step 3.14 Video effects
+- F463: Rain, Snowfall and Fog were already in the GPU library; added Sparks. All four now sit in a Weather group (library is 73 effects). F465: Comic, Pencil Sketch, Halftone and Posterize were already there; the new test draws each one and checks the picture changes.
+- F466: Neon Edges was already there. New: Subject Echo (up to 6 fading copies behind the picture). It shows where the layer has see-through areas: a cut-out subject, or a clip smaller than the screen. On a full, opaque frame it does nothing visible. The copies are spatial, not past frames.
+- F467: new body effects (Neon skeleton, Hand sparks, Halo) in the Effects panel for a selected video. MediaPipe Pose (lite) is vendored in `vendor/mediapipe/pose` (npm @mediapipe/pose 0.5.1675469404, Apache-2.0; hashes in `MODELS.sha256`), read once at 8 samples a second and kept on the clip (`c.body`), drawn with the picture in `js/ed/s51-body.js`, so preview and export agree. Needs a clip with one person, steady speed, up to 60 s.
+- F469: 3D depth motion for photos is the 3D zoom built in step 3.8 (`js/ed/s45-motion.js`); no new code. Depth there comes from the tapped subject, not a depth model.
+- Checked: `tests/editor_s51_fx_e2e.py` (headless Chromium, phone width, includes export). The pose was read from a real photo (NASA astronaut, public domain, from scikit-image): nose and shoulders found; the lower body and hands are out of frame, so Hand sparks were tested with a made-up wrist path, not a real hand.
+- Not done: real hands and full-body footage; a pose model heavier than lite; phone and desktop checks.
