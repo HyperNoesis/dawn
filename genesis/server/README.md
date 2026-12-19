@@ -67,3 +67,22 @@ The relay itself keeps incoming clips in memory while forwarding them. A
 self-hosted worker necessarily writes its temporary working files to disk and
 removes them after completion, cancellation or expiry. Review the selected
 upstream provider's own retention policy before enabling it for customer clips.
+
+## AI gateway (Claude API)
+
+`ai-gateway.js` runs inside the same process as the signalling and music routes. It is the only place the Claude API key exists.
+
+Set these on the Render service (Environment tab). Never put the key in `js/config.js`, in the repo or in a chat:
+
+| Variable | What |
+|---|---|
+| `ANTHROPIC_API_KEY` | The key. Required. |
+| `SUPABASE_URL`, `SUPABASE_ANON_KEY` | Same values the app uses; the gateway checks each caller's sign-in with them. |
+| `AI_BUDGET_USD` | Soft spend cap (default 150). |
+| `AI_DAILY_PER_USER` | Requests per person per day (default 40). |
+| `AI_PRICES` | Optional JSON of USD per million tokens per model; unset models are priced high on purpose. |
+| `AI_MODEL_FAST`, `AI_MODEL_SMART` | Defaults `claude-haiku-5-5`, `claude-sonnet-5-5`. |
+
+Also set a spend limit on the workspace in the Anthropic Console: that is the hard stop, because a free host forgets the running total when it restarts.
+
+Check: `GET /api/ai/health` returns `{"ok":true,"ready":true,...}` once the key is set. Front end: `js/services/genesis-ai.js` (`GenesisAI.complete({ task, prompt })`). Tests: `npm test`.

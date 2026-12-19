@@ -1,0 +1,22 @@
+'use strict';
+const assert = require('assert');
+global.VS = { config: { signalingUrl: 'wss://genesis-signaling.onrender.com' }, auth: { getAccessToken: async () => 'tok-abcdefghijklmnopqrstuvwxyz' } };
+const AI = require('../../js/services/genesis-ai.js');
+assert.strictEqual(AI.gatewayUrl(), 'https://genesis-signaling.onrender.com', 'derived from the signalling server');
+VS.config.aiGatewayUrl = 'https://ai.example/'; assert.strictEqual(AI.gatewayUrl(), 'https://ai.example'); delete VS.config.aiGatewayUrl;
+const resp = (status, body) => ({ ok: status >= 200 && status < 300, status, json: async () => body });
+(async () => {
+  let seen = null;
+  const f = async (url, o) => { seen = { url, o }; return url.endsWith('/health') ? resp(200, { ok: true, ready: true, budgetLeft: true, tasks: ['assist'] }) : resp(200, { ok: true, text: 'hi', json: { a: 1 }, usage: { in: 1, out: 2 }, remainingToday: 5, model: 'm' }); };
+  assert.strictEqual(await AI.available({ fetch: f, fresh: true }), true);
+  const r = await AI.complete({ task: 'assist', prompt: 'x', json: true, fetch: f });
+  assert.deepStrictEqual(r.json, { a: 1 }); assert.strictEqual(seen.o.headers.Authorization, 'Bearer tok-abcdefghijklmnopqrstuvwxyz'); assert.strictEqual(JSON.parse(seen.o.body).task, 'assist');
+  assert(!/sk-ant|x-api-key/i.test(JSON.stringify(seen)), 'no API key on the client');
+  const bad = (status, body) => AI.complete({ task: 'assist', prompt: 'x', fetch: async () => resp(status, body) }).then(() => assert.fail('should throw'), (e) => e);
+  let e = await bad(429, { ok: false, code: 'daily_limit', error: 'used up' }); assert.strictEqual(e.code, 'daily_limit'); assert.strictEqual(e.message, 'used up');
+  e = await bad(402, { ok: false, code: 'budget', error: 'b' }); assert.strictEqual(e.code, 'budget');
+  e = await AI.complete({ task: 'assist', prompt: 'x', fetch: async () => { throw new Error('net'); } }).catch((x) => x); assert.strictEqual(e.code, 'offline');
+  VS.auth.getAccessToken = async () => null; e = await AI.complete({ task: 'assist', prompt: 'x', fetch: f }).catch((x) => x); assert.strictEqual(e.code, 'sign_in', 'no session means no call');
+  const off = await AI.check({ fetch: async () => resp(200, { ok: true, ready: false }), fresh: true }); assert.strictEqual(off.ready, false); assert.strictEqual(off.reason, 'off');
+  console.log('genesis-ai client: gateway address, sign-in, error codes and no-key tests passed');
+})().catch((x) => { console.error(x); process.exit(1); });
