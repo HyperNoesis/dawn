@@ -809,7 +809,7 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 *Build with:* Provider interface; open models on device, premium voices on server
 
 - [ ] F386 Text to speech
-- [ ] F387 Multiple languages
+- [~] F387 Multiple languages (preview: 15 Piper voices, 12 languages, on the device; no Yoruba, Hausa or Igbo; see PROGRESS.md)
 - [ ] F388 Voice list with preview
 - [ ] F389 Speed and pitch of voice
 - [ ] F391 Turn all captions into speech

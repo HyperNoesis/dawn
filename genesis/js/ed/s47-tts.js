@@ -3,39 +3,46 @@
    Voices run on this device (Kokoro-82M). The audio lands on the timeline as ordinary audio clips, so trim, volume, mix and export all work on it. */
 (function (root) {
   'use strict';
-  const U = root.EdUI, L = root.EdTTSLogic;
+  const U = root.EdUI, L = root.EdTTSLogic, X = () => root.EdLangVoices || null;
   if (!U || !L || !U.PANELS) return;
   const { S, M, h, edit, toast, PANELS } = U, sect = U.ui.sect;
-  const READY = 'genesis.tts.ready', PREF = 'genesis.tts';
+  const READY = 'genesis.tts.ready', READY_L = 'genesis.tts.ready.', PREF = 'genesis.tts', PREVIEW = 'genesis.tts.preview';
   const lsGet = (k) => { try { return localStorage.getItem(k); } catch (_) { return null; } };
   const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (_) { /* not saved */ } };
 
   /* ---------- state the person keeps between sessions ---------- */
-  const st = { voice: L.DEFAULT_VOICE, speed: 1, pitch: 0, fit: true, replace: true, text: '', accent: 'all', gender: 'all', busy: false, cancel: false, msg: '' };
-  try { const p = JSON.parse(lsGet(PREF) || '{}'); if (L.voiceById(p.voice)) st.voice = p.voice; st.speed = L.clampSpeed(p.speed || 1); st.pitch = L.clampPitch(p.pitch || 0); if (p.fit === false) st.fit = false; } catch (_) { /* defaults */ }
+  const st = { voice: L.DEFAULT_VOICE, speed: 1, pitch: 0, fit: true, replace: true, text: '', accent: 'all', gender: 'all', lang: 'all', preview: lsGet(PREVIEW) === '1', busy: false, cancel: false, msg: '' };
+  /* English voices (Kokoro) plus the other-language voices (Piper) that are offered: cleared ones, or all of them in preview */
+  const pool = () => L.VOICES.concat(X() ? X().offered(st.preview) : []);
+  const voiceOf = (id) => pool().find((v) => v.id === id) || null;
+  try { const p = JSON.parse(lsGet(PREF) || '{}'); if (voiceOf(p.voice)) st.voice = p.voice; st.speed = L.clampSpeed(p.speed || 1); st.pitch = L.clampPitch(p.pitch || 0); if (p.fit === false) st.fit = false; } catch (_) { /* defaults */ }
   const save = () => lsSet(PREF, JSON.stringify({ voice: st.voice, speed: st.speed, pitch: st.pitch, fit: st.fit }));
 
   /* ---------- the engine ---------- */
-  const E = { worker: null, pending: new Map(), n: 0, custom: null, cache: new Map() };
-  function call(msg, onProgress) {
-    if (!E.worker) {
-      E.worker = new root.Worker('js/ed/tts-worker.js');
-      E.worker.onmessage = (ev) => { const d = ev.data, p = E.pending.get(d.id); if (!p) return; if (d.progress) { if (p.on) p.on(d.progress); return; } E.pending.delete(d.id); if (d.error) p.rej(new Error(d.error)); else p.res(d); };
-      E.worker.onerror = (ev) => { const m = (ev && ev.message) || 'The voice engine stopped'; E.pending.forEach((p) => p.rej(new Error(m))); E.pending.clear(); try { E.worker.terminate(); } catch (_) { /* gone */ } E.worker = null; };
+  const E = { worker: null, lworker: null, pending: new Map(), n: 0, custom: null, cache: new Map() };
+  /* two engines: Kokoro (English) in tts-worker.js and Piper (other languages) in tts-lang-worker.js */
+  function call(msg, onProgress, lang) {
+    const key = lang ? 'lworker' : 'worker';
+    if (!E[key]) {
+      const w = E[key] = new root.Worker(lang ? 'js/ed/tts-lang-worker.js' : 'js/ed/tts-worker.js');
+      w.onmessage = (ev) => { const d = ev.data, p = E.pending.get(d.id); if (!p) return; if (d.progress) { if (p.on) p.on(d.progress); return; } E.pending.delete(d.id); if (d.error) p.rej(new Error(d.error)); else p.res(d); };
+      w.onerror = (ev) => { const m = (ev && ev.message) || 'The voice engine stopped'; E.pending.forEach((p) => p.rej(new Error(m))); E.pending.clear(); try { w.terminate(); } catch (_) { /* gone */ } E[key] = null; };
     }
-    return new Promise((res, rej) => { const id = ++E.n; E.pending.set(id, { res, rej, on: onProgress }); E.worker.postMessage(Object.assign({ id }, msg)); });
+    return new Promise((res, rej) => { const id = ++E.n; E.pending.set(id, { res, rej, on: onProgress }); E[key].postMessage(Object.assign({ id }, msg)); });
   }
-  const ready = () => !!E.custom || lsGet(READY) === '1';
-  /* first use asks before a large download; Low data mode asks too */
-  async function allow(what) {
-    if (ready()) return;
-    if (!(await U.confirmBox('Download the voices?', 'The voices download once (about 95 MB) and then work without a connection. ' + what, 'Download'))) throw new Error('cancelled');
-    if (root.EdNet) await root.EdNet.gate('The voices', 'about 95 MB');
+  const isLang = (id) => !!X() && X().isPiper(id);
+  const ready = (id) => !!E.custom || (isLang(id) ? lsGet(READY_L + id) === '1' : lsGet(READY) === '1');
+  /* first use asks before a large download; Low data mode asks too. Each other-language voice is its own download. */
+  async function allow(what, id) {
+    if (ready(id)) return;
+    const mb = isLang(id) ? X().DOWNLOAD_MB : 95;
+    if (!(await U.confirmBox('Download the voice?', 'This voice downloads once (about ' + mb + ' MB) and then works without a connection. ' + what, 'Download'))) throw new Error('cancelled');
+    if (root.EdNet) await root.EdNet.gate('The voice', 'about ' + mb + ' MB');
   }
   /* -> { samples: Float32Array, rate } */
   async function synth(text, voice, speed, onProgress) {
     const key = voice + '|' + speed + '|' + text, hit = E.cache.get(key); if (hit) return hit;
-    const r = E.custom ? await E.custom({ text, voice, speed, onProgress }) : await (async () => { const d = await call({ op: 'speak', text, voice, speed }, onProgress); lsSet(READY, '1'); return { samples: d.audio, rate: d.rate }; })();
+    const r = E.custom ? await E.custom({ text, voice, speed, onProgress }) : await (async () => { const lg = isLang(voice), d = await call({ op: 'speak', text, voice, speed }, onProgress, lg); lsSet(lg ? READY_L + voice : READY, '1'); return { samples: d.audio, rate: d.rate }; })();
     E.cache.set(key, r); if (E.cache.size > 24) E.cache.delete(E.cache.keys().next().value);
     return r;
   }
@@ -77,7 +84,7 @@
     text = String(text || '').trim(); if (!L.splitText(text).length) { msg.textContent = 'Type some words first.'; return; }
     if (st.busy) return; st.busy = true; btns.forEach((b) => { b.disabled = true; });
     try {
-      await allow(''); const r = await synth(text, st.voice, st.speed, (p) => { msg.textContent = p.text + (p.stage === 'download' ? ' ' + Math.round(p.pct * 100) + '%' : ''); });
+      await allow('', st.voice); const r = await synth(text, st.voice, st.speed, (p) => { msg.textContent = p.text + (p.stage === 'download' ? ' ' + Math.round(p.pct * 100) + '%' : ''); });
       await place([{ r, start: at, speed: 1, name: label(text) }]);
       msg.textContent = 'Added ' + spoken(r).toFixed(1) + ' seconds of speech at ' + at.toFixed(1) + 's. Select it to change volume or trim.'; if (S.tool === 'speech') U.renderSheet();
     } catch (e) { msg.textContent = e.message === 'cancelled' ? 'Nothing was downloaded.' : 'Could not make the speech: ' + (e && e.message ? e.message : e); } finally { st.busy = false; btns.forEach((b) => { b.disabled = false; }); }
@@ -92,7 +99,7 @@
     if (!plan.length) { msg.textContent = 'The captions have no words to say.'; return; }
     if (st.busy) return; st.busy = true; st.cancel = false; btns.forEach((b) => { b.disabled = true; });
     try {
-      await allow('');
+      await allow('', st.voice);
       const items = []; let over = 0, fast = 0;
       for (let i = 0; i < plan.length; i++) {
         if (st.cancel) throw new Error('stopped');
@@ -137,20 +144,25 @@
       const list = h('div', { 'data-voices': '1' });
       const fill = () => {
         list.textContent = '';
-        L.VOICES.filter((v) => (st.accent === 'all' || v.accent === st.accent) && (st.gender === 'all' || v.gender === st.gender)).forEach((v) => {
+        pool().filter((v) => (st.lang === 'all' || v.lang === st.lang) && (st.accent === 'all' || v.accent === st.accent) && (st.gender === 'all' || v.gender === st.gender)).forEach((v) => {
           const pv = h('button', { class: 'chip', 'data-act': 'voice-preview', 'data-voice': v.id, 'aria-label': 'Hear ' + v.name, onclick: async (e) => {
             e.stopPropagation(); if (st.busy) return; st.busy = true; pv.disabled = true;
-            try { await allow('Hearing a voice needs it.'); const r = await synth(L.SAMPLE, v.id, st.speed, (p) => { msg.textContent = p.text + (p.stage === 'download' ? ' ' + Math.round(p.pct * 100) + '%' : ''); }); msg.textContent = ''; await play(r); }
+            try { await allow('Hearing a voice needs it.', v.id); const r = await synth(v.engine === 'piper' ? X().sampleFor(v, L.SAMPLE) : L.SAMPLE, v.id, st.speed, (p) => { msg.textContent = p.text + (p.stage === 'download' ? ' ' + Math.round(p.pct * 100) + '%' : ''); }); msg.textContent = ''; await play(r); }
             catch (err) { msg.textContent = err.message === 'cancelled' ? 'Nothing was downloaded.' : 'Could not play the voice: ' + (err && err.message ? err.message : err); } finally { st.busy = false; pv.disabled = false; }
           } }, 'Hear');
           list.append(h('div', { class: 'vrow' + (st.voice === v.id ? ' on' : ''), 'data-row': v.id },
-            h('button', { class: 'vn', 'data-act': 'voice-pick', 'data-voice': v.id, 'aria-pressed': st.voice === v.id ? 'true' : 'false', onclick: () => { st.voice = v.id; save(); fill(); } }, h('b', null, v.name), h('small', null, (v.accent === 'US' ? 'American' : 'British') + ' · ' + v.gender)),
+            h('button', { class: 'vn', 'data-act': 'voice-pick', 'data-voice': v.id, 'aria-pressed': st.voice === v.id ? 'true' : 'false', onclick: () => { st.voice = v.id; save(); fill(); } }, h('b', null, v.name), h('small', null, (v.engine === 'piper' ? X().LANG_NAMES[v.lang] + ' (' + v.accent + ')' : v.accent === 'US' ? 'American' : 'British') + (v.gender ? ' · ' + v.gender : ''))),
             h('span', { class: 'tag' + (v.quality === 'Best' ? ' best' : '') }, v.quality), pv));
+        if (v.engine === 'piper') list.lastChild.setAttribute('data-lang', v.lang);
         });
       };
       const filt = (key, items) => h('div', { class: 'chips' }, items.map(([v, n]) => h('button', { class: 'chip' + (st[key] === v ? ' on' : ''), 'data-act': 'voice-filter', 'data-key': key, 'data-val': v, onclick: () => { st[key] = v; U.renderSheet(); } }, n)));
-      body.append(sect('Voice'), h('p', { class: 'mut small' }, ready() ? 'Voices are on this device and work offline.' : 'The voices download once (about 95 MB), then work without a connection.'),
-        filt('accent', [['all', 'All'], ['US', 'American'], ['UK', 'British']]), filt('gender', [['all', 'Any'], ['Female', 'Female'], ['Male', 'Male']]), list);
+      const langs = X() ? X().languages(st.preview) : [['en', 'English']], more = langs.length > 1;
+      body.append(sect('Voice'), h('p', { class: 'mut small' }, ready(st.voice) ? 'Voices are on this device and work offline.' : 'Each voice downloads once (about 95 MB for English, about ' + (X() ? X().DOWNLOAD_MB : 80) + ' MB for another language), then works without a connection.'),
+        more ? filt('lang', [['all', 'All languages']].concat(langs)) : '',
+        st.lang === 'all' || st.lang === 'en' ? filt('accent', [['all', 'All'], ['US', 'American'], ['UK', 'British']]) : '', filt('gender', [['all', 'Any'], ['Female', 'Female'], ['Male', 'Male']]), list);
+      if (X()) body.append(h('label', { class: 'row' }, h('input', { type: 'checkbox', 'data-tts-preview': '1', 'aria-label': 'Other languages (preview)', checked: st.preview ? 'checked' : null, onchange: (e) => { st.preview = e.target.checked; lsSet(PREVIEW, st.preview ? '1' : '0'); if (!st.preview && !voiceOf(st.voice)) st.voice = L.DEFAULT_VOICE; if (!st.preview) st.lang = 'all'; save(); U.renderSheet(); } }), ' Other languages (preview)'),
+        h('p', { class: 'mut small' }, 'Spanish, French, German, Italian, Portuguese, Hindi, Swahili, Arabic, Russian, Turkish, Chinese and Polish voices. They are still being checked by native speakers, so they may be wrong in places. Yoruba, Hausa and Igbo are not available yet.'));
       fill();
 
       /* F389 */
@@ -172,7 +184,10 @@
         body.append(sect('Captions to speech'), h('p', { class: 'mut small' }, 'Each caption is spoken from where it starts. Audio goes on its own tracks.'),
           h('label', { class: 'row' }, fit, ' Speed a line up (up to 1.5x) so it fits its caption'), h('label', { class: 'row' }, rep, ' Replace speech made from captions before'), h('div', { class: 'chips' }, go, stop));
         const lang = L.langCode(S.cap && S.cap.lang);
-        if (!L.hasVoiceFor(lang)) body.append(h('p', { class: 'mut small', 'data-tts-lang': '1' }, 'These captions look like ' + L.langName(lang) + '. The voices here speak English only, so they will read it with an English accent and mispronounce it.'));
+        const lk = X() ? X().langKey(S.cap && S.cap.lang) || lang : lang, cv = X() && lk && lk !== 'en' ? X().defaultVoiceFor(lk, st.preview) : null, cur = voiceOf(st.voice);
+        if (cv && !(cur && cur.lang === lk)) body.append(h('div', { class: 'row', 'data-tts-lang': '1' }, h('p', { class: 'mut small' }, 'These captions look like ' + L.langName(lk) + '. The selected voice speaks ' + (cur && cur.engine === 'piper' ? X().LANG_NAMES[cur.lang] : 'English') + '.'),
+          h('button', { class: 'chip', 'data-act': 'tts-use-lang-voice', onclick: () => { st.voice = cv; save(); U.renderSheet(); } }, 'Use the ' + L.langName(lk) + ' voice ' + voiceOf(cv).name)));
+        else if (!cv && lk && lk !== 'en' && !(X() && X().hasVoiceFor(lk, st.preview))) body.append(h('p', { class: 'mut small', 'data-tts-lang': '1' }, 'These captions look like ' + L.langName(lk) + (X() && X().LANG_NAMES[lk] ? '. Turn on "Other languages (preview)" above to pick a ' + L.langName(lk) + ' voice.' : '. There is no voice for it yet, so the voices here will read it with an English accent and mispronounce it.')));
       }
       body.append(msgEl);
     }
