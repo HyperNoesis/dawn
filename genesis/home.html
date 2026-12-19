@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="css/ui.css">
 <link rel="stylesheet" href="css/splash.css">
 <link rel="stylesheet" href="css/home-v2.css">
+<link rel="stylesheet" href="css/s55-agent.css">
 <link rel="stylesheet" href="css/creator-workflow.css">
 <script>(function(){try{var d=document.documentElement,s={};try{s=JSON.parse(localStorage.getItem('genesis.appearance.v1')||'{}')}catch(e){}var m=s.mode||'light',k=m==='system'?(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches):m==='dark',a=s.accent;if(!a||(a==='violet'&&!localStorage.getItem('genesis.atelier.v2')))a='amber';d.dataset.theme=k?'dark':'light';d.dataset.style=s.style||'atelier';d.dataset.accent=a;d.dataset.density=s.density||'creator';d.style.colorScheme=k?'dark':'light'}catch(e){}})()</script>
 <link rel="stylesheet" href="css/system-v3.css">
@@ -29,6 +30,13 @@
           <p id="greeting">Welcome</p>
           <h1>What are you making?</h1>
         </header>
+
+        <section class="hx-ask" aria-labelledby="hxAskH">
+          <div class="hx-ask-top"><img class="ag-logo" src="assets/genesis-q-blue.svg" width="44" height="44" alt="" draggable="false"><div><b id="hxAskH">Ask Genesis</b><span>Tell it what to do with your video. It shows a plan first.</span></div></div>
+          <form id="hxAskForm" autocomplete="off"><input id="hxAskInput" type="text" maxlength="400" placeholder="Tell Genesis what to do" aria-label="Ask Genesis AI" enterkeyhint="go"><button type="submit" aria-label="Send">↑</button></form>
+          <div class="hx-ask-chips"><button type="button" data-ask="Remove ums and dead air">Cut ums</button><button type="button" data-ask="Make shorts from this video">Make shorts</button><button type="button" data-ask="Make a thumbnail">Thumbnail</button><button type="button" data-ask="Write my post">Write my post</button></div>
+          <small>Opens the Editor on your video. Most things run on your device.</small>
+        </section>
 
         <nav class="hx-new" aria-label="Start">
           <a class="hx-big hx-big--key" href="studio.html?action=start&amp;new=1"><i data-ic="video"></i><span><b>New Studio Session</b><small>Set the scene, prepare and record</small></span></a>
@@ -173,5 +181,5 @@
 <script src="js/net-status.js"></script>
 <script src="js/first-run.js"></script>
 <script src="js/genesis-design.js"></script>
-<script src="js/system-ui.js"></script><script src="js/home-projects.js"></script></body>
+<script src="js/system-ui.js"></script><script src="js/home-projects.js"></script><script src="js/home-agent.js"></script></body>
 </html>

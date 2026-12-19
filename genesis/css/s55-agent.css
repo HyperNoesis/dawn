@@ -1,0 +1,41 @@
+/* Step 3.21: Genesis AI chat. Electric blue on charcoal. Scoped to .ag, .ag-fab and .hx-ask so nothing else changes. 44px touch targets. */
+:root{--ag-blue:#2F6BFF;--ag-blue-hi:#6EA5FF;--ag-blue-lo:#1F5BFF;--ag-ink:#0B1224}
+.ag-logo{display:block;flex:none;object-fit:contain;-webkit-user-drag:none;user-select:none}
+.ag-fab{flex:none;display:grid;place-items:center;width:44px;height:44px;margin:0 4px;padding:0;border-radius:50%;cursor:pointer;color:#fff;background:radial-gradient(circle at 30% 25%,#14213f,var(--ag-ink));border:2px solid var(--ag-blue);box-shadow:0 0 0 3px rgba(47,107,255,.16),0 0 18px rgba(47,107,255,.55);transition:transform .12s,box-shadow .2s;animation:agp 2.4s ease-in-out 3}
+.ag-fab:active{transform:scale(.94)}.ag-fab.on{box-shadow:0 0 0 4px rgba(110,165,255,.35),0 0 24px rgba(47,107,255,.8)}
+@keyframes agp{50%{box-shadow:0 0 0 7px rgba(47,107,255,.10),0 0 26px rgba(47,107,255,.85)}}
+@media (prefers-reduced-motion:reduce){.ag-fab{animation:none}}
+.tool.ag-tool .ic{color:var(--ag-blue-hi)}.tool.ag-tool.on{box-shadow:inset 0 -2px 0 var(--ag-blue)}
+
+.ag{display:flex;flex-direction:column;gap:12px;padding:6px 16px 24px;color:var(--text,#f3efe8)}
+.ag *{box-sizing:border-box}.ag>*{flex-shrink:0}
+.ag-head{display:flex;align-items:center;gap:12px}
+.ag-head>div{display:flex;flex-direction:column;gap:2px;min-width:0}.ag-head b{font-size:17px}.ag-head span{font-size:12.5px;color:var(--text-2,rgba(243,239,232,.62));line-height:1.35}
+.ag-list{display:flex;flex-direction:column;gap:12px;min-height:60px}
+.ag-empty{display:flex;flex-direction:column;gap:4px;padding:6px 2px}.ag-empty b{font-size:19px;line-height:1.2}.ag-empty span{font-size:13.5px;color:var(--text-2,rgba(243,239,232,.62));line-height:1.45}
+.ag-chips{display:flex;flex-wrap:wrap;gap:8px}.ag-chips .chip{min-height:40px;border-color:rgba(47,107,255,.4)}.ag-chips.small .chip{min-height:36px;font-size:12.5px}
+.ag-msg{display:flex;gap:9px;align-items:flex-start}.ag-msg.user{justify-content:flex-end}
+.ag-logo.dot{margin-top:6px;filter:drop-shadow(0 0 6px rgba(47,107,255,.6))}
+.ag-bubble{max-width:88%;padding:10px 13px;border-radius:16px;font-size:14px;line-height:1.45;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.09)}
+.ag-bubble p{margin:0}.ag-msg.user .ag-bubble{background:linear-gradient(160deg,var(--ag-blue),var(--ag-blue-lo));border-color:transparent;color:#fff;border-bottom-right-radius:5px}
+.ag-msg.bot .ag-bubble{border-bottom-left-radius:5px}.ag-think{color:var(--text-2,rgba(243,239,232,.62));animation:agt 1.2s ease-in-out infinite}@keyframes agt{50%{opacity:.4}}
+.ag-plan{display:flex;flex-direction:column;gap:8px;margin-top:9px}
+.ag-steps{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px}
+.ag-steps li{position:relative;padding:8px 10px 8px 28px;border-radius:11px;background:rgba(47,107,255,.10);border:1px solid rgba(47,107,255,.28);font-size:13.5px}
+.ag-steps li:before{content:"";position:absolute;left:11px;top:14px;width:8px;height:8px;border-radius:50%;background:var(--ag-blue-hi)}
+.ag-scope,.ag-note{margin:0;font-size:12.5px;color:var(--text-2,rgba(243,239,232,.62));line-height:1.4}.ag-ok{margin:0;font-size:13px;color:#8fe0b3}
+.ag-btns{display:flex;flex-wrap:wrap;gap:8px}.ag-btns .btn{min-height:44px}.ag .btn.key{background:linear-gradient(160deg,var(--ag-blue),var(--ag-blue-lo));border-color:transparent;color:#fff}
+.ag-bar{display:flex;gap:8px;align-items:center;position:sticky;bottom:0;z-index:2;margin:0 -16px;padding:10px 16px 8px;background:linear-gradient(to bottom,rgba(18,18,20,0),rgba(18,18,20,.96) 28%,#121214)}
+.ag-in{flex:1;min-height:46px;border-radius:23px;padding:0 16px;font-size:15px}.ag-in:focus{outline:2px solid var(--ag-blue);outline-offset:1px}
+.ag-send{flex:none;width:46px;height:46px;border-radius:50%;border:0;cursor:pointer;font-size:22px;font-weight:700;color:#fff;background:linear-gradient(160deg,var(--ag-blue),var(--ag-blue-lo));box-shadow:0 0 14px rgba(47,107,255,.5)}.ag-send:active{transform:scale(.93)}
+.ag-all{align-self:flex-start;min-height:40px;padding:0 4px;border:0;background:none;cursor:pointer;font:inherit;font-size:13px;font-weight:600;color:var(--ag-blue-hi)}
+
+/* home page entry */
+.hx-ask{display:flex;flex-direction:column;gap:12px;margin:2px 0 6px;padding:16px;border-radius:20px;background:linear-gradient(160deg,rgba(47,107,255,.16),rgba(11,18,36,.7));border:1px solid rgba(47,107,255,.45);box-shadow:0 0 32px rgba(47,107,255,.14)}
+.hx-ask-top{display:flex;align-items:center;gap:12px}.hx-ask-top .ag-logo{width:44px;height:46px;filter:drop-shadow(0 0 10px rgba(47,107,255,.7))}
+.hx-ask-top div{display:flex;flex-direction:column;gap:2px}.hx-ask-top b{font-size:18px}.hx-ask-top span{font-size:13px;color:rgba(243,239,232,.66);line-height:1.35}
+.hx-ask form{display:flex;gap:8px}.hx-ask input{flex:1;min-width:0;min-height:48px;padding:0 16px;border-radius:24px;font:inherit;font-size:15px;color:inherit;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14)}
+.hx-ask input:focus{outline:2px solid var(--ag-blue);outline-offset:1px}
+.hx-ask button[type=submit]{flex:none;width:48px;height:48px;border-radius:50%;border:0;cursor:pointer;font-size:22px;font-weight:700;color:#fff;background:linear-gradient(160deg,var(--ag-blue),var(--ag-blue-lo));box-shadow:0 0 16px rgba(47,107,255,.55)}
+.hx-ask-chips{display:flex;flex-wrap:wrap;gap:8px}.hx-ask-chips button{min-height:40px;padding:0 13px;border-radius:20px;cursor:pointer;font:inherit;font-size:12.8px;color:inherit;background:rgba(47,107,255,.14);border:1px solid rgba(47,107,255,.4)}
+.hx-ask small{font-size:12px;color:rgba(243,239,232,.55);line-height:1.4}
