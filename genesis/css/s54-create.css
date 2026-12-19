@@ -1,0 +1,43 @@
+/* Step 3.20: Genesis AI panel. Scoped to .gx so nothing else in the Editor changes. Charcoal and gold, 44px touch targets, no hard-coded page colours outside this file. */
+.gx{--gx-gold:var(--gold,#D6AD70);--gx-line:rgba(255,255,255,.09);--gx-card:rgba(255,255,255,.045);--gx-text:var(--text,#f3efe8);--gx-mut:var(--text-2,rgba(243,239,232,.62));display:flex;flex-direction:column;gap:12px;padding:2px 2px 28px;color:var(--gx-text)}
+.gx *{box-sizing:border-box}
+.gx-ic{display:inline-flex;flex:none;line-height:0}
+.gx-head{display:flex;flex-direction:column;gap:4px;padding:4px 2px 2px}
+.gx-eyebrow{display:inline-flex;align-items:center;gap:6px;font-size:11px;letter-spacing:.16em;font-weight:700;color:var(--gx-gold)}
+.gx-title{font-size:22px;line-height:1.15;font-weight:700;letter-spacing:-.01em}
+.gx-sub{font-size:13.5px;color:var(--gx-mut);line-height:1.4}
+.gx-status{display:flex;gap:11px;align-items:flex-start;padding:12px 14px;border:1px solid var(--gx-line);border-radius:14px;background:var(--gx-card)}
+.gx-status div{display:flex;flex-direction:column;gap:2px;min-width:0}.gx-status b{font-size:14px}.gx-status span{font-size:12.5px;color:var(--gx-mut);line-height:1.4}
+.gx-dot{flex:none;width:10px;height:10px;border-radius:50%;margin-top:5px;background:#777}.gx-dot.on{background:#46d18a;box-shadow:0 0 0 4px rgba(70,209,138,.16)}.gx-dot.off{background:#d96a5b}.gx-dot.wait{background:#b9a26f;animation:gxp 1.2s ease-in-out infinite}
+@keyframes gxp{50%{opacity:.35}}
+.gx-working{margin:0;font-size:13px;color:var(--gx-mut)}.gx-working b{color:var(--gx-text);font-weight:600}
+.gx-card{display:flex;align-items:center;gap:13px;width:100%;min-height:76px;padding:13px 14px;text-align:left;color:inherit;font:inherit;border:1px solid var(--gx-line);border-radius:16px;background:var(--gx-card);cursor:pointer;transition:border-color .15s,background .15s,transform .12s}
+.gx-card:active{transform:scale(.985)}.gx-card:hover{border-color:rgba(214,173,112,.45);background:rgba(214,173,112,.06)}
+.gx-cico{flex:none;display:grid;place-items:center;width:46px;height:46px;border-radius:13px;color:var(--gx-gold);background:rgba(214,173,112,.12);border:1px solid rgba(214,173,112,.28)}
+.gx-ctext{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}.gx-ctext b{font-size:15px}.gx-ctext>span{font-size:12.8px;line-height:1.4;color:var(--gx-mut)}.gx-ctext em{font-style:normal;font-size:11px;letter-spacing:.03em;color:var(--gx-gold)}
+.gx-consent{display:flex;gap:12px;align-items:flex-start;padding:12px 4px 0;font-size:13px;cursor:pointer}.gx-consent input{flex:none;width:22px;height:22px;margin-top:1px;accent-color:#D6AD70}.gx-consent span{display:flex;flex-direction:column;gap:2px}.gx-consent small{font-size:12px;color:var(--gx-mut);line-height:1.4}
+.gx-back{display:inline-flex;align-items:center;gap:4px;align-self:flex-start;min-height:44px;padding:0 12px 0 6px;margin-left:-4px;border:0;background:none;color:var(--gx-gold);font:inherit;font-weight:600;font-size:14px;cursor:pointer}
+.gx-busy{display:flex;flex-direction:column;align-items:center;gap:14px;padding:46px 20px;text-align:center;border:1px solid var(--gx-line);border-radius:16px;background:var(--gx-card)}.gx-busy p{margin:0;font-size:14px;line-height:1.45}
+.gx-sect{display:flex;flex-direction:column;gap:2px;margin-top:8px}.gx-sect b{font-size:15px}.gx-sect span{font-size:12.5px;color:var(--gx-mut);line-height:1.4}
+.gx-note{margin:0;font-size:13px;line-height:1.5;color:var(--gx-mut)}.gx-note.small{font-size:12px}.gx-note.ok{color:#8fe0b3}.gx-note.over{color:#ff8d7e}.gx-note.small.over{color:#ff8d7e}
+.gx-row{display:flex;flex-wrap:wrap;gap:8px}.gx-row .btn{flex:1 1 auto;min-height:44px}.gx .btn.big{min-height:50px;width:100%}.gx .btn[disabled]{opacity:.45}
+.gx .chips{display:flex;flex-wrap:wrap;gap:8px}.gx .chip{min-height:40px}
+.gx-clip{display:flex;gap:12px;padding:12px;border:1px solid var(--gx-line);border-radius:14px;background:var(--gx-card)}.gx-clip.on{border-color:rgba(214,173,112,.6);background:rgba(214,173,112,.07)}
+.gx-pick{flex:none;display:grid;place-items:center;width:30px;height:30px;margin:7px 0 0 2px;border-radius:50%;border:1.6px solid rgba(255,255,255,.35);background:none;color:#16130d;cursor:pointer}.gx-clip.on .gx-pick{background:var(--gx-gold);border-color:var(--gx-gold)}
+.gx-clip .gx-ctext{gap:5px}.gx-meta{font-size:12px;color:var(--gx-mut)}.gx-badge{margin-left:8px;padding:2px 7px;border-radius:99px;font-style:normal;font-size:10.5px;font-weight:700;letter-spacing:.04em;color:#16130d;background:var(--gx-gold)}
+.gx-why{font-size:12.5px;color:var(--gx-text);margin:0}.gx-warn{font-size:12px;color:#e8b06a}.gx-quote{font-size:12.5px;color:var(--gx-mut);line-height:1.45;font-style:italic}
+.gx-tag{display:inline-block;padding:3px 9px;border-radius:99px;font-size:11.5px;background:rgba(255,255,255,.07);color:var(--gx-mut)}.gx .chips.small{gap:6px}
+.gx-made{display:flex;align-items:center;gap:10px;width:100%;min-height:46px;padding:0 14px;border:1px solid var(--gx-line);border-radius:12px;background:var(--gx-card);color:inherit;font:inherit;text-align:left;cursor:pointer}.gx-made span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gx-made em{font-style:normal;color:var(--gx-gold);font-size:13px}
+.gx-sum{display:flex;flex-direction:column;gap:3px;padding:14px;border-radius:14px;border:1px solid rgba(214,173,112,.4);background:rgba(214,173,112,.08)}.gx-sum b{font-size:17px}.gx-sum span{font-size:12.8px;color:var(--gx-mut)}
+.gx-group{display:flex;flex-direction:column;gap:7px;padding:11px;border:1px solid var(--gx-line);border-radius:14px;background:var(--gx-card)}
+.gx-take{display:flex;flex-direction:column;gap:3px;width:100%;min-height:50px;padding:9px 12px;text-align:left;color:var(--gx-mut);font:inherit;font-size:12.8px;line-height:1.4;border:1px solid var(--gx-line);border-radius:11px;background:rgba(0,0,0,.18);cursor:pointer}.gx-take.keep{color:var(--gx-text);border-color:rgba(214,173,112,.65);background:rgba(214,173,112,.09)}
+.gx-tt{font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase}.gx-take.keep .gx-tt{color:var(--gx-gold)}
+.gx-opts{display:flex;flex-direction:column;gap:7px}.gx-opt{min-height:46px;padding:10px 13px;text-align:left;color:var(--gx-text);font:inherit;font-size:13.5px;line-height:1.35;border:1px solid var(--gx-line);border-radius:12px;background:var(--gx-card);cursor:pointer}.gx-opt.on{border-color:rgba(214,173,112,.7);background:rgba(214,173,112,.09)}
+.gx-lab{display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(--gx-mut)}
+.gx .txt.area{width:100%;min-height:150px;resize:vertical;line-height:1.5}
+.gx-recipes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.gx-rcp{display:flex;flex-direction:column;gap:5px;padding:5px;color:var(--gx-mut);font:inherit;font-size:11.5px;text-align:center;border:1.5px solid transparent;border-radius:12px;background:var(--gx-card);cursor:pointer}.gx-rcp img{display:block;width:100%;height:auto;aspect-ratio:16/9;border-radius:8px;object-fit:cover}.gx-rcp.on{border-color:var(--gx-gold);color:var(--gx-text)}
+.gx-cols{display:flex;flex-wrap:wrap;align-items:center;gap:10px}.gx-col{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--gx-mut)}.gx-col input{width:38px;height:38px;padding:0;border:1px solid var(--gx-line);border-radius:10px;background:none}
+.gx-prev{display:block;width:100%;height:auto;border-radius:14px;border:1px solid var(--gx-line);background:#000}
+.gx-frames{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.gx-frame{position:relative;padding:0;border:2px solid transparent;border-radius:11px;overflow:hidden;background:#000;cursor:pointer;aspect-ratio:16/10}.gx-frame img{display:block;width:100%;height:100%;object-fit:cover}.gx-frame.on{border-color:var(--gx-gold)}.gx-frame span{position:absolute;right:5px;bottom:5px;padding:2px 7px;border-radius:99px;font-size:11px;font-weight:700;color:#16130d;background:var(--gx-gold)}
+@media (min-width:700px){.gx-recipes{grid-template-columns:repeat(4,1fr)}.gx-frames{grid-template-columns:repeat(6,1fr)}}
+@media (prefers-reduced-motion:reduce){.gx-dot.wait{animation:none}.gx-card{transition:none}}
