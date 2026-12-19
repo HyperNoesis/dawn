@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Genesis — Create</title>
+<link rel="icon" href="assets/genesis-logo-atelier.png">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#111a26">
+<link rel="stylesheet" href="css/genesis-system.css">
+<link rel="stylesheet" href="css/atelier-tokens.css">
+<link rel="stylesheet" href="css/flat-v3.css">
+<link rel="stylesheet" href="css/ui.css">
+<link rel="stylesheet" href="css/system-v3.css">
+<link rel="stylesheet" href="css/ai-image-studio.css">
+<script>(function(){try{var d=document.documentElement,s={};try{s=JSON.parse(localStorage.getItem('genesis.appearance.v1')||'{}')}catch(e){}var m=s.mode||'light',k=m==='system'?(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches):m==='dark',a=s.accent;if(!a||(a==='violet'&&!localStorage.getItem('genesis.atelier.v2')))a='amber';d.dataset.theme=k?'dark':'light';d.dataset.style=s.style||'atelier';d.dataset.accent=a;d.dataset.density=s.density||'creator';d.style.colorScheme=k?'dark':'light'}catch(e){}})()</script>
+</head>
+<body class="image-studio-page">
+<div class="app-shell">
+  <a class="skip-link" href="#mainContent">Skip to main content</a>
+  <div id="nav-root"></div>
+  <main class="main-content" id="mainContent" role="main">
+    <div class="is-wrap">
+      <header class="is-hero">
+        <div>
+          <p class="is-eyebrow">GENESIS CREATE · IMAGE STUDIO</p>
+          <h1>Make something visual.</h1>
+          <p>Create from a prompt, transform a reference picture, or combine several images. Image creation has its own workspace—separate from the assistant.</p>
+        </div>
+        <span class="is-beta"><i></i><span>FLUX.2 Klein · Beta</span></span>
+      </header>
+      <div class="is-layout">
+        <section class="is-panel" aria-label="Image creation controls">
+          <div class="is-field">
+            <label class="is-label" for="isPrompt"><span>Describe what you want</span><span class="is-muted" id="isCount">0 / 1000</span></label>
+            <textarea class="is-prompt" id="isPrompt" maxlength="1000" placeholder="A cinematic podcast studio in Lagos at blue hour, warm walnut desk, soft practical lighting, realistic materials..." autocomplete="off"></textarea>
+            <div class="is-chips" id="isIdeas" aria-label="Prompt ideas"></div>
+          </div>
+          <div class="is-section">
+            <div class="is-section-head"><b>Reference pictures</b><span class="is-muted">Optional · up to 4</span></div>
+            <div class="is-refs" id="isRefs"><div class="is-ref-empty">No references yet. Add one image to edit it, or two to four to combine them.</div></div>
+            <div class="is-chips">
+              <button class="is-chip" type="button" id="isAddRefs">＋ Add pictures</button>
+              <input type="file" id="isFiles" accept="image/png,image/jpeg,image/webp" multiple hidden>
+            </div>
+          </div>
+          <div class="is-section">
+            <div class="is-section-head"><b>Look</b><span class="is-muted">Choose a visual direction</span></div>
+            <div class="is-chips" id="isStyles"></div>
+          </div>
+          <div class="is-section is-controls">
+            <div>
+              <label class="is-label" for="isRatio">Shape</label>
+              <select class="is-select" id="isRatio">
+                <option value="16:9">Wide 16:9 · YouTube</option>
+                <option value="9:16">Tall 9:16 · Shorts</option>
+                <option value="1:1">Square · Posts</option>
+                <option value="4:5">Portrait 4:5 · Feed</option>
+              </select>
+            </div>
+            <div>
+              <label class="is-label" for="isSize">Resolution</label>
+              <select class="is-select" id="isSize">
+                <option value="standard">Standard</option>
+                <option value="large">Large</option>
+              </select>
+            </div>
+          </div>
+          <div class="is-footer">
+            <span class="is-budget" id="isBudget">Checking the image service…</span>
+            <button class="is-make" id="isMake" type="button">✦ Create image</button>
+          </div>
+        </section>
+        <aside class="is-panel is-preview" aria-label="Generated image preview">
+          <div class="is-preview-head"><b>Your result</b><span class="is-state" id="isStatus" role="status" aria-live="polite">Checking service</span></div>
+          <div class="is-stage" id="isStage">
+            <div class="is-empty" id="isEmpty"><strong>Your next visual starts here.</strong><span>Describe it, choose a look, and press Create image. Download the result or send it straight to Studio as a room.</span></div>
+            <div class="is-wait" id="isWait"><div class="is-spinner"></div><strong>Creating your image…</strong><p class="is-muted">Genesis AI is generating your result.</p></div>
+            <img id="isResult" alt="Generated image" hidden>
+          </div>
+          <div class="is-result-actions" id="isActions" hidden>
+            <button id="isDownload" type="button">Download</button>
+            <button id="isUseEnvironment" class="primary" type="button">Use in Studio</button>
+          </div>
+          <p class="is-footnote">Powered by FLUX.2 Klein through the Genesis image service. Your prompt and selected references are sent only after consent. Your camera stream and full video project are not uploaded.</p>
+        </aside>
+      </div>
+    </div>
+  </main>
+</div>
+<script src="js/error-boundary.js"></script>
+<script src="js/config.js"></script>
+<script src="js/supabase-loader.js"></script>
+<script src="js/providers/auth-provider.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/icons.js"></script>
+<script src="js/nav.js"></script>
+<script src="js/services/genesis-ai.js"></script>
+<script src="js/services/image-consent.js"></script>
+<script src="js/providers/environment-provider.js"></script>
+<script src="js/services/image-studio.js"></script>
+</body>
+</html>
