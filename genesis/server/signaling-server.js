@@ -1,7 +1,11 @@
 'use strict';
 // Bounded WebSocket signalling relay for Genesis calls and companion devices.
 // The server forwards structured signalling messages only; media stays peer-to-peer.
+// The same process also hosts the small music gateway (server/music-gateway.js) on plain HTTP,
+// so the editor's music library needs no extra service.
+const http = require('http');
 const { WebSocketServer } = require('ws');
+const { createMusicHandler } = require('./music-gateway');
 
 const PORT = Number(process.env.PORT || 8787);
 const MAX_PEERS_PER_ROOM = 6;
@@ -48,8 +52,19 @@ function removeMembership(state) {
 
 function createSignalingServer(options = {}) {
   const origins = options.allowedOrigins || defaultOrigins;
+  const music = createMusicHandler(options.music);
+  const httpServer = http.createServer((req, res) => {
+    if (music(req, res)) return;
+    if (req.url === '/' || req.url === '/health') {
+      res.writeHead(200, { 'Content-Type': 'text/plain', 'Cache-Control': 'no-store' });
+      res.end('ok');
+      return;
+    }
+    res.writeHead(404, { 'Content-Type': 'text/plain' });
+    res.end('not found');
+  });
   const wss = new WebSocketServer({
-    port: options.port == null ? PORT : options.port,
+    server: httpServer,
     maxPayload: MAX_MESSAGE_BYTES,
     perMessageDeflate: false,
     clientTracking: true,
@@ -59,6 +74,15 @@ function createSignalingServer(options = {}) {
       return done(true);
     }
   });
+  httpServer.listen(options.port == null ? PORT : options.port);
+  const closeWss = wss.close.bind(wss);
+  wss.close = (callback) => {
+    closeWss(() => {
+      if (httpServer.closeIdleConnections) httpServer.closeIdleConnections();
+      httpServer.close(() => { if (callback) callback(); });
+    });
+    return wss;
+  };
 
   wss.on('connection', (ws) => {
     if (sockets.size >= MAX_CONNECTIONS) {
@@ -161,6 +185,6 @@ function createSignalingServer(options = {}) {
 
 if (require.main === module) {
   const server = createSignalingServer();
-  server.on('listening', () => console.log('Genesis signalling server listening on port ' + PORT));
+  server.on('listening', () => console.log('Genesis signalling + music gateway listening on port ' + PORT));
 }
 module.exports = { createSignalingServer, safeName, validRoom };

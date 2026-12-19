@@ -1,11 +1,11 @@
 {
   "name": "genesis-signaling-server",
-  "version": "1.0.0",
-  "description": "Minimal WebSocket signaling server for Genesis live calling (WebRTC mesh, up to 6 peers per room). Relays join/leave/offer/answer/ICE messages only — no media ever touches this server.",
+  "version": "1.1.0",
+  "description": "WebSocket signaling server for Genesis live calling (WebRTC mesh, up to 6 peers per room) plus the music gateway for the editor's music library. Signalling relays join/leave/offer/answer/ICE messages only; no media touches this server.",
   "main": "signaling-server.js",
   "scripts": {
     "start": "node signaling-server.js",
-    "test": "node signaling-server.test.js && node render-relay.test.js"
+    "test": "node signaling-server.test.js && node render-relay.test.js && node music-gateway.test.js"
   },
   "dependencies": {
     "ws": "^8.18.0"
