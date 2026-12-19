@@ -171,6 +171,26 @@
     } catch (e) { toast(e.message || 'Could not make the GIF'); }
   }
 
+  /* ---------- F599 transparent background: PNG frames in a ZIP ---------- */
+  const ALPHA_MAX = 900;
+  async function exportAlpha(o, fps) {
+    try {
+      const rg = span(o), n = Math.max(1, Math.min(ALPHA_MAX, Math.round(rg.duration * fps)));
+      const blob = await progress('Making transparent frames…', async (prog, state) => onProject(S.p, async (eng) => {
+        const zip = g.EdZip.writer(), long = Math.min(eng.long, 1920), base = fileBase(S.p.name); eng.setSize(long); eng.transparent = true; eng.exact = true;
+        try {
+          for (let i = 0; i < n && !state.cancelled; i++) {
+            await eng.renderAt(Math.min(M.duration(S.p) - 1e-3, rg.start + i / fps));
+            const png = await new Promise((r) => eng.cv.toBlob(r, 'image/png')); if (!png) throw new Error('This phone could not save a frame');
+            zip.add(base + '_' + String(i + 1).padStart(5, '0') + '.png', new Uint8Array(await png.arrayBuffer())); prog((i + 1) / n, 'Frame ' + (i + 1) + ' of ' + n); await new Promise((r) => setTimeout(r, 0));
+          }
+        } finally { eng.transparent = false; eng.exact = false; }
+        return state.cancelled ? null : new Blob(zip.finish(), { type: 'application/zip' });
+      }));
+      if (blob) done('Your transparent frames are ready', blob, fileBase(S.p.name) + '_alpha.zip', h('p', { class: 'mut' }, n + ' PNG frames at ' + fps + ' fps with a clear background. Drop them into any editor as an image sequence. Sound is not included.'));
+    } catch (e) { toast(e.message || 'Could not make the transparent frames'); }
+  }
+
   /* ---------- F600 cover and thumbnail editor ---------- */
   async function coverEditor() {
     const st = { t: S.eng.t, ratio: S.p.ratio, text: '', size: 9, y: 80, color: '#ffffff' }, full = M.duration(S.p);
@@ -260,6 +280,9 @@
     box.append(sect('GIF'), h('div', { class: 'chips' }, [320, 480, 640].map((w) => chip(w + ' px', () => { gifOpt.width = w; redraw(); }, gifOpt.width === w)), [8, 10, 15].map((f) => chip(f + ' fps', () => { gifOpt.fps = f; redraw(); }, gifOpt.fps === f)),
       chip('Make GIF', () => { ctx.close(); exportGif(o, gifOpt.width, gifOpt.fps); }, false, { 'data-act': 'gif' })));
     if (len > GIF_MAX) box.append(h('p', { class: 'mut' }, 'A GIF holds the first ' + GIF_MAX + ' seconds. Set In and Out to choose which part.'));
+    const afps = Math.min(30, o.fps || 30), alen = Math.min(span(o).duration, ALPHA_MAX / afps);
+    box.append(sect('Transparent background'), h('div', { class: 'chips' }, chip('PNG frames (ZIP)', () => { ctx.close(); exportAlpha(o, afps); }, false, { 'data-act': 'alpha' })),
+      h('p', { class: 'mut' }, 'Empty areas stay clear, so it works as an overlay in another editor. ' + (span(o).duration > alen ? 'Holds the first ' + Math.floor(alen) + ' seconds; set In and Out to choose which part. ' : '') + 'MP4 cannot be transparent.'));
     box.append(sect('Cover'), h('div', { class: 'chips' }, chip('Make a cover or thumbnail', () => { ctx.close(); coverEditor(); }, false, { 'data-act': 'cover' })));
     return box;
   };

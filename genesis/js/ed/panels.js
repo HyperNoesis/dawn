@@ -639,10 +639,11 @@
     const draw = () => {
       box.innerHTML = ''; const r = M.ratioOf(S.p.ratio), full = M.duration(S.p), mp4 = o.fmt === 'mp4', OPT = root.EdExportOpts, rg = mp4 && OPT && (o.inT != null || o.outT != null) ? OPT.clampRange(o.inT, o.outT, full) : null, dur = rg ? rg.duration : full, maxRes = mp4 ? caps.maxRes : 1080;
       if (o.res > maxRes) o.res = maxRes;
-      const can60 = !mp4 || !caps.fps60 || caps.fps60[o.res] !== false; if (o.fps > 30 && !can60) o.fps = 30;
+      const can60 = !mp4 || !caps.fps60 || caps.fps60[o.res] !== false; const can120 = mp4 && !!caps.fps120 && caps.fps120[o.res] === true; if (o.fps > 60 && !can120) o.fps = can60 ? 60 : 30; if (o.fps > 30 && !can60) o.fps = 30;
       const resOpts = [[480, '480p'], [540, '540p'], [720, '720p'], [1080, '1080p'], [1440, '2K'], [2160, '4K']].filter((x) => x[0] <= maxRes);
-      const fpsOpts = [[24, '24'], [25, '25'], [30, '30'], [50, '50'], [60, '60']].filter((x) => x[0] <= 30 || can60);
+      const fpsOpts = [[24, '24'], [25, '25'], [30, '30'], [50, '50'], [60, '60'], [120, '120']].filter((x) => x[0] <= 30 || (x[0] <= 60 ? can60 : can120));
       box.append(stops('Resolution', resOpts, o.res, (v) => { o.res = v; o.preset = 'custom'; draw(); }), stops('Frame rate', fpsOpts, o.fps, (v) => { o.fps = v; o.preset = 'custom'; draw(); }),
+        o.fps > 60 ? h('p', { class: 'mut small' }, '120 fps takes about four times as long as 30 fps and makes a larger file. Clips filmed at 30 fps will just repeat frames; it pays off for 120 fps footage and fast animation.') : '',
         sect('Quality'), chips([[0.1, 'Smaller'], [0.16, 'Recommended'], [0.26, 'Higher']], o.q, (v) => { o.q = v; draw(); }));
       if (mp4 && OPT) {
         const fld = (label, key, fallback) => { const i = h('input', { type: 'number', class: 'numfld', min: 0, max: full, step: 0.1, 'aria-label': label + ' in seconds', value: (o[key] == null ? fallback : o[key]).toFixed(1) });

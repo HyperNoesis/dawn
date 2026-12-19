@@ -922,8 +922,8 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 *Build with:* Offline render in a worker, WebCodecs encode, mux; segmented and resumable
 
-- [ ] F584 120 fps
-- [ ] F599 Alpha-channel export
+- [~] F584 120 fps
+- [~] F599 Alpha-channel export (PNG frames in a ZIP; MP4 and WebM alpha not offered)
 - [x] F608 Timeline interchange (OTIO, FCPXML)
 
 **Done when:** all 3 items meet the definition of done in Part 1

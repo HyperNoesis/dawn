@@ -38,13 +38,14 @@
   }
   /* Which formats, sizes and frame rates does this device really support? fps60[res] is true when that size also encodes at 60 fps. */
   async function capabilities(ratio) {
-    const out = { mp4: false, codec: null, maxRes: 0, audio: null, fps60: {} }; const r = M.ratioOf(ratio || '16:9');
+    const out = { mp4: false, codec: null, maxRes: 0, audio: null, fps60: {}, fps120: {} }; const r = M.ratioOf(ratio || '16:9');
     if (!root.VideoEncoder || !root.Mp4Muxer) return out;
     for (const res of [2160, 1440, 1080, 720]) {
       const L = longSide(res, r), w = (r.w >= r.h ? L : res) & ~1, h = (r.w >= r.h ? res : L) & ~1;
       const c = await pickVideoCodec(w, h, 30, 8e6); if (!c) continue;
       out.mp4 = true; out.maxRes = Math.max(out.maxRes, res); out.codec = out.codec || c.name;
       out.fps60[res] = !!(await pickVideoCodec(w, h, 60, bitrateFor(w, h, 60, 0.16)));
+      out.fps120[res] = !!(await pickVideoCodec(w, h, 120, bitrateFor(w, h, 120, 0.12)));
     }
     out.audio = await pickAudioCodec(); return out;
   }

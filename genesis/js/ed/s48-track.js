@@ -27,7 +27,8 @@
   function placeAt(c, lt) { return [0.5 + M.propAt(c, 'x', lt), 0.5 + M.propAt(c, 'y', lt)]; }
 
   /* the whole job. pt: subject as a share of the frame; size: 's' | 'm' | 'l'; startT: timeline time to begin from. onStep(i, n) reports progress and may return true to cancel. */
-  async function run(id, o) {
+  /* sample the footage and follow the subject; nothing is written. Positions come back as shares of the frame. */
+  async function follow(id, o) {
     const f = M.findClip(S.p, id); if (!f) throw new Error('That clip is gone.');
     const c = f.c, end = c.start + c.dur, t0 = Math.min(Math.max(o.startT == null ? c.start : o.startT, c.start), end - 0.1);
     if (end - t0 < 0.2) throw new Error('Not enough of the clip is left to follow anything.');
@@ -44,6 +45,10 @@
     const r = L.track(frames, { x: o.pt[0] * sz.w, y: o.pt[1] * sz.h }, { box });
     if (r.flat) throw new Error('There is nothing to follow there: the picture is flat. Pick a spot with more detail.');
     if (r.pts.length < 2) throw new Error('The subject could not be followed from that spot. Try a spot with more detail.');
+    return { c, t0, sz, r };
+  }
+  async function run(id, o) {
+    const { c, t0, sz, r } = await follow(id, o);
     const lt0 = t0 - c.start, base = { x: M.propAt(c, 'x', lt0), y: M.propAt(c, 'y', lt0) };
     const k = L.toKeyframes(r.pts.map((p) => ({ t: p.t, x: p.x, y: p.y })), { w: sz.w, h: sz.h, clipStart: c.start, base });
     U.edit(() => {
@@ -111,5 +116,5 @@
     }
   };
 
-  root.EdTrack = { run, clear, open, placeAt };
+  root.EdTrack = { follow, run, clear, open, placeAt };
 })(window);

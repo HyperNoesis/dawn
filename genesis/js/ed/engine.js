@@ -262,6 +262,7 @@
     const e = this._el(c); if (!e) return null; if (e.el.readyState >= 2) { e.shown = true; return e.el; } return e.shown && e.el.seeking && e.el.videoWidth ? e.el : null;
   };
   P._blurBg = function (c) {
+    if (this.transparent) return;
     const s = this._src(c); if (!s) return; const sw = s.videoWidth || s.naturalWidth, sh = s.videoHeight || s.naturalHeight; if (!sw) return;
     const k = Math.max(this.w / sw, this.h / sh) * 1.2, x = this.x; x.save(); x.filter = 'blur(' + (22 * this._u()).toFixed(2) + 'px) brightness(.55)';
     x.drawImage(s, (this.w - sw * k) / 2, (this.h - sh * k) / 2, sw * k, sh * k); x.restore();
@@ -431,6 +432,7 @@
   P._fxBase = function (x) { if (this._tgt) x.clearRect(0, 0, this.w, this.h); else this._bgFill(x, this.w, this.h); };
   /* solid colour, or a two-colour linear gradient at an angle (F161) */
   P._bgFill = function (x, w, h) {
+    if (this.transparent) { x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, w, h); return; } /* F599: transparent export keeps empty areas clear */
     const b = this.p.bg || {}; let f = b.color || '#000';
     if (b.type === 'gradient') { const a = ((b.angle === undefined ? 180 : b.angle) - 90) * Math.PI / 180, dx = Math.cos(a), dy = Math.sin(a), r = (Math.abs(dx) * w + Math.abs(dy) * h) / 2, cx = w / 2, cy = h / 2, g = x.createLinearGradient(cx - dx * r, cy - dy * r, cx + dx * r, cy + dy * r); g.addColorStop(0, b.color || '#000'); g.addColorStop(1, b.color2 || '#fff'); f = g; }
     x.fillStyle = f; x.fillRect(0, 0, w, h);

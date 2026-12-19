@@ -329,3 +329,8 @@ Plan ticks "[~]" mean built and tested in headless Chromium, not yet on a phone.
 - Limits: position only, not size or turning; a subject that leaves the picture or is covered stops the tracking there (the sticker stays at the last place); 240 samples at most per run, so very long clips are followed more coarsely; the sticker moves in canvas coordinates, so it follows what is on screen, including any crop, zoom or speed change on the footage; a flat patch (little detail) is refused; if the footage under the sticker changes cut, tracking stops. Not tried on a real phone or on real handheld footage, only synthetic footage and a moving test pattern. Text does not have a Follow button yet (that is F534).
 - Shell cache v330.
 
+
+## 2026-12-19, Step 3.22 (F584, F599)
+- F584: 120 fps in the Export panel, shown only when the phone's encoder supports it at that size. Checked headless: 1 s export is 120/1 fps, 120 frames.
+- F599: Export > Transparent background saves PNG frames in a ZIP (cap 900 frames, sound not included). Checked: corners alpha 0, sticker opaque. WebM/VP9 alpha not offered: this Chromium cannot encode it and the bundled muxer drops alpha data.
+- Shell cache v339.
