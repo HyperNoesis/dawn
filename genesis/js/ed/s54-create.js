@@ -22,6 +22,7 @@
   const chip = (label, on, fn, attrs) => h('button', Object.assign({ class: 'chip' + (on ? ' on' : ''), type: 'button', 'aria-pressed': on ? 'true' : 'false', onclick: fn }, attrs || {}), label);
   const sect = (t, sub) => h('div', { class: 'gx-sect' }, h('b', null, t), sub ? h('span', null, sub) : null);
   const note = (t, cls) => h('p', { class: 'gx-note ' + (cls || '') }, t);
+  const lead = (t) => h('p', { class: 'gx-note lead' }, t);
   const fmt = L.fmt;
   const word = (n, one, many) => n + ' ' + (n === 1 ? one : many || one + 's');
   const AI = () => root.GenesisAI;
@@ -98,7 +99,7 @@
   }
   function hub(body, c) {
     if (!ST.ai || Date.now() - ST.aiAt > 30000) { ST.aiAt = Date.now(); aiState().then(redraw, redraw); }
-    body.append(h('header', { class: 'gx-head' }, h('span', { class: 'gx-eyebrow' }, ico('spark', 14), 'GENESIS AI'), h('b', { class: 'gx-title' }, 'Make more from one video'), h('span', { class: 'gx-sub' }, 'Cut, clip, write and design from what you already shot.')), status());
+    body.append(status());
     body.append(c ? h('p', { class: 'gx-working' }, 'Working on ', h('b', null, nameOf(c)), ' · ' + fmt(c.dur)) : note('Add a video to the timeline to begin. Backdrops work without one.'));
     FEATURES.forEach((f) => body.append(h('button', { class: 'gx-card', type: 'button', 'data-feature': f.id, onclick: () => go(f.id) }, h('span', { class: 'gx-cico' }, ico(f.icon, 24)), h('span', { class: 'gx-ctext' }, h('b', null, f.name), h('span', null, f.line), h('em', null, f.tag)), ico('chev', 18))));
     const A = AI(), on = !!(A && A.hasConsent()), sw = h('input', { type: 'checkbox', 'data-act': 'ai-consent', 'aria-label': 'Allow sending text to Genesis AI', onchange: (e) => { A && A.setConsent(e.target.checked); redraw(); } }); sw.checked = on; if (!A) sw.disabled = true;
@@ -117,7 +118,7 @@
     back(body); if (!c) return needClip(body); const no = useNo(c); if (no) return body.append(note(no));
     let st = ST.shorts; if (!st || st.clipId !== c.id) st = ST.shorts = { clipId: c.id, cands: null, ai: {}, sel: new Set(), style: 'bold', caps: true, reframe: true };
     const words = wordsOf(c);
-    body.append(sect('Find the best moments', 'Clips of about 20 to 60 seconds that open well and end cleanly.'));
+    body.append(lead('Finds clips of about 20 to 60 seconds that open well and end cleanly.'));
     if (c.dur < 25) return body.append(note('This video is too short for shorts. They need at least about 25 seconds of speech.'));
     if (!words.length) return pending(body, c, 'Genesis needs the words to judge moments.', () => run('Listening…', async (say, stopped) => { await listen(c, say, stopped); ST.shorts = null; ST.shorts = { clipId: c.id, cands: null, ai: {}, sel: new Set(), style: 'bold', caps: true, reframe: true }; }));
     if (!st.cands) {
@@ -136,7 +137,7 @@
       const a = st.ai[x.id], on = st.sel.has(x.id), title = a ? a.title : x.title;
       body.append(h('div', { class: 'gx-clip' + (on ? ' on' : ''), 'data-short': x.id },
         h('button', { class: 'gx-pick', type: 'button', 'aria-pressed': on ? 'true' : 'false', 'aria-label': (on ? 'Selected: ' : 'Select: ') + title, onclick: () => { on ? st.sel.delete(x.id) : st.sel.add(x.id); redraw(); } }, on ? ico('check', 16) : null),
-        h('div', { class: 'gx-ctext' }, h('b', null, title), h('span', { class: 'gx-meta' }, fmt(x.start) + ' to ' + fmt(x.end) + ' · ' + Math.round(x.dur) + 's · score ' + x.score, a ? h('em', { class: 'gx-badge' }, 'AI pick') : null),
+        h('div', { class: 'gx-ctext' }, h('b', null, title), h('span', { class: 'gx-meta' }, fmt(x.start) + ' to ' + fmt(x.end) + ' · ' + Math.round(x.dur) + 's', a ? h('em', { class: 'gx-badge' }, 'AI pick') : null),
           a && a.why ? h('span', { class: 'gx-why' }, a.why) : null, h('div', { class: 'chips small' }, x.reasons.slice(0, 3).map((r) => h('span', { class: 'gx-tag' }, r))), x.warns.length ? h('span', { class: 'gx-warn' }, x.warns[0]) : null, h('span', { class: 'gx-quote' }, x.text.slice(0, 140) + (x.text.length > 140 ? '…' : '')))));
     });
     body.append(sect('How they are made'), h('div', { class: 'chips' }, chip('Captions', st.caps, () => { st.caps = !st.caps; redraw(); }, { 'data-opt': 'caps' }), chip('Follow the speaker', st.reframe, () => { st.reframe = !st.reframe; redraw(); }, { 'data-opt': 'reframe' })));
@@ -169,7 +170,7 @@
     back(body); if (!c) return needClip(body); const no = useNo(c) || (!T.canCut(S.p, c.id) ? 'Rough cut works on video on the main track, and the track must be unlocked.' : ''); if (no) return body.append(note(no));
     let st = ST.cut; if (!st || st.clipId !== c.id) st = ST.cut = { clipId: c.id, res: null, o: { retakes: true, silences: true, fillers: true, maxPause: 0.9 }, applied: null };
     const words = wordsOf(c);
-    body.append(sect('Rough cut', 'Review first. Nothing changes until you tap Apply, and Undo brings it all back.'));
+    body.append(lead('Review first. Nothing changes until you tap Apply, and Undo brings it all back.'));
     if (ST.note) body.append(note(ST.note, 'ok'));
     if (!words.length) return pending(body, c, 'Genesis needs the words to find retakes and ums.', () => run('Listening…', async (say, stopped) => { await listen(c, say, stopped); }));
     const analyse = () => { st.res = L.roughCut(words, st.o); st.groups = st.res.groups; redraw(); };
@@ -181,7 +182,7 @@
     if (res.groups.length) {
       body.append(sect('Retakes', 'Tap the take you want to keep.'));
       res.groups.forEach((g) => body.append(h('div', { class: 'gx-group', 'data-group': g.id }, h('p', { class: 'gx-why' }, (g.byAI ? 'AI chose: ' : 'Kept: ') + g.reason + (g.ambiguous ? ' · close call' : '')),
-        g.takes.map((t, i) => h('button', { class: 'gx-take' + (i === g.pick ? ' keep' : ''), type: 'button', 'aria-pressed': i === g.pick ? 'true' : 'false', 'data-take': i, onclick: () => { g.pick = i; g.ambiguous = false; g.byAI = false; g.reason = 'your choice'; redraw(); } }, h('span', { class: 'gx-tt' }, (i === g.pick ? 'Keep' : 'Cut') + ' · ' + fmt(t.start) + ' · ' + Math.round(t.score)), h('span', null, t.text.slice(0, 110)))))));
+        g.takes.map((t, i) => h('button', { class: 'gx-take' + (i === g.pick ? ' keep' : ''), type: 'button', 'aria-pressed': i === g.pick ? 'true' : 'false', 'data-take': i, onclick: () => { g.pick = i; g.ambiguous = false; g.byAI = false; g.reason = 'your choice'; redraw(); } }, h('span', { class: 'gx-tt' }, (i === g.pick ? 'Keep' : 'Cut') + ' · ' + fmt(t.start)), h('span', null, t.text.slice(0, 110)))))));
       const close = res.groups.filter((g) => g.ambiguous).length;
       body.append(h('button', { class: 'btn', type: 'button', 'data-act': 'cut-ai', disabled: !close || !aiReady() ? true : null, onclick: async () => {
         const r = await ask('roughcut-judge', L.judgePrompt(res.groups), 'the wording of ' + word(close, 'repeated line') + ' from your video'); if (!r) return; const n = L.applyJudge(res.groups, r.json); toast(n ? 'AI settled ' + word(n, 'close call') + '. Check them below.' : 'AI could not decide. Your on-device picks stay.'); redraw(); } }, close ? 'Ask AI about ' + word(close, 'close call') : 'No close calls'));
@@ -202,7 +203,7 @@
 
   /* ---------- 3. Post copy ---------- */
   function postView(body, c) {
-    back(body); const P = ST.post, plat = L.platformOf(P.platform); body.append(sect('Post copy', 'Written from what is said in the video.'));
+    back(body); const P = ST.post, plat = L.platformOf(P.platform); body.append(lead('Written from what is said in the video.'));
     if (!c) return needClip(body); const words = wordsOf(c);
     if (!words.length) return pending(body, c, 'Genesis needs the words to write about the video.', () => run('Listening…', async (say, stopped) => { await listen(c, say, stopped); }));
     body.append(h('div', { class: 'chips' }, L.PLATFORMS.map((p) => chip(p.name, P.platform === p.id, () => { P.platform = p.id; P.result = null; redraw(); }, { 'data-platform': p.id }))), h('div', { class: 'chips' }, L.TONES.map((t) => chip(t[1], P.tone === t[0], () => { P.tone = t[0]; redraw(); }, { 'data-tone': t[0] }))));
@@ -234,8 +235,8 @@
     return h('div', { class: 'gx-cols' }, ['Dark', 'Middle', 'Accent'].map((n, i) => { const inp = h('input', { type: 'color', 'aria-label': n + ' colour', value: cols[i] || '#000000', onchange: (e) => { const base = get() || L.recipeOf(ST.__rid).colors.slice(); base[i] = e.target.value; set(base); } }); return h('label', { class: 'gx-col' }, inp, h('span', null, n)); }), h('button', { class: 'chip', type: 'button', onclick: () => set(null) }, 'Reset colours'));
   }
   function backdropView(body) {
-    back(body); const B = ST.back; ST.__rid = B.recipe; body.append(sect('Backdrops', 'Designed on your device. Save one, use it in a thumbnail, or add it to your project.'));
-    const desc = h('input', { class: 'txt', type: 'text', maxlength: 200, placeholder: 'Describe the mood, like “calm morning, gold and cream”', 'aria-label': 'Describe the backdrop', value: B.desc, oninput: (e) => { B.desc = e.target.value; } });
+    back(body); const B = ST.back; ST.__rid = B.recipe; body.append(lead('Designed on your device. Save one, use it in a thumbnail, or add it to your project.'));
+    const desc = h('input', { class: 'txt', type: 'text', maxlength: 200, placeholder: 'Describe the mood: calm, gold and cream', 'aria-label': 'Describe the backdrop', value: B.desc, oninput: (e) => { B.desc = e.target.value; } });
     body.append(desc, h('div', { class: 'gx-row' }, h('button', { class: 'btn key', type: 'button', 'data-act': 'bd-ai', disabled: aiReady() ? null : true, onclick: async () => { if (!B.desc.trim()) { toast('Describe the mood first.'); return; } const r = await ask('backdrop-prompt', L.backdropPrompt(B.desc), 'your short description'); if (!r) return; const p = L.parseBackdropReply(r.json); if (!p) { toast('AI did not give a usable choice. Pick one below.'); return; } B.recipe = p.recipe; B.colors = p.colors; B.why = p.why; redraw(); } }, 'Choose with AI'),
       h('button', { class: 'btn', type: 'button', onclick: () => { B.seed = 1 + Math.floor(Math.random() * 9999); redraw(); } }, 'Vary')));
     if (!aiReady() && ST.ai) body.append(note(reasonText(ST.ai.reason) + ' Pick a backdrop below.', 'small')); else if (B.why) body.append(note('AI: ' + B.why, 'small'));
@@ -318,12 +319,13 @@
     }
     drawHeadline(x, lay.text, T.headline, dark); return cv;
   }
+  async function jpegUnder(cv, max) { for (const q of [0.92, 0.85, 0.78, 0.7, 0.6, 0.5]) { const b = await new Promise((ok) => cv.toBlob(ok, 'image/jpeg', q)); if (b && b.size <= max) return b; } return new Promise((ok) => cv.toBlob(ok, 'image/jpeg', 0.4)); }
   function thumbView(body, c) {
     back(body); if (!c) return needClip(body); const no = useNo(c); if (no) return body.append(note(no));
     let T = ST.thumb; if (!T || T.clipId !== c.id) T = ST.thumb = { clipId: c.id, frames: null, pick: null, frame: null, person: null, cutOn: false, headline: '', heads: [], recipe: 'gold-studio', colors: null, seed: 7, ratio: '16:9', cv: null };
-    body.append(sect('Thumbnails', 'Finds your sharpest, best lit frames, then you add a headline and a backdrop.'));
+    body.append(lead('Finds your sharpest, best lit frames. Then add a headline and a backdrop.'));
     if (!T.frames) { body.append(h('button', { class: 'btn key big', type: 'button', 'data-act': 'thumb-find', onclick: () => run('Looking at your frames…', async (say, stopped) => { T.frames = await sampleFrames(c, say, stopped); if (!T.frames.length) toast('No usable frames were found.'); else await choose(c, T, T.frames[0], say, stopped); }) }, 'Find the best frames'), note('This happens on your device. Nothing is uploaded.', 'small')); return; }
-    body.append(h('div', { class: 'gx-frames' }, T.frames.map((f, i) => h('button', { class: 'gx-frame' + (T.pick === f ? ' on' : ''), type: 'button', 'data-frame': i, 'aria-pressed': T.pick === f ? 'true' : 'false', 'aria-label': 'Frame at ' + fmt(f.t - c.in) + ', score ' + f.score, onclick: () => run('Preparing the frame…', async (say, stopped) => { await choose(c, T, f, say, stopped); }) }, h('img', { src: f.thumb, alt: '' }), h('span', null, f.score)))), h('button', { class: 'chip', type: 'button', onclick: () => { T.frames = null; T.pick = null; T.frame = null; T.person = null; redraw(); } }, 'Look again'));
+    body.append(h('div', { class: 'gx-frames' }, T.frames.map((f, i) => h('button', { class: 'gx-frame' + (T.pick === f ? ' on' : ''), type: 'button', 'data-frame': i, 'aria-pressed': T.pick === f ? 'true' : 'false', 'aria-label': 'Frame at ' + fmt(f.t - c.in) + '', onclick: () => run('Preparing the frame…', async (say, stopped) => { await choose(c, T, f, say, stopped); }) }, h('img', { src: f.thumb, alt: '' }), (i === 0 ? h('span', null, 'Best') : null)))), h('button', { class: 'chip', type: 'button', onclick: () => { T.frames = null; T.pick = null; T.frame = null; T.person = null; redraw(); } }, 'Look again'));
     if (!T.frame) return;
     body.append(sect('Headline', 'Two to four words. It stays clear of your face.'));
     const inp = h('input', { class: 'txt', type: 'text', maxlength: 40, value: T.headline, 'aria-label': 'Headline', 'data-headline': '1', oninput: (e) => { T.headline = e.target.value; clearTimeout(T.tm); T.tm = setTimeout(() => { compose(T); }, 120); } });
@@ -333,8 +335,8 @@
     ST.__rid = T.recipe; body.append(colourRow(() => T.colors, (cc) => { T.colors = cc; redraw(); }));
     body.append(h('div', { class: 'chips' }, chip('Cut me out', T.cutOn, async () => { if (T.cutOn) { T.cutOn = false; redraw(); return; } if (!T.person) { await run('Getting ready to cut you out…', async (say, stopped) => { T.person = await cutPerson(c, T.pick.t, T.frame, say, stopped); }); } if (T.person) T.cutOn = true; redraw(); }, { 'data-act': 'cut-out' })), note(T.cutOn ? 'You are cut out of the frame. It looks best when your background is not busy.' : 'Cut me out places you over the backdrop. It takes a few seconds and runs on your device.', 'small'));
     const cv = compose(T); body.append(cv);
-    const blob = () => new Promise((ok) => cv.toBlob(ok, 'image/png'));
-    body.append(h('div', { class: 'gx-row' }, h('button', { class: 'btn key', type: 'button', 'data-act': 'thumb-save', onclick: async () => saveBlob(await blob(), 'Genesis thumbnail.png') }, 'Save thumbnail'), h('button', { class: 'btn', type: 'button', onclick: async () => { await shareBlob(await blob(), 'Genesis thumbnail.png'); } }, 'Share')));
+    const blob = () => jpegUnder(cv, 2000000);
+    body.append(h('div', { class: 'gx-row' }, h('button', { class: 'btn key', type: 'button', 'data-act': 'thumb-save', onclick: async () => saveBlob(await blob(), 'Genesis thumbnail.jpg') }, 'Save thumbnail'), h('button', { class: 'btn', type: 'button', onclick: async () => { await shareBlob(await blob(), 'Genesis thumbnail.jpg'); } }, 'Share')));
   }
   async function choose(c, T, f, say, stopped) {
     say('Preparing the frame…'); T.pick = f; T.frame = await grabFrame(c, f.t); T.face = f.face || null; T.person = null; T.cutOn = false;
