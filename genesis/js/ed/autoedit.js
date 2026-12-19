@@ -60,6 +60,6 @@
   STYLES.forEach((s, i) => sel.add(new Option(s.n, i)));
   let chosen = null;
   sel.onchange = () => { chosen = STYLES[sel.value]; sel.value = ''; if (chosen) pick.click(); };
-  pick.onchange = () => { const f = [...pick.files]; pick.value = ''; if (f.length) make(chosen, f).catch((e) => U.toast('Auto edit failed: ' + e.message)); };
+  pick.onchange = () => { const f = [...pick.files]; pick.value = ''; if (f.length && chosen) make(chosen, f).catch((e) => U.toast('Auto edit failed: ' + e.message)); };
   bar.append(sel, pick);
 })();
