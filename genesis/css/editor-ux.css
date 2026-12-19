@@ -56,3 +56,9 @@
 .sh-body .btn.big { min-height: 52px; border-radius: 14px; }
 @media (prefers-reduced-motion: reduce) { .toast { transition: none; } }
 #home .hactions #btnNew { background: var(--key) !important; color: var(--ink) !important; border-color: transparent !important; }
+
+/* ---------- accessibility basics (keyboard focus, touch size, readable muted text, motion) ---------- */
+#studio button:focus-visible, #home button:focus-visible, #home select:focus-visible, .sheet button:focus-visible, .tools .tool:focus-visible { outline: 2px solid var(--key); outline-offset: 2px; }
+#studio .top .ibtn, #studio .top #btnClose, #btnTopMore { min-width: 44px; min-height: 44px; }
+.pwrap small, #saveState, .hbrand small, .pcard small, .hbody > .empty { color: #A9A59B; }
+@media (prefers-reduced-motion: reduce) { .sheet, .top-menu, #stage * { transition: none !important; animation: none !important; } }
