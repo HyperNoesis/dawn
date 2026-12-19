@@ -59,11 +59,10 @@ assert(!capacitor.includes('"url": "https://hypernoesis.github.io'), 'Android mu
 const config = read('js/config.js');
 const transcription = read('js/providers/groq-transcription.js');
 assert(!config.includes('groqApiKey:'), 'shared Groq keys must not be bundled in public config');
-assert(!config.includes('pollinationsApiKey:'), 'shared Pollinations keys must not be bundled in public config');
 assert(!config.includes('renderRelayToken:'), 'shared relay tokens must not be bundled in public config');
 assert(!transcription.includes('config.groqApiKey'), 'transcription must not read a shared config secret');
-assert(app.includes('const params = `width=1280&height=720&seed=${seed}`'),
-  'Pollinations remains on the no-key public route');
+assert(app.includes('A.image('), 'Studio environment generation must use the Genesis image gateway');
+assert(environments.includes('A.image('), 'Environment gallery generation must use the Genesis image gateway');
 
 assert(!audio.includes('clipSelect.innerHTML = recordings.map'), 'Audio recording titles are not interpolated into options');
 assert(audio.includes('option.textContent = clipTitle(recording)'), 'Audio recording title uses textContent');

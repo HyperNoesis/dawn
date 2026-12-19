@@ -159,17 +159,19 @@ class StaticEnvironmentProvider {
 }
 
 /**
- * AIEnvironmentProvider — EXTENSION POINT, NOT IMPLEMENTED.
- * Wire this to an image-generation API when you're ready to pay for
- * text-to-environment generation. Until then, the "Generate" button in the
- * UI is visibly disabled with an honest label — it never pretends to work.
+ * AIEnvironmentProvider — shared Genesis image service for virtual backgrounds.
+ * Provider credentials remain on the image server; no secret is shipped to the browser.
  */
 class AIEnvironmentProvider {
-  async generate(promptText) {
-    throw new Error(
-      'AIEnvironmentProvider.generate() is not implemented — no image-generation API is ' +
-      'connected yet. This is intentional: the button stays disabled rather than faking a result.'
-    );
+  async generate(promptText, options) {
+    const V = window.VS || {}, A = window.GenesisAI, o = options || {};
+    if (!A || !A.image) throw new Error('Genesis AI image generation is not available.');
+    const health = await A.imageCheck({ fresh: true });
+    if (!health || !health.ready) throw new Error('Genesis AI image generation is not ready on the server.');
+    if (!V.confirmImageConsent || !(await V.confirmImageConsent('Genesis sends your room description and any selected reference pictures to its image service, which runs FLUX.2 Klein through Cloudflare Workers AI. Your camera stream and video project are not uploaded.'))) return null;
+    const sizes = { '16:9': [1280, 720], '9:16': [720, 1280], '1:1': [1024, 1024] };
+    const dims = sizes[o.ratio || '16:9'] || sizes['16:9'];
+    return A.image({ prompt: String(promptText || '').slice(0, 1000), width: o.width || dims[0], height: o.height || dims[1], refs: o.refs || [], signal: o.signal, timeoutMs: o.timeoutMs || 150000 });
   }
 }
 

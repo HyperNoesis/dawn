@@ -44,8 +44,9 @@
           <div class="gen-icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.6 4.4L18 9l-4.4 1.6L12 15l-1.6-4.4L6 9l4.4-1.6z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg></div>
           <div class="gen-copy">
             <h3>Describe a space and Genesis generates an image</h3>
-            <p>Uses the Pollinations.ai image service, so it needs an internet connection and results vary.</p>
-            <p class="text-dim" style="font-size:13px;">Your description is sent to Pollinations.ai. Nothing from your camera is sent.</p>
+            <p>Generate a custom room with Genesis AI.</p>
+            <p class="text-dim" style="font-size:13px;">Your prompt is sent only after you allow it. Nothing from your camera is sent.</p>
+            <p><a class="text-dim" href="image.html">Open the full Image Studio</a></p>
             <div class="generate-form">
               <label class="sr-only" for="genPrompt" style="position:absolute;left:-9999px">Describe the environment</label><input type="text" id="genPrompt" placeholder="e.g. warm cinematic podcast studio overlooking Lagos at night">
               <label class="sr-only" for="genRatio" style="position:absolute;left:-9999px">Picture shape</label>
@@ -70,6 +71,8 @@
   <script src="js/supabase-loader.js"></script>
   <script src="js/providers/auth-provider.js"></script>
   <script src="js/auth.js"></script>
+  <script src="js/services/genesis-ai.js"></script>
+  <script src="js/services/image-consent.js"></script>
   <script src="js/icons.js"></script>
   <script src="js/nav.js"></script>
   <script src="js/net-status.js"></script>
@@ -240,82 +243,35 @@
         const promptInput = document.getElementById('genPrompt');
         const prompt = promptInput.value.trim();
         if (!prompt) { notify('Describe the environment first, then press Generate environment.'); return; }
-        btn.disabled = true; window.__genCancelled = false;
-        const steps = document.getElementById('genSteps'), cx = document.getElementById('genCancel'); cx.hidden = false; steps.textContent = 'Step 1 of 3: sending your description';
-        cx.onclick = () => { window.__genCancelled = true; try { window.__genAbort && window.__genAbort.abort(); } catch (e) {} };
-        setTimeout(() => { if (btn.disabled) steps.textContent = 'Step 2 of 3: generating the picture'; }, 1500);
-        const originalHtml = btn.innerHTML;
-        btn.textContent = 'Generating...';
+        const A = window.GenesisAI, consent = window.VS && window.VS.confirmImageConsent;
+        if (!A || !A.image || !consent) { notify('Genesis image generation is not configured in this app.'); return; }
+        btn.disabled = true;
+        const originalHtml = btn.innerHTML, steps = document.getElementById('genSteps');
+        const cancel = document.getElementById('genCancel');
+        const dims = (document.getElementById('genRatio').value || '1280x720').split('x').map(Number);
+        const controller = new AbortController(); window.__genAbort = controller;
+        let objectUrl = null;
+        cancel.hidden = false; cancel.onclick = () => controller.abort();
+        steps.textContent = 'Preparing Genesis AI…'; btn.textContent = 'Creating…';
         try {
-          async function fetchGeneration(attempt) {
-            const key = (window.VS && window.VS.config && window.VS.config.pollinationsApiKey || '').trim();
-            // Seed must fit Pollinations' documented range (0…2147483647 / int32) — Date.now()
-            // alone is ~1.7 trillion and gets rejected as "Query parameter validation failed".
-            const seed = (Date.now() + attempt) % 2147483647;
-            const dims = (document.getElementById('genRatio').value || '1280x720').split('x');
-            const params = `width=${dims[0]}&height=${dims[1]}&seed=${seed}${key ? `&key=${encodeURIComponent(key)}` : ''}`;
-            const url = `https://gen.pollinations.ai/image/${encodeURIComponent(prompt)}?${params}`;
-            const controller = new AbortController(); window.__genAbort = controller;
-            const timeout = setTimeout(() => controller.abort(), 45000);
-            try {
-              return await fetch(url, { signal: controller.signal });
-            } catch (e) {
-              if (e.name === 'AbortError' && window.__genCancelled) throw new Error('Stopped. Nothing was added.');
-              if (e.name === 'AbortError') throw new Error('Generation timed out after 45s. Pollinations.ai can be slow on first request — try again.');
-              throw new Error('Could not reach Pollinations.ai. Check your connection and try again.');
-            } finally {
-              clearTimeout(timeout);
-            }
-          }
-          let res = await fetchGeneration(0);
-          if (!res.ok && res.status >= 500) {
-            await new Promise(r => setTimeout(r, 2500));
-            res = await fetchGeneration(1);
-          }
-          if (!res.ok) {
-            let serverMessage = '';
-            try {
-              const bodyText = await res.text();
-              try {
-                const parsed = JSON.parse(bodyText);
-                serverMessage = (parsed && parsed.error && parsed.error.message) || (parsed && parsed.message) || '';
-              } catch (_) {
-                serverMessage = bodyText.slice(0, 200);
-              }
-            } catch (_) { /* body already consumed or unreadable — fall back to status only */ }
-            const reason = res.status === 401
-              ? `Pollinations.ai rejected the API key (HTTP 401)${serverMessage ? ': ' + serverMessage : ''}. Get a fresh key at enter.pollinations.ai/keys and paste it into js/config.js.`
-              : res.status === 402
-                ? `Pollinations.ai says this key is out of Pollen (HTTP 402)${serverMessage ? ': ' + serverMessage : ''}.`
-                : res.status === 429
-                  ? 'Pollinations.ai is rate-limiting (the free key allows about 1 generation per hour); wait a bit and try again.'
-                  : res.status >= 500
-                    ? `Pollinations.ai's server had an error (HTTP ${res.status}) after a retry; this is on their end, try again shortly.`
-                    : `Generation failed (HTTP ${res.status})${serverMessage ? ': ' + serverMessage : ''}. Try a different description.`;
-            throw new Error(reason);
-          }
-          const blob = await res.blob();
-          const objectUrl = URL.createObjectURL(blob);
+          const allowed = await consent('Genesis sends your environment description to its image service, which runs FLUX.2 Klein through Cloudflare Workers AI. Nothing from your camera is sent.');
+          if (!allowed) return;
+          steps.textContent = 'Creating your environment with FLUX.2 Klein…';
+          const generated = await A.image({ prompt: prompt, width: dims[0], height: dims[1], signal: controller.signal, timeoutMs: 150000 });
+          objectUrl = URL.createObjectURL(generated.blob);
           const img = new Image();
-          await new Promise((resolve, reject) => {
-            img.onload = resolve;
-            img.onerror = () => reject(new Error('Received a response but it wasn\u2019t a valid image.'));
-            img.src = objectUrl;
-          });
+          await new Promise((resolve, reject) => { img.onload = resolve; img.onerror = () => reject(new Error('Genesis AI returned an image that could not be opened.')); img.src = objectUrl; });
           await window.VS.StaticEnvironmentProvider.persistCustomImage(prompt.slice(0, 40), img);
-          activeCategory = 'All';
-          await envProvider.hydrateFromStorage();
-          render();
-          promptInput.value = '';
-          URL.revokeObjectURL(objectUrl);
+          activeCategory = 'All'; await envProvider.hydrateFromStorage(); render(); promptInput.value = '';
+          notify('Environment created and saved on this device.');
         } catch (err) {
-          notify('Generation failed: ' + err.message);
+          notify(err && err.code === 'cancelled' ? 'Image generation cancelled.' : 'Genesis AI could not generate the environment: ' + (err && err.message || 'Please try again.'));
         } finally {
-          btn.disabled = false;
-          btn.innerHTML = originalHtml;
-          document.getElementById('genCancel').hidden = true; document.getElementById('genSteps').textContent = '';
+          if (objectUrl) URL.revokeObjectURL(objectUrl);
+          if (window.__genAbort === controller) window.__genAbort = null;
+          btn.disabled = false; btn.innerHTML = originalHtml; cancel.hidden = true; steps.textContent = '';
         }
-      });
+      }););
     })();
   </script>
 <script src="js/genesis-design.js"></script>

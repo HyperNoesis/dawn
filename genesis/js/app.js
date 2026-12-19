@@ -3617,84 +3617,32 @@
   els.genBtn.addEventListener('click', async () => {
     const prompt = els.genPrompt.value.trim();
     if (!prompt) { alert('Describe the environment first.'); return; }
+    const A = window.GenesisAI, consent = window.VS && window.VS.confirmImageConsent;
+    if (!A || !A.image || !consent) { alert('Genesis image generation is not configured in this app.'); return; }
     els.genBtn.disabled = true;
     const original = els.genBtn.textContent;
-    els.genBtn.textContent = 'Generating...';
+    els.genBtn.textContent = 'Creating with Genesis AI…';
+    const controller = new AbortController(); window.__genAbort = controller;
+    let objectUrl = null;
     try {
-      // Pollinations.ai: free, no API key, no account — a real generation call, not a mock.
-      // Fetched as a blob (not a bare <img src>) so a CORS failure surfaces as a clear
-      // error here instead of a confusing "tainted canvas" error later on save.
-      // Swapping in a paid provider (Fal.ai/Replicate) later is a one-function change here.
-      async function fetchGeneration(attempt) {
-        // Seed must fit Pollinations' documented range (0…2147483647 / int32) — Date.now()
-        // alone is ~1.7 trillion and gets rejected as "Query parameter validation failed".
-        const seed = (Date.now() + attempt) % 2147483647;
-        const params = `width=1280&height=720&seed=${seed}`;
-        const apiPrompt = (els.genSceneMode && els.genSceneMode.checked && SceneEng) ? SceneEng.scenePrompt(prompt) : prompt;
-        const url = `https://gen.pollinations.ai/image/${encodeURIComponent(apiPrompt)}?${params}`;
-        const controller = new AbortController();
-        const timeout = setTimeout(() => controller.abort(), 45000);
-        try {
-          return await fetch(url, { signal: controller.signal });
-        } catch (e) {
-          if (e.name === 'AbortError') throw new Error('Generation timed out after 45s. Pollinations.ai can be slow on first request — try again.');
-          throw new Error('Could not reach Pollinations.ai. Check your connection and try again.');
-        } finally {
-          clearTimeout(timeout);
-        }
-      }
-      let res = await fetchGeneration(0);
-      if (!res.ok && res.status >= 500) {
-        // Free, unauthenticated API — a server-side error here is on
-        // Pollinations' end, not ours, and is often transient. One retry
-        // after a short pause, not a fake success.
-        await new Promise(r => setTimeout(r, 2500));
-        res = await fetchGeneration(1);
-      }
-      if (!res.ok) {
-        let serverMessage = '';
-        try {
-          const bodyText = await res.text();
-          try {
-            const parsed = JSON.parse(bodyText);
-            serverMessage = (parsed && parsed.error && parsed.error.message) || (parsed && parsed.message) || '';
-          } catch (_) {
-            serverMessage = bodyText.slice(0, 200);
-          }
-        } catch (_) { /* body already consumed or unreadable — fall back to status only */ }
-        const reason = res.status === 401
-          ? `Pollinations.ai rejected the generation request (HTTP 401)${serverMessage ? ': ' + serverMessage : ''}.`
-          : res.status === 402
-            ? `Pollinations.ai reported a quota or billing limit (HTTP 402)${serverMessage ? ': ' + serverMessage : ''}.`
-            : res.status === 429
-              ? 'Pollinations.ai is rate-limiting requests — wait a bit and try again.'
-              : res.status >= 500
-                ? `Pollinations.ai's server had an error (HTTP ${res.status}) after a retry — this is on their end, try again shortly.`
-                : `Generation failed (HTTP ${res.status})${serverMessage ? ': ' + serverMessage : ''}. Try a different description.`;
-        throw new Error(reason);
-      }
-      const blob = await res.blob();
-      const objectUrl = URL.createObjectURL(blob);
+      const allowed = await consent('Genesis sends your environment description to its image service, which runs FLUX.2 Klein through Cloudflare Workers AI. Your live camera stream and video project are not uploaded.');
+      if (!allowed) return;
+      const apiPrompt = (els.genSceneMode && els.genSceneMode.checked && SceneEng) ? SceneEng.scenePrompt(prompt) : prompt;
+      const generated = await A.image({ prompt: apiPrompt, width: 1280, height: 720, signal: controller.signal, timeoutMs: 150000 });
+      objectUrl = URL.createObjectURL(generated.blob);
       const img = new Image();
-      await new Promise((resolve, reject) => {
-        img.onload = resolve;
-        img.onerror = () => reject(new Error('Received a response but it wasn\u2019t a valid image.'));
-        img.src = objectUrl;
-      });
+      await new Promise((resolve, reject) => { img.onload = resolve; img.onerror = () => reject(new Error('Genesis AI returned an image that could not be opened.')); img.src = objectUrl; });
       const id = await window.VS.StaticEnvironmentProvider.persistCustomImage(prompt.slice(0, 40), img);
       envProvider.addCustomImage(id, img, prompt.slice(0, 40));
-      populateEnvironments();
-      els.envSelect.value = id;
-      renderEnvMiniGrid();
-      pushEnvironment(id);
+      populateEnvironments(); els.envSelect.value = id; renderEnvMiniGrid(); pushEnvironment(id);
       if (els.genSceneMode && els.genSceneMode.checked && SceneEng) setSceneEnabled(true, id);
       els.genPrompt.value = '';
-      URL.revokeObjectURL(objectUrl);
     } catch (err) {
-      alert('Generation failed: ' + err.message);
+      alert(err && err.code === 'cancelled' ? 'Image generation cancelled.' : 'Genesis AI could not generate the environment: ' + (err && err.message || 'Please try again.'));
     } finally {
-      els.genBtn.disabled = false;
-      els.genBtn.textContent = original;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+      if (window.__genAbort === controller) window.__genAbort = null;
+      els.genBtn.disabled = false; els.genBtn.textContent = original;
     }
   });
 
