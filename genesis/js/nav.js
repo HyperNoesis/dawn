@@ -66,14 +66,49 @@
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const glyph = (item, size) => item.raw ? `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${item.raw}</svg>` : window.VS.icon(item.icon, size);
 
+  /* Genesis AI: a small white badge with the dark-blue Genesis mark, sitting beside Library. Opens a short ask sheet. */
+  const AI_MARK = 'assets/genesis-q-navy.svg';
+  const aiBadge = (where) => `<button type="button" class="u-ai u-ai--${where}" data-open-ai aria-haspopup="dialog" aria-label="Genesis AI"><img src="${AI_MARK}" alt="" width="15" height="15" draggable="false"></button>`;
+  const AI_CHIPS = ['Remove ums and dead air', 'Make shorts from this video', 'Make it vertical with bold captions', 'Make a thumbnail', 'Write my post'];
+  function buildAiSheet() {
+    return `
+      <div class="u-sheet" id="aiSheet" role="dialog" aria-modal="true" aria-labelledby="aiTitle">
+        <div class="u-sheet__box">
+          <div class="u-sheet__grip"></div>
+          <div class="u-ai-head"><span class="u-ai u-ai--lg" aria-hidden="true"><img src="${AI_MARK}" alt="" width="26" height="26" draggable="false"></span><div><h2 class="u-sheet__title" id="aiTitle">Genesis AI</h2><p class="u-sheet__sub">Say what to do with your video. It shows a plan first.</p></div></div>
+          <form id="aiForm" class="u-ai-form" autocomplete="off"><input id="aiInput" type="text" maxlength="400" placeholder="Tell Genesis what to do" aria-label="Ask Genesis AI" enterkeyhint="go"><button type="submit" class="u-ai-send" aria-label="Send">&#8593;</button></form>
+          <div class="u-ai-chips">${AI_CHIPS.map((c) => `<button type="button" class="u-chip" data-ask="${esc(c)}">${esc(c)}</button>`).join('')}</div>
+          <p class="u-ai-note">Opens the Editor on your video. Most things run on your device.</p>
+        </div>
+      </div>`;
+  }
+  function wireAi(sheet) {
+    if (!sheet) return;
+    const form = sheet.querySelector('#aiForm'), input = sheet.querySelector('#aiInput');
+    const openers = Array.from(document.querySelectorAll('[data-open-ai]'));
+    let last = null;
+    const close = () => { sheet.classList.remove('open'); if (last) last.focus(); };
+    const go = (t) => {
+      t = String(t || '').trim(); if (!t) { input.focus(); return; }
+      try { localStorage.setItem('genesis.agent.pending.v1', JSON.stringify({ t: t.slice(0, 400), at: Date.now() })); } catch (e) { /* private mode: the editor opens without the request */ }
+      window.location.href = 'editor-pro.html';
+    };
+    openers.forEach((b) => b.addEventListener('click', () => { last = b; sheet.classList.add('open'); setTimeout(() => input.focus(), 60); }));
+    sheet.addEventListener('click', (e) => { if (e.target === sheet) close(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && sheet.classList.contains('open')) close(); });
+    form.addEventListener('submit', (e) => { e.preventDefault(); go(input.value); });
+    sheet.querySelectorAll('[data-ask]').forEach((b) => b.addEventListener('click', () => go(b.getAttribute('data-ask'))));
+  }
+
   function buildRail(activeTab) {
     const ic = window.VS.icon;
     return `
       <nav class="u-rail" aria-label="Primary">
         <a class="u-rail__logo" href="home.html" aria-label="Genesis home"><img src="assets/genesis-logo-atelier.png" alt=""></a>
-        ${TABS.map((t) => t.href
+        ${TABS.map((t) => { const item = t.href
           ? `<a class="u-rail__item" href="${t.href}" ${t.id === activeTab ? 'aria-current="page"' : ''}>${glyph(t, 24)}<span>${t.label}</span></a>`
-          : `<button type="button" class="u-rail__item ${t.id === activeTab ? 'is-on' : ''}" data-open-me aria-haspopup="dialog">${glyph(t, 24)}<span>${t.label}</span></button>`).join('')}
+          : `<button type="button" class="u-rail__item ${t.id === activeTab ? 'is-on' : ''}" data-open-me aria-haspopup="dialog">${glyph(t, 24)}<span>${t.label}</span></button>`;
+          return t.id === 'library' ? `<div class="u-cell">${item}${aiBadge('rail')}</div>` : item; }).join('')}
         <div class="u-rail__spacer"></div>
         <button type="button" class="u-rail__item" id="openCmdkRail" aria-label="Open quick actions (Command K)">${ic('search', 24)}<span>Search</span></button>
       </nav>`;
@@ -91,9 +126,10 @@
   function buildTabbar(activeTab) {
     return `
       <nav class="u-tabbar" aria-label="Primary">
-        ${TABS.map((t) => t.href
+        ${TABS.map((t) => { const item = t.href
           ? `<a class="u-tab" href="${t.href}" ${t.id === activeTab ? 'aria-current="page"' : ''}>${glyph(t, 24)}<span>${t.label}</span></a>`
-          : `<button type="button" class="u-tab ${t.id === activeTab ? 'is-on' : ''}" data-open-me aria-haspopup="dialog">${glyph(t, 24)}<span>${t.label}</span></button>`).join('')}
+          : `<button type="button" class="u-tab ${t.id === activeTab ? 'is-on' : ''}" data-open-me aria-haspopup="dialog">${glyph(t, 24)}<span>${t.label}</span></button>`;
+          return t.id === 'library' ? `<div class="u-cell">${item}${aiBadge('tab')}</div>` : item; }).join('')}
       </nav>`;
   }
 
@@ -224,10 +260,11 @@
     if (!user) return null;
     const activeTab = TAB_OF[activePage] || '';
     const root = document.getElementById('nav-root');
-    root.innerHTML = buildTop() + buildRail(activeTab) + buildTabbar(activeTab) + buildMeSheet(user, activePage) + buildCmdk();
+    root.innerHTML = buildTop() + buildRail(activeTab) + buildTabbar(activeTab) + buildMeSheet(user, activePage) + buildAiSheet() + buildCmdk();
     const shell = root.closest('.app-shell');
     if (activePage === 'studio') document.body.classList.add('u-bare'); else if (shell) shell.classList.add('u-shell');
     wireMe(document.getElementById('meSheet'));
+    wireAi(document.getElementById('aiSheet'));
     wireCmdk(user);
     return user;
   }

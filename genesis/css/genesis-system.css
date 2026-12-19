@@ -97,7 +97,7 @@ button { font-family: var(--font); cursor: pointer; }
 .btn.sm { padding: 7px 12px; font-size: 12.5px; }
 .btn.icon-only { padding: 9px; width: 36px; height: 36px; }
 
-button:not(.btn):not(.u-tab):not(.u-rail__item):not(.u-iconbtn):not(.u-btn):not(.u-row):not(.u-chip):not(.u-cmdk__item):not(.seg-btn):not(.tool-tab):not(.record-control):not(.env-card):not(.link-btn):not(.tab):not(.icon-btn) {
+button:not(.btn):not(.u-tab):not(.u-rail__item):not(.u-iconbtn):not(.u-btn):not(.u-row):not(.u-chip):not(.u-cmdk__item):not(.seg-btn):not(.tool-tab):not(.record-control):not(.env-card):not(.link-btn):not(.tab):not(.icon-btn):not(.u-ai):not(.u-ai-send) {
   padding: 9px 16px; border-radius: var(--r-md); border: 1px solid var(--border-strong);
   background: var(--surface-3); color: var(--text); font-size: 13px; font-weight: 500;
 }

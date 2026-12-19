@@ -107,5 +107,35 @@ global.GenesisAI = { check: async () => ({ ready: true, reason: '' }), hasConsen
   await t('edits that need a video say so before doing anything', async () => {
     const keep = S.p; S.p = M.newProject('Empty', '16:9'); await A.send('make it brighter'); assert(/Add a video to the timeline first/.test(textOf(body()))); S.p = keep;
   });
+  await t('there is no Genesis button in the top bar, and the tool row badge is small', async () => {
+    const src = require('fs').readFileSync(require('path').join(__dirname, '../js/ed/s55-agent.js'), 'utf8');
+    assert(!/ag-fab|id: 'btnAgent'|#studio \.top/.test(src), 'nothing is added to the top bar');
+    const css = require('fs').readFileSync(require('path').join(__dirname, '../css/s55-agent.css'), 'utf8'); assert(!/\.ag-fab|\.hx-ask/.test(css), 'the glowing button and the Home card styles are gone');
+    assert(/genesis-q-navy\.svg/.test(src) && !/genesis-q-blue/.test(src), 'the dark-blue mark is used');
+    const chip = /\.ag-chip\{[^}]*width:(\d+)px;height:(\d+)px/.exec(css); assert(chip && +chip[1] <= 26 && +chip[2] <= 26, 'badge is small');
+  });
+  await t('each change in a plan has a tick, and Apply only does the ticked ones', async () => {
+    global.GenesisAI.check = async () => ({ ready: true, reason: '' }); S.p.ratio = '16:9'; clip.filter = { id: 'none', k: 100 };
+    await A.send('make it vertical with a cinematic look'); let b = body(); const boxes = findAll(b, (x) => x.attrs['data-step'] !== undefined); assert.strictEqual(boxes.length, 2, 'one tick per change');
+    boxes[1].checked = false; (boxes[1].listeners.change || []).forEach((f) => f({ target: boxes[1] })); await settle(); b = body();
+    const ap = byAct(b, 'ag-apply'); assert(/Apply 1 of 2/.test(textOf(ap)), textOf(ap)); await click(ap);
+    assert.strictEqual(S.p.ratio, '9:16'); assert.notStrictEqual(clip.filter.id, 'cine', 'the unticked change did not happen');
+  });
+  await t('"undo that" in the chat takes the last applied plan back', async () => {
+    await A.send('undo that'); await settle(); assert.strictEqual(S.p.ratio, '16:9'); assert(/undone/i.test(textOf(body())));
+    await A.send('undo that'); await settle(); assert(/nothing of mine to undo/.test(textOf(body())));
+  });
+  await t('help and thanks answer in the chat and cost nothing', async () => {
+    const n0 = (global.__aiCalls || []).length; await A.send('what can you do?'); await A.send('thanks'); await settle();
+    assert(/split at the playhead/.test(textOf(body())) && /Anytime/.test(textOf(body()))); assert.strictEqual((global.__aiCalls || []).length, n0);
+  });
+  await t('Claude is given the last few chat lines, and its follow-up ideas show as chips', async () => {
+    global.__aiJson = { reply: 'A softer grade could help.', steps: [], ideas: ['Make it a bit warmer', 'Add captions'] }; const n0 = (global.__aiCalls || []).length;
+    await A.send('how do I make this feel calmer?'); await settle(); const call = global.__aiCalls[n0];
+    assert(Array.isArray(call.messages) && call.messages[0].role === 'user' && call.messages[call.messages.length - 1].role === 'user', 'messages alternate and end with the person');
+    for (let i = 1; i < call.messages.length; i++) assert.notStrictEqual(call.messages[i].role, call.messages[i - 1].role);
+    assert(!/Interview/.test(JSON.stringify(call.messages)), 'no file names are sent'); assert(call.messages.length >= 3, 'earlier chat lines are included');
+    const chips = findAll(body(), (x) => x.attrs['data-idea']); assert.deepStrictEqual(chips.map((x) => textOf(x)), ['Make it a bit warmer', 'Add captions']);
+  });
   console.log('\n' + n + ' checks passed'); if (fails.length) process.exit(1);
 })();

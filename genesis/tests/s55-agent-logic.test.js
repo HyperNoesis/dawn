@@ -75,4 +75,55 @@ t('caption restyle only touches caption clips and says so when there are none', 
   const cap = M.textClip(0, 'hello', {}); cap.cap = 'v'; p.tracks[0].clips.push(cap); const ok = L.applySteps({ M, C }, p, [{ act: 'capstyle', id: 'neon' }], [vid]);
   assert.strictEqual(ok.changed, 1); assert.strictEqual(cap.text.glow, '#00E5FF'); assert.strictEqual(vid.filter.id, 'none');
 });
+
+t('amounts in plain words: a bit, a lot, by 30, and strength of a look', () => {
+  const d = (x) => L.parse(x).steps[0];
+  assert.strictEqual(d('a bit warmer').delta, 10); assert.strictEqual(d('warmer').delta, 20); assert(d('much warmer').delta > 20 && d('much warmer').delta <= 40);
+  assert.strictEqual(d('brighter by 30').delta, 30); assert.strictEqual(d('darker by 12%').delta, -12);
+  assert.deepStrictEqual(d('cinematic but subtle'), { act: 'filter', id: 'cine', k: 45 }); assert.deepStrictEqual(d('cinematic look'), { act: 'filter', id: 'cine' });
+});
+t('speed, reverse, split, volume level and reset are understood on this device', () => {
+  assert.deepStrictEqual(L.parse('2x speed').steps, [{ act: 'speed', to: 2 }]); assert.deepStrictEqual(L.parse('slow motion').steps, [{ act: 'speed', to: 0.5 }]);
+  assert.deepStrictEqual(L.parse('speed it up').steps, [{ act: 'speed', to: 1.5 }]); assert.deepStrictEqual(L.parse('normal speed').steps, [{ act: 'speed', to: 1 }]);
+  assert.deepStrictEqual(L.parse('make it 100x').steps, [{ act: 'speed', to: L.SPEED_MAX }], 'speed is clamped');
+  assert.deepStrictEqual(L.parse('3x more contrast').steps.map((x) => x.act), ['adjust'], 'Nx is only speed when speed is meant');
+  assert.deepStrictEqual(L.parse('play it backwards').steps, [{ act: 'reverse' }]); assert.deepStrictEqual(L.parse('split here').steps, [{ act: 'split' }]);
+  assert.deepStrictEqual(L.parse('set the volume to 40%').steps, [{ act: 'volume', to: 0.4 }]); assert.deepStrictEqual(L.parse('reset the colours').steps, [{ act: 'resetlook' }]);
+});
+t('talk about the chat: help, undo and thanks never become edits, and edits still win', () => {
+  assert.strictEqual(L.parse('what can you do?').intent, 'help'); assert.strictEqual(L.parse('undo that').intent, 'undo'); assert.strictEqual(L.parse('thanks').intent, 'thanks');
+  assert.strictEqual(L.parse('great, make it vertical').intent, null); assert.deepStrictEqual(L.parse('great, make it vertical').steps, [{ act: 'ratio', id: '9:16' }]);
+  assert.strictEqual(L.parse('help me make it square').intent, null);
+});
+t('Claude can use the new actions, and every one is checked', () => {
+  assert.deepStrictEqual(L.validate({ act: 'speed', to: 99 }), { act: 'speed', to: L.SPEED_MAX }); assert.strictEqual(L.validate({ act: 'speed', to: 'fast' }), null);
+  assert.deepStrictEqual(L.validate({ act: 'volume', to: 5 }), { act: 'volume', to: 1.5 }); assert.deepStrictEqual(L.validate({ act: 'filter', id: 'noir', k: 5000 }), { act: 'filter', id: 'noir' });
+  const r = L.parseAiReply({ reply: 'Ok.', steps: [{ act: 'reverse' }], ideas: ['Add captions', 'x', '<script>'.repeat(20), 'Make it vertical', 'a', 'b'] });
+  assert(r.steps.length === 1 && r.ideas.length <= 3 && r.ideas.every((x) => x.length <= 48), JSON.stringify(r.ideas));
+});
+t('chat memory for Claude alternates, starts with the person, and ends with the new prompt', () => {
+  const h = [{ role: 'bot', text: 'stale' }, { role: 'user', text: 'make it warmer' }, { role: 'bot', text: 'Plan.' }, { role: 'bot', text: 'Applied.' }, { role: 'user', text: 'a bit less' }];
+  const m = L.buildMessages(h, 'PROMPT');
+  assert.deepStrictEqual(m.map((x) => x.role), ['user', 'assistant', 'user']); assert.strictEqual(m[m.length - 1].content, 'PROMPT'); assert(/Plan\. Applied\./.test(m[1].content));
+  assert.deepStrictEqual(L.buildMessages([], 'P'), [{ role: 'user', content: 'P' }]);
+});
+t('ideas fit the project and skip what was already asked', () => {
+  assert(L.suggest({ clips: 0 }).includes('What can you do?'));
+  const s = L.suggest({ clips: 2, ratio: '16:9', captions: false, seconds: 90 }); assert(s.includes('Add captions') && s.includes('Make it vertical') && s.length <= 5);
+  assert(!L.suggest({ clips: 2, ratio: '9:16', captions: true }).includes('Make it vertical'));
+  assert(!L.suggest({ clips: 2, ratio: '16:9', captions: false }, { used: ['Add captions'] }).includes('Add captions'));
+  L.suggest({ clips: 2, ratio: '16:9', captions: false, seconds: 90 }).forEach((x) => assert(L.parse(x).matched, 'every idea is understood: ' + x));
+});
+t('speed, reverse, split and reset change a real project', () => {
+  const p = M.newProject('T', '16:9'); p.assets.a = { id: 'a', kind: 'video', name: 'x', dur: 20, w: 1920, h: 1080 };
+  const c = M.baseClip({ type: 'video', assetId: 'a', start: 0, dur: 10, in: 0 }); M.addClip(p, c);
+  let r = L.applySteps({ M, C, t: 0 }, p, [{ act: 'speed', to: 2 }], [c]); assert(r.changed === 1 && c.speed === 2 && Math.abs(c.dur - 5) < 1e-6, 'speed ' + c.speed + ' dur ' + c.dur);
+  r = L.applySteps({ M, C, t: 0 }, p, [{ act: 'reverse' }], [c]); assert(r.changed === 1 && c.rev === true);
+  r = L.applySteps({ M, C, t: 2 }, p, [{ act: 'split' }], [c]); assert(r.changed === 1 && M.mainTrack(p).clips.length === 2, 'split made two clips');
+  r = L.applySteps({ M, C, t: 99 }, p, [{ act: 'split' }], [c]); assert(r.changed === 0 && /playhead/.test(r.notes.join(' ')), 'split off the clip says so');
+  const d = M.mainTrack(p).clips[0]; d.filter = { id: 'noir', k: 100 }; d.adj = { br: 20 };
+  r = L.applySteps({ M, C, t: 0 }, p, [{ act: 'resetlook' }], [d]); assert(r.changed === 1 && d.filter.id === 'none' && !Object.keys(d.adj).length);
+  const img = M.baseClip({ type: 'image', assetId: 'a', start: 20, dur: 3, in: 0 }); r = L.applySteps({ M, C, t: 0 }, p, [{ act: 'speed', to: 2 }], [img]); assert(r.changed === 0 && /video/.test(r.notes.join(' ')));
+});
+
 console.log('\n' + n + ' checks passed');

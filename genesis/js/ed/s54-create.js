@@ -72,10 +72,10 @@
     });
   }
   /* Returns the reply, or null when the person said no or AI is off (the reason is shown, never hidden). */
-  async function ask(task, prompt, what) {
+  async function ask(task, prompt, what, opt) {
     const A = AI(); const st = await aiState(true); if (!st.ready) { toast(reasonText(st.reason) + ' This still works on your device.'); redraw(); return null; }
     if (!A.hasConsent()) { if (!(await consent(what))) return null; A.setConsent(true); }
-    try { const r = await A.complete({ task, prompt, json: true }); ST.left = r.remainingToday; if (r.truncated && !r.json) throw new Error('The AI reply was cut short. Try again.'); return r; }
+    try { const r = await A.complete(opt && opt.messages ? { task, messages: opt.messages, json: true } : { task, prompt, json: true }); ST.left = r.remainingToday; if (r.truncated && !r.json) throw new Error('The AI reply was cut short. Try again.'); return r; }
     catch (e) { toast(e && e.message ? e.message : 'AI did not answer. Try again.'); return null; }
   }
   const textLine = (words) => word(words.length, 'word') + ' of text from your video';
