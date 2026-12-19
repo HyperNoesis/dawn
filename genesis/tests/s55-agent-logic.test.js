@@ -39,7 +39,10 @@ t('tools open instead of being faked', () => {
   assert.strictEqual(L.parse('design a backdrop').route, 'backdrop');
 });
 t('what it cannot do is said plainly, and unknown talk goes to AI, not to a guess', () => {
-  assert(L.parse('generate an image of a lion').unsupported);
+  assert(!L.parse('generate an image of a lion').unsupported && L.parse('generate an image of a lion').route === 'image', 'pictures now open AI Image');
+  assert.strictEqual(L.parse('make the picture brighter').route, null, 'an ordinary edit is not an image request');
+  assert.strictEqual(L.imageIdea('Can you generate an image of a gold studio?'), 'a gold studio');
+  assert(L.parse('create an ai video from this text').unsupported, 'video from text is still not built');
   assert(L.parse('create an ai avatar of me').unsupported);
   const q = L.parse('why does my audio sound thin?'); assert(!q.matched && !q.unsupported);
   assert(!L.parse('').matched);

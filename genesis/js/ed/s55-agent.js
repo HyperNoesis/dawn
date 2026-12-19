@@ -30,8 +30,9 @@
       return say('bot', 'Add a video to the timeline first, then I can change it.' + (route ? ' I can still open ' + L.VIEWS[route].name + ' for you.' : ''), route ? { plan: { steps: [], route, state: 'route' } } : null);
     }
     const lines = edits.map(L.describe);
-    return say('bot', lead || (edits.length ? 'Here is the plan. Nothing changes until you tap Apply.' : 'Opening ' + L.VIEWS[route].name + ' for you.'),
-      { plan: { steps: edits, route, lines, off: {}, scope: edits.some((s) => ['filter', 'adjust', 'volume', 'mute', 'fade'].includes(s.act)) ? tg.scope : '', state: edits.length ? 'ready' : 'route' } });
+    const pic = route === 'image' && !edits.length;
+    return say('bot', lead || (edits.length ? 'Here is the plan. Nothing changes until you tap Apply.' : pic ? 'I can make that with AI Image (Beta). It opens with your words filled in, and nothing is sent until you tap Make.' : 'Opening ' + L.VIEWS[route].name + ' for you.'),
+      { plan: { text: parsed.text ? L.imageIdea(parsed.text) : '', steps: edits, route, lines, off: {}, scope: edits.some((s) => ['filter', 'adjust', 'volume', 'mute', 'fade'].includes(s.act)) ? tg.scope : '', state: edits.length ? 'ready' : 'route' } });
   }
 
   async function send(raw) {
@@ -62,7 +63,7 @@
     pl.notes = res.notes; redraw();
   }
   function undo(m) { const pl = m.plan, b = document.getElementById('btnUndo'); if (pl && pl.state === 'done' && S.hist.u.length === pl.depth && b) { b.click(); pl.state = 'undone'; redraw(); } }
-  function openView(view) { G.ST.view = view; G.ST.note = ''; U.openTool('genai'); }
+  function openView(view, text) { if (view === 'image' && root.EdAIImage) { root.EdAIImage.open({ prompt: text || '' }); return; } G.ST.view = view; G.ST.note = ''; U.openTool('genai'); }
 
   function planCard(m) {
     const pl = m.plan; if (!pl) return null;
@@ -78,7 +79,7 @@
     if (pl.state === 'undone') out.push(h('p', { class: 'ag-note' }, 'Undone.'));
     if (pl.state === 'skipped') out.push(h('p', { class: 'ag-note' }, 'Skipped. Nothing changed.'));
     (pl.notes || []).forEach((n) => out.push(h('p', { class: 'ag-note' }, n)));
-    if (pl.route && pl.state !== 'skipped' && pl.state !== 'ready') btns.push(h('button', { class: 'btn' + (pl.state === 'route' ? ' key' : ''), type: 'button', 'data-act': 'ag-open', 'data-view': pl.route, onclick: () => openView(pl.route) }, 'Open ' + L.VIEWS[pl.route].name));
+    if (pl.route && pl.state !== 'skipped' && pl.state !== 'ready') btns.push(h('button', { class: 'btn' + (pl.state === 'route' ? ' key' : ''), type: 'button', 'data-act': 'ag-open', 'data-view': pl.route, onclick: () => openView(pl.route, pl.text) }, 'Open ' + L.VIEWS[pl.route].name));
     if (pl.route && pl.state === 'ready') out.push(h('p', { class: 'ag-note' }, L.VIEWS[pl.route].name + ' opens after you apply.'));
     if (btns.length) out.push(h('div', { class: 'ag-btns' }, btns));
     return h('div', { class: 'ag-plan' }, out);

@@ -93,7 +93,7 @@ global.GenesisAI = { check: async () => ({ ready: true, reason: '' }), hasConsen
     assert(toolCalls.includes('genai')); assert.strictEqual(E.ST.view, 'cut');
   });
   await t('what it cannot do is said plainly and costs nothing', async () => {
-    const n0 = (global.__aiCalls || []).length; await A.send('generate an image of a lion'); await settle(); assert(/not part of Genesis AI yet/.test(textOf(body()))); assert.strictEqual((global.__aiCalls || []).length, n0);
+    const n0 = (global.__aiCalls || []).length; await A.send('generate an image of a lion'); await settle(); assert(/AI Image/.test(textOf(body())), 'points to AI Image'); await A.send('make an ai avatar of me'); await settle(); assert(/not part of Genesis AI yet/.test(textOf(body()))); assert.strictEqual((global.__aiCalls || []).length, n0);
   });
   await t('an open question goes to Claude, and only checked actions come back', async () => {
     global.__aiJson = { reply: 'Try lifting the shadows a little.', steps: [{ act: 'adjust', key: 'sh', delta: 999 }, { act: 'wipe_project' }] }; const n0 = (global.__aiCalls || []).length;
