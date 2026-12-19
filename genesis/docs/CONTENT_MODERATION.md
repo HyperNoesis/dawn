@@ -1,37 +1,15 @@
-# Content moderation stance — AI-generated environments
+# Content moderation stance — Genesis AI images
 
-## The honest situation
+## Current implementation
 
-Genesis's "Create a world" feature sends your text prompt directly to
-Pollinations.ai's public image API and displays whatever comes back.
-Genesis does not run its own moderation layer on top of it — there is
-no server in this path to moderate on (see `js/app.js`'s Pollinations
-call and `docs/ARCHITECTURE.md`). Pollinations is unmoderated at the
-API level, so a malicious prompt can produce harmful output, and that
-risk is real, not hypothetical.
+Genesis AI Image is a Beta feature powered by FLUX.2 Klein 4B through Cloudflare Workers AI. Prompts and selected reference images are sent to the Genesis image gateway only after the user accepts the separate image-data consent prompt.
 
-## What Genesis does today
+The image gateway currently applies a narrow server-side prompt check for certain explicit sexual terms paired with references to minors. This is a limited guard, not a general-purpose moderation classifier. It does not guarantee that every unsuitable prompt or generated result will be detected. Users should inspect generated images before using or publishing them.
 
-- The in-app disclosure (`environments.html`) tells users their prompt
-  goes to a third party and isn't moderated on Genesis's end, so they
-  don't mistake it for a vetted, first-party feature.
-- Generated images are used locally as a background — they are not
-  published, shared, or stored anywhere by Genesis unless the user
-  explicitly saves them via cloud sync.
+Generated images are labelled as AI in the Image Studio and Editor. Reference images are reduced on the device before transmission. The live camera stream and full video project are not uploaded by image generation.
 
-## What this stance does NOT cover yet
+## Remaining release work
 
-**[PLACEHOLDER — decide before onboarding real users:]**
-- How do you want to handle a report that someone generated harmful
-  content? (e.g. an abuse-report email address, a manual review process)
-- Do you want a client-side prompt filter (blocklist of obvious terms)
-  as a first line of defense, even though it can't be comprehensive?
-- If cloud sync (Supabase Storage) is enabled, generated images a user
-  chooses to save become stored content under your control — decide
-  whether you want any review step before/after that save.
-- At what point (user count, funding) does self-hosting a moderated
-  image model become worth the cost, replacing Pollinations?
+Before a wider public release, Genesis still needs more comprehensive moderation for prompts, reference images and outputs, a reporting process, and a documented response procedure. Do not describe the current narrow prompt check as comprehensive moderation.
 
-This file should be revisited before Phase 6/7 cloud accounts and
-payments go live — moderation stakes are much higher once generated
-content can be stored and shared, not just displayed locally.
+A generated image saved as a Studio environment is stored locally by default. Cloud-sync behaviour follows the user's account and storage settings.
