@@ -41,19 +41,19 @@ You agree not to use Genesis to:
 - Stream or generate content that is illegal, harassing, or violates
   others' rights.
 - Attempt to abuse, overload, or circumvent the free tiers of
-  third-party services Genesis integrates with (Groq, Pollinations,
-  Supabase, your streaming destination).
+  third-party services Genesis integrates with (Groq, Cloudflare Workers AI,
+  Supabase, and your chosen streaming destination).
 
 See `docs/CONTENT_MODERATION.md` for how AI-generated content abuse
 reports are handled.
 
 ## Third-party services
 
-Genesis integrates with third-party services (Groq, Pollinations.ai,
-Supabase, and whatever streaming/relay destination you configure) under
+Genesis integrates with third-party services (Groq, Cloudflare Workers AI,
+Supabase, and whichever streaming/relay destination you configure) under
 their own terms. Genesis is not responsible for their availability,
 content, or policies. Links: **[PLACEHOLDER: links to Groq's ToS,
-Pollinations' ToS, Supabase's ToS]**.
+Cloudflare's service terms, Supabase's ToS]**.
 
 ## No warranty
 
