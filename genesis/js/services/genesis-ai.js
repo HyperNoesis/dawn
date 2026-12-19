@@ -68,7 +68,7 @@
     try {
       const r = await f(base + '/api/ai/image/health', { cache: 'no-store' });
       const j = r.ok ? await r.json() : null;
-      imgHealth = j && j.ok ? { ready: !!(j.ready && j.budgetLeft), reason: j.ready ? (j.budgetLeft ? '' : 'budget') : 'off', limits: j.limits || {}, neuronsLeft: j.neuronsLeft, model: j.model } : { ready: false, reason: 'down' };
+      imgHealth = j && j.ok ? { ready: !!(j.ready && j.budgetLeft), reason: j.reason || (j.ready ? (j.budgetLeft ? '' : 'budget') : 'off'), configured: j.configured || {}, limits: j.limits || {}, neuronsLeft: j.neuronsLeft, model: j.model } : { ready: false, reason: 'down' };
     } catch (_) { imgHealth = { ready: false, reason: 'offline' }; }
     imgHealthAt = Date.now(); return imgHealth;
   }
