@@ -859,15 +859,15 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 **Done when:** all 2 items meet the definition of done in Part 1
 
-### [ ] Step 3.17: Enhance and repair
+### [~] Step 3.17: Enhance and repair (2026-12-19: built, checked in headless Chromium; phone and desktop checks to do, see PROGRESS.md)
 
 *Build with:* On-device where the phone can; export job or GPU server otherwise
 
-- [ ] F509 Stabilise
-- [ ] F510 Reduce image noise
-- [ ] F511 Remove flicker
-- [ ] F514 Frame-rate boost
-- [ ] F515 Low-light lift
+- [~] F509 Stabilise
+- [~] F510 Reduce image noise
+- [~] F511 Remove flicker
+- [~] F514 Frame-rate boost
+- [~] F515 Low-light lift
 
 **Done when:** all 5 items meet the definition of done in Part 1
 

@@ -117,10 +117,10 @@
     const d = times.slice(1).map((t, i) => t - times[i]).filter((x) => x > 0.004).sort((a, b) => a - b);
     return d.length < 4 ? 30 : M.clamp(1 / d[d.length >> 2], 12, 120);
   }
-  async function encoderFor(w, h) {
+  async function encoderFor(w, h, fps) {
     if (!root.VideoEncoder || !root.Mp4Muxer) throw new Error('This browser cannot make video files.');
     for (const [codec, name] of [['avc1.640028', 'avc'], ['avc1.42E028', 'avc'], ['vp09.00.40.08', 'vp9']]) {
-      const cfg = { codec, width: w, height: h, bitrate: Math.round(w * h * FPS * 0.18), framerate: FPS };
+      const cfg = { codec, width: w, height: h, bitrate: Math.round(w * h * fps * 0.18), framerate: fps };
       if ((await root.VideoEncoder.isConfigSupported(cfg)).supported) return { cfg, name };
     }
     throw new Error('This device cannot encode video at this size.');
@@ -135,7 +135,7 @@
       const ready = once(v, 'loadeddata'); v.src = url; await ready;
       const k = Math.min(1, 1280 / Math.max(v.videoWidth, v.videoHeight)), w = Math.round(v.videoWidth * k / 2) * 2, h = Math.round(v.videoHeight * k / 2) * 2;
       const fk = Math.min(1, 256 / Math.max(w, h)), fw = Math.max(32, Math.round(w * fk / 2) * 2), fh = Math.max(32, Math.round(h * fk / 2) * 2);
-      const enc = await encoderFor(w, h), fps = await frameRate(v), last = Math.max(0, Math.round((v.duration || 1) * fps) - 1);
+      const OF = o.fps || FPS, enc = await encoderFor(w, h, OF), fps = await frameRate(v), last = Math.max(0, Math.round((v.duration || 1) * fps) - 1);
       gl = warper(w, h);
       const small = document.createElement('canvas'); small.width = fw; small.height = fh; const sx = small.getContext('2d', { willReadFrequently: true });
       const cache = new Map();
@@ -147,15 +147,15 @@
         for (let i = 0; i < grey.length; i++) grey[i] = (77 * d[4 * i] + 150 * d[4 * i + 1] + 29 * d[4 * i + 2]) >> 8;
         const out = { cv, grey }; cache.set(n, out); if (cache.size > 2) cache.delete(cache.keys().next().value); return out;
       };
-      const target = new root.Mp4Muxer.ArrayBufferTarget(), mux = new root.Mp4Muxer.Muxer({ target, fastStart: 'in-memory', video: { codec: enc.name, width: w, height: h, frameRate: FPS } });
+      const target = new root.Mp4Muxer.ArrayBufferTarget(), mux = new root.Mp4Muxer.Muxer({ target, fastStart: 'in-memory', video: { codec: enc.name, width: w, height: h, frameRate: OF } });
       let err = null; venc = new root.VideoEncoder({ output: (chunk, meta) => mux.addVideoChunk(chunk, meta), error: (e) => { err = e; } }); venc.configure(enc.cfg);
-      const total = Math.max(2, Math.round(c.dur * FPS)); let pair = -1;
+      const total = Math.max(2, Math.round(c.dur * OF)); let pair = -1;
       for (let i = 0; i < total; i++) {
         if (o.cancelled()) return null; if (err) throw err;
-        const pos = Math.max(0, ((c.in || 0) + (i / FPS) * c.speed) * fps), n = Math.min(last, Math.floor(pos + 1e-4)), a = n >= last ? 0 : M.clamp(pos - n, 0, 1);
+        const pos = Math.max(0, ((c.in || 0) + (i / OF) * c.speed) * fps), n = Math.min(last, Math.floor(pos + 1e-4)), a = n >= last ? 0 : M.clamp(pos - n, 0, 1);
         if (n !== pair) { const A = await frame(n), B = await frame(Math.min(last, n + 1)); gl.pair(A.cv, B.cv, flow(A.grey, B.grey, fw, fh), fw, fh); pair = n; }
         gl.draw(a);
-        const vf = new root.VideoFrame(gl.cv, { timestamp: Math.round(i * 1e6 / FPS), duration: Math.round(1e6 / FPS) }); venc.encode(vf, { keyFrame: i % FPS === 0 }); vf.close();
+        const vf = new root.VideoFrame(gl.cv, { timestamp: Math.round(i * 1e6 / OF), duration: Math.round(1e6 / OF) }); venc.encode(vf, { keyFrame: i % OF === 0 }); vf.close();
         if (venc.encodeQueueSize > 4) await new Promise((r) => setTimeout(r, 10));
         o.onProgress((i + 1) / total);
       }
@@ -199,6 +199,6 @@
     return out;
   }
 
-  const api = { stutter, flow, apply, why, render, panel, smooth };
+  const api = { stutter, flow, apply, why, render, panel, smooth, frameRate };
   root.EdSpeed = api; if (typeof module !== 'undefined') module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);
