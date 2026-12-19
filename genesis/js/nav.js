@@ -28,16 +28,18 @@
   }
 
 
-  /* Five destinations. Library = recordings + environments; Me = account, tools, appearance. */
+  /* Six destinations. Create is the first-class image workspace; Genesis AI remains the assistant. */
   const SCISSORS = '<circle cx="6" cy="6.5" r="2.6"/><circle cx="6" cy="17.5" r="2.6"/><path d="M8.2 8 20 18.5M8.2 16 20 5.5"/>';
+  const IMAGE_MARK = '<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="9" r="1.6"/><path d="m21 15-5-5L5 20M17.5 3v4M15.5 5h4"/>';
   const TABS = [
     { id: 'home', href: 'home.html', label: 'Home', icon: 'home' },
     { id: 'studio', href: 'studio.html', label: 'Studio', icon: 'video' },
     { id: 'editor', href: 'editor-pro.html', label: 'Editor', raw: SCISSORS },
+    { id: 'create', href: 'image.html', label: 'Create', raw: IMAGE_MARK },
     { id: 'library', href: 'library.html', label: 'Library', icon: 'projects' },
     { id: 'me', label: 'Me', icon: 'user' },
   ];
-  const TAB_OF = { home: 'home', studio: 'studio', editor: 'editor', projects: 'library', library: 'library', take: 'library', environments: 'library', call: 'me', audio: 'me', profile: 'me', subscription: 'me', settings: 'me' };
+  const TAB_OF = { home: 'home', studio: 'studio', editor: 'editor', image: 'create', create: 'create', projects: 'library', library: 'library', take: 'library', environments: 'library', call: 'me', audio: 'me', profile: 'me', subscription: 'me', settings: 'me' };
   const ME_ITEMS = [
     { group: 'Tools', items: [
       { href: 'audio.html', label: 'Audio studio', icon: 'audio', id: 'audio' },
@@ -53,6 +55,7 @@
     { label: 'Open Studio', icon: 'video', href: 'studio.html' },
     { label: 'Start camera in Studio', icon: 'video', href: 'studio.html?action=start' },
     { label: 'Open Editor', raw: SCISSORS, href: 'editor-pro.html' },
+    { label: 'Create an image', raw: IMAGE_MARK, href: 'image.html' },
     { label: 'Open Library', icon: 'projects', href: 'library.html' },
     { label: 'Start a live call', icon: 'users', href: 'call.html' },
     { label: 'Choose a room', icon: 'environments', href: 'environments.html' },

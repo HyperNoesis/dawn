@@ -10,8 +10,8 @@ body.hx2 .hx :is(a,button):focus-visible{outline:3px solid var(--g-key);outline-
 body.hx2 #greeting{margin:0 0 4px;color:var(--g-muted);font-size:.9rem}
 body.hx2 .hx h1{margin:0;font-family:var(--font);font-weight:700;font-size:clamp(1.65rem,6.5vw,2.1rem);line-height:1.1;letter-spacing:-.02em;color:var(--g-text)}
 
-/* Two primary actions */
-body.hx2 .hx-new{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+/* Primary creator actions */
+body.hx2 .hx-new{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 body.hx2 .hx a.hx-big{display:flex;flex-direction:column;justify-content:space-between;gap:22px;min-height:132px;padding:16px;border-radius:18px;background:var(--g-panel);border:1px solid var(--g-border);box-shadow:var(--g-shadow);transition:transform .15s,border-color .15s}
 body.hx2 .hx a.hx-big:hover{border-color:var(--g-key-line)}
 body.hx2 .hx a.hx-big:active{transform:scale(.98)}
@@ -22,6 +22,9 @@ body.hx2 .hx-big small{color:var(--g-muted);font-size:.78rem;line-height:1.35}
 body.hx2 .hx a.hx-big--key{background:var(--g-key);border-color:var(--g-key);color:var(--g-on-key);box-shadow:0 8px 22px color-mix(in srgb,var(--g-key) 35%,transparent)}
 body.hx2 .hx-big--key i{background:rgba(255,255,255,.35);color:var(--g-on-key)}
 body.hx2 .hx-big--key small{color:color-mix(in srgb,var(--g-on-key) 72%,transparent)}
+body.hx2 .hx a.hx-big--image{grid-column:1/-1;min-height:148px;background:linear-gradient(125deg,#142b49,#233f65 58%,#3a536f);border-color:rgba(151,190,232,.28);color:#fff;box-shadow:0 14px 36px rgba(14,34,58,.24)}
+body.hx2 .hx-big--image i{background:rgba(255,255,255,.15);color:#fff}
+body.hx2 .hx-big--image small{color:rgba(255,255,255,.76)}
 
 /* Tools row: simple line icons */
 body.hx2 .hx-tools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
@@ -73,7 +76,8 @@ body.hx2 .hx-empty em{font-style:normal;color:var(--g-gold-text);display:grid;pl
 
 @media (min-width:760px){
   body.hx2 .hx{gap:36px}
-  body.hx2 .hx-new{grid-template-columns:repeat(2,minmax(0,1fr))}
+  body.hx2 .hx-new{grid-template-columns:repeat(3,minmax(0,1fr))}
+  body.hx2 .hx a.hx-big--image{grid-column:auto;min-height:132px}
   body.hx2 .hx-card{max-width:760px}
   body.hx2 .hx-stage{aspect-ratio:16/9;max-height:none}
   body.hx2 .hx-picks{grid-template-columns:repeat(4,minmax(0,160px))}

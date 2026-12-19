@@ -33,6 +33,8 @@ window.VS.config = {
   // to deploy one (free options included). Leave empty and Live calling
   // stays visibly disabled rather than pretending to connect to nothing.
   signalingUrl: 'wss://genesis-signaling.onrender.com',
+  // Dedicated Genesis image service; populated after its Render web service is live.
+  imageGatewayUrl: '',
 
   // OPTIONAL experimental AI re-render of a RECORDED clip (server/render-relay.js, docs/LEVEL3_EXPERIMENT.md).
   // Empty = the button is hidden and nothing is ever uploaded. If set, the clip leaves the device only after the user confirms.
@@ -42,5 +44,4 @@ window.VS.config = {
 
   // Shared provider secrets must never be added to this public static file.
   // Groq accepts only a personal per-device key in localStorage.
-  // Pollinations world generation uses its no-key public route.
 };

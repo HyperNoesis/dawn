@@ -96,7 +96,7 @@
 .u-brand { display: inline-flex; align-items: center; gap: var(--u-1); font: 700 var(--u-t-md)/1 var(--u-font); color: var(--u-text); text-decoration: none; }
 .u-brand img { width: 28px; height: 28px; }
 
-.u-tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; display: grid; grid-template-columns: repeat(5, 1fr); height: calc(var(--u-tab-h) + var(--u-safe-b)); padding-bottom: var(--u-safe-b); background: var(--u-panel); border-top: 1px solid var(--u-line); }
+.u-tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); height: calc(var(--u-tab-h) + var(--u-safe-b)); padding-bottom: var(--u-safe-b); background: var(--u-panel); border-top: 1px solid var(--u-line); }
 .u-tab { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--u-0); min-width: 0; border: 0; background: none; color: var(--u-mut); font: 600 var(--u-t-xs)/1 var(--u-font); text-decoration: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .u-tab svg { width: 24px; height: 24px; }
 .u-tab[aria-current="page"], .u-tab.is-on { color: var(--u-key); }

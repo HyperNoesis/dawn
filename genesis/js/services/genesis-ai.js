@@ -12,8 +12,13 @@
   function gatewayUrl() {
     const c = (VS.config || {});
     if (c.aiGatewayUrl) return String(c.aiGatewayUrl).replace(/\/+$/, '');
-    const s = String(c.signalingUrl || '');                         /* the AI gateway shares the signalling server's host */
+    const s = String(c.signalingUrl || '');
     return s ? s.replace(/^wss:/i, 'https:').replace(/^ws:/i, 'http:').replace(/\/+$/, '') : '';
+  }
+  function imageGatewayUrl() {
+    const c = (VS.config || {});
+    if (c.imageGatewayUrl) return String(c.imageGatewayUrl).replace(/\/+$/, '');
+    return gatewayUrl();
   }
   let health = null, healthAt = 0;
   async function check(opt) {
@@ -57,7 +62,7 @@
   const IMG_CONSENT_KEY = 'genesis.ai.image.consent.v1';
   let imgHealth = null, imgHealthAt = 0;
   async function imageCheck(opt) {
-    const base = gatewayUrl(), f = (opt && opt.fetch) || root.fetch;
+    const base = imageGatewayUrl(), f = (opt && opt.fetch) || root.fetch;
     if (!base) return { ready: false, reason: 'none' };
     if (imgHealth && Date.now() - imgHealthAt < 60000 && !(opt && opt.fresh)) return imgHealth;
     try {
@@ -70,11 +75,11 @@
   const b64Blob = (b64, mime) => { const bin = atob(b64), n = bin.length, u = new Uint8Array(n); for (let i = 0; i < n; i++) u[i] = bin.charCodeAt(i); return new Blob([u], { type: mime || 'image/png' }); };
   /* o: { prompt, width?, height?, seed?, guidance?, refs?: [dataUrl x up to 4, each at most 512 px], signal?, timeoutMs?, fetch? } -> { blob, mime, width, height, seed, mode, remainingToday, neuronsLeft } */
   async function image(o) {
-    const base = gatewayUrl(), f = o.fetch || root.fetch;
+    const base = imageGatewayUrl(), f = o.fetch || root.fetch;
     if (!base) throw new AIError('not_ready', 'AI pictures are not set up for this app yet.');
     if (typeof navigator !== 'undefined' && navigator.onLine === false) throw new AIError('offline', 'You are offline. AI pictures need a connection.');
     const t = await token(); if (!t) throw new AIError('sign_in', 'Sign in to make AI pictures.');
-    const ac = new AbortController(), timer = setTimeout(() => ac.abort(), o.timeoutMs || 75000);
+    const ac = new AbortController(), timer = setTimeout(() => ac.abort(), o.timeoutMs || 150000);
     if (o.signal) o.signal.addEventListener('abort', () => ac.abort(), { once: true });
     let r, j = null;
     try {
@@ -91,6 +96,6 @@
   const hasImageConsent = () => { try { return localStorage.getItem(IMG_CONSENT_KEY) === '1'; } catch (_) { return false; } };
   const setImageConsent = (on) => { try { if (on) localStorage.setItem(IMG_CONSENT_KEY, '1'); else localStorage.removeItem(IMG_CONSENT_KEY); } catch (_) { /* private mode */ } };
 
-  root.GenesisAI = { complete, available, check, gatewayUrl, hasConsent, setConsent, AIError, image, imageCheck, hasImageConsent, setImageConsent };
+  root.GenesisAI = { complete, available, check, gatewayUrl, imageGatewayUrl, hasConsent, setConsent, AIError, image, imageCheck, hasImageConsent, setImageConsent };
   if (typeof module !== 'undefined') module.exports = root.GenesisAI;
 })(typeof window !== 'undefined' ? window : globalThis);
