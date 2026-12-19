@@ -6,7 +6,7 @@
   const U = root.EdUI, L = root.EdAgentLogic, C = root.EdCaptions, G = root.EdCreate;
   if (!U || !U.PANELS || !L || !G) return;
   const S = U.S, M = U.M, h = U.h, toast = U.toast, PENDING = 'genesis.agent.pending.v1';
-  const LOGO = 'assets/genesis-q-navy.svg';
+  const LOGO = 'assets/genesis-logo-atelier.png';
   const ST = { msgs: [], draft: '', thinking: false };
   /* the small white badge with the dark-blue Genesis mark */
   const logo = (px, cls) => h('span', { class: 'ag-chip' + (cls ? ' ' + cls : ''), style: 'width:' + px + 'px;height:' + px + 'px', 'aria-hidden': 'true' }, h('img', { class: 'ag-logo', src: LOGO, alt: '', width: Math.round(px * 0.62), height: Math.round(px * 0.62), draggable: 'false' }));

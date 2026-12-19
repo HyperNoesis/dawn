@@ -67,7 +67,7 @@
   const glyph = (item, size) => item.raw ? `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${item.raw}</svg>` : window.VS.icon(item.icon, size);
 
   /* Genesis AI: a small white badge with the dark-blue Genesis mark, sitting beside Library. Opens a short ask sheet. */
-  const AI_MARK = 'assets/genesis-q-navy.svg';
+  const AI_MARK = 'assets/genesis-logo-atelier.png';
   const aiBadge = (where) => `<button type="button" class="u-ai u-ai--${where}" data-open-ai aria-haspopup="dialog" aria-label="Genesis AI"><img src="${AI_MARK}" alt="" width="15" height="15" draggable="false"></button>`;
   const AI_CHIPS = ['Remove ums and dead air', 'Make shorts from this video', 'Make it vertical with bold captions', 'Make a thumbnail', 'Write my post'];
   function buildAiSheet() {

@@ -1,7 +1,7 @@
 # Genesis AI: small badge and upgrade (2026-12-19, branch `editor`)
 
 ## What changed
-- Home: the big "Ask Genesis" card is gone. Genesis AI is now a small white badge with the dark-blue Genesis mark (`assets/genesis-q-navy.svg`) beside **Library** in the tab bar and the side rail (`js/nav.js`, `css/ui.css`). Tapping it opens a short ask sheet; what you type waits in `genesis.agent.pending.v1` and runs once the Editor has a project open.
+- Home: the big "Ask Genesis" card is gone. Genesis AI is now a small round badge with the real Genesis logo (`assets/genesis-logo-atelier.png`, unchanged, on the brand ink tile) beside **Library** in the tab bar and the side rail (`js/nav.js`, `css/ui.css`). Tapping it opens a short ask sheet; what you type waits in `genesis.agent.pending.v1` and runs once the Editor has a project open.
 - Editor: no Genesis button in the top bar. The only entry is the small badge in the tool row (and the clip menu). Same badge style, 24px.
 - Removed: `js/home-agent.js`, `assets/genesis-q-blue.svg`, the `.ag-fab` and `.hx-ask` styles. Service worker cache is `genesis-shell-v345`.
 
