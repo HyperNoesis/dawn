@@ -228,6 +228,16 @@
     organizeTools();
   }
 
+  // Rebuild the tool bar when a device crosses the phone breakpoint (for example on rotation).
+  // The existing EdUI renderer restores the original buttons before this layer reorganizes them.
+  let phoneWidth = (root.innerWidth || 0) <= 640;
+  root.addEventListener('resize', () => {
+    const nextPhoneWidth = (root.innerWidth || 0) <= 640;
+    if (nextPhoneWidth === phoneWidth) return;
+    phoneWidth = nextPhoneWidth;
+    U.renderTools();
+  });
+
   U.hooks.afterTools.push(organizeTools);
   U.hooks.afterTimeline.push(renderDock);
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', refresh);
