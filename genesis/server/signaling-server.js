@@ -4,10 +4,12 @@
 // The same process also hosts the small music gateway (server/music-gateway.js) on plain HTTP,
 // so the editor's music library needs no extra service. The AI gateway (server/ai-gateway.js) lives here too:
 // it is the only place the Claude API key exists (ANTHROPIC_API_KEY, an environment variable).
+// The image gateway (server/ai-image.js) is the only place the Cloudflare token exists (CF_ACCOUNT_ID, CF_API_TOKEN).
 const http = require('http');
 const { WebSocketServer } = require('ws');
 const { createMusicHandler } = require('./music-gateway');
 const { createAiHandler } = require('./ai-gateway');
+const { createImageHandler } = require('./ai-image');
 
 const PORT = Number(process.env.PORT || 8787);
 const MAX_PEERS_PER_ROOM = 6;
@@ -55,9 +57,11 @@ function removeMembership(state) {
 function createSignalingServer(options = {}) {
   const origins = options.allowedOrigins || defaultOrigins;
   const music = createMusicHandler(options.music);
+  const image = createImageHandler(options.image);   // FLUX.2 Klein pictures via Cloudflare; must run before `ai`, which answers every other /api/ai/ path
   const ai = createAiHandler(options.ai);
   const httpServer = http.createServer((req, res) => {
     if (music(req, res)) return;
+    if (image(req, res)) return;
     if (ai(req, res)) return;
     if (req.url === '/' || req.url === '/health') {
       res.writeHead(200, { 'Content-Type': 'text/plain', 'Cache-Control': 'no-store' });

@@ -53,6 +53,44 @@
   const hasConsent = () => { try { return localStorage.getItem(CONSENT_KEY) === '1'; } catch (_) { return false; } };
   const setConsent = (on) => { try { if (on) localStorage.setItem(CONSENT_KEY, '1'); else localStorage.removeItem(CONSENT_KEY); } catch (_) { /* private mode */ } };
 
-  root.GenesisAI = { complete, available, check, gatewayUrl, hasConsent, setConsent, AIError };
+  /* ---- Pictures: FLUX.2 Klein through the same gateway host (server/ai-image.js). Create from words, edit one picture, or combine up to 4. ---- */
+  const IMG_CONSENT_KEY = 'genesis.ai.image.consent.v1';
+  let imgHealth = null, imgHealthAt = 0;
+  async function imageCheck(opt) {
+    const base = gatewayUrl(), f = (opt && opt.fetch) || root.fetch;
+    if (!base) return { ready: false, reason: 'none' };
+    if (imgHealth && Date.now() - imgHealthAt < 60000 && !(opt && opt.fresh)) return imgHealth;
+    try {
+      const r = await f(base + '/api/ai/image/health', { cache: 'no-store' });
+      const j = r.ok ? await r.json() : null;
+      imgHealth = j && j.ok ? { ready: !!(j.ready && j.budgetLeft), reason: j.ready ? (j.budgetLeft ? '' : 'budget') : 'off', limits: j.limits || {}, neuronsLeft: j.neuronsLeft, model: j.model } : { ready: false, reason: 'down' };
+    } catch (_) { imgHealth = { ready: false, reason: 'offline' }; }
+    imgHealthAt = Date.now(); return imgHealth;
+  }
+  const b64Blob = (b64, mime) => { const bin = atob(b64), n = bin.length, u = new Uint8Array(n); for (let i = 0; i < n; i++) u[i] = bin.charCodeAt(i); return new Blob([u], { type: mime || 'image/png' }); };
+  /* o: { prompt, width?, height?, seed?, guidance?, refs?: [dataUrl x up to 4, each at most 512 px], signal?, timeoutMs?, fetch? } -> { blob, mime, width, height, seed, mode, remainingToday, neuronsLeft } */
+  async function image(o) {
+    const base = gatewayUrl(), f = o.fetch || root.fetch;
+    if (!base) throw new AIError('not_ready', 'AI pictures are not set up for this app yet.');
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) throw new AIError('offline', 'You are offline. AI pictures need a connection.');
+    const t = await token(); if (!t) throw new AIError('sign_in', 'Sign in to make AI pictures.');
+    const ac = new AbortController(), timer = setTimeout(() => ac.abort(), o.timeoutMs || 75000);
+    if (o.signal) o.signal.addEventListener('abort', () => ac.abort(), { once: true });
+    let r, j = null;
+    try {
+      r = await f(base + '/api/ai/image', { method: 'POST', signal: ac.signal, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + t },
+        body: JSON.stringify({ prompt: o.prompt, width: o.width, height: o.height, seed: o.seed, guidance: o.guidance, refs: o.refs || [] }) });
+      try { j = await r.json(); } catch (_) { /* not json */ }
+    } catch (e) { throw new AIError(o.signal && o.signal.aborted ? 'cancelled' : 'offline', o.signal && o.signal.aborted ? 'Cancelled.' : 'Could not reach AI. Check your connection.'); }
+    finally { clearTimeout(timer); }
+    if (!r.ok || !j || !j.ok || !j.image) throw new AIError((j && j.code) || 'failed', (j && j.error) || 'AI did not make a picture. Try again.', { status: r.status });
+    imgHealthAt = 0;
+    return { blob: b64Blob(j.image, j.mime), mime: j.mime, width: j.width, height: j.height, seed: j.seed, mode: j.mode, remainingToday: j.remainingToday, neuronsLeft: j.neuronsLeft };
+  }
+  /* Pictures (yours or from your video) leave the device only after a clear yes, asked separately from the text consent above. */
+  const hasImageConsent = () => { try { return localStorage.getItem(IMG_CONSENT_KEY) === '1'; } catch (_) { return false; } };
+  const setImageConsent = (on) => { try { if (on) localStorage.setItem(IMG_CONSENT_KEY, '1'); else localStorage.removeItem(IMG_CONSENT_KEY); } catch (_) { /* private mode */ } };
+
+  root.GenesisAI = { complete, available, check, gatewayUrl, hasConsent, setConsent, AIError, image, imageCheck, hasImageConsent, setImageConsent };
   if (typeof module !== 'undefined') module.exports = root.GenesisAI;
 })(typeof window !== 'undefined' ? window : globalThis);

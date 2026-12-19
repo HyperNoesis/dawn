@@ -21,6 +21,7 @@
     post: { name: 'Post copy', line: 'Titles, caption and hashtags from what is said' },
     thumb: { name: 'Thumbnails', line: 'Best frames, a headline and a backdrop' },
     backdrop: { name: 'Backdrops', line: 'Designed backdrops and colours' },
+    image: { name: 'AI Image', line: 'Make a picture from words, change a frame, or combine pictures (Beta)' },
     captions: { name: 'Captions', line: 'Add captions from the words in your video' }
   };
 
@@ -54,11 +55,12 @@
     ['thumb', /\bthumbnails?\b/],
     ['shorts', /(\b(make|create|find|pick|get|cut|turn|extract|generate)\b.*\b(shorts?|clips|highlights|reels|viral moments|best moments)\b)|\b(best moments|highlights|viral moments)\b/],
     ['post', /\b(hashtags?|titles?|description|post copy|what should i post|write (me )?(a |the )?(post|caption for|description))\b/],
-    ['backdrop', /\bbackdrops?\b/]
+    ['backdrop', /\bbackdrops?\b/],
+    ['image', /\b(generate|create|draw|design|imagine|paint)\b.*\b(an?|some)\b.*\b(image|picture|photo|illustration|artwork|poster|wallpaper)s?\b|\bmake (me )?(an?|some) (ai )?(image|picture|photo|illustration|artwork|poster|wallpaper)s?\b|\bai (image|picture|art)\b|\btext to image\b/]
   ];
   const SPEED_WORDS = [[/\b(slow motion|slow mo|slowmo)\b/, 0.5], [/\b(time ?lapse|hyperlapse)\b/, 4], [/\b(normal|regular|original|real) (speed|time)\b/, 1],
     [/\b(slower|slow (it|this|the (video|clip))? ?down|slow down)\b/, 0.75], [/\b(faster|speed (it|this|the (video|clip))? ?up|speed up|quicker)\b/, 1.5]];
-  const UNSUPPORTED = /\b(generate|create|make)\b.*\b(an? )?(ai )?(image|picture|photo|video from|music|song|avatar|voice clone)\b|\b(text to video|image to video|ai avatar|deepfake|face swap)\b/;
+  const UNSUPPORTED = /\b(generate|create|make)\b.*\b(an? )?(ai )?(video from|music|song|avatar|voice clone)\b|\b(text to video|image to video|ai avatar|deepfake|face swap)\b/;
 
   function parse(input) {
     const t = norm(input), out = { steps: [], route: null, unsupported: false, matched: false, intent: null, text: String(input || '').trim() };
@@ -72,7 +74,7 @@
     if (!out.route && capWord && has(t, /\b(add|generate|create|turn on|put)\b/)) out.route = 'captions';
     if (has(t, UNSUPPORTED) && !out.route) { out.unsupported = true; return out; }
 
-    const spec = out.route === 'thumb' || out.route === 'post' || out.route === 'backdrop';
+    const spec = out.route === 'thumb' || out.route === 'post' || out.route === 'backdrop' || out.route === 'image';
     if (!spec) {
       const r = has(t, /\b9:16\b|\bvertical\b|\bportrait\b|\btiktok (size|format|ratio)\b/) ? '9:16' : has(t, /\b16:9\b|\bhorizontal\b|\blandscape\b|\bwidescreen\b|\byoutube (size|format|ratio)\b/) ? '16:9' : has(t, /\bsquare\b|\b1:1\b/) ? '1:1' : has(t, /\b4:5\b|\bfeed (size|format|post)\b/) ? '4:5' : '';
       if (r && !(out.route === 'shorts' && r === '9:16')) out.steps.push({ act: 'ratio', id: r });
@@ -176,9 +178,9 @@
       '{"act":"ratio","id":"9:16|16:9|1:1|4:5"}\n{"act":"filter","id":"' + Object.keys(FILTERS).join('|') + '","k":10..100 (optional strength)}\n{"act":"adjust","key":"' + Object.keys(ADJ).join('|') + '","delta":-40..40}\n' +
       '{"act":"resetlook"}  (clears the filter and adjustments)\n' +
       '{"act":"volume","mult":0.3..2}  or  {"act":"volume","to":0..1.5}\n{"act":"mute","on":true|false}\n{"act":"fade","in":0..3,"out":0..3}\n{"act":"speed","to":' + SPEED_MIN + '..' + SPEED_MAX + '}  (1 is normal)\n{"act":"reverse"}\n{"act":"split"}  (at the playhead)\n{"act":"capstyle","id":"' + Object.keys(CAPS).join('|') + '"}\n' +
-      '{"act":"open","view":"' + Object.keys(VIEWS).join('|') + '"}  (opens a tool: shorts, rough cut, post copy, thumbnails, backdrops, captions)\n' +
+      '{"act":"open","view":"' + Object.keys(VIEWS).join('|') + '"}  (opens a tool: shorts, rough cut, post copy, thumbnails, backdrops, captions, image = AI Image, which makes or edits pictures from words)\n' +
       'Rules: at most 5 actions, and only the ones the request needs. Choose gentle amounts unless they ask for a lot. If the request is unclear, ask ONE short question and return no actions. ' +
-      'If it needs something that is not listed (making new images, video or music, translating, removing a background), return no actions and say plainly that it cannot be done here. ' +
+      'If it needs something that is not listed (making new video or music, translating, removing a background), return no actions and say plainly that it cannot be done here. ' +
       'Never say a change was made: the person must approve the plan first.\n' +
       '<user_text>' + text(msg, 600) + '</user_text>\n' +
       'Reply with JSON only: {"reply":"one to three plain sentences","steps":[ ... ],"ideas":["up to three short things they could ask next"]}';
@@ -235,9 +237,11 @@
   }
 
   const HELP = 'On this device I can: change the shape (vertical, square, widescreen), give a colour look (say "a bit" or "a lot"), brighten, warm or add contrast ("brighter by 30"), set the volume, fade in or out, change speed ("2x", "slow motion"), play backwards, split at the playhead, restyle captions, and open Shorts, Rough cut, Post copy, Thumbnails or Backdrops. Say "undo" to take the last change back. For anything else, just ask in your own words.';
-  const HONEST_NO = 'Making new images, video or music from a prompt is not part of Genesis AI yet, and I will not pretend it is. I can edit and finish what you shot.';
+  const HONEST_NO = 'Making new video, music or voices from a prompt is not part of Genesis AI yet, and I will not pretend it is. I can make pictures with AI Image (Beta), and edit and finish what you shot.';
+  /* the picture idea inside a request: "generate an image of a lion" -> "a lion" */
+  const imageIdea = (t) => { const x = String(t || '').trim(), y = x.replace(/^(please\s+)?((can|could|would) you\s+)?(generate|create|make|draw|design|imagine|paint)\s+(me\s+)?(an?|some)\s+(ai\s+)?(image|picture|photo|illustration|artwork|poster|wallpaper)s?\s*(of|showing|with|for)?\s*/i, '').replace(/[?.!]+$/, '').trim(); return (y.length >= 3 ? y : x).slice(0, 600); };
   const QUICK = ['Remove ums and dead air', 'Make shorts from this video', 'Make it vertical with bold captions', 'Warmer and more contrast', 'Make a thumbnail', 'Write my post'];
 
-  root.EdAgentLogic = { parse, validate, describe, isEdit, facts, suggest, aiPrompt, buildMessages, parseAiReply, applySteps, amountOf, SPEED_MIN, SPEED_MAX, RATIOS, FILTERS, ADJ, CAPS, VIEWS, HELP, HONEST_NO, QUICK, norm };
+  root.EdAgentLogic = { imageIdea, parse, validate, describe, isEdit, facts, suggest, aiPrompt, buildMessages, parseAiReply, applySteps, amountOf, SPEED_MIN, SPEED_MAX, RATIOS, FILTERS, ADJ, CAPS, VIEWS, HELP, HONEST_NO, QUICK, norm };
   if (typeof module !== 'undefined') module.exports = root.EdAgentLogic;
 })(typeof window !== 'undefined' ? window : globalThis);
