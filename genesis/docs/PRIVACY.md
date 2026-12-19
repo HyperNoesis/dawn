@@ -30,10 +30,7 @@ based in **[PLACEHOLDER: jurisdiction, e.g. Nigeria]**. Contact:
   choose to transcribe is sent directly to Groq's API using your own
   Groq API key, which is stored only in this browser's local storage.
   Never sent anywhere except Groq, and only when you transcribe.
-- **AI environment generation (Create a world):** the text prompt you
-  type is sent directly to Pollinations.ai to generate an image. No
-  other data about you or your session is sent. Pollinations is a
-  third-party, unmoderated API — see the Content Moderation note below.
+- **Genesis AI image creation and editing:** after a separate consent prompt, your text prompt and any reference pictures you choose (up to four, resized on your device) are sent to the Genesis image gateway and then to Cloudflare Workers AI running FLUX.2 Klein 4B. The live camera stream and full video project are not uploaded. In the Editor, choosing Current frame sends only that captured frame as a reference after the same consent. Generated images are returned to the browser; saving one as a room stores it in the app's local environment store.
 - **Cloud accounts (optional, Supabase):** if the app has been configured
   with a real Supabase backend, creating an account sends your name,
   email, and (hashed, never plaintext) password to Supabase's servers to
@@ -50,7 +47,7 @@ based in **[PLACEHOLDER: jurisdiction, e.g. Nigeria]**. Contact:
 
 - No ad tracking, no analytics beyond what's explicitly listed above.
 - No selling or sharing of your data with third parties beyond the
-  services you directly invoke (Groq, Pollinations, your chosen
+  services you directly invoke (Groq, the Genesis image service, your chosen
   streaming destination, or Supabase if configured).
 
 ## Your controls
