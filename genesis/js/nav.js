@@ -30,12 +30,12 @@
 
   /* Six destinations. Create is the first-class image workspace; Genesis AI remains the assistant. */
   const SCISSORS = '<circle cx="6" cy="6.5" r="2.6"/><circle cx="6" cy="17.5" r="2.6"/><path d="M8.2 8 20 18.5M8.2 16 20 5.5"/>';
-  const IMAGE_MARK = '<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="9" r="1.6"/><path d="m21 15-5-5L5 20M17.5 3v4M15.5 5h4"/>';
+  const IMAGE_MARK = '<path d="M20 12v5a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3h5"/><path d="m4 17 4.5-5 3.5 4 2.5-2.5L20 17"/><circle cx="8.5" cy="8.5" r="1.4"/><path d="M18 2.5l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z"/>';
   const TABS = [
     { id: 'home', href: 'home.html', label: 'Home', icon: 'home' },
     { id: 'studio', href: 'studio.html', label: 'Studio', icon: 'video' },
     { id: 'editor', href: 'editor-pro.html', label: 'Editor', raw: SCISSORS },
-    { id: 'create', href: 'image.html', label: 'Create', raw: IMAGE_MARK },
+    { id: 'create', href: 'image.html', label: 'Create', raw: IMAGE_MARK, beta: true },
     { id: 'library', href: 'library.html', label: 'Library', icon: 'projects' },
     { id: 'me', label: 'Me', icon: 'user' },
   ];
@@ -109,7 +109,7 @@
       <nav class="u-rail" aria-label="Primary">
         <a class="u-rail__logo" href="home.html" aria-label="Genesis home"><img src="assets/genesis-logo-atelier.png" alt=""></a>
         ${TABS.map((t) => { const item = t.href
-          ? `<a class="u-rail__item" href="${t.href}" ${t.id === activeTab ? 'aria-current="page"' : ''}>${glyph(t, 24)}<span>${t.label}</span></a>`
+          ? `<a class="u-rail__item" href="${t.href}" ${t.id === activeTab ? 'aria-current="page"' : ''}${t.beta ? ' data-beta' : ''}>${glyph(t, 24)}<span>${t.label}</span>${t.beta ? '<i class="u-beta">Beta</i>' : ''}</a>`
           : `<button type="button" class="u-rail__item ${t.id === activeTab ? 'is-on' : ''}" data-open-me aria-haspopup="dialog">${glyph(t, 24)}<span>${t.label}</span></button>`;
           return t.id === 'library' ? `<div class="u-cell">${item}${aiBadge('rail')}</div>` : item; }).join('')}
         <div class="u-rail__spacer"></div>
@@ -130,7 +130,7 @@
     return `
       <nav class="u-tabbar" aria-label="Primary">
         ${TABS.map((t) => { const item = t.href
-          ? `<a class="u-tab" href="${t.href}" ${t.id === activeTab ? 'aria-current="page"' : ''}>${glyph(t, 24)}<span>${t.label}</span></a>`
+          ? `<a class="u-tab" href="${t.href}" ${t.id === activeTab ? 'aria-current="page"' : ''}${t.beta ? ' data-beta' : ''}>${glyph(t, 24)}<span>${t.label}</span>${t.beta ? '<i class="u-beta">Beta</i>' : ''}</a>`
           : `<button type="button" class="u-tab ${t.id === activeTab ? 'is-on' : ''}" data-open-me aria-haspopup="dialog">${glyph(t, 24)}<span>${t.label}</span></button>`;
           return t.id === 'library' ? `<div class="u-cell">${item}${aiBadge('tab')}</div>` : item; }).join('')}
       </nav>`;
@@ -258,7 +258,14 @@
    * Renders the app shell (side rail on desktop, tab bar on phone) AND gates the page: awaits the current
    * user, redirects to auth.html (remembering where you were going) if there isn't one, and returns the user.
    */
+  function injectBetaStyle() {
+    if (document.getElementById('u-beta-style')) return;
+    const st = document.createElement('style'); st.id = 'u-beta-style';
+    st.textContent = '[data-beta]{position:relative}.u-beta{position:absolute;top:3px;right:50%;transform:translateX(24px);padding:1px 5px;border-radius:999px;background:linear-gradient(135deg,#2f6bff,#6a4dff);color:#fff;font:800 8px/1.4 system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;font-style:normal;pointer-events:none}';
+    document.head.appendChild(st);
+  }
   async function renderNav(activePage) {
+    injectBetaStyle();
     const user = await window.VS.auth.requireAuth();
     if (!user) return null;
     const activeTab = TAB_OF[activePage] || '';
