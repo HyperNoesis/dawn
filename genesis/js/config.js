@@ -34,7 +34,7 @@ window.VS.config = {
   // stays visibly disabled rather than pretending to connect to nothing.
   signalingUrl: 'wss://genesis-signaling.onrender.com',
   // Dedicated Genesis image service; populated after its Render web service is live.
-  imageGatewayUrl: '',
+  imageGatewayUrl: 'https://genesis-signaling.onrender.com',
 
   // OPTIONAL experimental AI re-render of a RECORDED clip (server/render-relay.js, docs/LEVEL3_EXPERIMENT.md).
   // Empty = the button is hidden and nothing is ever uploaded. If set, the clip leaves the device only after the user confirms.
