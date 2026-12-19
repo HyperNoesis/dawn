@@ -181,8 +181,7 @@ same as the Content Overlay milestone already shipped.
 - [x] Explicit "what leaves your device and when" disclosure — Groq
       transcription was already disclosed in settings.html ("never sent
       anywhere except directly to Groq's API when you transcribe").
-      Pollinations was NOT disclosed; added in `environments.html` next to
-      the generate button.
+      Genesis AI image requests use a separate consent prompt; prompts and selected references go through the Genesis image gateway.
 - [x] Content moderation stance for AI-generated environments — drafted in
       `docs/CONTENT_MODERATION.md`. Honest about what's NOT covered yet:
       an abuse-report process, a client-side prompt filter, and a review
