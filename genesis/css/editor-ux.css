@@ -1,0 +1,58 @@
+/* Editor UX pass (Dec 2026). Calm hierarchy, nothing covering the video, readable names, 44px touch targets kept.
+   Loaded last so it wins over the earlier editor sheets. Phone first; wider screens keep the earlier layout. */
+
+/* ---------- project list: one clear action, quiet chips on one line ---------- */
+.htop { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px 12px; margin-bottom: 20px; }
+.htop .hbrand b { display: block; font-size: 1.375rem; line-height: 1.15; }
+.htop .hbrand small { display: block; margin-top: 2px; }
+.hactions { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 2px 1px 4px; margin: 0 -2px; -webkit-overflow-scrolling: touch; }
+.hactions::-webkit-scrollbar { display: none; }
+.hactions > * { flex: 0 0 auto; min-height: 44px; }
+.hactions .btn { border-radius: 22px; padding: 0 16px; background: var(--raised); border: 1px solid var(--line); color: var(--text); font-weight: 600; }
+.hactions .btn.key { background: var(--key); color: var(--ink); border-color: transparent; padding: 0 20px; }
+.hactions select.btn { padding-right: 12px; }
+.pgrid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.pcard.new { min-height: 188px; border: 1.5px dashed var(--line); background: var(--panel); gap: 10px; }
+.pcard.new b { font-size: 1.0625rem; }
+.pcard.new small { max-width: 18ch; line-height: 1.4; }
+.hbody > .empty { margin: 28px auto 8px; max-width: 30ch; text-align: center; color: var(--mut); line-height: 1.5; }
+.hbody > .btn.sm { display: block; margin: 12px auto 0; min-height: 44px; background: none; border: 0; color: var(--mut); text-decoration: underline; text-underline-offset: 3px; }
+
+/* ---------- top bar: the name gets the room; the rest sits in one menu on phones ---------- */
+#studio .top .pwrap { flex: 1 1 auto; min-width: 0; }
+#studio .top .pname { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 1rem; font-weight: 700; }
+#btnTopMore { display: none; }
+@media (max-width: 640px) {
+  #studio .top #btnHist, #studio .top #btnBundle, #studio .top #btnCmd, #studio .top #btnMix, #studio .top #btnRoom, #studio .top #saverTag { display: none !important; }
+  #btnTopMore { display: inline-flex; }
+}
+.top-menu { position: fixed; z-index: 60; min-width: 220px; max-width: calc(100vw - 24px); padding: 6px; border-radius: 16px; background: var(--raised); border: 1px solid var(--line); box-shadow: 0 12px 32px rgba(0, 0, 0, .5); }
+.top-menu[hidden] { display: none; }
+.top-menu button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 0 12px; border: 0; border-radius: 10px; background: none; color: var(--text); font: inherit; font-size: .9375rem; text-align: left; cursor: pointer; }
+.top-menu button:active, .top-menu button:focus-visible { background: rgba(255, 255, 255, .08); outline: none; }
+.top-menu .ic { display: inline-grid; place-items: center; width: 24px; color: var(--mut); }
+
+/* ---------- the video stays clear: small quiet controls, big invisible tap areas ---------- */
+#stage .view-btn, #stage .zoom-pill, #stage .cmp-btn, #stage .loop-pill { min-height: 30px; min-width: 30px; padding: 0 10px; font-size: .6875rem; font-weight: 600; letter-spacing: .02em; border-radius: 15px; background: rgba(12, 12, 13, .55); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); border: 1px solid rgba(255, 255, 255, .14); opacity: .88; }
+#stage .view-btn::after, #stage .zoom-pill::after, #stage .cmp-btn::after, #stage .loop-pill::after { content: ""; position: absolute; inset: -7px; }
+#stage .cmp-btn.on, #stage .loop-pill.on { background: var(--key); color: var(--ink); border-color: transparent; opacity: 1; }
+
+/* ---------- messages sit under the top bar, never over the timeline or tools ---------- */
+.toast { top: calc(64px + env(safe-area-inset-top)); bottom: auto; transform: translate(-50%, -10px); pointer-events: none; max-width: min(92vw, 380px); text-align: center; box-shadow: 0 8px 24px rgba(0, 0, 0, .45); z-index: 80; }
+.toast.on { transform: translate(-50%, 0); }
+
+/* ---------- tool row: whole labels, and a fade that says "more this way" ---------- */
+.tools { scroll-padding: 0 16px; }
+.tools .tool { flex: 0 0 auto; min-width: 68px; white-space: nowrap; }
+@media (max-width: 979px) {
+  .tools { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 36px), transparent); }
+  .tools.at-end { -webkit-mask-image: none; mask-image: none; }
+}
+
+/* ---------- bottom sheets: a grabber, one main action, the rest quiet ---------- */
+.sheet { border-radius: 22px 22px 0 0; }
+.sheet::before { content: ""; display: block; flex: none; width: 40px; height: 4px; margin: 8px auto 0; border-radius: 2px; background: rgba(255, 255, 255, .22); }
+.sh-body .btn.key.big[data-act="auto-captions"] { background: transparent; color: var(--text); border: 1px solid var(--line); font-weight: 600; }
+.sh-body .btn.big { min-height: 52px; border-radius: 14px; }
+@media (prefers-reduced-motion: reduce) { .toast { transition: none; } }
+#home .hactions #btnNew { background: var(--key) !important; color: var(--ink) !important; border-color: transparent !important; }
