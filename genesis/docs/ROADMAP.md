@@ -69,11 +69,9 @@
       page). Generated real placeholder logo + environment backdrops so
       nothing is broken — swap these for your real logo/photos whenever
       you have them, same filenames, no code changes needed
-- [x] AI text-to-environment generation — REAL now, not disabled: wired to
-      Pollinations.ai (free, zero API key, zero account) in both Studio
-      and the Environments page. Swapping in a paid provider (Fal.ai/
-      Replicate) later is documented as a one-function change in
-      docs/MODEL_PROVIDER.md
+- [x] Image Studio is a first-class Create destination. Standalone creation,
+      reference edits, combinations, Studio worlds and Environment Gallery
+      generation use the shared Genesis image gateway (FLUX.2 Klein 4B).
 - [x] Real logo installed: extracted the R mark from your provided logo
       (dropped the circular badge, kept just the blue/white glyph) as a
       transparent assets/logo-mark.png for every in-app placement, plus a
@@ -527,7 +525,7 @@
 ## Done (v0.30 — this session)
 - [x] Phase 8 (trust & legal): `docs/PRIVACY.md`, `docs/TERMS.md`,
       `docs/CONTENT_MODERATION.md` drafted from the actual code's data
-      flows. Pollinations data-leaving-device disclosure added to
+      flows. Genesis image-data disclosure added to
       `environments.html` (Groq's was already present in settings.html).
       Real placeholders remain for entity name/jurisdiction/contact email —
       not filled in on your behalf.
