@@ -137,5 +137,15 @@
     body.append(note('Made with FLUX.2 [klein] 4B by Black Forest Labs (Apache 2.0), run by Genesis AI. Beta: it will keep improving.', 'small'));
   }
 
-  /* Primary image creation now lives in the standalone Create workspace (image.html), not the Genesis AI assistant. */
+  /* Editor agent hand-off: image creation lives in Create, outside the assistant. */
+  root.EdAIImage = {
+    open(options) {
+      const o = options || {};
+      const params = new URLSearchParams();
+      if (o.prompt) params.set('prompt', String(o.prompt).slice(0, 1000));
+      if (o.ratio && ['16:9', '9:16', '1:1', '4:5'].includes(o.ratio)) params.set('ratio', o.ratio);
+      if (o.style) params.set('style', String(o.style).slice(0, 30));
+      root.location.href = 'image.html' + (params.toString() ? '?' + params.toString() : '');
+    }
+  };
 })(window);
