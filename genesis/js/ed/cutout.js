@@ -51,7 +51,7 @@
   /* alpha canvas (w x h) for a matte frame */
   function matteCanvas(m) {
     let c = cvs.get(m.rec); if (!c) { const cv = root.document.createElement('canvas'); cv.width = m.rec.w; cv.height = m.rec.h; c = { cv, x: cv.getContext('2d'), last: null, im: null }; cvs.set(m.rec, c); }
-    if (c.last !== m.f) { if (!c.im) c.im = c.x.createImageData(m.rec.w, m.rec.h); const d = c.im.data, a = m.f.a; for (let i = 0, j = 3; i < a.length; i++, j += 4) { d[j - 3] = 0; d[j - 2] = 0; d[j - 1] = 0; d[j] = a[i]; } c.x.putImageData(c.im, 0, 0); c.last = m.f; }
+    if (c.last !== m.f) { if (!c.im) c.im = c.x.createImageData(m.rec.w, m.rec.h); const d = c.im.data, a = m.f.a || rleDecode(m.f.z, m.rec.w * m.rec.h); for (let i = 0, j = 3; i < a.length; i++, j += 4) { d[j - 3] = 0; d[j - 2] = 0; d[j - 1] = 0; d[j] = a[i]; } c.x.putImageData(c.im, 0, 0); c.last = m.f; }
     return c.cv;
   }
   /* Convert a provider's mask canvas/bitmap into a small alpha array. */
@@ -59,6 +59,70 @@
     const sw = mask.videoWidth || mask.width, sh = mask.videoHeight || mask.height, k = Math.min(1, maxSide / Math.max(sw, sh)), w = Math.max(2, Math.round(sw * k)), h = Math.max(2, Math.round(sh * k));
     const cv = root.document.createElement('canvas'); cv.width = w; cv.height = h; const x = cv.getContext('2d', { willReadFrequently: true }); x.drawImage(mask, 0, 0, w, h);
     const d = x.getImageData(0, 0, w, h).data, a = new Uint8Array(w * h); for (let i = 0; i < a.length; i++) a[i] = d[i * 4 + 3]; return { w, h, a };
+  }
+
+  /* ---------------- compact matte frames ---------------- */
+  /* Mattes are flat 0/255 almost everywhere, so run-length coding (count 1..255, value) shrinks a frame about 20x. */
+  function rleEncode(a) {
+    const out = []; let i = 0; const n = a.length;
+    while (i < n) { const v = a[i]; let j = i + 1; while (j < n && a[j] === v && j - i < 255) j++; out.push(j - i, v); i = j; }
+    return Uint8Array.from(out);
+  }
+  function rleDecode(z, n) {
+    const a = new Uint8Array(n); let p = 0;
+    for (let i = 0; i + 1 < z.length && p < n; i += 2) { const c = z[i], v = z[i + 1]; if (v) a.fill(v, p, Math.min(n, p + c)); p += c; }
+    return a;
+  }
+  /* Calms edge flicker between baked frames: a pixel that moved only a little since the previous frame is pulled halfway back to it.
+     Pixels that changed a lot (real motion) are left alone, so nothing trails. Edits `cur` in place; `prev` must be the previous result. */
+  function stabilize(prev, cur, thr, wPrev) {
+    thr = thr == null ? 38 : thr; wPrev = wPrev == null ? 0.5 : wPrev;
+    for (let i = 0; i < cur.length; i++) { const d = prev[i] - cur[i]; if (d !== 0 && d <= thr && d >= -thr) cur[i] = Math.round(cur[i] + d * wPrev); }
+    return cur;
+  }
+  /* quality -> { tier, maxSide, fps }. `auto` uses the same model tier as export, so the preview matches the exported file. */
+  function bakePlan(quality, deviceTier, B) {
+    const q = quality === 'fast' || quality === 'best' ? quality : 'auto';
+    const plan = B.qualityPlan(q, deviceTier);
+    return { tier: plan.export, maxSide: q === 'best' ? 768 : 640, fps: q === 'fast' ? 12 : q === 'best' ? 30 : 20, quality: q };
+  }
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  /* Seek to t and wait until that exact picture is on screen. */
+  async function seekFrame(v, t) {
+    const shown = v.requestVideoFrameCallback ? new Promise((r) => v.requestVideoFrameCallback(() => r())) : null;
+    await new Promise((res, rej) => { const to = setTimeout(() => rej(new Error('The video stopped responding while cutting out.')), 8000); v.onseeked = () => { clearTimeout(to); res(); }; v.currentTime = t; });
+    if (shown) await Promise.race([shown, sleep(120)]);
+  }
+
+  /* Frame-exact bake: the same Longpipe engine that Export and the Direct page use (js/providers/matte-bake.js), one picture at a time.
+     No real-time playback, so no dropped frames and no timing guesses: every stored matte belongs to exactly the time it is stored under. */
+  async function bake(opts) {
+    const B = root.VS && root.VS.MatteBake; if (!B) throw new Error('The cutout engine is not loaded in this build.');
+    const plan = bakePlan(opts.quality, B.deviceTier(), B), tier = opts.tier || plan.tier, maxSide = opts.maxSide || plan.maxSide, fps = opts.fps || plan.fps, step = 1 / fps;
+    const v = root.document.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'auto'; v.crossOrigin = 'anonymous'; v.src = opts.url; v.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none';
+    root.document.body.appendChild(v);
+    let m = null;
+    try {
+      await new Promise((res, rej) => { v.onloadeddata = res; v.onerror = () => rej(new Error('Could not open the video.')); setTimeout(() => rej(new Error('The video took too long to open.')), 15000); });
+      const vw = v.videoWidth, vh = v.videoHeight; if (!vw || !vh) throw new Error('Cannot read the size of this video.');
+      const from = Math.max(0, opts.from || 0), to = Math.min(opts.to == null ? v.duration : opts.to, v.duration || opts.to), frames = [], rec = { w: 0, h: 0, frames, from, to, q: 2, tier, fps };
+      m = await B.open({ width: vw, height: vh, tier });
+      const sc = Math.min(1, maxSide / Math.max(vw, vh)), w = Math.max(2, Math.round(vw * sc)), h = Math.max(2, Math.round(vh * sc)); rec.w = w; rec.h = h;
+      const cv = root.document.createElement('canvas'); cv.width = w; cv.height = h; const x = cv.getContext('2d', { willReadFrequently: true });
+      const n = Math.max(1, Math.ceil((to - from) / step) + 1); let prev = null;
+      for (let i = 0; i < n; i++) {
+        if (opts.signal && opts.signal.aborted) throw Object.assign(new Error('Cancelled'), { cancelled: true });
+        const t = Math.min(from + i * step, Math.max(0, (v.duration || to) - 0.001));
+        await seekFrame(v, t);
+        const mc = m.matte(v); x.clearRect(0, 0, w, h); x.drawImage(mc, 0, 0, w, h);
+        const d = x.getImageData(0, 0, w, h).data, a = new Uint8Array(w * h); for (let k = 0; k < a.length; k++) a[k] = d[k * 4 + 3];
+        if (prev) stabilize(prev, a); prev = a;
+        frames.push({ t: v.currentTime, z: rleEncode(a) });
+        if (opts.onProgress) opts.onProgress(clamp((i + 1) / n, 0, 1));
+        if (!(i & 7)) await sleep(0);   /* let the page breathe */
+      }
+      put(opts.assetId, rec); await persist(opts.assetId); return rec;
+    } finally { try { m && m.dispose(); } catch (_) { /* ignore */ } try { v.pause(); v.removeAttribute('src'); v.load(); v.remove(); } catch (_) { /* ignore */ } }
   }
 
   /* Provider: the Studio's Longpipe matting engine, loaded on demand. Errors are thrown, never replaced by another engine. */
@@ -78,6 +142,7 @@
      opts: { assetId, url, from, to, provider?, onProgress(0..1), signal (AbortSignal), maxSide, step (min seconds between kept frames) } */
   async function run(opts) {
     if (!opts.provider && root.EdNet) await root.EdNet.gate('The cutout model', 'a large file');
+    if (!opts.provider) return bake(opts);
     const provider = opts.provider || await loadProvider(), maxSide = opts.maxSide || 256, step = opts.step || 1 / 15;
     const v = root.document.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'auto'; v.crossOrigin = 'anonymous'; v.src = opts.url; v.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none';
     root.document.body.appendChild(v);
@@ -99,6 +164,6 @@
     } finally { cleanup(); }
   }
 
-  root.EdCutout = { keyPixels, applyKey, hex2rgb, put, get, ensure, persist, drop, matteAt, matteCanvas, alphaOf, run, loadProvider, nearest, set onLoad(f) { onLoad = f; } };
+  root.EdCutout = { rleEncode, rleDecode, stabilize, bakePlan, bake, keyPixels, applyKey, hex2rgb, put, get, ensure, persist, drop, matteAt, matteCanvas, alphaOf, run, loadProvider, nearest, set onLoad(f) { onLoad = f; } };
   if (typeof module !== 'undefined') module.exports = root.EdCutout;
 })(typeof window !== 'undefined' ? window : globalThis);

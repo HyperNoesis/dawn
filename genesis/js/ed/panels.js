@@ -447,16 +447,17 @@
       const f = sc(); if (!f || (f.c.type !== 'video' && f.c.type !== 'image')) { body.append(h('p', { class: 'empty' }, 'Select a video or photo clip.')); return; } const c = f.c, C = root.EdCutout;
       if (c.type === 'video' && C) {
         const rec = C.get(c.assetId), on = !!(c.cutout && c.cutout.on), bar = h('i'), prog = h('div', { class: 'prog', hidden: true }, bar), status = h('p', { class: 'mut' });
-        status.textContent = rec ? 'Cutout ready (' + rec.frames.length + ' frames).' : 'Removes the background with the Longpipe matting engine. It plays the clip through once, so it takes about as long as the clip.';
+        status.textContent = rec ? 'Cutout ready (' + rec.frames.length + ' frames' + (rec.q >= 2 ? ', HD' : ', older low-detail cut: redo for sharper edges') + ').' : 'Removes the background frame by frame with the Longpipe engine, the same one Export uses. Fast is quickest, Best has the cleanest edges.';
+        let qual = 'auto'; const qchips = h('div', { class: 'chips' }, [['fast', 'Fast'], ['auto', 'Balanced'], ['best', 'Best']].map((k) => h('button', { class: 'chip' + (k[0] === qual ? ' on' : ''), onclick: (e) => { qual = k[0]; qchips.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b === e.currentTarget)); } }, k[1])));
         let ctl = null; const go = h('button', { class: 'btn key', onclick: async () => {
           if (ctl) { ctl.abort(); return; } const a = S.eng.assets[c.assetId]; if (!a || !a.url) { toast('Media is not ready yet'); return; }
           ctl = new AbortController(); go.textContent = 'Cancel'; prog.hidden = false; status.textContent = 'Starting the matting engine…';
           try {
-            await C.run({ assetId: c.assetId, url: a.url, from: Math.max(0, c.in - 0.1), to: c.in + c.dur * c.speed + 0.1, signal: ctl.signal, onProgress: (p) => { bar.style.width = Math.round(p * 100) + '%'; status.textContent = 'Cutting out… ' + Math.round(p * 100) + '%'; } });
+            await C.run({ assetId: c.assetId, url: a.url, quality: qual, from: Math.max(0, c.in - 0.1), to: c.in + c.dur * c.speed + 0.1, signal: ctl.signal, onProgress: (p) => { bar.style.width = Math.round(p * 100) + '%'; status.textContent = 'Cutting out… ' + Math.round(p * 100) + '%'; } });
             edit(() => { c.cutout = { on: true }; }); toast('Cutout ready');
           } catch (e) { ctl = null; prog.hidden = true; go.textContent = rec ? 'Redo cutout' : 'Remove background'; status.textContent = e && e.cancelled ? 'Cancelled.' : 'Cutout failed: ' + (e && e.message || e); }
         } }, rec ? 'Redo cutout' : 'Remove background');
-        body.append(sect('Cutout'), go, prog, status);
+        body.append(sect('Cutout'), qchips, go, prog, status);
         if (rec) body.append(h('div', { class: 'chips' }, h('button', { class: 'chip' + (on ? ' on' : ''), onclick: () => edit(() => { c.cutout = { on: !on }; }) }, on ? 'Cutout on' : 'Cutout off'), h('button', { class: 'chip', onclick: () => edit(() => { C.drop(c.assetId); c.cutout = null; }) }, 'Delete cutout')));
       }
       const ck = M.ckOf(c), setCk = (o) => { c.ck = Object.assign(M.ckOf(c), o); };
