@@ -104,7 +104,10 @@ async function main() {
           const studio = document.querySelector('#studio');
           return !!(studio && !studio.hidden && window.EdUI && window.EdUI.S && window.EdUI.S.p);
         }, null, { timeout: 30000 });
-        await page.waitForSelector('#tools > .tool', { timeout: 15000 });
+        // A fresh project opens the Media sheet by design. Close it first so the
+        // compact phone/tablet tool rail is exposed for the panel navigation pass.
+        await page.locator('#sheetClose').click();
+        await page.waitForSelector('#tools > .tool', { state: 'visible', timeout: 15000 });
 
         const panelChecks = {};
         for (const label of ['Media', 'Text', 'Audio', 'Effects', 'Captions']) {
