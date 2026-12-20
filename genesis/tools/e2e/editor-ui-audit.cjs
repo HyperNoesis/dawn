@@ -119,6 +119,8 @@ async function main() {
               return !!(title && title.textContent.trim());
             }, null, { timeout: 10000 });
             panelChecks[label] = await page.locator('#sheetTitle').textContent();
+            // Close each sheet so the compact rail returns before the next tool is selected.
+            await page.locator('#sheetClose').click();
           }
         }
         await page.screenshot({ path: path.join(out, view.name + '-editor-media.png'), fullPage: false });
