@@ -2181,26 +2181,32 @@
       }
       longpipeDirect.setBackground(directBackground(crop));
       if (!(await longpipeDirect.nextFrame()) || myLoop !== loopToken) { if (myLoop === loopToken) scheduleNext(); return; }
-      const v = longpipeDirect.video;
-      const kx = v.videoWidth / (videoNativeW || v.videoWidth), ky = v.videoHeight / (videoNativeH || v.videoHeight);
-      picture = await createImageBitmap(v, Math.round(crop.sx * kx), Math.round(crop.sy * ky), Math.max(1, Math.round(crop.sw * kx)), Math.max(1, Math.round(crop.sh * ky)), { resizeWidth: w, resizeHeight: h, resizeQuality: 'high' });
+      longpipeDirect.mount(els.canvas);   // the preview IS Longpipe's output video, as in direct.html
+      // The copy into Studio's recording canvas is only needed while recording or going live.
+      if ((recorder && recorder.state !== 'inactive') || liveActive || window.__recFrameHook) {
+        const v = longpipeDirect.video;
+        const kx = v.videoWidth / (videoNativeW || v.videoWidth), ky = v.videoHeight / (videoNativeH || v.videoHeight);
+        picture = await createImageBitmap(v, Math.round(crop.sx * kx), Math.round(crop.sy * ky), Math.max(1, Math.round(crop.sw * kx)), Math.max(1, Math.round(crop.sh * ky)), { resizeWidth: w, resizeHeight: h, resizeQuality: 'high' });
+      }
     } catch (err) {
       if (myLoop === loopToken && running) directFailed(err);
       return;
     }
-    if (myLoop !== loopToken) { picture.close(); return; }
-    const token = ++frameToken, done = frameDonePromise(token);
-    rendererSend({ type: 'directFrame', token, picture }, [picture]);
-    sendLiveOverlays();
-    const outcome = await done;
-    if (myLoop !== loopToken) return;
-    if (outcome === 'timeout') {
-      droppedFrames++;
-      if (++consecutiveStalls === 3) window.VS.reportError('The render pipeline is stalling (frames aren\u2019t completing in time)');
-      scheduleNext(); return;
+    if (myLoop !== loopToken) { if (picture) picture.close(); return; }
+    if (picture) {
+      const token = ++frameToken, done = frameDonePromise(token);
+      rendererSend({ type: 'directFrame', token, picture }, [picture]);
+      sendLiveOverlays();
+      const outcome = await done;
+      if (myLoop !== loopToken) return;
+      if (outcome === 'timeout') {
+        droppedFrames++;
+        if (++consecutiveStalls === 3) window.VS.reportError('The render pipeline is stalling (frames aren\u2019t completing in time)');
+        scheduleNext(); return;
+      }
+      consecutiveStalls = 0;
+      if (window.__recFrameHook) { try { window.__recFrameHook(); } catch (e) {} }
     }
-    consecutiveStalls = 0;
-    if (window.__recFrameHook) { try { window.__recFrameHook(); } catch (e) {} }
     lastRenderMs = Math.round((performance.now() - frameStart) * 10) / 10;
     totalFrames++; frameCount++;
     revealCutout('longpipe-direct');

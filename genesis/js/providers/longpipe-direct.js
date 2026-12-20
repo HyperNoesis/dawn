@@ -126,6 +126,18 @@
         else poll = setInterval(() => { if (v.currentTime !== from) got(); }, 15);
       });
     }
+    /** Shows Longpipe's own output video in the preview, exactly like direct.html (the browser plays pipeline.stream; no copying per frame). */
+    mount(afterEl) {
+      const v = this.video; if (!v || v.dataset.mounted || !afterEl) return;
+      v.dataset.mounted = '1'; v.className = 'lp-direct-video';
+      v.style.cssText = 'position:absolute;object-fit:cover;opacity:1;pointer-events:none;background:#000;';
+      v.style.setProperty('display', 'block', 'important'); v.style.setProperty('visibility', 'visible', 'important');
+      afterEl.insertAdjacentElement('afterend', v);
+      const fit = () => { v.style.left = afterEl.offsetLeft + 'px'; v.style.top = afterEl.offsetTop + 'px'; v.style.width = afterEl.offsetWidth + 'px'; v.style.height = afterEl.offsetHeight + 'px'; v.style.borderRadius = getComputedStyle(afterEl).borderRadius; };
+      fit();
+      if (root.ResizeObserver) { this._ro = new root.ResizeObserver(fit); this._ro.observe(afterEl); this._ro.observe(afterEl.parentElement); }
+      v.play().catch(() => {});
+    }
     /** Changes the background without blocking the frame loop; at most 4 changes a second. */
     setBackground(bg) {
       if (!this.pipe || !this.info || this._bgBusy || bg.key === this.bgKey || Date.now() - this._bgAt < 250) return;
@@ -139,6 +151,7 @@
     async getStats() { try { return this.pipe ? await this.pipe.getStats() : null; } catch (_) { return null; } }
     stop() {
       this._gen++; this._starting = null;
+      if (this._ro) { try { this._ro.disconnect(); } catch (_) {} this._ro = null; }
       try { this.pipe && this.pipe.destroy(); } catch (_) {}
       if (this.video) { try { this.video.srcObject = null; this.video.remove(); } catch (_) {} }
       this.pipe = null; this.video = null; this.stream = null; this.info = null; this.bgKey = null; this.fatal = null; this.errors = []; this.frames = 0; this._bgBusy = false;

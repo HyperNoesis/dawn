@@ -37,6 +37,8 @@ const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/jav
   await setEnv('concrete-studio'); await page.waitForTimeout(2500); const a = await shot();
   fs.writeFileSync(path.join(ROOT, 'gate_direct_frame.png'), a);
   await setEnv('podcast-studio'); await page.waitForTimeout(2500); const b = await shot();
+  const geo = await page.evaluate(() => { const v = document.querySelector('.lp-direct-video'), c = document.getElementById('canvas'); if (!v) return null; const a = v.getBoundingClientRect(), b = c.getBoundingClientRect(); return { vid: [a.x, a.y, a.width, a.height].map(Math.round), cv: [b.x, b.y, b.width, b.height].map(Math.round), t: v.currentTime, vis: getComputedStyle(v).visibility + '/' + getComputedStyle(v).display }; });
+  ok('preview is Longpipe\u2019s own output video, same box as the canvas', !!geo && Math.abs(geo.vid[2] - geo.cv[2]) <= 4 && Math.abs(geo.vid[3] - geo.cv[3]) <= 4 && geo.t > 0, geo);
   ok('background change reaches the picture', !a.equals(b));
   ok('no banner on the direct route', (await banner()) === '', await banner());
   await page.click('#recordBtn'); await page.waitForTimeout(4000); await page.click('#recordBtn'); await page.waitForTimeout(3000);
