@@ -129,4 +129,10 @@ t('speed, reverse, split and reset change a real project', () => {
   const img = M.baseClip({ type: 'image', assetId: 'a', start: 20, dur: 3, in: 0 }); r = L.applySteps({ M, C, t: 0 }, p, [{ act: 'speed', to: 2 }], [img]); assert(r.changed === 0 && /video/.test(r.notes.join(' ')));
 });
 
+t('half speed, double speed and twice as fast are understood', () => {
+  const sp = (x) => { const r = L.parse(x).steps.find((q) => q.act === 'speed'); return r && r.to; };
+  assert(sp('play it at half speed') === 0.5 && sp('double speed please') === 2 && sp('make it twice as fast') === 2, 'plain speed phrases');
+  assert(L.parse('make it warmer and play it at half speed').steps.length === 2, 'two requests in one sentence give two steps');
+});
+
 console.log('\n' + n + ' checks passed');

@@ -58,7 +58,7 @@
     ['backdrop', /\bbackdrops?\b/],
     ['image', /\b(generate|create|draw|design|imagine|paint)\b.*\b(an?|some)\b.*\b(image|picture|photo|illustration|artwork|poster|wallpaper)s?\b|\bmake (me )?(an?|some) (ai )?(image|picture|photo|illustration|artwork|poster|wallpaper)s?\b|\bai (image|picture|art)\b|\btext to image\b/]
   ];
-  const SPEED_WORDS = [[/\b(slow motion|slow mo|slowmo)\b/, 0.5], [/\b(time ?lapse|hyperlapse)\b/, 4], [/\b(normal|regular|original|real) (speed|time)\b/, 1],
+  const SPEED_WORDS = [[/\b(half|0\.5) ?(speed|rate)\b|\bat half\b|\btwice as slow\b/, 0.5], [/\b(double|2x|twice) ?(the )?(speed|rate)\b|\btwice as fast\b|\bat double\b/, 2], [/\b(slow motion|slow mo|slowmo)\b/, 0.5], [/\b(time ?lapse|hyperlapse)\b/, 4], [/\b(normal|regular|original|real) (speed|time)\b/, 1],
     [/\b(slower|slow (it|this|the (video|clip))? ?down|slow down)\b/, 0.75], [/\b(faster|speed (it|this|the (video|clip))? ?up|speed up|quicker)\b/, 1.5]];
   const UNSUPPORTED = /\b(generate|create|make)\b.*\b(an? )?(ai )?(video from|music|song|avatar|voice clone)\b|\b(text to video|image to video|ai avatar|deepfake|face swap)\b/;
 

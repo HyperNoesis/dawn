@@ -728,9 +728,9 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 *Build with:* Compositor layer node; values are animatable properties
 
-- [ ] F177 3D tilt and perspective
-- [ ] F178 Corner pin
-- [ ] F187 Motion blur on animated layers
+- [x] F177 3D tilt and perspective
+- [x] F178 Corner pin
+- [x] F187 Motion blur on animated layers
 
 **Done when:** all 3 items meet the definition of done in Part 1
 
@@ -738,12 +738,12 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 *Build with:* Matting providers (on device first), mask textures in compositor
 
-- [ ] F202 Mask tracking
-- [ ] F203 Multiple masks per clip
-- [ ] F208 Garbage matte
-- [ ] F212 Object cutout (tap anything)
-- [ ] F213 Custom cutout by brush strokes
-- [ ] F214 Sky replacement
+- [x] F202 Mask tracking
+- [x] F203 Multiple masks per clip
+- [x] F208 Garbage matte
+- [x] F212 Object cutout (tap anything)
+- [x] F213 Custom cutout by brush strokes
+- [x] F214 Sky replacement
 
 **Done when:** all 6 items meet the definition of done in Part 1
 
@@ -769,10 +769,10 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 *Build with:* Text layout engine on HarfBuzz-shaped glyphs to SDF atlas; bundled open-licence fonts
 
-- [ ] F278 Image or video fill inside text
-- [ ] F292 Vertical text
-- [ ] F299 500+ template pack
-- [ ] F309 Text tracking to a subject
+- [x] F278 Image or video fill inside text
+- [x] F292 Vertical text
+- [x] F299 500+ template pack
+- [x] F309 Text tracking to a subject
 
 **Done when:** all 4 items meet the definition of done in Part 1
 
@@ -791,16 +791,16 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 **Done when:** all 8 items meet the definition of done in Part 1
 
-### [ ] Step 3.11: Audio
+### [~] Step 3.11: Audio (2026-12-20: built, unit-tested, checked in headless Chromium; phone and desktop checks to do, see PROGRESS.md)
 
 *Build with:* AudioWorklet graph shared by preview and offline render (`audio/chain.js`)
 
-- [ ] F353 Music search by mood and length
-- [ ] F359 Auto montage to music
-- [ ] F360 Fit music to video length
-- [ ] F372 Echo and room-reverb removal
-- [ ] F381 Vocal isolation
-- [ ] F382 Remove vocals (karaoke)
+- [~] F353 Music search by mood and length
+- [~] F359 Auto montage to music
+- [~] F360 Fit music to video length
+- [~] F372 Echo and room-reverb removal
+- [~] F381 Vocal isolation
+- [~] F382 Remove vocals (karaoke)
 
 **Done when:** all 6 items meet the definition of done in Part 1
 
@@ -816,17 +816,17 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 **Done when:** all 5 items meet the definition of done in Part 1
 
-### [ ] Step 3.13: Filters and colour
+### [~] Step 3.13: Filters and colour (2026-12-20: built, unit-tested, checked in headless Chromium; phone and desktop checks to do, see PROGRESS.md)
 
 *Build with:* 16-bit float colour pipeline; 3D LUT and grade shaders
 
-- [ ] F402 Export grade as .cube
-- [ ] F425 Qualifier secondaries
-- [ ] F426 Windows with tracking
+- [~] F402 Export grade as .cube
+- [~] F425 Qualifier secondaries
+- [~] F426 Windows with tracking
 - [x] F430 Parade scope
-- [ ] F432 Match colour between clips
-- [ ] F433 Skin tone protect
-- [ ] F436 Log footage input transforms
+- [~] F432 Match colour between clips
+- [~] F433 Skin tone protect
+- [~] F436 Log footage input transforms
 
 **Done when:** all 7 items meet the definition of done in Part 1
 
@@ -875,11 +875,11 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 *Build with:* Face landmarks and pose (MediaPipe); warps and masks in compositor. Off by default
 
-- [ ] F520 Skin smoothing
-- [ ] F521 Even skin tone
-- [ ] F522 Teeth and eye brighten
-- [ ] F523 Under-eye softening
-- [ ] F530 Retouch disclosure label option
+- [x] F520 Skin smoothing
+- [x] F521 Even skin tone
+- [x] F522 Teeth and eye brighten
+- [x] F523 Under-eye softening
+- [x] F530 Retouch disclosure label option
 
 **Done when:** all 5 items meet the definition of done in Part 1
 
@@ -896,25 +896,25 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 **Done when:** all 6 items meet the definition of done in Part 1
 
-### [ ] Step 3.20: AI creation and assistants
+### [~] Step 3.20: AI creation and assistants (2026-12-20: built, unit-tested, checked in headless Chromium; phone and desktop checks to do, see PROGRESS.md; Claude-backed replies not exercised)
 
 *Build with:* Assistant emits ordinary editor commands; generation via metered providers
 
-- [ ] F542 Long video to several shorts
-- [ ] F544 Auto rough cut from raw takes
-- [ ] F547 Title, description and hashtag writer
-- [ ] F552 🟡 AI background generation
-- [ ] F558 AI thumbnail maker
+- [~] F542 Long video to several shorts
+- [~] F544 Auto rough cut from raw takes
+- [~] F547 Title, description and hashtag writer
+- [~] F552 🟡 AI background generation
+- [~] F558 AI thumbnail maker
 
 **Done when:** all 5 items meet the definition of done in Part 1
 
-### [ ] Step 3.21: Templates and brand
+### [~] Step 3.21: Templates and brand (2026-12-20: built, unit-tested, checked in headless Chromium; phone and desktop checks to do, see PROGRESS.md)
 
 *Build with:* Template = project with replaceable slots
 
-- [ ] F564 Lock parts of a template
-- [ ] F565 Template gallery
-- [ ] F566 Search and categories
+- [~] F564 Lock parts of a template
+- [~] F565 Template gallery
+- [~] F566 Search and categories
 
 **Done when:** all 3 items meet the definition of done in Part 1
 
@@ -940,7 +940,7 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 ### [ ] Step 3.24: Beat-CapCut items
 
-- [ ] B17 Explainable assistant: every AI action is a list of normal edits you can accept one by one or undo. *Test:* No opaque result
+- [x] B17 Explainable assistant: every AI action is a list of normal edits you can accept one by one or undo. *Test:* No opaque result (2026-12-20: checked in headless Chromium, see PROGRESS.md)
 - [ ] B26 Studio-grade hair cutout offered as a GPU export job (your Modal service). *Test:* Blind test against CapCut on 30 clips
 - [ ] B33 Captions for Nigerian English, Pidgin, Yoruba, Hausa, Igbo. *Test:* Measure word error rate on recorded samples first; fine-tune if poor
 

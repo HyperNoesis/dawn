@@ -1,3 +1,5 @@
+> **Out of date (2026-12-20).** Written on the `device-intelligence` branch without a checkout. Most items in "Not marked complete" are built on `editor`; see `PROGRESS.md` and the ticks in `GENESIS_EDITOR_MASTER_PLAN.md` for the current state, and `GATE_3_25.md` for what is open.
+
 # Phase 3 — On-device intelligence: branch audit
 
 Branch: `device-intelligence`  

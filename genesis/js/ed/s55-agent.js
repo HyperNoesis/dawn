@@ -68,7 +68,7 @@
   function planCard(m) {
     const pl = m.plan; if (!pl) return null;
     const ready = pl.state === 'ready', many = (pl.lines || []).length > 1, off = pl.off || (pl.off = {});
-    const rows = (pl.lines || []).map((x, i) => h('li', { class: ready && many ? 'tick' : null },
+    const rows = (pl.lines || []).map((x, i) => h('li', { class: ready && many ? 'ag-tk' : null },
       ready && many ? h('label', null, h('input', { type: 'checkbox', checked: off[i] ? null : true, 'data-step': String(i), 'aria-label': x, onchange: (e) => { if (e.target.checked) delete off[i]; else off[i] = true; redraw(); } }), h('span', null, x)) : x));
     const out = [];
     if (rows.length) out.push(h('ul', { class: 'ag-steps' + (ready && many ? ' ticks' : '') }, rows), pl.scope ? h('p', { class: 'ag-scope' }, 'Applies to ' + pl.scope + '.') : null);

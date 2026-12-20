@@ -8,6 +8,7 @@ assert.strictEqual(core.parseRemoteCmd({ type: 'remote', cmd: 'delete-everything
 const rem = fs.readFileSync(path.join(root, 'js/prompter-remote.js'), 'utf8'); assert(rem.includes('remoteRecord'), 'receiver acts on record and stop');
 const app = fs.readFileSync(path.join(root, 'js/app.js'), 'utf8');
 assert(/remoteRecord = \(on\) => \{ const b = els\.recordBtn; if \(!b \|\| b\.disabled\) return false/.test(app), 'Remote cannot start the camera: it needs the Record button to be enabled');
-for (const k of ['GenesisSystem.permission', 'GenesisSystem.modelDownload', 'GenesisSystem.storageSheet']) assert(app.includes(k.replace('GenesisSystem', 'window.GenesisSystem')) || app.includes(k), k + ' is called from Studio');
+// modelDownload was removed from Studio on purpose (Longpipe fetches its own weights; no MODNet sheet before Start)
+for (const k of ['GenesisSystem.permission', 'GenesisSystem.storageSheet']) assert(app.includes(k.replace('GenesisSystem', 'window.GenesisSystem')) || app.includes(k), k + ' is called from Studio');
 const lib = fs.readFileSync(path.join(root, 'js/library-page.js'), 'utf8'); assert(lib.includes('moveSheet') && lib.includes('genesis.library.view'), 'Library has Move to and a list view');
 console.log('PASS D12 gates: lint, contrast, Remote whitelist, Studio sheets, Library Move to');
