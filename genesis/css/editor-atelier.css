@@ -607,3 +607,9 @@
 @media (prefers-reduced-motion:reduce){
   #studio *,#studio *:before,#studio *:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+/* The panel state is owned by EdUI on <body>; keep the touch sheet and tool rail in sync. */
+@media (max-width:979px){
+  body.sheet-open #studio.studio{--tlh:116px}
+  body.sheet-open #studio .tools{display:none!important}
+  body.sheet-open #studio .sheet{display:flex!important}
+}
