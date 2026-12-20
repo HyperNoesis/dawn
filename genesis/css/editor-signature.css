@@ -192,3 +192,38 @@
 @media (prefers-reduced-motion:reduce){
   #studio *,#studio *:before,#studio *:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+/* ============================================================
+   Mobile timeline touch refinement
+   Keep the visual controls compact, but give the essential track
+   actions and add-media control a reliable touch target.
+   ============================================================ */
+@media (max-width:640px){
+  #studio .tl-ruler{height:48px}
+  #studio .tk{top:7px}
+  #studio .tk:after{top:18px;height:6px}
+  #studio .tl-add{
+    top:2px;
+    right:8px;
+    width:44px;
+    height:44px;
+    min-width:44px;
+    min-height:44px;
+    border:1px solid var(--wb-line-strong);
+    border-radius:6px;
+  }
+  #studio .tl-add svg{width:18px;height:18px}
+  #studio .ln-ctl{gap:24px}
+  #studio .lnb{position:relative}
+  #studio .lnb:before{
+    content:"";
+    position:absolute;
+    inset:-12px;
+    border-radius:50%;
+  }
+}
+#studio .tl-add:focus-visible,
+#studio .lnb:focus-visible{
+  outline:2px solid var(--focus);
+  outline-offset:3px;
+}
