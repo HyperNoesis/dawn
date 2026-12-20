@@ -78,17 +78,6 @@
       quickButton('Browse project bin', 'film', () => openMedia('bin')),
       quickButton('Browse library', 'image', () => openMedia('lib'))
     );
-    const quick = h('div', { class: 'ew-dock-section' },
-      h('div', { class: 'ew-dock-label' }, 'QUICK TOOLS'),
-      h('div', { class: 'ew-dock-quick' },
-        quickButton('Add text', 'text', () => U.openTool('text')),
-        quickButton('Add audio', 'music', () => U.openTool('audio')),
-        quickButton('Captions', 'caption', () => U.openTool('captions')),
-        quickButton('Effects', 'sparkles', () => U.openTool('effects'))
-      )
-    );
-    if (roomAvailable()) quick.querySelector('.ew-dock-quick').append(quickButton('Change room', 'layers', () => U.openTool('room')));
-
     const assetHead = h('div', { class: 'ew-assets-head' },
       h('span', { class: 'ew-dock-label' }, 'IN THIS PROJECT'),
       h('button', { type: 'button', class: 'ew-text-action', onclick: () => openMedia('bin') }, 'View all')
@@ -114,7 +103,20 @@
       });
     }
 
-    dock.append(header, actions, quick, assetHead, assets);
+    const search = h('input', {
+      class: 'ew-asset-search',
+      type: 'search',
+      placeholder: 'Filter project media…',
+      'aria-label': 'Filter project media'
+    });
+    search.addEventListener('input', () => {
+      const query = search.value.trim().toLocaleLowerCase();
+      assets.querySelectorAll('.ew-asset-row').forEach((row) => {
+        row.hidden = query !== '' && !row.textContent.toLocaleLowerCase().includes(query);
+      });
+    });
+
+    dock.append(header, actions, assetHead, search, assets);
   }
 
   function closeMenu() {
