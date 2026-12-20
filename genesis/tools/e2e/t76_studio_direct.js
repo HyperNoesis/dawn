@@ -42,12 +42,10 @@ const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/jav
   await page.click('#recordBtn'); await page.waitForTimeout(4000); await page.click('#recordBtn'); await page.waitForTimeout(3000);
   ok('recording saved', await page.evaluate(() => document.getElementById('recordingsList').querySelectorAll('a, video, button').length > 0));
   const toggle = (v) => page.evaluate((v) => { const s = document.getElementById('layoutModeSelect'); s.value = v; s.dispatchEvent(new Event('change', { bubbles: true })); }, v);
-  await toggle('cutout');
-  await page.waitForFunction(() => { const d = window.VS.diagState(); return d.longpipe && !d.longpipe.route && d.coveragePct > 2; }, null, { timeout: 180000 });
-  ok('layout feature switches to the cut-out route', true, (await state()).coveragePct);
+  await toggle('cutout'); await page.waitForTimeout(3000);
+  const stay = await state();
+  ok('a layout choice does NOT leave Longpipe direct (no segmentation route)', stay.longpipe && /direct/.test(stay.longpipe.route || '') && !!stay.longpipe.backend, stay.longpipe);
   await toggle('default'); await page.waitForTimeout(500);
-  await page.waitForFunction(() => { const d = window.VS.diagState(); return d.longpipe && /direct/.test(d.longpipe.route || '') && d.longpipe.backend; }, null, { timeout: 180000 });
-  ok('back to the direct route', true);
   await page.evaluate(() => document.getElementById('stopBtn').click()); await page.waitForTimeout(1500);
   await page.evaluate(() => { document.getElementById('stats').textContent = ''; document.getElementById('startBtn').click(); });
   await live(); ok('Stop then Start works', true, await stats());

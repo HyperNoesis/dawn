@@ -935,9 +935,10 @@
   let currentFacingMode = 'user'; // mobile default: front camera. Ignored once a specific device is picked from the dropdown.
 
   const QUALITY_PRESETS = {
-    fast: { width: 480, height: 360 },
-    balanced: { width: 640, height: 480 },
-    quality: { width: 960, height: 720 },
+    // Longpipe direct: same camera request as the Longpipe demo (1280x720) at every level; the level only sets the picture size.
+    fast: { width: 960, height: 540 },
+    balanced: { width: 1280, height: 720 },
+    quality: { width: 1920, height: 1080 },
     ultra: { width: 1280, height: 720 } // disabled — requires GPUCloudSegmentationProvider
   };
 
@@ -963,7 +964,7 @@
   // preference and re-evaluates every visit.
   const deviceProfile = window.VS.PerfProfile.detect();
   if (deviceProfile.tier === 'low') {
-    if (!hasExplicitDefault) { els.qualitySelect.value = 'fast'; autoPickedFast = true; }
+    /* Longpipe direct: no automatic drop to a tiny picture */
     if (els.deviceTierNote) {
       els.deviceTierNote.textContent =
         `This device looks low-powered (${deviceProfile.reasons.join(', ')}), so FAST is the recommended mode here. ` +
@@ -974,7 +975,7 @@
   }
 
   // Phone Lite devices start in FAST (smaller camera frames, lighter render) unless the person chose a default quality themselves.
-  if (!hasExplicitDefault && phoneLiteOn()) { els.qualitySelect.value = 'fast'; autoPickedFast = true; }
+  
 
   const urlParams = new URLSearchParams(window.location.search);
   const requestedEnv = urlParams.get('env');
@@ -1172,7 +1173,7 @@
 
     // v0.13: ask for 30 fps explicitly. A phone report showed 9 fps with only 39 ms of work per frame: the camera itself was
     // delivering ~9 fps because no frame rate was requested (many Android cameras default low or drop in dim light).
-    const dims = { width: QUALITY_PRESETS[quality].width, height: QUALITY_PRESETS[quality].height, frameRate: { ideal: 30 } };
+    const dims = { width: 1280, height: 720, frameRate: { ideal: 30 } };
     if (tuned && tuned.cam) Object.assign(dims, tuned.cam); // camera mode found by the full test (resolution/resizeMode that really delivers more fps)
     // Explicit device pick (desktop dropdown) wins. Otherwise prefer facingMode —
     // Android/iOS enumerate cameras inconsistently, but facingMode is reliable and
@@ -2136,6 +2137,8 @@
   const longpipeDirect = new window.VS.LongpipeDirect();
   let lpRoute = null;
   function wantedMatteReason() {
+    return null;   // Longpipe direct is the only route: the cut-out (segmentation) route is switched off
+    // eslint-disable-next-line no-unreachable
     return window.VS.LongpipeDirect.matteReason({
       sceneOn: !!(sceneState && sceneState.enabled), layout: els.layoutModeSelect && els.layoutModeSelect.value,
       brush: maskState.correctionEnabled, abPreview: realismState.abPreview, grade: window.VS.lastGradeState,
@@ -2180,7 +2183,7 @@
       if (!(await longpipeDirect.nextFrame()) || myLoop !== loopToken) { if (myLoop === loopToken) scheduleNext(); return; }
       const v = longpipeDirect.video;
       const kx = v.videoWidth / (videoNativeW || v.videoWidth), ky = v.videoHeight / (videoNativeH || v.videoHeight);
-      picture = await createImageBitmap(v, Math.round(crop.sx * kx), Math.round(crop.sy * ky), Math.max(1, Math.round(crop.sw * kx)), Math.max(1, Math.round(crop.sh * ky)), { resizeWidth: w, resizeHeight: h, resizeQuality: 'medium' });
+      picture = await createImageBitmap(v, Math.round(crop.sx * kx), Math.round(crop.sy * ky), Math.max(1, Math.round(crop.sw * kx)), Math.max(1, Math.round(crop.sh * ky)), { resizeWidth: w, resizeHeight: h, resizeQuality: 'high' });
     } catch (err) {
       if (myLoop === loopToken && running) directFailed(err);
       return;
