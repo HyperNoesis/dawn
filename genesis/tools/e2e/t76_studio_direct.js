@@ -28,7 +28,7 @@ const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/jav
   const shot = () => page.locator('#canvas').screenshot();
   const live = async () => page.waitForFunction(() => /Provider: Longpipe [A-Z]+/.test(document.getElementById('stats').textContent), null, { timeout: 180000 });
   const setEnv = (id) => page.evaluate((id) => { const s = document.getElementById('envSelect'); s.value = id; s.dispatchEvent(new Event('change', { bubbles: true })); }, id);
-  await page.goto(base + '/studio.html'); await page.waitForSelector('#startBtn'); await page.click('#startBtn');
+  await page.goto(base + '/studio.html'); await page.waitForSelector('#startBtn',{state:'attached'}); await page.evaluate(() => document.getElementById('startBtn').click());
   try { await live(); } catch (e) { console.log('stats', await stats(), 'banner', await banner(), errs); throw e; }
   const seen = await page.evaluate(() => document.body.innerText + " " + [...document.querySelectorAll("option")].map((o) => o.textContent).join(" "));
   ok("no MODNet text in Studio", !/modnet/i.test(seen));

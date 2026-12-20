@@ -1154,20 +1154,8 @@
       return;
     }
 
-    // D-open: first use downloads the cutout model once. Say so, show real progress, let the person say "not now" (system sheet 29).
-    if (window.GenesisSystem && window.GenesisSystem.modelDownload && !localStorage.getItem('vs_model_cutout_ready') && !localStorage.getItem('vs_seen_camera_explainer')) {
-      try {
-        const MODEL_BYTES = 13066403;
-        const got = await window.GenesisSystem.modelDownload('Cutout, standard quality', MODEL_BYTES, { download: async (onProgress, signal) => {
-          const r = await fetch('models/modnet.onnx', { signal }); if (!r.ok || !r.body) throw new Error('download');
-          const total = +r.headers.get('content-length') || MODEL_BYTES, rd = r.body.getReader(); let n = 0;
-          for (;;) { const c = await rd.read(); if (c.done) break; n += c.value.length; onProgress(Math.min(1, n / total)); }
-          localStorage.setItem('vs_model_cutout_ready', '1');
-        } });
-        if (got === 'later') return;
-      } catch (e) { /* the sheet is a courtesy; the gate below still loads the model and reports a real failure */ }
-    }
-    // Hard gate: MODNet must be loaded before getUserMedia is called. No other model is ever substituted.
+    // Longpipe fetches its own weights itself (self-hosted, cached). No separate model-download prompt in front of Start.
+    // The Longpipe provider object is prepared before the camera starts (it loads nothing heavy until the cut-out route is needed). Errors are shown, no other engine is substituted.
     let requiredModnet;
     try {
       showOverlay('preparing', { message: (window.VS.MatteEngines && window.VS.MatteEngines.pref && window.VS.MatteEngines.pref() === 'longpipe') ? 'Loading model. Your camera is still off.' : 'Loading model. Your camera is still off.' });
