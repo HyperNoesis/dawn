@@ -24,6 +24,7 @@
     cutout: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/>', mute: '<path d="M11 5 6 9H2v6h4l5 4zM22 9l-6 6M16 9l6 6"/>', solo: '<path d="M4 15v-3a8 8 0 0 1 16 0v3M4 15a2 2 0 0 1 4 0v3a2 2 0 0 1-4 0zM20 15a2 2 0 0 0-4 0v3a2 2 0 0 0 4 0z"/>', mainlock: '<rect x="2" y="7" width="8" height="10" rx="1.5"/><rect x="14" y="7" width="8" height="10" rx="1.5"/><path d="M10 12h4"/>', magnet: '<path d="M6 3v8a6 6 0 0 0 12 0V3h-4v8a2 2 0 0 1-4 0V3zM6 7h4M14 7h4"/>', eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', eyeoff: '<path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4M6.5 6.6A16 16 0 0 0 2 12s3.6 7 10 7a9.7 9.7 0 0 0 4.4-1"/>',
     lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>', unlock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.5-2"/>',
     history: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2"/>', tpl: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/>', caption: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 11h4M13 11h4M7 15h2M11 15h6"/>', lut: '<circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18"/>',
+    chart: '<path d="M4 20V4M4 20h16M8 16v-4M12 16V8M16 16v-6"/>',
     star:'<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
     rewind: '<path d="M11 6 3 12l8 6zM21 6l-8 6 8 6z"/>', paste: '<rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4V3h6v1M9 11h6M9 15h6"/>', mask: '<path d="M12 21s-8-4.9-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 6.1-8 11-8 11z"/>'
   };
@@ -139,7 +140,7 @@
   function renderTools() { const r = renderToolsCore.apply(this, arguments); runHooks(HOOKS.afterTools); return r; }
 
   /* ---------- toolbar ---------- */
-  const ROOT = [['media', 'Media', 'film'], ['text', 'Text', 'text'], ['audio', 'Audio', 'music'], ['effects', 'Effects', 'sparkles'], ['captions', 'Captions', 'caption'], ['canvas', 'Ratio', 'crop'], ['sticker', 'Stickers', 'smile'], ['overlay', 'Overlay', 'layers'], ['filters', 'Filters', 'wand'], ['adjust', 'Adjust', 'sliders'], ['brand', 'Brand', 'sparkles']];
+  const ROOT = [['media', 'Media', 'film'], ['text', 'Text', 'text'], ['audio', 'Audio', 'music'], ['effects', 'Effects', 'sparkles'], ['captions', 'Captions', 'caption'], ['canvas', 'Ratio', 'crop'], ['sticker', 'Stickers', 'smile'], ['overlay', 'Overlay', 'layers'], ['filters', 'Filters', 'wand'], ['adjust', 'Adjust', 'sliders'], ['chart', 'Chart', 'chart'], ['brand', 'Brand', 'sparkles']];
   const TRACK_MSG = { hidden: ['Track hidden from preview and export', 'Track shown'], locked: ['Track locked', 'Track unlocked'], muted: ['Track muted', 'Track sound on'], solo: ['Only soloed tracks are heard', 'Solo off'] };
   function toggleTrack(tr, key) { edit(() => { tr[key] = !tr[key]; }); toast(TRACK_MSG[key][tr[key] ? 0 : 1]); }
   /* linked and grouped clips move, split and delete together (js/ed/timeline-ops.js) */

@@ -804,7 +804,7 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 **Done when:** all 6 items meet the definition of done in Part 1
 
-### [ ] Step 3.12: Text to speech and voice
+### [~] Step 3.12: Text to speech and voice
 
 *Build with:* Provider interface; open models on device, premium voices on server
 
@@ -918,7 +918,7 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 **Done when:** all 3 items meet the definition of done in Part 1
 
-### [ ] Step 3.22: Export and publish
+### [~] Step 3.22: Export and publish
 
 *Build with:* Offline render in a worker, WebCodecs encode, mux; segmented and resumable
 
@@ -956,11 +956,11 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 **Goal:** Sync, teams, review and publishing.
 
-### [ ] Step 4.1: Projects and home
+### [~] Step 4.1: Projects and home
 
 *Build with:* `services/store.js`, OPFS media store, service worker
 
-- [ ] F024 Cloud project sync
+- [~] F024 Cloud project sync (Sync button, text of projects only; media not synced; not run against the live database; see PROGRESS.md)
 
 **Done when:** all 1 items meet the definition of done in Part 1
 
@@ -1036,11 +1036,11 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 **Done when:** all 1 items meet the definition of done in Part 1
 
-### [ ] Step 4.10: Stickers and graphics
+### [~] Step 4.10: Stickers and graphics
 
 *Build with:* Vector (Lottie) and image layers
 
-- [ ] F507 Charts and data graphics
+- [~] F507 Charts and data graphics (still picture; bar, rows, line, pie, donut; no animated growth yet)
 
 **Done when:** all 1 items meet the definition of done in Part 1
 
@@ -1086,12 +1086,12 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 **Done when:** all 3 items meet the definition of done in Part 1
 
-### [ ] Step 4.15: Templates and brand
+### [~] Step 4.15: Templates and brand
 
 *Build with:* Template = project with replaceable slots
 
 - [ ] F568 Share template by link
-- [ ] F573 Multiple brands
+- [~] F573 Multiple brands
 - [ ] F574 Photo templates (collage, poster)
 
 **Done when:** all 3 items meet the definition of done in Part 1

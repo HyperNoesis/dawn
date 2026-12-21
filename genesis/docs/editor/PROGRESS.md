@@ -405,3 +405,32 @@ Plan ticks "[~]" mean built and tested in headless Chromium, not yet on a phone.
 - Checked: `tools/unit/s60-sync.test.js` (two simulated devices against a fake Supabase client: upload, download, edit, conflict, stale save, delete both ways, oversize project, two accounts kept apart). Full unit suite passes.
 - NOT done, so the step and F024 stay `[ ]`: no "Sync now" button or sync status in the project list yet (the engine is not loaded by `editor-pro.html` or `sw.js`); never run against the real Supabase project; media is not synced (a project opened on another device shows its media as missing; media sync is a separate piece of work); no automatic sync in the background; not tried on a phone.
 - Needed from you: run the SQL; say whether sync should be automatic or a button.
+
+## 2026-12-21 (later): Phase 4, steps 4.1, 4.10, 4.15
+Nothing here is ticked `[x]`: each item is `[~]` (built and checked in headless Chromium at phone width; no phone, no live database).
+
+### Step 4.1 F024 Cloud project sync: now wired
+- **Sync** button at the top of the project list (`js/ed/s60-sync-ui.js`). It is a button, not automatic: you decide when projects go to the cloud. Not signed in: the button reads "Sign in" and opens the sign-in page. The last result stays on screen ("2 projects sent. 1 copy kept because both sides changed.").
+- Deleting a project that was synced is remembered, so the next Sync removes it from the cloud too (the engine's rules still protect newer work from another device).
+- Page, service worker (`genesis-shell-v364`) and delete path load and call it. New test `tests/editor_s60_sync_e2e.py` (fake Supabase inside the page): first upload, nothing to do the second time, a project missing on this device comes back, a delete through the real menu reaches the cloud, signed out sends nothing.
+- Still not done: the SQL in `supabase/migrations/20261221_project_sync.sql` has not been run by you, so nothing has touched the real database. Media files are not synced (a project opened on another device shows its media as missing). No background sync. Not tried on a phone.
+
+### Step 4.15 F573 Multiple brands
+- Brand panel: a **Brand** row with a chip per brand, **+ New brand**, Rename, Delete brand. Each brand has its own logo, colour, font, caption style, intro and outro. Up to 10; names are unique; the first brand cannot be deleted and is the kit you already had (same storage keys, nothing migrated). Deleting a brand erases its saved kit and files from this device; projects already made do not change.
+- Code: `js/ed/s60-brands-logic.js` (pure), changes in `js/ed/s39-brand.js`. Tests: `tools/unit/s60-brands.test.js`, `tests/editor_s60_brands_e2e.py` (two brands keep their own colours, choice survives a reload, duplicate refused, delete falls back to the first brand).
+- Limits: brands live on this device only (not synced); a project does not remember which brand it used; F568 (share a template by link) and F574 (photo templates) are not started.
+
+### Step 4.10 F507 Charts and data graphics
+- New **Chart** tool in the main tool row. Type or paste rows like `Mon, 12`, pick Bars, Rows, Line, Pie or Donut, a dark card, light card or no card, a colour (the active brand's colour to start) and an optional title. A live preview shows the result and says in words what is wrong ("Add at least two rows", "Line 2 could not be read"). Add chart puts a picture on an overlay track; the numbers stay on the clip, so selecting it and opening Chart shows them again and **Update this chart** redraws the same clip. Adding is one undo step.
+- Code: `js/ed/s60-chart-logic.js` (reading, checks, scale, geometry; `tools/unit/s60-chart.test.js`), `js/ed/s60-chart.js` (drawing and panel), test `tests/editor_s60_chart_e2e.py` (all five types draw and differ, text stays small, bad input blocks Add, clip carries its numbers, update keeps one clip, undo and redo, survives reopening). Rendered each type and looked at it.
+- Bug caught while checking: the first drawing took the font weight for the font size, so labels came out as a smear. Fixed; the test now fails if label text covers too much of the picture.
+- Limits: a still picture, not animated; 12 rows at most (8 for pie and donut); one data series; labels longer than the space are shortened with "…"; fonts are the phone's system font, not the brand font; no import of a spreadsheet or CSV file yet (paste works).
+
+### Plan file
+- Boxes corrected now that the plan can be edited with git: steps 3.12 and 3.22 headers `[~]`; 4.1, 4.10, 4.15 headers `[~]`; F024, F507, F573 `[~]`.
+
+### Left in Phase 4 and why
+- Needs your service, GPU or accounts: F043 and F044 cloud-drive and link import, F380 to F395 voice conversion, cloning and dubbing, F512 and F513 deblur and upscale, F545 to F549 (Claude or image providers), F604 and F605 publishing (API approval), F609 to F617 teams and review links (backend design), F637 iOS app, B34 pricing.
+- Needs a phone to judge: F437 and F438 HDR and wide gamut, F468 lenses, F524 to F529 retouch, F538 and F539 tracking.
+- Buildable next without those: F060 PDF and slides as clips (needs a PDF reader library vendored), F519 red-eye and dust spot fix, F568 share template by link, F574 photo templates, F308 3D word art.
+- Shell cache v364.

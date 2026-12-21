@@ -14,9 +14,10 @@
   const api = { pickStyle, applyText, replaceSource }; g.EdBrand = api; if (typeof module !== 'undefined') module.exports = api;
 
   const U = g.EdUI; if (!U || !U.PANELS) return;
-  const { h, S, M, edit, toast } = U, KEY = 'genesis.brandkit';
-  const kit = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (_) { return {}; } };
-  const save = (o) => { try { localStorage.setItem(KEY, JSON.stringify(Object.assign(kit(), o))); return true; } catch (_) { toast('Could not save the brand kit'); return false; } };
+  const { h, S, M, edit, toast } = U;
+  const B = () => g.EdBrands.brands(localStorage), kitKey = () => { const b = B(); return b.kitKey(b.active()); }, sk = (slot) => { const b = B(); return b.slotKey(b.active(), slot); };
+  const kit = () => { try { return JSON.parse(localStorage.getItem(kitKey()) || '{}'); } catch (_) { return {}; } };
+  const save = (o) => { try { localStorage.setItem(kitKey(), JSON.stringify(Object.assign(kit(), o))); return true; } catch (_) { toast('Could not save the brand kit'); return false; } };
   function db(mode, fn) {
     return new Promise((ok, no) => { const r = indexedDB.open('genesis-brand', 1); r.onupgradeneeded = () => r.result.createObjectStore('media'); r.onerror = () => no(r.error);
       r.onsuccess = () => { const tx = r.result.transaction('media', mode), q = fn(tx.objectStore('media')); tx.oncomplete = () => { r.result.close(); ok(q.result); }; tx.onerror = () => no(tx.error); }; });
@@ -29,7 +30,7 @@
   function choose(accept, fn) { const i = h('input', { type: 'file', accept, onchange: () => { if (i.files[0]) fn(i.files[0]); } }); i.click(); }
   async function place(slot) {
     try {
-      const m = await db('readonly', (s) => s.get(slot)); if (!m) { toast('Choose the ' + slot + ' first'); return; }
+      const m = await db('readonly', (s) => s.get(sk(slot))); if (!m) { toast('Choose the ' + slot + ' first'); return; }
       const id = await add({ blob: m.blob, name: m.name }); if (!id) return;
       if (slot === 'intro') edit(() => { const t = M.mainTrack(S.p), c = t.clips.find((k) => k.id === id); if (!c) return; t.clips = [c].concat(t.clips.filter((k) => k !== c)); let at = 0; t.clips.forEach((k) => { k.start = at; at += k.dur; }); });
       toast(slot === 'intro' ? 'Intro added at the start' : 'Outro added at the end');
@@ -37,21 +38,35 @@
   }
   async function logo() {
     try {
-      const m = await db('readonly', (s) => s.get('logo')); if (!m) { toast('Choose a logo first'); return; }
+      const m = await db('readonly', (s) => s.get(sk('logo'))); if (!m) { toast('Choose a logo first'); return; }
       const end = M.duration(S.p), id = await add({ blob: m.blob, name: m.name }, true);
       edit(() => each(S.p, (c) => { if (c.id === id) { c.start = 0; c.dur = end || c.dur; c.tf.s = 0.2; c.tf.x = 0.36; c.tf.y = -0.4; } }));
     } catch (_) { toast('Could not add the logo'); }
   }
-  const keep = (slot, accept) => choose(accept, async (f) => { try { await db('readwrite', (s) => s.put({ blob: f, name: f.name }, slot)); toast('Saved your ' + slot); } catch (_) { toast('Could not save that file'); } });
+  const keep = (slot, accept) => choose(accept, async (f) => { try { await db('readwrite', (s) => s.put({ blob: f, name: f.name }, sk(slot))); toast('Saved your ' + slot); } catch (_) { toast('Could not save that file'); } });
   const selectedText = () => { const f = S.sel && M.findClip(S.p, S.sel); if (f && f.c.type === 'text') return f.c.text; toast('Select a text clip first'); return null; };
   const chip = (label, onclick) => h('button', { class: 'chip', onclick }, label);
   const row = (title, ...kids) => h('div', null, h('div', { class: 'sect' }, title), h('div', { class: 'chips' }, kids));
+  /* F573: the brands on this device. Choosing one changes which logo, colour, font, caption style, intro and outro the rows below use. */
+  function brandRow() {
+    const b = B(), act = b.active();
+    const chips = b.list().map((x) => h('button', { class: 'chip' + (x.id === act ? ' on' : ''), 'aria-pressed': x.id === act, 'data-brand': x.id, onclick: () => { b.setActive(x.id); U.renderSheet(); } }, x.name));
+    const say = (r) => { if (r.error) { toast(r.error); return false; } return true; };
+    chips.push(h('button', { class: 'chip', 'data-act': 'brand-new', onclick: async () => { const n = await U.askText('Name of the new brand', ''); if (n && say(b.add(n))) U.renderSheet(); } }, '+ New brand'));
+    const more = [h('button', { class: 'chip', 'data-act': 'brand-rename', onclick: async () => { const n = await U.askText('Rename this brand', b.activeName()); if (n && say(b.rename(act, n))) U.renderSheet(); } }, 'Rename')];
+    if (act !== g.EdBrands.MAIN) more.push(h('button', { class: 'chip', 'data-act': 'brand-delete', onclick: async () => {
+      if (!(await U.confirmBox('Delete the brand “' + b.activeName() + '”?', 'Its logo, colour, font, caption style, intro and outro are removed from this device. Projects you already made are not changed.'))) return;
+      const r = b.remove(act); if (!say(r)) return;
+      try { localStorage.removeItem(r.kit); for (const k of r.slots) await db('readwrite', (s) => s.delete(k)); } catch (_) { /* best effort */ }
+      U.renderSheet(); } }, 'Delete brand'));
+    return h('div', null, h('div', { class: 'sect' }, 'Brand'), h('div', { class: 'chips', 'data-ctl': 'brands' }, chips), h('div', { class: 'chips' }, more));
+  }
   U.PANELS.brand = {
     title: () => 'Brand and template', keep: true,
     build(body) {
       const k = kit(), studio = g.GenesisBrandKit ? g.GenesisBrandKit.colors()[0] : null;
       const col = h('input', { type: 'color', value: k.color || studio || '#d6ad70', 'aria-label': 'Brand colour', onchange: () => save({ color: col.value }) });
-      body.append(
+      body.append(brandRow(),
         row('Logo', chip('Choose logo', () => keep('logo', 'image/png,image/jpeg,image/webp')), chip('Add logo', logo)),
         row('Colour', col, chip('Apply to all text', () => { save({ color: col.value }); edit(() => applyText(S.p, { color: col.value })); })),
         row('Font', chip('Save from selected text', () => { const t = selectedText(); if (t && save({ font: t.font })) toast('Brand font saved'); }), chip('Apply to all text', () => { const f = kit().font; if (!f) { toast('Save a brand font first'); return; } if (g.EdText) g.EdText.load(g.EdText.bundledName(f)); edit(() => applyText(S.p, { font: f })); })),
