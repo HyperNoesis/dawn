@@ -658,6 +658,8 @@
 
 /* Editor's own project browser: deliberate, gallery-like, but still fast to scan. */
 #home.home{
+  --craft-brass:#dfbd84;
+  --craft-brass-hi:#eed3a4;
   padding:clamp(18px,3vw,36px) max(18px,env(safe-area-inset-left)) calc(38px + env(safe-area-inset-bottom));
   background:
     radial-gradient(ellipse at 82% 0%,rgb(223 189 132 / 5%),transparent 34%),

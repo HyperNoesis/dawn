@@ -155,6 +155,7 @@ async function main() {
             mediaDock: rect('#editorMediaDock'),
             toolButton: rect('#tools > .tool'),
             imageToolVisible: [...document.querySelectorAll('#tools > .tool')].some((button) => button.textContent.trim() === 'Image'),
+            homeNewActionBackground: getComputedStyle(document.querySelector('#home #btnNew')).backgroundColor,
             viewportAllowsZoom: !/user-scalable\s*=\s*no|maximum-scale\s*=\s*1(?:[;\s]|$)/i.test(document.querySelector('meta[name="viewport"]')?.content || ''),
             signatureLoaded: links.some((href) => href.endsWith('editor-signature.css')),
             detailSystemLoaded: links.some((href) => href.endsWith('editor-detail-system.css')),
@@ -170,6 +171,7 @@ async function main() {
         check(metrics.signatureLoaded && metrics.detailSystemLoaded && metrics.craftSystemLoaded,
           view.name + ': all editor design layers are linked', { signature: metrics.signatureLoaded, detail: metrics.detailSystemLoaded, craft: metrics.craftSystemLoaded });
         check(metrics.viewportAllowsZoom, view.name + ': browser zoom remains available', metrics.viewportAllowsZoom);
+        check(metrics.homeNewActionBackground !== 'rgba(0, 0, 0, 0)', view.name + ': project browser primary action has a visible surface', metrics.homeNewActionBackground);
         check(metrics.imageToolVisible, view.name + ': Image Studio is discoverable in the tool rail', metrics.imageToolVisible);
         check(panelChecks.Media && panelChecks.Text && panelChecks.Audio && panelChecks.Effects,
           view.name + ': primary editing panels open', Object.keys(panelChecks));
