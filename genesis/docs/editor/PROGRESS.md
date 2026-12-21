@@ -434,3 +434,13 @@ Nothing here is ticked `[x]`: each item is `[~]` (built and checked in headless 
 - Needs a phone to judge: F437 and F438 HDR and wide gamut, F468 lenses, F524 to F529 retouch, F538 and F539 tracking.
 - Buildable next without those: F060 PDF and slides as clips (needs a PDF reader library vendored), F519 red-eye and dust spot fix, F568 share template by link, F574 photo templates, F308 3D word art.
 - Shell cache v364.
+
+## 2026-12-21: Phase 4, the items that need no server, GPU or phone
+All `[~]`: checked in headless Chromium at phone width, not on a phone.
+- F060 PDF as clips (PDF tool; first 30 pages; pdf.js 4.10.38 vendored). PowerPoint must be saved as PDF first.
+- F308 3D words (extruded lettering as a still overlay; re-editable).
+- F519 Spot fix on photo clips: dust/blemish and red-eye. Small marks only; large areas smear. Not for video.
+- F568 Share template by link (Share button in the gallery). Layout and text only, no media. Links are checked before use.
+- F574 Collage and poster (five layouts, add to video or save picture).
+- Code: `js/ed/s61-logic.js`, `js/ed/s61-create.js`; tests `tools/unit/s61.test.js`, `tests/editor_s61_create_e2e.py`. Shell cache v365.
+- Still open in Phase 4: cloud import, voice AI, HDR/P3, lenses, retouch, tracking, deblur/upscale, publishing, teams, iOS, pricing, plus F217/F218 object removal, F491 morph cut, F518 lens correction, and the phase gate.

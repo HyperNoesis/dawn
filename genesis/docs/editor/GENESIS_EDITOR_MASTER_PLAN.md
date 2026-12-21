@@ -964,13 +964,13 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 **Done when:** all 1 items meet the definition of done in Part 1
 
-### [ ] Step 4.2: Import and media bin
+### [~] Step 4.2: Import and media bin
 
 *Build with:* Ingest worker: demux, probe, proxy, thumbnails, waveform; OPFS
 
 - [ ] F043 Import from cloud drives
 - [ ] F044 Import from a link you own
-- [ ] F060 PDF or slides as clips
+- [~] F060 PDF or slides as clips
 
 **Done when:** all 3 items meet the definition of done in Part 1
 
@@ -983,11 +983,11 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 **Done when:** all 2 items meet the definition of done in Part 1
 
-### [ ] Step 4.4: Text and titles
+### [~] Step 4.4: Text and titles
 
 *Build with:* Text layout engine on HarfBuzz-shaped glyphs to SDF atlas; bundled open-licence fonts
 
-- [ ] F308 Word art 3D
+- [~] F308 Word art 3D
 
 **Done when:** all 1 items meet the definition of done in Part 1
 
@@ -1044,14 +1044,14 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 **Done when:** all 1 items meet the definition of done in Part 1
 
-### [ ] Step 4.11: Enhance and repair
+### [~] Step 4.11: Enhance and repair
 
 *Build with:* On-device where the phone can; export job or GPU server otherwise
 
 - [ ] F512 Deblur
 - [ ] F513 Upscale 2x and 4x
 - [ ] F518 Lens distortion and rolling-shutter correction
-- [ ] F519 Red-eye and dust spot fix
+- [~] F519 Red-eye and dust spot fix
 
 **Done when:** all 4 items meet the definition of done in Part 1
 
@@ -1090,9 +1090,9 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 *Build with:* Template = project with replaceable slots
 
-- [ ] F568 Share template by link
+- [~] F568 Share template by link
 - [~] F573 Multiple brands
-- [ ] F574 Photo templates (collage, poster)
+- [~] F574 Photo templates (collage, poster)
 
 **Done when:** all 3 items meet the definition of done in Part 1
 

@@ -140,7 +140,7 @@
   function renderTools() { const r = renderToolsCore.apply(this, arguments); runHooks(HOOKS.afterTools); return r; }
 
   /* ---------- toolbar ---------- */
-  const ROOT = [['media', 'Media', 'film'], ['text', 'Text', 'text'], ['audio', 'Audio', 'music'], ['effects', 'Effects', 'sparkles'], ['captions', 'Captions', 'caption'], ['canvas', 'Ratio', 'crop'], ['sticker', 'Stickers', 'smile'], ['overlay', 'Overlay', 'layers'], ['filters', 'Filters', 'wand'], ['adjust', 'Adjust', 'sliders'], ['chart', 'Chart', 'chart'], ['brand', 'Brand', 'sparkles']];
+  const ROOT = [['media', 'Media', 'film'], ['text', 'Text', 'text'], ['audio', 'Audio', 'music'], ['effects', 'Effects', 'sparkles'], ['captions', 'Captions', 'caption'], ['canvas', 'Ratio', 'crop'], ['sticker', 'Stickers', 'smile'], ['overlay', 'Overlay', 'layers'], ['filters', 'Filters', 'wand'], ['adjust', 'Adjust', 'sliders'], ['chart', 'Chart', 'chart'], ['slides', 'PDF', 'film'], ['art3d', '3D words', 'text'], ['photo', 'Collage', 'layers'], ['spotfix', 'Spot fix', 'wand'], ['brand', 'Brand', 'sparkles']];
   const TRACK_MSG = { hidden: ['Track hidden from preview and export', 'Track shown'], locked: ['Track locked', 'Track unlocked'], muted: ['Track muted', 'Track sound on'], solo: ['Only soloed tracks are heard', 'Solo off'] };
   function toggleTrack(tr, key) { edit(() => { tr[key] = !tr[key]; }); toast(TRACK_MSG[key][tr[key] ? 0 : 1]); }
   /* linked and grouped clips move, split and delete together (js/ed/timeline-ops.js) */

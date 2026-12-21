@@ -22,6 +22,7 @@
       thumb(t),
       h('button', { class: 'tplmain', style: 'flex:1;text-align:left', onclick: () => use(t, getM()) }, h('b', null, t.name),
         h('small', { style: 'display:block' }, [t.ratio, n + ' clip' + (n === 1 ? '' : 's'), (t.layers || []).length + ' text/effects', lk ? 'locked layers' : ''].filter(Boolean).join(' \u00b7 ')), h('small', { class: 'mut' }, t.mine && t.cat === 'Mine' ? 'My template' : t.cat)),
+      h('button', { class: 'chip', 'data-act': 'tpl-share', 'aria-label': 'Share ' + t.name + ' as a link', onclick: () => root.EdShare && root.EdShare.share(t) }, 'Share'),
       t.mine ? h('button', { class: 'chip', 'data-act': 'tpl-cat', 'aria-label': 'Change category', onclick: async () => { const o = Object.assign({}, t); delete o.mine; o.cat = L.CATS[(L.CATS.indexOf(t.cat) + 1) % L.CATS.length]; await Store.putTemplate(o); refresh(); } }, 'Category') : '',
       t.mine ? h('button', { class: 'chip', 'aria-label': 'Delete template', onclick: async () => { await Store.delTemplate(t.id); refresh(); } }, I('trash', 16)) : '');
   }
