@@ -1,0 +1,56 @@
+/* Studio "stage" layer: the picture stays neutral, the controls carry the colour. Gold = go, red = recording only. */
+#studioShell,body>.at-more{--s-gold:#d2a862;--s-gold-hi:#eec878;--c-room:#a78bfa;--c-look:#ff7a50;--c-script:#5b8cff;--c-sound:#3ddc97}
+#studioShell .studio-topbar{background:var(--s-bg)}
+#studioShell .preview-frame{border-color:color-mix(in srgb,var(--s-gold) 34%,transparent)!important;border-radius:24px!important;box-shadow:0 24px 60px -34px rgba(210,168,98,.55)}
+#studioShell .preview-overlay{background:linear-gradient(transparent 68%,rgba(0,0,0,.6))!important}
+#studioShell .preview-overlay a.btn{color:#fff!important}
+#atRooms{display:none}
+
+/* Tool colours, shared by the desktop rail and the phone dock */
+#studioShell #toolRail .tool-tab{--c:var(--s-gold)}
+#studioShell #toolRail .tool-tab:is([data-target=panel-env],[data-target=panel-content],[data-target=panel-templates]){--c:var(--c-room)}
+#studioShell #toolRail .tool-tab:is([data-target=panel-looks],[data-target=panel-composition],[data-target=panel-realism],[data-target=panel-refine]){--c:var(--c-look)}
+#studioShell #toolRail .tool-tab:is([data-target=panel-prompter],[data-target=panel-captions],[data-target=panel-graphics],[data-target=panel-show]){--c:var(--c-script)}
+#studioShell #toolRail .tool-tab:is([data-target=panel-camera],[data-target=panel-audio]){--c:var(--c-sound)}
+#studioShell #toolRail .tool-tab svg{color:var(--c)}
+#studioShell #toolRail .tool-tab.active{background:color-mix(in srgb,var(--c) 18%,transparent)!important;color:#fff!important}
+
+@media (min-width:901px){
+  #studioShell .transport #startBtn{background:linear-gradient(160deg,var(--s-gold-hi),var(--s-gold))!important;color:#17120a!important;font-weight:750;border-radius:999px!important;min-height:52px;padding:0 24px}
+}
+@media (max-width:900px){
+  #studioShell .at-show{background:var(--s-gold)!important;border-color:transparent!important;color:#17120a!important;font-weight:750!important}
+  #studioShell .at-title{font-size:19px;letter-spacing:-.02em}
+  #studioShell #atRooms{display:flex;flex:0 0 auto;gap:8px;overflow-x:auto;padding:6px 12px 2px;scrollbar-width:none;scroll-snap-type:x proximity}
+  #studioShell #atRooms::-webkit-scrollbar{display:none}
+  #studioShell.sheet-open #atRooms,#studioShell #atRooms.is-busy{display:none}
+  #studioShell #atRooms button{flex:0 0 76px;display:grid;gap:5px;padding:0;border:0;background:none;color:var(--s-dim);font:600 12px/1.2 Inter,system-ui,sans-serif;scroll-snap-align:start;cursor:pointer;transition:transform .16s cubic-bezier(.23,1,.32,1)}
+  #studioShell #atRooms i{display:block;height:50px;border-radius:14px;background-size:cover;background-position:center;outline:2px solid transparent;outline-offset:-2px}
+  #studioShell #atRooms b{overflow:hidden;font-weight:inherit;text-overflow:ellipsis;white-space:nowrap}
+  #studioShell #atRooms button[aria-pressed=true]{color:#fff}
+  #studioShell #atRooms button[aria-pressed=true] i{outline-color:var(--s-gold-hi)}
+  #studioShell #atRooms button:active,#studioShell #atDock button:active{transform:scale(.95)}
+  #studioShell #atDock{background:var(--s-surface);border-radius:26px 26px 0 0;padding-top:10px}
+  #studioShell #atDock .at-tool{--c:#c9c5bc;color:var(--s-text);transition:transform .16s cubic-bezier(.23,1,.32,1)}
+  #studioShell #atDock .at-tool[data-at=room]{--c:var(--c-room)}
+  #studioShell #atDock .at-tool[data-at=look]{--c:var(--c-look)}
+  #studioShell #atDock .at-tool[data-at=script]{--c:var(--c-script)}
+  #studioShell #atDock .at-tool svg{box-sizing:content-box;padding:7px 12px;border-radius:14px;background:color-mix(in srgb,var(--c) 17%,transparent);color:var(--c)}
+  #studioShell #atDock .at-tool[aria-pressed=true]{color:var(--c)}
+  #studioShell #atDock .at-tool[aria-pressed=true] svg{background:var(--c);color:#14110c}
+  #studioShell #atDock button.at-start{background:linear-gradient(160deg,var(--s-gold-hi),var(--s-gold) 60%,#b8894a);color:#17120a;box-shadow:0 0 0 4px var(--s-surface),0 0 0 6px color-mix(in srgb,var(--s-gold) 55%,transparent)}
+}
+@media (prefers-reduced-motion:reduce){#studioShell #atRooms button,#studioShell #atDock button{transition:none}}
+
+html body #studioShell .preview-frame{border:2px solid color-mix(in srgb,var(--s-gold) 45%,transparent)!important}
+/* Before the camera starts, show the chosen room lit: lighten the veil over it (display only). */
+@media (min-width:901px){html body #studioShell .transport button#startBtn{background:linear-gradient(160deg,#eec878,#d2a862)!important;color:#17120a!important;border:0!important}
+  #studioShell .preview-overlay .flow-start{background:#d2a862!important;color:#17120a!important;border:0!important;font-weight:750}}
+@media (max-width:900px){
+  html body #studioShell #atDock{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 92px minmax(0,1fr) minmax(0,1fr)}
+  #studioShell #atDock .at-tool{min-width:0;padding-inline:0}
+  #studioShell #atDock .at-tool svg{padding:7px 10px}
+}
+html body #studioShell #previewOverlay::after{background:linear-gradient(rgba(7,6,11,.08) 40%,rgba(7,6,11,.62))!important}
+html body #studioShell .preview-area #previewFrame.preview-frame{border:2px solid rgba(210,168,98,.55)!important}
+@media (min-width:901px){html body #studioShell .transport button#dockStart{background:linear-gradient(160deg,#eec878,#d2a862)!important;color:#17120a!important;border:0!important;border-radius:999px!important;min-height:52px;padding:0 26px;font-weight:750}}

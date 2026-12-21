@@ -243,3 +243,17 @@ body.hx2 .hx .hx-copy h1 #greeting{display:inline;min-height:0;margin:0;padding:
 body.hx2 :is(.u-tab,.u-rail__item):is([aria-current="page"],.is-on){color:var(--g-gold-text)!important}
 body.hx2 :is(.u-tabbar,.u-rail){background:var(--g-shell)!important}
 body.hx2 .app-shell{background:var(--g-canvas)!important}
+
+/* Hero in the logo's gold, with ink type on it. */
+body.hx2{--gold:#d2a862;--sun:#eec878}
+body.hx2 .u-top{background:var(--gold);color:#17120a}
+body.hx2 .u-top :is(.u-brand,.u-iconbtn){color:#17120a}
+body.hx2 .hx-hero2{background:linear-gradient(165deg,#e3c07e,var(--gold) 45%,#bd8f49);color:#17120a}
+body.hx2 .hx h1,body.hx2 .hx .hx-copy h1 #greeting{color:#17120a}
+body.hx2 .hx h1 em{color:#4b3106}
+body.hx2 .hx-sub{color:#32230a}
+body.hx2 .hx .hx-hero2 :focus-visible{outline-color:#17120a}
+body.hx2 .hx .hx-card :focus-visible{outline-color:#fff}
+body.hx2 .hx-pick>span:after{border-color:var(--gold)}
+body.hx2 .hx a.hx-rec{background:var(--sun);color:#17120a}
+@media (max-width:760px){body.hx2 .hx-hero2{background:linear-gradient(180deg,var(--gold),#dcb570 30%,#bd8f49)}}
