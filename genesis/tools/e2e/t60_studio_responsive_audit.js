@@ -20,7 +20,7 @@ const VIEWS = [['phone', 390, 844], ['tablet', 820, 1180], ['desktop', 1440, 900
     await ctx.addInitScript(() => { localStorage.setItem('vs_guest', '1'); localStorage.setItem('vs_autostart', '0'); localStorage.setItem('vs_try_modnet', '0'); });
     const page = await ctx.newPage(); const errs = [];
     page.on('pageerror', (e) => errs.push(e.message)); page.on('console', (m) => { if (m.type() === 'error') errs.push('console: ' + m.text()); });
-    await page.goto(base + '/studio.html'); await page.waitForSelector('#startBtn'); await page.waitForTimeout(1500);
+    await page.goto(base + '/studio.html'); await page.waitForSelector('#startBtn', { state: 'attached' }); await page.waitForTimeout(1500);
     await page.screenshot({ path: path.join(shots, `${label}_${name}_idle.png`) });
     const audit = () => page.evaluate(() => {
       const vis = (e) => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none'; };
@@ -32,7 +32,7 @@ const VIEWS = [['phone', 390, 844], ['tablet', 820, 1180], ['desktop', 1440, 900
       return { overflowX: de.scrollWidth - de.clientWidth, controls: ctrls.length, unlabeled, tooSmall: small, h1: document.querySelectorAll('h1').length, lang: de.lang, title: document.title, liveRegions: document.querySelectorAll('[aria-live],[role=status],[role=alert]').length };
     });
     const idle = await audit();
-    await page.click('#startBtn'); await page.waitForTimeout(6000);
+    await page.evaluate(() => document.getElementById('startBtn').click()); await page.waitForTimeout(6000);
     await page.screenshot({ path: path.join(shots, `${label}_${name}_live.png`) });
     const live = await audit();
     const started = await page.evaluate(() => { const v = document.querySelector('video'); return !!(v && v.videoWidth > 0); });

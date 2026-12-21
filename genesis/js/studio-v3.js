@@ -14,16 +14,6 @@
     if (wasOpen && e.target.closest('.tool-tab') === target) { const close = document.getElementById('inspClose'); if (close) close.click(); }
     wasOpen = false;
   });
-  const strip = document.createElement('div'); strip.className = 'stage-strip'; area.appendChild(strip);
-  const text = (id) => { const el = document.getElementById(id); return el ? (el.textContent || '').trim() : ''; };
-  let last = '';
-  function sync() {
-    const quality = text('qualityHud') || 'Auto', state = text('transportStatus') || 'Camera off', fps = /FPS:\s*(\d+)/.exec(text('stats'));
-    const live = /previewing|recording/i.test(state), tail = live && fps ? fps[1] + ' fps' : state;
-    if (quality + tail === last) return; last = quality + tail;
-    strip.innerHTML = '<b><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 1.9 5.8L20 10l-6.1 1.2L12 17l-1.9-5.8L4 10l6.1-1.2z"/></svg> AI</b><span></span>'; strip.lastChild.textContent = 'Cutout: ' + quality + ' · ' + tail;
-  }
-  setInterval(sync, 1000); sync();
 })();
 
 /* D6: every panel names its group, marks model-backed features, resets a group, explains disabled controls and has an empty state. */
@@ -68,7 +58,6 @@
   }
   if (title) { new MutationObserver(syncGroup).observe(title, { childList: true, characterData: true, subtree: true }); rail.addEventListener('click', () => setTimeout(syncGroup, 0)); syncGroup(); }
   const seg = document.getElementById('segState');
-  if (seg) { const n = document.createElement('p'); n.className = 'v3-note'; n.textContent = 'The cutout model is downloaded the first time you start the camera: 2 to 15 MB depending on quality. Best on Wi-Fi.'; seg.after(n); }
   const EMPTY = { recordingsList: 'No takes yet. Record one in Studio.', templateList: 'No saved setups yet. Save one above.', captionsList: 'Captions appear here while you record or go live.' };
   Object.keys(EMPTY).forEach((id) => { const el = document.getElementById(id); if (el) el.dataset.empty = EMPTY[id]; });
   /* a disabled control always says why */

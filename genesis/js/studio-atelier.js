@@ -1,4 +1,4 @@
-/* One bottom bar for the Studio on phones: Room, Look, Record, Script, More. It only presses existing controls. */
+/* One bottom bar for the Studio on phones: Room, Frame, Record, Script, More. It only presses existing controls. */
 (function () {
   'use strict';
   const $ = (id) => document.getElementById(id), shell = $('studioShell'), body = $('studioBody'), rec = $('recordBtn'), start = $('startBtn');
@@ -8,10 +8,10 @@
   const tab = (id) => document.querySelector('#toolRail .tool-tab[data-target="' + id + '"]');
   const GROUPS = {
     room: ['Room', 'M3 11l9-7 9 7M5 10v10h14V10', [['panel-env', 'Rooms'], ['panel-content', 'Screens and slides']]],
-    look: ['Look', 'M12 3v3M12 18v3M3 12h3M18 12h3M12 8a4 4 0 100 8 4 4 0 000-8z', [['panel-looks', 'Looks'], ['panel-composition', 'Shape and zoom'], ['panel-realism', 'Blend']]],
+    look: ['Frame', 'M12 3v3M12 18v3M3 12h3M18 12h3M12 8a4 4 0 100 8 4 4 0 000-8z', [['panel-composition', 'Shape and zoom']]],
     script: ['Script', 'M6 3h9l4 4v14H6zM9 12h7M9 16h7', [['panel-prompter', 'Script'], ['panel-graphics', 'Titles'], ['panel-captions', 'Captions'], ['panel-show', 'Show steps']]],
   };
-  const MORE = [['panel-camera', 'Camera'], ['panel-audio', 'Sound'], ['panel-refine', 'Cutout'], ['panel-quality', 'Quality'], ['panel-templates', 'My brand'], ['panel-recordings', 'Takes'], ['panel-live', 'Go live'], ['panel-advanced', 'Diagnostics']];
+  const MORE = [['panel-camera', 'Camera'], ['panel-audio', 'Sound'], ['panel-quality', 'Quality'], ['panel-templates', 'My brand'], ['panel-recordings', 'Takes'], ['panel-live', 'Go live'], ['panel-advanced', 'Diagnostics']];
   const NAMES = Object.fromEntries(MORE.concat(...Object.values(GROUPS).map((g) => g[2])));
 
   const open = (id) => { const t = tab(id); if (t) t.click(); setTimeout(sync, 0); };

@@ -26,7 +26,7 @@ const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/jav
   const state = () => page.evaluate(() => window.VS.diagState());
   const banner = () => page.evaluate(() => { const b = document.getElementById('degradeBanner'); return b.classList.contains('show') ? b.textContent : ''; });
   const shot = () => page.locator('#canvas').screenshot();
-  const live = async () => page.waitForFunction(() => /Provider: Longpipe [A-Z]+/.test(document.getElementById('stats').textContent), null, { timeout: 180000 });
+  const live = async () => page.waitForFunction(() => /FPS: \d+/.test(document.getElementById('stats').textContent), null, { timeout: 180000 });
   const setEnv = (id) => page.evaluate((id) => { const s = document.getElementById('envSelect'); s.value = id; s.dispatchEvent(new Event('change', { bubbles: true })); }, id);
   await page.goto(base + '/studio.html'); await page.waitForSelector('#startBtn',{state:'attached'}); await page.evaluate(() => document.getElementById('startBtn').click());
   try { await live(); } catch (e) { console.log('stats', await stats(), 'banner', await banner(), errs); throw e; }
@@ -34,6 +34,7 @@ const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/jav
   ok("no MODNet text in Studio", !/modnet/i.test(seen));
   let s = await state();
   ok('default route is Longpipe direct', s.longpipe && /direct/.test(s.longpipe.route || ''), s.longpipe);
+  ok('no engine or model name on screen', !/longpipe|model/i.test(await page.evaluate(() => document.body.innerText)));
   await setEnv('concrete-studio'); await page.waitForTimeout(2500); const a = await shot();
   fs.writeFileSync(path.join(ROOT, 'gate_direct_frame.png'), a);
   await setEnv('podcast-studio'); await page.waitForTimeout(2500); const b = await shot();
@@ -41,6 +42,12 @@ const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/jav
   ok('preview is Longpipe\u2019s own output video, same box as the canvas', !!geo && Math.abs(geo.vid[2] - geo.cv[2]) <= 4 && Math.abs(geo.vid[3] - geo.cv[3]) <= 4 && geo.t > 0, geo);
   ok('background change reaches the picture', !a.equals(b));
   ok('no banner on the direct route', (await banner()) === '', await banner());
+  const videoOpacity = () => page.evaluate(() => document.querySelector('.lp-direct-video').style.opacity);
+  const gfx = (on) => page.evaluate(async (on) => { let bm = null; if (on) { const c = document.createElement('canvas'); c.width = 320; c.height = 180; const x = c.getContext('2d'); x.fillStyle = '#f0f'; x.fillRect(0, 0, 320, 90); bm = await createImageBitmap(c); } window.VS.rendererSend({ type: 'graphicsBitmap', bitmap: bm }, bm ? [bm] : []); }, on);
+  await gfx(true); await page.waitForTimeout(2500);
+  ok('titles on: preview shows the canvas that carries them', (await videoOpacity()) === '0', await videoOpacity());
+  await gfx(false); await page.waitForTimeout(2500);
+  ok('titles off: preview is the bare video again', (await videoOpacity()) === '1', await videoOpacity());
   await page.click('#recordBtn'); await page.waitForTimeout(4000); await page.click('#recordBtn'); await page.waitForTimeout(3000);
   ok('recording saved', await page.evaluate(() => document.getElementById('recordingsList').querySelectorAll('a, video, button').length > 0));
   const toggle = (v) => page.evaluate((v) => { const s = document.getElementById('layoutModeSelect'); s.value = v; s.dispatchEvent(new Event('change', { bubbles: true })); }, v);

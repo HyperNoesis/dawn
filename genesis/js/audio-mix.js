@@ -21,7 +21,7 @@
       else { await c.setDenoiseLongpipe(false); ok = await c.setDenoise(want); if (!want) ok = true; }
       b.disabled = false;
       if (want && !ok) { b.checked = false; n.textContent = 'Noise removal is not available here, so your microphone is unchanged.' + (err ? ' Reason: ' + err : ''); }
-      else n.textContent = want ? 'Noise removal is on (' + (eng === 'longpipe' ? 'Longpipe' : 'RNNoise') + ').' : 'Noise removal is off.';
+      else n.textContent = want ? 'Noise removal is on (' + (eng === 'longpipe' ? 'stronger' : 'light') + ').' : 'Noise removal is off.';
       try { localStorage.setItem('vs_denoise', want && ok ? '1' : '0'); } catch (e) {}
     });
     if ($('mixDenoiseEngine')) $('mixDenoiseEngine').addEventListener('change', () => { try { localStorage.setItem('vs_denoise_engine', $('mixDenoiseEngine').value); } catch (e) {} if ($('mixDenoise').checked) { $('mixDenoise').checked = false; $('mixDenoise').dispatchEvent(new Event('change')); $('mixDenoiseNote').textContent = 'Engine changed. Tick the box to turn noise removal on with it.'; } });

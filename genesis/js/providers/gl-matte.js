@@ -62,7 +62,7 @@ void main() {
 }`;
 
   // Pass B(+C): guided upsample, tighten, decontaminate, plate assist.
-  // v0.89: edge colour handling rebuilt (see CHANGELOG-v0_89-edges-fringe.md). The alpha upsample itself is unchanged: on the synthetic
+  // v0.89: edge colour handling rebuilt (see docs/changelog/CHANGELOG-v0_89-edges-fringe.md). The alpha upsample itself is unchanged: on the synthetic
   // gate (tools/e2e/unit_matte_edge.js) the old bilateral weights were already the best of the variants tried.
   //  - Decontamination: the old estimate of the background colour came from cell averages that already hold person colour, and it was
   //    driven by the TIGHTENED alpha (1.0 on a rim pixel that is really 70% person), so the rim kept its background tint (the pale-green

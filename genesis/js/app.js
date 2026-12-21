@@ -88,6 +88,15 @@
       clearInterval(loadOverlayTimer); render(); loadOverlayTimer = setInterval(render, 1000);
     } catch (e) { /* cosmetic only */ }
   }
+  // The one message shown between Start and the first finished picture.
+  let startingEl = null;
+  function setStarting(text) {
+    const host = els.canvas && els.canvas.parentElement;
+    if (!text || !host) { if (startingEl) startingEl.remove(); startingEl = null; return; }
+    if (!startingEl) { startingEl = document.createElement('div'); startingEl.className = 'stage-starting'; startingEl.setAttribute('role', 'status'); startingEl.appendChild(document.createElement('span')); }
+    startingEl.lastChild.textContent = text;
+    host.appendChild(startingEl);
+  }
   function hideStageLoading() { clearInterval(loadOverlayTimer); loadOverlayTimer = null; if (loadOverlayEl && loadOverlayEl.parentElement) loadOverlayEl.parentElement.removeChild(loadOverlayEl); loadOverlayEl = null; }
   // ---- MODNet-only boot: load MODNet BEFORE camera permission is requested. No other engine, no fallback. ----
   let modnetPromise = null;
@@ -787,7 +796,21 @@
   // Every place that used to talk to renderWorker.postMessage(...) directly
   // now goes through here, so the exact same call sites work for both the
   // Worker path and the main-thread localCore fallback.
+  // What Studio draws on top of the picture. While any of it is on, the preview shows the finished canvas (with it),
+  // not the bare video, so the preview always matches what is recorded.
+  const layers = { graphics: false, watermark: false, drawing: false, insets: new Map() };
+  const hasLayers = () => layers.graphics || layers.watermark || layers.drawing || [...layers.insets.values()].some(Boolean);
+  function trackLayers(m) {
+    if (m.type === 'graphicsBitmap') layers.graphics = !!m.bitmap;
+    else if (m.type === 'setWatermarkOn') layers.watermark = !!m.on;
+    else if (m.type === 'annotateStart') layers.drawing = true;
+    else if (m.type === 'annotateClear') layers.drawing = false;
+    else if (m.type === 'overlaySlides') { if (!layers.insets.has(m.id)) layers.insets.set(m.id, true); }
+    else if (m.type === 'setOverlayOn') layers.insets.set(m.id, !!m.on);
+    else if (m.type === 'removeOverlay') layers.insets.delete(m.id);
+  }
   function rendererSend(msg, transferList) {
+    trackLayers(msg);
     if (renderWorker) renderWorker.postMessage(msg, transferList);
     else if (localCore) localCore.dispatch(msg);
   }
@@ -989,7 +1012,7 @@
     if (els.renderHud) {
       let renderLabel = 'Local';
       if (!segProvider || segProvider.__genesisLongpipeLocked) {
-        renderLabel = 'Longpipe';
+        renderLabel = 'Local';
       } else if (window.VS.RVMWorkerProvider && segProvider instanceof window.VS.RVMWorkerProvider) {
         renderLabel = 'RVM \u00b7 WASM';
       } else if (window.VS.MODNetSegmentationProvider && segProvider instanceof window.VS.MODNetSegmentationProvider) {
@@ -1159,10 +1182,11 @@
     // The Longpipe provider object is prepared before the camera starts (it loads nothing heavy until the cut-out route is needed). Errors are shown, no other engine is substituted.
     let requiredModnet;
     try {
-      showOverlay('preparing', { message: (window.VS.MatteEngines && window.VS.MatteEngines.pref && window.VS.MatteEngines.pref() === 'longpipe') ? 'Loading model. Your camera is still off.' : 'Loading model. Your camera is still off.' });
+      showOverlay('preparing', { message: 'Starting\u2026' });
       requiredModnet = await preloadModnet();
     } catch (error) {
-      showOverlay('error', { title: (window.VS.MatteEngines && window.VS.MatteEngines.pref && window.VS.MatteEngines.pref() === 'longpipe') ? 'Longpipe is not ready' : 'The model is not ready', message: 'The camera was not started and no other model was substituted. ' + String(error && error.message || error) });
+      if (window.VS.logError) window.VS.logError('start failed: ' + String(error && error.message || error));
+      showOverlay('error', { title: 'Could not start', message: 'Your camera is still off. Reload the page and try again.' });
       return;
     }
 
@@ -1273,16 +1297,6 @@
       }
     }
 
-    // Longpipe Pro camera stage (opt-in: touch-up / auto-reframe / output size). A failure is shown, never hidden.
-    try {
-      if (window.VS.LongpipePro && window.VS.LongpipePro.enabled(window.VS.LongpipePro.load())) {
-        stream = await window.VS.LongpipePro.wrap(stream);
-      }
-    } catch (e) {
-      window.VS.reportError('Longpipe Pro camera: ' + (e && e.message ? e.message : e));
-      els.degradeBanner.classList.add('show');
-      els.degradeBanner.textContent = 'Pro camera features could not start (' + (e && e.message ? e.message : e) + '). Showing the normal camera. Turn them off in settings, or fix the cause, then restart the camera.';
-    }
 
     // v0.13 audio chain (js/audio-chain.js). Falls back to the raw mic if the graph cannot run.
     try {
@@ -1411,6 +1425,7 @@
     els.degradeBanner.classList.remove('show');
     updateCostInfo();
     hideOverlay();
+    setStarting('Starting\u2026');
     scheduleSelfCheck();
     els.flipCamBtn.style.display = 'inline-flex';
     loopToken++; // any iteration still finishing from a previous run is now stale and will exit on its own
@@ -1429,6 +1444,7 @@
   }
 
   function stopCamera() {
+    setStarting(null);
     hideStageLoading();
     clearInterval(blackWatchTimer);
     invalidateCleanPlate('Camera stopped; capture a new clean plate after restarting.');
@@ -1578,6 +1594,7 @@
   function revealCutout(why) {
     if (revealed) return;
     revealed = true;
+    setStarting(null);
     clearTimeout(rawHoldTimer);
     if (window.__vsT) { window.__vsT.cutoutVisible = performance.now(); window.__vsT.revealWhy = why; }
     els.previewFrame.classList.remove('matte-pending', 'raw-first', 'revealing');
@@ -2162,8 +2179,9 @@
     longpipeDirect.stop();
     rendererSend({ type: 'clear' });
     if (window.VS.reportError) window.VS.reportError(message);
-    if (liveActive) setLiveStatus('error', 'Longpipe stopped. The picture is blank until you restart the camera.');
+    if (liveActive) setLiveStatus('error', 'The picture stopped. Stop the camera and start it again.');
     modelFailedKeepCamera(message);
+    setStarting('Something went wrong. Turn the camera off, then on again.');
   }
   async function directLoop() {
     const myLoop = loopToken, frameStart = performance.now();
@@ -2175,15 +2193,16 @@
     let picture;
     try {
       if (!longpipeDirect.active(stream)) {
-        if (els.previewHint) els.previewHint.textContent = 'Camera connected \u00b7 starting Longpipe';
+        if (els.previewHint) els.previewHint.textContent = 'Starting\u2026';
         let tier = 'auto'; try { tier = localStorage.getItem('vs_longpipe_tier') || 'auto'; } catch (e) {}
         if (!(await longpipeDirect.start(stream, tier, directBackground(crop))) || myLoop !== loopToken) { if (myLoop === loopToken) scheduleNext(); return; }
       }
       longpipeDirect.setBackground(directBackground(crop));
       if (!(await longpipeDirect.nextFrame()) || myLoop !== loopToken) { if (myLoop === loopToken) scheduleNext(); return; }
       longpipeDirect.mount(els.canvas);   // the preview IS Longpipe's output video, as in direct.html
-      // The copy into Studio's recording canvas is only needed while recording or going live.
-      if ((recorder && recorder.state !== 'inactive') || liveActive || window.__recFrameHook) {
+      longpipeDirect.frame(crop, videoNativeW, videoNativeH);
+      // The copy into Studio's canvas is needed while recording, going live, or showing anything on top.
+      if ((recorder && recorder.state !== 'inactive') || liveActive || window.__recFrameHook || hasLayers()) {
         const v = longpipeDirect.video;
         const kx = v.videoWidth / (videoNativeW || v.videoWidth), ky = v.videoHeight / (videoNativeH || v.videoHeight);
         picture = await createImageBitmap(v, Math.round(crop.sx * kx), Math.round(crop.sy * ky), Math.max(1, Math.round(crop.sw * kx)), Math.max(1, Math.round(crop.sh * ky)), { resizeWidth: w, resizeHeight: h, resizeQuality: 'high' });
@@ -2207,6 +2226,7 @@
       consecutiveStalls = 0;
       if (window.__recFrameHook) { try { window.__recFrameHook(); } catch (e) {} }
     }
+    longpipeDirect.cover(picture && hasLayers());
     lastRenderMs = Math.round((performance.now() - frameStart) * 10) / 10;
     totalFrames++; frameCount++;
     revealCutout('longpipe-direct');
@@ -2214,8 +2234,7 @@
     const now = performance.now();
     if (now - lastFpsTime >= 1000) {
       recentFps = Math.round((frameCount * 1000) / (now - lastFpsTime));
-      const i = longpipeDirect.info || {};
-      els.statsEl.textContent = `FPS: ${recentFps} | Provider: Longpipe ${String(i.preset || '').toUpperCase()} \u00b7 ${String(i.backend || '').toUpperCase()}`;
+      els.statsEl.textContent = `FPS: ${recentFps}`;
       updateStudioChrome();
       frameCount = 0; lastFpsTime = now;
     }

@@ -46,6 +46,7 @@
   async function buildBackground(o) {
     const c = root.document.createElement('canvas'); c.width = o.vw; c.height = o.vh;
     const x = c.getContext('2d');
+    x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
     const img = await sceneImage(o.id, o.custom);
     const paint = (r) => {
       if (img) {
@@ -138,6 +139,15 @@
       if (root.ResizeObserver) { this._ro = new root.ResizeObserver(fit); this._ro.observe(afterEl); this._ro.observe(afterEl.parentElement); }
       v.play().catch(() => {});
     }
+    /** Shows the same part of the picture that is recorded (zoom and position). */
+    frame(crop, vw, vh) {
+      const v = this.video; if (!v || !v.videoWidth || !vw || !vh) return;
+      const kx = v.videoWidth / vw, ky = v.videoHeight / vh, n = (a) => Math.max(0, Math.round(a)) + 'px';
+      const box = 'inset(' + [n(crop.sy * ky), n((vw - crop.sx - crop.sw) * kx), n((vh - crop.sy - crop.sh) * ky), n(crop.sx * kx)].join(' ') + ')';
+      if (box !== v.style.objectViewBox) v.style.objectViewBox = box;
+    }
+    /** Hides the bare video while Studio's canvas (picture plus titles) is the preview. */
+    cover(hidden) { if (this.video) this.video.style.opacity = hidden ? '0' : '1'; }
     /** Changes the background without blocking the frame loop; at most 4 changes a second. */
     setBackground(bg) {
       if (!this.pipe || !this.info || this._bgBusy || bg.key === this.bgKey || Date.now() - this._bgAt < 250) return;

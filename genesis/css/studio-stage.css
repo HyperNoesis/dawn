@@ -90,3 +90,13 @@ html,body{background:#0b0b0c}
   #studioShell.sheet-open #atScroll button[data-cmd=toggle]{padding:0}
   #studioShell.sheet-open #atScroll button span{display:none}
 }
+
+/* Controls that cannot change the picture are not offered. */
+#studioShell .tool-tab[data-target="panel-looks"],#studioShell .tool-tab[data-target="panel-realism"],#studioShell .tool-tab[data-target="panel-refine"],#panel-looks,#panel-realism,#panel-refine{display:none !important}
+.stage-starting{position:absolute;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;pointer-events:none;background:radial-gradient(circle at 50% 45%,#1d1912,#0b0a08 70%);color:#f4ead6;font:600 15px/1.4 system-ui,sans-serif;letter-spacing:.04em;border-radius:inherit}
+.stage-starting::before{content:"";width:42px;height:42px;border-radius:50%;border:3px solid rgba(212,170,98,.22);border-top-color:#d4aa62;animation:stage-spin .9s linear infinite}
+@keyframes stage-spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.stage-starting::before{animation:none}}
+/* When something goes wrong, always say what and how to fix it (targets-v3.css hides #overlaySub on short screens). */
+#studioShell .preview-overlay[data-state="error"] #overlaySub{display:block !important;color:#fff !important;max-width:34ch;margin:0 auto;text-align:center;font-size:13px}
+#studioShell .preview-overlay[data-state="error"]{justify-content:center !important;background:rgba(7,6,11,.88) !important}
