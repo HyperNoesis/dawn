@@ -444,3 +444,14 @@ All `[~]`: checked in headless Chromium at phone width, not on a phone.
 - F574 Collage and poster (five layouts, add to video or save picture).
 - Code: `js/ed/s61-logic.js`, `js/ed/s61-create.js`; tests `tools/unit/s61.test.js`, `tests/editor_s61_create_e2e.py`. Shell cache v365.
 - Still open in Phase 4: cloud import, voice AI, HDR/P3, lenses, retouch, tracking, deblur/upscale, publishing, teams, iOS, pricing, plus F217/F218 object removal, F491 morph cut, F518 lens correction, and the phase gate.
+
+## 2026-12-21: Rest of the buildable Phase 4, and Phase 5 without a server
+All `[~]`: headless Chromium only, not a phone.
+- F044 Import from a direct https link (only sites that allow cross-origin downloads; 300 MB cap).
+- F217/F218 Remove a boxed area (Repair tool). Fills from the edges, so plain backgrounds only; the box does not follow movement.
+- F491 Morph cut transition (block-matching warp). Small head movements only; not judged on real talking-head footage.
+- F518 Lens distortion correction. Rolling-shutter correction is NOT built.
+- F516 Old footage: speckle removal, sharpen, contrast and colour lift. No scratch removal or deflicker.
+- F153 Second-screen preview window (desktop).
+- Code: `js/ed/s62-logic.js`, `js/ed/s62-repair.js`; tests `tools/unit/s62.test.js`, `tests/editor_s62_repair_e2e.py`. Shell cache v366.
+- Rest of Phase 5 needs a model, paid generation, a GPU server or a team backend (F394, F470 (needs moderation and a sandbox design), F517, F528, F550 to F560, F567, F580, F606, F615, F616, F618). Phase gates 4.20 and 5.10 need a real phone.

@@ -969,17 +969,17 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 *Build with:* Ingest worker: demux, probe, proxy, thumbnails, waveform; OPFS
 
 - [ ] F043 Import from cloud drives
-- [ ] F044 Import from a link you own
+- [~] F044 Import from a link you own
 - [~] F060 PDF or slides as clips
 
 **Done when:** all 3 items meet the definition of done in Part 1
 
-### [ ] Step 4.3: Masks, keying and cutout
+### [~] Step 4.3: Masks, keying and cutout
 
 *Build with:* Matting providers (on device first), mask textures in compositor
 
-- [ ] F217 Remove object and fill
-- [ ] F218 Remove logo or blemish area you own
+- [~] F217 Remove object and fill
+- [~] F218 Remove logo or blemish area you own
 
 **Done when:** all 2 items meet the definition of done in Part 1
 
@@ -1028,11 +1028,11 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 **Done when:** all 1 items meet the definition of done in Part 1
 
-### [ ] Step 4.9: Transitions
+### [~] Step 4.9: Transitions
 
 *Build with:* Two-input shader nodes in the same manifest format
 
-- [ ] F491 Morph cut for talking heads
+- [~] F491 Morph cut for talking heads
 
 **Done when:** all 1 items meet the definition of done in Part 1
 
@@ -1050,7 +1050,7 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 - [ ] F512 Deblur
 - [ ] F513 Upscale 2x and 4x
-- [ ] F518 Lens distortion and rolling-shutter correction
+- [~] F518 Lens distortion and rolling-shutter correction
 - [~] F519 Red-eye and dust spot fix
 
 **Done when:** all 4 items meet the definition of done in Part 1
@@ -1143,11 +1143,11 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 **Goal:** Generative video, avatars, community packs and live co-editing.
 
-### [ ] Step 5.1: Preview and canvas
+### [~] Step 5.1: Preview and canvas
 
 *Build with:* `engine/compositor` on WebGPU with WebGL2 fallback, in a worker on OffscreenCanvas
 
-- [ ] F153 Second-monitor preview
+- [~] F153 Second-monitor preview
 
 **Done when:** all 1 items meet the definition of done in Part 1
 
@@ -1167,11 +1167,11 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 **Done when:** all 1 items meet the definition of done in Part 1
 
-### [ ] Step 5.4: Enhance and repair
+### [~] Step 5.4: Enhance and repair
 
 *Build with:* On-device where the phone can; export job or GPU server otherwise
 
-- [ ] F516 Old video restore
+- [~] F516 Old video restore
 - [ ] F517 Black-and-white colourise
 
 **Done when:** all 2 items meet the definition of done in Part 1
