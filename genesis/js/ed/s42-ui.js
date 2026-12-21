@@ -33,16 +33,17 @@
     for (let t = 0; t < dur; t += step) { try { await eng.renderAt(Math.min(t, dur - 0.02)); cx.drawImage(eng.cv, 0, 0, 32, 32); const s = Q.lumaStats(cx.getImageData(0, 0, 32, 32).data); samples.push({ t, mean: s.mean, max: s.max }); } catch (_) { /* a frame that cannot be drawn is not black */ } }
     Q.blackRuns(samples, step, 0.5).forEach((r) => issues.push({ kind: 'black', sev: 'warn', at: r.from, msg: 'Black picture from ' + Q.fmt(r.from) + ' to ' + Q.fmt(Math.min(r.to, dur)) + '.' }));
     onStep('Text');
-    const boxes = {}, at = {}; const texts = []; p.tracks.forEach((t) => t.clips.forEach((c) => { if (c.type === 'text' || c.type === 'sticker') texts.push(c); }));
+    const boxes = {}, at = {}; const texts = []; p.tracks.forEach((t) => { if (!t.hidden) t.clips.forEach((c) => { if (c.type === 'text' || c.type === 'sticker') texts.push(c); }); });
     for (const c of texts.slice(0, 40)) { try { await eng.renderAt(c.start + c.dur / 2); if (eng.boxes[c.id]) { boxes[c.id] = eng.boxes[c.id]; at[c.id] = c.start; } } catch (_) { /* skip */ } }
     const ew = eng.w || W, eh = eng.h || H; issues.push(...Q.textOutside(boxes, ew, eh, at));
     try { await eng.renderAt(keepT); } catch (_) { /* back to where you were */ }
     return Q.sortIssues(issues);
   };
-  api.openQuality = async function () {
+  api.openQuality = async function (opts) {
+    const back = opts && opts.back;
     if (!S.p || !M.duration(S.p)) { toast('Add something to the timeline first'); return null; }
     S.eng.pause(); U.updPlay(); const list = h('div', { class: 'vlist', 'data-ctl': 'quality-list' }), note = h('p', { class: 'mut' }, 'Checking…');
-    const m = U.modal([h('h3', null, 'Quality check'), note, list, h('div', { class: 'mbtns' }, h('button', { class: 'btn', onclick: () => m.close() }, 'Close'))]);
+    const m = U.modal([h('h3', null, 'Quality check'), note, list, h('div', { class: 'mbtns' }, h('button', { class: 'btn', onclick: () => m.close() }, 'Close'), back ? h('button', { class: 'btn key', 'data-act': 'quality-back', onclick: () => { m.close(); back(); } }, 'Back to export') : '')]);
     let issues = []; try { issues = await api.runQuality((w) => { note.textContent = 'Checking: ' + w + '…'; }); } catch (e) { note.textContent = 'The check stopped: ' + (e && e.message ? e.message : e); return { issues: [], error: true }; }
     const bad = issues.filter((i) => i.sev === 'bad').length, warn = issues.filter((i) => i.sev === 'warn').length;
     note.textContent = !issues.length ? 'No problems found. Checked: offline media, picture size, clipping, loudness, black frames, text on screen.' : bad + ' to fix, ' + warn + ' to look at. Tap one to jump to it.';

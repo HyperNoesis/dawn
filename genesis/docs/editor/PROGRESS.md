@@ -375,3 +375,9 @@ Plan ticks "[~]" mean built and tested in headless Chromium, not yet on a phone.
 - Not checked here (no network, no phone): F353 mood and length chips against the live Audius/ccMixter search; F359 auto montage on real music; F432 match colour (unit only); Claude-backed shorts, rough-cut judging, post writer, backdrops and thumbnails (the offline paths were run); F552 AI backgrounds; phone checks for all of the above.
 - Still open in Phase 3: B26 (needs your Modal GPU service and a 30-clip blind test), B33 (needs recorded Nigerian English, Pidgin, Yoruba, Hausa and Igbo samples to measure word error rate), and the 3.25 phase gate (see `GATE_3_25.md`).
 - Shell cache v356.
+
+## 2026-12-21: B23 before export
+- The Export sheet now has a Quality check button, and the report has Back to export. Text on hidden tracks is no longer reported.
+- Checked: `tools/unit/s42-quality.test.js`, `tests/editor_s42_e2e.py` (all pass, headless Chromium, phone width).
+- Limits (so B23 stays `[~]`): not tried on a real phone. Black frames are sampled (about 40 points on long videos), so a short black gap can be missed. Sound is checked for the first 10 minutes only.
+

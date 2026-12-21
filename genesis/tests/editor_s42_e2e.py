@@ -43,6 +43,11 @@ with sync_playwright() as p:
         pg.click("[data-ctl='quality-list'] [data-kind='text']"); pg.wait_for_timeout(500); ok(abs(ev("EdUI.S.eng.t")-1)<0.3, "tapping an issue moves the playhead to it")
     else: pg.keyboard.press("Escape")
     ev("document.querySelectorAll('.modal').forEach(m=>m.remove())")
+    # ---- B23 before export
+    ev("EdUI.openExport()"); pg.wait_for_selector("[data-act='export-quality']"); pg.click("[data-act='export-quality']")
+    pg.wait_for_selector("[data-ctl='quality-list'] .vrow", timeout=60000); ok(True, "quality: opens from the Export sheet")
+    pg.click("[data-act='quality-back']"); pg.wait_for_selector("[data-act='export-quality']"); ok(True, "quality: goes back to Export")
+    ev("document.querySelectorAll('.modal').forEach(m=>m.remove())")
     # ---- B25 scopes
     ev("EdUI.seekTo(0.5)"); pg.wait_for_timeout(300); ev("Ed42UI.openScopes()"); pg.wait_for_selector("[data-ctl='scope-canvas']"); pg.wait_for_timeout(500)
     def lit(): return ev("()=>{const c=document.querySelector(\"[data-ctl='scope-canvas']\");const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let n=0;for(let i=0;i<d.length;i+=4)if(d[i]+d[i+1]+d[i+2]>60)n++;return n}")

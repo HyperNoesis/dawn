@@ -697,6 +697,7 @@
       if (missing.length) pre.append(line('warn', 'Missing media: ' + missing.join(', ') + '. It will be left out.'));
       if (clips.some((c) => M.cutoutOn ? M.cutoutOn(c) : c.cutout && c.cutout.on)) pre.append(line('ai', 'Cutout is rendered again at export quality, so it takes longer.'));
       if (loud) pre.append(line(loud[0], loud[1]));
+      if (root.Ed42UI) pre.append(line('warn', 'Look for clipping, black frames, missing media, soft pictures and cut-off text.', h('button', { class: 'chip', 'data-act': 'export-quality', onclick: () => { m.close(); root.Ed42UI.openQuality({ back: U.openExport }); } }, 'Quality check')));
       pre.append(line('ok', S.p.watermark && S.p.watermark.enabled ? 'Only your own watermark. No Genesis watermark or end card.' : 'No watermark and no end card are added.'));
     };
     draw(); preflight();
