@@ -170,3 +170,76 @@ body.hx2 .hx .hx-picks button.hx-pick{background:transparent!important;border:0!
 body.hx2 .hx button.hx-pick[aria-pressed="true"]{color:#fff!important}
 body.hx2 .hx button.hx-pick[aria-pressed="false"]{color:rgba(255,255,255,.68)!important}
 body.hx2 .hx button.hx-ai{border:1px solid color-mix(in srgb,var(--ai) 40%,var(--line))!important}
+
+/* ---- Colour world: electric studio. Blue owns the stage, yellow is the spark, coral creates, red only records. ---- */
+body.hx2{
+  --blue:#2448e8;--sun:#ffd43b;--coral:#ff7a50;--ink:#10142b;--ai:var(--blue);
+  --g-canvas:#f4f6ff;--g-shell:#fff;--g-panel:#fff;--g-raised:#eceffc;--g-hover:#e2e7fb;--g-border:#dbe0f5;
+  --g-text:#10142b;--g-muted:#4a5175;--g-key:#2448e8;--g-on-key:#fff;--g-gold-text:#1d3bc4;--g-key-wash:#e6ebff;--g-key-line:#9fb0ff;
+  --card:var(--g-panel);--line:var(--g-border);
+}
+:root[data-theme="dark"] body.hx2{
+  --g-canvas:#0a0c18;--g-shell:#10132a;--g-panel:#141830;--g-raised:#1b2040;--g-hover:#232950;--g-border:#2a3058;
+  --g-text:#f2f4ff;--g-muted:#a9b0d6;--g-gold-text:#9db1ff;--g-key-wash:#1e2755;--g-key-line:#4a5cc4;
+}
+body.hx2 ::selection{background:var(--sun);color:var(--ink)}
+body.hx2 .u-top{background:var(--blue);border-color:transparent;color:#fff}
+body.hx2 .u-top :is(.u-brand,.u-iconbtn){color:#fff}
+
+body.hx2 .hx-hero2{padding:28px;border-radius:32px;background:var(--blue);color:#fff}
+body.hx2 .hx h1{color:#fff;letter-spacing:-.038em;line-height:1.02}
+body.hx2 .hx h1 em{display:block;font-family:inherit;font-style:normal;font-weight:700;font-size:1em;letter-spacing:inherit;color:var(--sun)}
+body.hx2 .hx-sub{color:#e3e8ff}
+body.hx2 .hx :is(.hx-hero2) :focus-visible{outline-color:var(--sun)}
+body.hx2 .hx button.hx-ai{border:0!important;background:#fff;color:#10142b;box-shadow:0 14px 30px -14px rgba(4,10,60,.6)}
+body.hx2 .hx-ai-text small{color:#4a5175}
+body.hx2 .hx-ai-mark,body.hx2 .hx-ai-go{background:var(--blue)}
+body.hx2 .hx-card{box-shadow:0 30px 50px -26px rgba(4,8,50,.75)}
+body.hx2 .hx-pick>span:after{border-color:var(--sun)}
+body.hx2 .hx a.hx-rec{background:var(--sun);color:var(--ink)}
+
+/* Create: three different weights and colours, not three matching cards */
+body.hx2 .hx-new{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}
+body.hx2 .hx a.hx-big{border:0;border-radius:26px}
+body.hx2 .hx a.hx-big--editor{grid-row:span 2;background:var(--ink);color:#fff}
+body.hx2 .hx-big--editor :is(small,.hx-arrow){color:#c3c9ee}
+body.hx2 .hx-big--editor .hx-art{flex:1;min-height:150px;background:#1c2244}
+body.hx2 .hx-art--timeline i:nth-child(1){background:#a78bfa}
+body.hx2 .hx-art--timeline i:nth-child(2){background:var(--sun)}
+body.hx2 .hx-art--timeline i:nth-child(3){background:var(--coral)}
+body.hx2 .hx-art--timeline i:nth-child(4){background:#3ddc97}
+body.hx2 .hx-art--timeline i:nth-child(5){background:#5b7cff}
+body.hx2 .hx a.hx-big--image{background:var(--coral);color:#240c04}
+body.hx2 .hx-big--image :is(small,.hx-arrow){color:#3d1408}
+body.hx2 .hx-big--image .hx-tagbeta{background:#240c04;color:#fff}
+body.hx2 .hx a.hx-big--library{grid-column:auto;background:var(--sun);color:#241c00}
+body.hx2 .hx-big--library :is(small,.hx-arrow){color:#453600}
+body.hx2 .hx-big--library .hx-ico{background:#241c00;color:var(--sun)}
+
+/* Tools: colour says what each one is for */
+body.hx2 .hx-tool:nth-child(1)>span{background:#2448e8;color:#fff}
+body.hx2 .hx-tool:nth-child(2)>span{background:#3ddc97;color:#052b1b}
+body.hx2 .hx-tool:nth-child(3)>span{background:var(--coral);color:#240c04}
+body.hx2 .hx-tool:nth-child(4)>span{background:#7c4dff;color:#fff}
+body.hx2 .hx :is(.p-sub,.creator-project-copy small,.hx-empty small,.hx-tool small,.hx-big small){font-size:12.5px}
+
+@media (max-width:760px){
+  body.hx2 .main-content{padding-top:0!important}
+  body.hx2 .hx-hero2{margin-inline:-16px;padding:6px 16px 20px;border-radius:0 0 32px 32px}
+  body.hx2 .hx h1{font-size:clamp(28px,8vw,38px)}
+  body.hx2 .hx-card{margin-inline:-4px}
+  body.hx2 .hx-new{grid-template-columns:repeat(2,minmax(0,1fr))}
+  body.hx2 .hx a.hx-big--editor{grid-row:auto;grid-column:1/-1}
+  body.hx2 .hx-big--editor .hx-art{flex:none;min-height:110px}
+  body.hx2 .hx a.hx-big--image,body.hx2 .hx a.hx-big--library{flex-direction:column;align-items:stretch;justify-content:space-between;gap:14px;grid-column:auto;padding:12px}
+  body.hx2 .hx-big--library .hx-arrow{position:absolute;margin:0;right:14px;bottom:16px}
+  body.hx2 .hx-big--library .hx-ico{width:100%;height:96px}
+  body.hx2 .hx-big--library .hx-big-copy{padding:0 24px 2px 4px}
+}
+
+/* Beat the app-wide skins on this page only. */
+html body.hx2{background:var(--g-canvas)!important}
+body.hx2 .hx .hx-copy h1 #greeting{display:inline;min-height:0;margin:0;padding:0;border:0;background:none;color:#fff;font:inherit;letter-spacing:inherit}
+body.hx2 :is(.u-tab,.u-rail__item):is([aria-current="page"],.is-on){color:var(--g-gold-text)!important}
+body.hx2 :is(.u-tabbar,.u-rail){background:var(--g-shell)!important}
+body.hx2 .app-shell{background:var(--g-canvas)!important}
