@@ -447,7 +447,7 @@
       const f = sc(); if (!f || (f.c.type !== 'video' && f.c.type !== 'image')) { body.append(h('p', { class: 'empty' }, 'Select a video or photo clip.')); return; } const c = f.c, C = root.EdCutout;
       if (c.type === 'video' && C) {
         const rec = C.get(c.assetId), on = !!(c.cutout && c.cutout.on), bar = h('i'), prog = h('div', { class: 'prog', hidden: true }, bar), status = h('p', { class: 'mut' });
-        status.textContent = rec ? 'Cutout ready (' + rec.frames.length + ' frames' + (rec.q >= 2 ? ', HD' : ', older low-detail cut: redo for sharper edges') + ').' : 'Removes the background frame by frame with the Longpipe engine, the same one Export uses. Fast is quickest, Best has the cleanest edges.';
+        status.textContent = rec ? 'Cutout ready (' + rec.frames.length + ' frames' + (rec.gpu ? ', Studio quality (GPU)' : rec.q >= 2 ? ', HD' : ', older low-detail cut: redo for sharper edges') + ').' : 'Removes the background frame by frame with the Longpipe engine, the same one Export uses. Fast is quickest, Best has the cleanest edges.';
         let qual = 'auto'; const qchips = h('div', { class: 'chips' }, [['fast', 'Fast'], ['auto', 'Balanced'], ['best', 'Best']].map((k) => h('button', { class: 'chip' + (k[0] === qual ? ' on' : ''), onclick: (e) => { qual = k[0]; qchips.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b === e.currentTarget)); } }, k[1])));
         let ctl = null; const go = h('button', { class: 'btn key', onclick: async () => {
           if (ctl) { ctl.abort(); return; } const a = S.eng.assets[c.assetId]; if (!a || !a.url) { toast('Media is not ready yet'); return; }
@@ -458,7 +458,23 @@
           } catch (e) { ctl = null; prog.hidden = true; go.textContent = rec ? 'Redo cutout' : 'Remove background'; status.textContent = e && e.cancelled ? 'Cancelled.' : 'Cutout failed: ' + (e && e.message || e); }
         } }, rec ? 'Redo cutout' : 'Remove background');
         body.append(sect('Cutout'), qchips, go, prog, status);
-        if (rec) body.append(h('div', { class: 'chips' }, h('button', { class: 'chip' + (on ? ' on' : ''), onclick: () => edit(() => { c.cutout = { on: !on }; }) }, on ? 'Cutout on' : 'Cutout off'), h('button', { class: 'chip', onclick: () => edit(() => { C.drop(c.assetId); c.cutout = null; }) }, 'Delete cutout')));
+        /* B26: Studio quality on the GPU service. Only offered when the service is set up; asks before anything leaves the phone. */
+        const GC = root.EdGpuCutout; if (GC && GC.available()) {
+          let gctl = null; const gbtn = h('button', { class: 'btn', 'data-a': 'gpu-cutout', onclick: async () => {
+            if (gctl) { gctl.abort(); return; } const a = S.eng.assets[c.assetId]; if (!a || !a.url) { toast('Media is not ready yet'); return; }
+            const GL = root.EdGpuCutoutLogic, mb = (a.blob && a.blob.size) ? Math.round(a.blob.size / 104857.6) / 10 : null, early = GL.precheck({ bytes: (a.blob && a.blob.size) || 1, duration: a.dur }, null);
+            if (!early.ok) { status.textContent = early.reason; return; }
+            if (!(await root.EdUI.confirmBox('Send this clip to the GPU?', 'The whole clip' + (mb ? ' (' + mb + ' MB)' : '') + ' is sent to your Genesis GPU service to cut out the person with the best quality. The service deletes your original as soon as it finishes. The cutout comes back to this project.', 'Send'))) return;
+            gctl = new AbortController(); gbtn.textContent = 'Cancel'; prog.hidden = false; bar.style.width = '0%'; go.disabled = true;
+            try {
+              await GC.bake({ assetId: c.assetId, url: a.url, duration: a.dur, signal: gctl.signal, onStatus: (t) => { status.textContent = t; }, onProgress: (p) => { bar.style.width = Math.round(p * 100) + '%'; status.textContent = 'Preparing the cutout… ' + Math.round(p * 100) + '%'; } });
+              edit(() => { c.cutout = { on: true }; }); toast('Studio-quality cutout ready');
+            } catch (e) { status.textContent = e && e.cancelled ? 'Cancelled. Nothing changed.' : 'GPU cutout failed: ' + (e && e.message || e) + ' Nothing changed.'; }
+            gctl = null; prog.hidden = true; go.disabled = false; gbtn.textContent = 'Studio quality (GPU)';
+          } }, 'Studio quality (GPU)');
+          body.append(gbtn, h('p', { class: 'mut small' }, 'Best hair and edges. Needs the internet and uses your GPU service. Export uses the full-size result.'));
+        }
+        if (rec) body.append(h('div', { class: 'chips' }, h('button', { class: 'chip' + (on ? ' on' : ''), onclick: () => edit(() => { c.cutout = { on: !on }; }) }, on ? 'Cutout on' : 'Cutout off'), h('button', { class: 'chip', onclick: () => edit(() => { C.drop(c.assetId); if (root.EdGpuCutout) root.EdGpuCutout.drop(c.assetId); c.cutout = null; }) }, 'Delete cutout')));
       }
       const ck = M.ckOf(c), setCk = (o) => { c.ck = Object.assign(M.ckOf(c), o); };
       body.append(sect('Chroma key'), h('div', { class: 'chips' }, [h('button', { class: 'chip' + (ck.on ? ' on' : ''), onclick: () => edit(() => setCk({ on: !ck.on })) }, ck.on ? 'Key on' : 'Key off')].concat(M.CK_COLORS.map((k) => h('button', { class: 'chip' + (ck.color.toLowerCase() === k[0] ? ' on' : ''), onclick: () => edit(() => setCk({ color: k[0], on: true })) }, k[1])),

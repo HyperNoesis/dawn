@@ -146,4 +146,5 @@ def api():
         "allow_reference": e.get("ALLOW_REFERENCE", "0") == "1",
         "max_size_default": int(e.get("MAX_SIZE_DEFAULT", "1080")),
         "ttl_min": float(e.get("TTL_MIN", "120")),
+        "max_seconds": MAX_SECONDS,
     }, _Store())

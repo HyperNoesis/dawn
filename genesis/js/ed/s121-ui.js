@@ -218,7 +218,8 @@
   if (root.EdExport) {
     const open = root.EdExport.openCutouts;
     root.EdExport.openCutouts = async function (eng) {
-      const needs = eng.p.tracks.some((t) => !t.hidden && t.clips.some((c) => c.cutout && c.cutout.on));
+      const gpuCut = (c) => { const r = root.EdCutout && root.EdCutout.get(c.assetId); return !!(r && r.gpu && c.type === 'video'); };   /* cut out on the GPU service: no on-device model to download */
+      const needs = eng.p.tracks.some((t) => !t.hidden && t.clips.some((c) => c.cutout && c.cutout.on && !gpuCut(c)));
       if (needs && !(await allow('cutout-export'))) throw declined(); return open.apply(this, arguments);
     };
   }
@@ -228,7 +229,7 @@
     ['Your work is yours', 'We claim no ownership of your videos, photos, sound or text, and no licence to use them.'],
     ['Editing happens on your device', 'Importing, editing and exporting do not upload your files.'],
     ['No training on your content', 'We do not use your files to train AI models.'],
-    ['Captions and cutout', 'They run on your device. The models are downloaded to you; your sound and picture are not sent out.'],
+    ['Captions and cutout', 'They run on your device. The models are downloaded to you; your sound and picture are not sent out. The one exception is Studio quality cutout, which sends the clip to the GPU service only when you tap it and confirm.'],
     ['When something does leave', 'Only when you choose it: sharing a video to another app, or saving to your library while signed in to a Genesis account, which stores a copy online.'],
     ['Deleting', 'Projects live in this browser. Deleting a project here, or clearing site data, removes it. Keep a project file if you want a copy.']
   ];

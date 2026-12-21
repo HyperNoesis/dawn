@@ -66,7 +66,7 @@ def build_app(cfg, store):
     @app.get("/health")
     async def health():
         return {"ok": True, "service": "genesis-studio-export", "token_configured": bool(token), "daily_cap": daily_cap,
-                "max_mb": max_bytes / 1048576, "reference_engine_enabled": bool(cfg.get("allow_reference"))}
+                "max_mb": max_bytes / 1048576, "max_seconds": cfg.get("max_seconds"), "reference_engine_enabled": bool(cfg.get("allow_reference"))}
 
     @app.post("/render/jobs")
     async def create(req: Request):

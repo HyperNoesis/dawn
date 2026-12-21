@@ -142,23 +142,28 @@
   async function openCutouts(eng, onStatus) {
     const B = root.VS && root.VS.MatteBake, clips = []; root.EdEdit.walk(eng.p, (c, tr) => { if (!tr.hidden && c.cutout && c.cutout.on && (c.type === 'video' || c.type === 'image')) clips.push(c); });
     if (!clips.length) return { close() { /* nothing */ }, count: 0 };
-    if (!B) throw new Error('The high-quality cutout engine is not loaded in this build.');
-    const tier = B.qualityPlan('auto', B.deviceTier()).export, open = new Map(), stills = new Map();
+    const G = root.EdGpuCutout, gpuRec = (c) => { const r = root.EdCutout && root.EdCutout.get(c.assetId); return !!(r && r.gpu && c.type === 'video' && G); };
+    if (!B && clips.some((c) => !gpuRec(c))) throw new Error('The high-quality cutout engine is not loaded in this build.');
+    const tier = B ? B.qualityPlan('auto', B.deviceTier()).export : null, open = new Map(), stills = new Map(), gpu = new Map();   /* gpu: clips cut out on the GPU service read their kept alpha video, frame by frame */
     const dims = (s) => ({ width: s.videoWidth || s.naturalWidth || s.width, height: s.videoHeight || s.naturalHeight || s.height });
     eng.exportMatte = (c, s) => {
-      if (!s) return null; const o = open.get(c.assetId); if (!o) return null;
+      if (!s) return null; const gm = gpu.get(c.assetId); if (gm) return gm.canvas(); const o = open.get(c.assetId); if (!o) return null;
       if (c.type === 'image') { if (!stills.has(c.assetId)) { const m = o.matte(s), cv = root.document.createElement('canvas'); cv.width = m.width; cv.height = m.height; cv.getContext('2d').drawImage(m, 0, 0); stills.set(c.assetId, cv); } return stills.get(c.assetId); }
       return o.matte(s);
     };
     try {
       for (const c of clips) {
-        if (open.has(c.assetId)) continue; const s = eng._src(c, c.start); const d = s ? dims(s) : null;
+        if (open.has(c.assetId) || gpu.has(c.assetId)) continue;
+        if (gpuRec(c)) { if (onStatus) onStatus('Opening the GPU cutout…'); const gm = await G.openMatte(c.assetId); if (gm) { gpu.set(c.assetId, gm); continue; } if (onStatus) onStatus('The GPU cutout file is gone, using the saved preview cutout for one clip. Redo it for full detail.'); continue; }
+        const s = eng._src(c, c.start); const d = s ? dims(s) : null;
         if (!d || !d.width) throw new Error('Cannot read the size of a clip with a cutout.');
         if (onStatus) onStatus('Loading the cutout model…');
         open.set(c.assetId, await B.open({ width: d.width, height: d.height, tier }));
       }
-    } catch (e) { eng.exportMatte = null; open.forEach((o) => o.dispose()); throw e; }
-    return { count: clips.length, tier, close() { eng.exportMatte = null; open.forEach((o) => { try { o.dispose(); } catch (_) { /* ignore */ } }); open.clear(); stills.clear(); } };
+    } catch (e) { eng.exportMatte = null; open.forEach((o) => o.dispose()); gpu.forEach((g) => g.close()); throw e; }
+    /* before(t): seek each GPU alpha video to the source time shown at timeline time t, so the synchronous matte lookup is frame-exact */
+    const before = async (t) => { for (const c of clips) { const g = gpu.get(c.assetId); if (!g) continue; const lt = t - c.start; if (lt < 0 || lt > c.dur) continue; await g.before(M.srcAt(c, Math.min(c.dur, Math.max(0, lt)))); } };
+    return { count: clips.length, tier, before, gpuClips: gpu.size, close() { eng.exportMatte = null; open.forEach((o) => { try { o.dispose(); } catch (_) { /* ignore */ } }); gpu.forEach((g) => { try { g.close(); } catch (_) { /* ignore */ } }); open.clear(); gpu.clear(); stills.clear(); } };
   }
 
   function drawMusicCreditsCard(canvas, credits, alpha) {
@@ -297,7 +302,7 @@
       for (let i = start; i < total && !cancelled; i++) {
         if (encErr) throw new Error('Video encoder failed: ' + (encErr.message || encErr));
         const relTime = i / fps;
-        const t = Math.min(dur - 1e-3, (rng ? rng.start : 0) + relTime); await eng.renderAt(t);
+        const t = Math.min(dur - 1e-3, (rng ? rng.start : 0) + relTime); if (cut && cut.before) await cut.before(t); await eng.renderAt(t);
         if (musicCredits && relTime >= creditCardStart) {
           const fade = clamp((relTime - creditCardStart) / 0.35, 0, 1);
           drawMusicCreditsCard(eng.cv, musicCredits, fade);
