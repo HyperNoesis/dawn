@@ -488,7 +488,7 @@
   #studio.studio {
     --tlh: clamp(138px, 19dvh, 176px);
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: 58px minmax(190px, 1fr) 50px var(--tlh) 66px;
+    grid-template-rows: 58px minmax(150px, 1fr) 50px var(--tlh) auto;
     grid-template-areas: "top" "stage" "trans" "tl" "bottom";
   }
   #studio .top { min-height: 58px; padding: 4px 10px; gap: 7px; }
@@ -519,6 +519,7 @@
   }
   #studio .tools {
     grid-area: bottom;
+    min-height: 66px;
     display: flex !important;
     flex-direction: row;
     align-items: stretch;
@@ -557,6 +558,7 @@
     grid-area: bottom;
     display: none;
     flex-direction: column;
+    height: min(40dvh, 360px);
     max-height: min(46dvh, 420px);
     border: 0;
     border-top: 1px solid var(--ex-line);
@@ -616,6 +618,7 @@
     display: flex !important;
     flex-direction: column;
     min-height: 0;
+    height: auto;
     max-height: none;
     border-left: 1px solid var(--ex-line);
     border-radius: 0;
