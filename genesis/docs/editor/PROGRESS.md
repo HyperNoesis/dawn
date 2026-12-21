@@ -385,5 +385,5 @@ Plan ticks "[~]" mean built and tested in headless Chromium, not yet on a phone.
 ## 2026-12-21: B26 export stall
 - One reader for the preview bake and Export reopens a stuck decoder; no seek when already on the frame.
 - The service and stand-in now write a keyframe every 12 frames (`studio_export.py`): seeks averaged 13 ms against 129 ms with the default.
-- Checked: `tests/editor_b26_gpu_cutout_e2e.py` (5 s clip, all passed before the reader change) and the same flow with a 29 s 1280x720 clip (all passed after it), headless Chromium with the stand-in.
+- Checked: `tests/editor_b26_gpu_cutout_e2e.py` (5 s clip, all pass) and the same flow up to export with a 29 s 1280x720 clip (all pass), headless Chromium with the stand-in.
 - Limits: wedges still happen (each costs a few seconds); the cause is not known. Not deployed to Modal, no real GPU run, no phone, no blind test. B26 stays `[~]`.
