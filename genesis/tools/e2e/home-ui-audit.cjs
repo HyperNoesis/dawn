@@ -98,7 +98,7 @@ async function main(){
             editorHref:document.querySelector('.hx-big--editor')?.getAttribute('href'),
             libraryHref:document.querySelector('.hx-big--library')?.getAttribute('href'),
             navLinks:links,
-            navMode:!!document.querySelector('#nav-root .u-tabbar')?'mobile':!!document.querySelector('#nav-root .u-rail')?'desktop':'missing',
+            navMode:(()=>{const tab=document.querySelector('#nav-root .u-tabbar'),rail=document.querySelector('#nav-root .u-rail');return tab&&getComputedStyle(tab).display!=='none'?'mobile':rail&&getComputedStyle(rail).display!=='none'?'desktop':'missing';})(),
             craftStylesheet:[...document.querySelectorAll('link[rel=stylesheet]')].some(l=>l.getAttribute('href')?.endsWith('home-craft.css')),
             theme:document.documentElement.dataset.theme,
             roomButtons:document.querySelectorAll('#hxPicks .hx-pick').length,
