@@ -54,3 +54,39 @@ html body #studioShell .preview-frame{border:2px solid color-mix(in srgb,var(--s
 html body #studioShell #previewOverlay::after{background:linear-gradient(rgba(7,6,11,.08) 40%,rgba(7,6,11,.62))!important}
 html body #studioShell .preview-area #previewFrame.preview-frame{border:2px solid rgba(210,168,98,.55)!important}
 @media (min-width:901px){html body #studioShell .transport button#dockStart{background:linear-gradient(160deg,#eec878,#d2a862)!important;color:#17120a!important;border:0!important;border-radius:999px!important;min-height:52px;padding:0 26px;font-weight:750}}
+
+/* Script scroll bar, sitting just under the prompter text */
+#studioShell #atScroll{position:absolute;z-index:9;top:calc(50% + 8px);left:50%;transform:translateX(-50%);display:flex;gap:6px;padding:6px;border-radius:999px;background:rgba(14,13,12,.86);pointer-events:auto}
+#studioShell #atScroll[hidden]{display:none}
+#studioShell #atScroll button{display:flex;align-items:center;justify-content:center;gap:6px;min-width:44px;height:44px;padding:0;border:0;border-radius:999px;background:rgba(255,255,255,.1);color:#fff;font:700 13px/1 Inter,system-ui,sans-serif;white-space:nowrap;cursor:pointer;transition:transform .16s cubic-bezier(.23,1,.32,1)}
+#studioShell #atScroll button[data-cmd=toggle]{padding:0 16px;background:var(--c-script);color:#08122e}
+#studioShell #atScroll button:active{transform:scale(.95)}
+#studioShell #atScroll svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+
+/* Drawers: each takes the colour of its tool group; sections become cards */
+#studioShell{--c-now:var(--s-gold)}
+#studioShell:has(#toolRail .tool-tab.active:is([data-target=panel-env],[data-target=panel-content],[data-target=panel-templates])){--c-now:var(--c-room)}
+#studioShell:has(#toolRail .tool-tab.active:is([data-target=panel-looks],[data-target=panel-composition],[data-target=panel-realism],[data-target=panel-refine])){--c-now:var(--c-look)}
+#studioShell:has(#toolRail .tool-tab.active:is([data-target=panel-prompter],[data-target=panel-captions],[data-target=panel-graphics],[data-target=panel-show])){--c-now:var(--c-script)}
+#studioShell:has(#toolRail .tool-tab.active:is([data-target=panel-camera],[data-target=panel-audio])){--c-now:var(--c-sound)}
+html body #studioShell .control-panel .insp-head{background:linear-gradient(color-mix(in srgb,var(--c-now) 22%,var(--s-surface)),var(--s-surface))!important;border:0!important;min-height:56px}
+#studioShell .control-panel #inspTitle{display:flex;align-items:center;gap:10px;font:750 18px/1.2 Inter,system-ui,sans-serif;letter-spacing:-.02em;color:#fff}
+#studioShell .control-panel #inspTitle::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--c-now)}
+#studioShell .control-panel .at-sub button[aria-pressed=true]{background:var(--c-now)!important;color:#100d14!important}
+#studioShell .control-panel :is(.field,.toggle-row){margin:0 0 10px;padding:12px 14px!important;border-radius:16px;background:var(--s-raised)}
+#studioShell .control-panel .field>label{display:block;margin-bottom:6px;color:var(--s-text);font-weight:650;font-size:13px}
+#studioShell .control-panel .field :is(textarea,select,input[type=text]){background:var(--s-bg)!important}
+#studioShell .control-panel input[type=range]{accent-color:var(--c-now)}
+#studioShell .control-panel input[type=checkbox]:checked{background:var(--c-now)!important}
+#studioShell .control-panel .at-sec{margin-bottom:8px;padding-inline:12px;border:0;border-radius:18px;background:color-mix(in srgb,var(--s-raised) 55%,transparent)}
+#studioShell .control-panel .env-card{border-radius:16px!important;overflow:hidden;transition:transform .16s cubic-bezier(.23,1,.32,1)}
+#studioShell .control-panel .env-card.selected{outline:2px solid var(--s-gold-hi);outline-offset:-2px}
+#studioShell .control-panel .env-card:active{transform:scale(.97)}
+@media (prefers-reduced-motion:reduce){#studioShell #atScroll button,#studioShell .control-panel .env-card{transition:none}}
+html,body{background:#0b0b0c}
+@media (max-width:900px){
+  #studioShell.sheet-open #atScroll{gap:2px;padding:3px}
+  #studioShell.sheet-open #atScroll button{min-width:44px}
+  #studioShell.sheet-open #atScroll button[data-cmd=toggle]{padding:0}
+  #studioShell.sheet-open #atScroll button span{display:none}
+}
