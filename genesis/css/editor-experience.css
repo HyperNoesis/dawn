@@ -425,7 +425,7 @@
   border-radius: 12px;
   background: #172126;
   box-shadow: 0 18px 52px rgb(0 0 0 / 48%);
-  color: var(--ex-text);
+  color: #edf1f2;
 }
 .ew-more-menu .ew-more-title { padding: 5px 8px 0; color: #87949b; font-size: 9px; font-weight: 800; letter-spacing: .15em; }
 .ew-more-search {

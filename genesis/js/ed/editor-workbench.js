@@ -171,7 +171,6 @@
     const list = h('div', { class: 'ew-more-items' });
     const empty = h('p', { class: 'ew-more-empty', hidden: true }, 'No matching tool');
     secondaryButtons.forEach((button) => {
-      button.setAttribute('role', 'menuitem');
       list.append(button);
     });
     list.append(empty);
@@ -187,7 +186,7 @@
     });
     menuEl = h('div', {
       class: 'ew-more-menu',
-      role: 'menu',
+      role: 'dialog',
       hidden: true,
       'aria-label': 'More editing tools'
     }, title, search, list);
@@ -198,13 +197,13 @@
     menuTrigger = h('button', {
       type: 'button',
       class: 'tool ew-more-trigger',
-      'aria-haspopup': 'menu',
+      'aria-haspopup': 'dialog',
       'aria-expanded': 'false',
       onclick: () => {
         const open = menuEl.hidden;
         menuEl.hidden = !open;
         menuTrigger.setAttribute('aria-expanded', String(open));
-        if (open) positionMenu();
+        if (open) { positionMenu(); search.focus({ preventScroll: true }); }
       }
     }, U.I('dots', 22), h('span', null, 'More'));
     bar.append(menuTrigger);
