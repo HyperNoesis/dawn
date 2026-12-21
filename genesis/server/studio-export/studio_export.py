@@ -145,7 +145,7 @@ def write_video(path, frames_rgb, fps):
     import imageio_ffmpeg
     h, w = frames_rgb[0].shape[:2]
     cmd = [imageio_ffmpeg.get_ffmpeg_exe(), "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{w}x{h}", "-r", f"{fps:.3f}",
-           "-i", "-", "-an", "-c:v", "libx264", "-preset", "medium", "-crf", "16", "-pix_fmt", "yuv420p", "-movflags", "+faststart", path]
+           "-i", "-", "-an", "-c:v", "libx264", "-preset", "medium", "-crf", "16", "-g", "12", "-bf", "0", "-pix_fmt", "yuv420p", "-movflags", "+faststart", path]
     p = subprocess.Popen(cmd, stdin=subprocess.PIPE)
     for f in frames_rgb:
         p.stdin.write(np.ascontiguousarray(f).tobytes())

@@ -941,7 +941,7 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 ### [ ] Step 3.24: Beat-CapCut items
 
 - [x] B17 Explainable assistant: every AI action is a list of normal edits you can accept one by one or undo. *Test:* No opaque result (2026-12-20: checked in headless Chromium, see PROGRESS.md)
-- [~] B26 Studio-grade hair cutout offered as a GPU export job (your Modal service). *Test:* Blind test against CapCut on 30 clips — PARTIAL: client built (button, consent, job, preview matte). Tested only against a stand-in. KNOWN BUG: a full export with a GPU-cut clip can stall at 65-89% ("GPU result stopped responding") because the alpha video seek wedges under export load; fix in progress (reopen decoder on stall, unverified). Not deployed to Modal; blind test not done.
+- [~] B26 Studio-grade hair cutout offered as a GPU export job (your Modal service). *Test:* Blind test against CapCut on 30 clips — PARTIAL: client built (button, consent, job, preview matte). Tested only against a stand-in. Export stall fixed by recovery (2026-12-21): a 29 s clip bakes and exports with the stand-in, but the test browser's decoder still wedges and is reopened several times. Not deployed to Modal; blind test not done.
 - [ ] B33 Captions for Nigerian English, Pidgin, Yoruba, Hausa, Igbo. *Test:* Measure word error rate on recorded samples first; fine-tune if poor
 
 **Done when:** each test passes

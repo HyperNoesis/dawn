@@ -24,7 +24,7 @@ class Store:
             if os.environ.get("FAIL"): self.d[job_id] = {**self.d.get(job_id, {}), "status": "error", "error": "export failed: out of memory"}; return
             d = os.path.join(self.jobs_dir, job_id); w, h, dur = probe(os.path.join(d, "in.mp4")); w -= w % 2; h -= h % 2
             expr = "255*clip((%f*H-hypot(X-W/2-0.25*W*sin(T*2),Y-H/2))/(0.04*H),0,1)" % 0.3
-            subprocess.check_call(["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i", "color=black:s=%dx%d:r=30:d=%f,format=gray,geq=lum='%s'" % (w, h, dur, expr), "-pix_fmt", "yuv420p", "-c:v", "libx264", "-crf", "12", os.path.join(d, "out.mp4")])
+            subprocess.check_call(["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i", "color=black:s=%dx%d:r=30:d=%f,format=gray,geq=lum='%s'" % (w, h, dur, expr), "-pix_fmt", "yuv420p", "-c:v", "libx264", "-crf", "12", "-g", os.environ.get("GOP", "12"), "-bf", "0", os.path.join(d, "out.mp4")])
             self.d[job_id] = {**self.d.get(job_id, {}), "status": "done"}
         threading.Thread(target=work, daemon=True).start(); return "fc"
 app = export_api.build_app(dict(token=os.environ.get("TOKEN", "tok123"), allow_origin="*", max_mb=60, max_seconds=30, daily_cap=50, default_scene="interview-studio", plain_http=True), Store())

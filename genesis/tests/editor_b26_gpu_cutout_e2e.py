@@ -32,6 +32,7 @@ with sync_playwright() as p:
     pg.wait_for_function("document.body.innerText.includes('Cutting out on the GPU') || document.body.innerText.includes('Waiting for a GPU')", timeout=15000)
     check("shows progress while the GPU works", True)
     pg.wait_for_function("(a)=>{const r=EdCutout.get(a);return r&&r.gpu}", arg=aid, timeout=90000)
+    pg.wait_for_function("(id)=>!!EdUI.M.findClip(EdUI.S.p,id).c.cutout", arg=cid, timeout=15000)  # switched on once the record is saved
     rec = ev("(a)=>{const r=EdCutout.get(a);return {q:r.q,n:r.frames.length,w:r.w,h:r.h,gpu:r.gpu,on:!!EdUI.M.findClip(EdUI.S.p,'%s').c.cutout}}" % cid, aid)
     check("preview matte recorded from the GPU result (%s)" % rec, rec["gpu"] and rec["q"] == 3 and rec["n"] >= 40 and rec["on"], rec)
     pg.wait_for_selector("text=Studio quality (GPU)")
@@ -52,6 +53,7 @@ with sync_playwright() as p:
     check("export matte is frame exact", all(abs(o["cx"] - (0.5 + 0.25 * math.sin(2 * t))) < 0.02 for o, t in zip(r["out"], (0.5, 1.5, 2.5))), r)
     # 5b. a real export: the exported video shows the picture only inside the GPU matte
     import subprocess, os
+    ev("()=>{const p=EdUI.S.p;p.ratio='16:9';p.bg={type:'color',color:'#000000'};EdUI.changed()}")  # plain black behind the cutout, so only the matted picture is lit
     ev("EdUI.openExport()"); pg.wait_for_selector("[data-ctl='ex219']"); pg.wait_for_timeout(600); pg.click(".mbtns button:has-text('Export')")
     pg.wait_for_selector("a:has-text('Save to device')", timeout=280000)
     with pg.expect_download() as d: pg.click("a:has-text('Save to device')")
