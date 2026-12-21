@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cutout blind test</title>
+<link rel="stylesheet" href="css/tokens.css">
+<style>
+body{font-family:system-ui,sans-serif;margin:0;padding:16px;background:var(--bg);color:var(--text)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+video{width:100%;background:transparent}
+button{min-height:48px;margin:4px 4px 0 0;padding:0 16px}
+label{display:block;margin:12px 0}
+pre{white-space:pre-wrap}
+</style>
+</head>
+<body>
+<h1>Cutout blind test</h1>
+<p>Choose the two sets of exported clips. Give the same clip the same file name in both sets. Nothing is uploaded.</p>
+<div id="setup">
+<label>Genesis exports <input id="a" type="file" accept="video/*" multiple></label>
+<label>CapCut exports <input id="b" type="file" accept="video/*" multiple></label>
+<button id="start">Start</button>
+</div>
+<p id="status" role="status"></p>
+<div id="test" hidden>
+<div class="pair"><div><video id="left" controls loop muted playsinline></video><b>Left</b></div><div><video id="right" controls loop muted playsinline></video><b>Right</b></div></div>
+<button id="play">Play both</button>
+<div><button data-v="left">Left is better</button><button data-v="right">Right is better</button><button data-v="same">Cannot tell</button></div>
+</div>
+<pre id="result"></pre>
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id), stem = (f) => f.name.replace(/\.[^.]+$/, '').toLowerCase();
+  let pairs = [], i = 0, urls = [];
+  const votes = [];
+  function show() {
+    urls.forEach(URL.revokeObjectURL);
+    if (i >= pairs.length) return finish();
+    const p = pairs[i];
+    p.swap = Math.random() < 0.5;
+    urls = [p.genesis, p.capcut].map((f) => URL.createObjectURL(f));
+    $('left').src = urls[p.swap ? 1 : 0];
+    $('right').src = urls[p.swap ? 0 : 1];
+    $('status').textContent = 'Clip ' + (i + 1) + ' of ' + pairs.length;
+  }
+  function finish() {
+    $('test').hidden = true;
+    const n = (w) => votes.filter((v) => v.winner === w).length;
+    $('status').textContent = 'Done';
+    $('result').textContent = 'Genesis ' + n('genesis') + ', CapCut ' + n('capcut') + ', cannot tell ' + n('same') + ' (of ' + votes.length + ')\n\n' + votes.map((v) => v.clip + ': ' + v.winner).join('\n');
+  }
+  $('start').onclick = () => {
+    const other = new Map(Array.from($('b').files).map((f) => [stem(f), f]));
+    pairs = Array.from($('a').files).filter((f) => other.has(stem(f))).map((f) => ({ clip: stem(f), genesis: f, capcut: other.get(stem(f)) })).sort(() => Math.random() - 0.5);
+    if (!pairs.length) { $('status').textContent = 'No file names match between the two sets.'; return; }
+    $('setup').hidden = true; $('test').hidden = false; show();
+  };
+  $('play').onclick = () => [$('left'), $('right')].forEach((v) => { v.currentTime = 0; v.play().catch(() => {}); });
+  document.querySelectorAll('[data-v]').forEach((b) => { b.onclick = () => {
+    const p = pairs[i], side = b.dataset.v;
+    votes.push({ clip: p.clip, winner: side === 'same' ? 'same' : (side === 'left') !== p.swap ? 'genesis' : 'capcut' });
+    i++; show();
+  }; });
+})();
+</script>
+</body>
+</html>

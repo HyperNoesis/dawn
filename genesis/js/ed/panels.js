@@ -459,7 +459,17 @@
         } }, rec ? 'Redo cutout' : 'Remove background');
         body.append(sect('Cutout'), qchips, go, prog, status);
         /* B26: Studio quality on the GPU service. Only offered when the service is set up; asks before anything leaves the phone. */
-        const GC = root.EdGpuCutout; if (GC && GC.available()) {
+        const GC = root.EdGpuCutout; if (GC && GC.connect) {
+          const set = GC.settings(), link = h('button', { class: 'chip', 'data-a': 'gpu-connect', onclick: () => {
+            const url = h('input', { type: 'url', class: 'numfld', 'aria-label': 'Service address', placeholder: 'https://…modal.run', value: set ? set.url : '', style: 'width:100%' });
+            const key = h('input', { type: 'password', class: 'numfld', 'aria-label': 'Service password', placeholder: 'Password', value: set ? set.token : '', style: 'width:100%' });
+            const msg = h('p', { class: 'mut' }, 'Kept on this device only. Leave the address empty to disconnect.');
+            const m = U.modal([h('h3', null, 'Your GPU service'), url, key, msg, h('div', { class: 'mbtns' }, h('button', { class: 'btn', onclick: () => m.close() }, 'Cancel'),
+              h('button', { class: 'btn key', 'data-a': 'gpu-save', onclick: () => { if (!GC.connect(url.value, key.value)) { msg.textContent = 'Use an address that starts with https://'; return; } m.close(); edit(() => {}); U.openTool('key'); } }, 'Save'))]);
+          } }, set ? 'GPU service settings' : 'Connect your GPU service');
+          body.append(h('div', { class: 'chips' }, link));
+        }
+        if (GC && GC.available()) {
           let gctl = null; const gbtn = h('button', { class: 'btn', 'data-a': 'gpu-cutout', onclick: async () => {
             if (gctl) { gctl.abort(); return; } const a = S.eng.assets[c.assetId]; if (!a || !a.url) { toast('Media is not ready yet'); return; }
             const GL = root.EdGpuCutoutLogic, mb = (a.blob && a.blob.size) ? Math.round(a.blob.size / 104857.6) / 10 : null, early = GL.precheck({ bytes: (a.blob && a.blob.size) || 1, duration: a.dur }, null);

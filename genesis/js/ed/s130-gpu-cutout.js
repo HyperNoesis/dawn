@@ -4,7 +4,16 @@
   'use strict';
   const L = root.EdGpuCutoutLogic, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   const KEY = (id) => 'mtg:' + id + ':1';
-  const settings = () => L.settings(root.VS && root.VS.config);
+  /* The address and password can be typed in on this device (kept only here), so they never have to go into the public config file. */
+  const STORE = 'genesis.gpu';
+  const saved = () => { try { return JSON.parse(root.localStorage.getItem(STORE) || 'null'); } catch (_) { return null; } };
+  const settings = () => L.settings(saved()) || L.settings(root.VS && root.VS.config);
+  /* Empty address disconnects. Returns false for an address that is not https (plain http is allowed for this computer only). */
+  function connect(url, token) {
+    url = String(url || '').trim(); if (url && !/^(https:\/\/|http:\/\/(localhost|127\.0\.0\.1)(:|\/|$))/i.test(url)) return false;
+    try { if (url) root.localStorage.setItem(STORE, JSON.stringify({ renderRelayUrl: url, renderRelayToken: String(token || '').trim() })); else root.localStorage.removeItem(STORE); } catch (_) { return false; }
+    return true;
+  }
   const available = () => !!settings();
 
   function openVideo(blob) {
@@ -79,6 +88,6 @@
     };
   }
   const drop = (assetId) => { if (root.EdStore && root.EdStore.cacheDel) root.EdStore.cacheDel(KEY(assetId)); };
-  root.EdGpuCutout = { available, bake, openMatte, drop, settings };
+  root.EdGpuCutout = { available, bake, openMatte, drop, settings, connect };
   if (typeof module !== 'undefined') module.exports = root.EdGpuCutout;
 })(typeof window !== 'undefined' ? window : globalThis);

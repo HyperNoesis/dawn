@@ -387,3 +387,8 @@ Plan ticks "[~]" mean built and tested in headless Chromium, not yet on a phone.
 - The service and stand-in now write a keyframe every 12 frames (`studio_export.py`): seeks averaged 13 ms against 129 ms with the default.
 - Checked: `tests/editor_b26_gpu_cutout_e2e.py` (5 s clip, all pass) and the same flow up to export with a 29 s 1280x720 clip (all pass), headless Chromium with the stand-in.
 - Limits: wedges still happen (each costs a few seconds); the cause is not known. Not deployed to Modal, no real GPU run, no phone, no blind test. B26 stays `[~]`.
+
+## 2026-12-21: B26 deploy path, on-device connection, blind test page
+- `.github/workflows/modal-deploy.yml` deploys the service once the three repository secrets are set. It has not run successfully yet.
+- Cutout panel: Connect your GPU service stores the address and password on the device (not in the public `js/config.js`).
+- `cutout-blind-test.html`: pick Genesis and CapCut exports with matching names; sides are shuffled; shows the tally.

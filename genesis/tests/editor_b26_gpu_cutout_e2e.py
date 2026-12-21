@@ -19,6 +19,11 @@ with sync_playwright() as p:
     open_panel = lambda: (ev("(id)=>{EdUI.selectClip(null);EdUI.selectClip(id);EdUI.openTool('key')}", cid), pg.wait_for_selector("button:has-text('Remove background'), button:has-text('Redo cutout')"))
     # 1. no service set up -> the option is not offered
     open_panel(); check("no service set: GPU option is not offered", pg.locator("[data-a='gpu-cutout']").count() == 0)
+    # 1b. connect on the device: a plain http address is refused, a good one is kept
+    pg.click("[data-a='gpu-connect']"); pg.fill("input[aria-label='Service address']", "http://example.com"); pg.click("[data-a='gpu-save']"); check("insecure address refused", "starts with https" in pg.inner_text("body"))
+    pg.fill("input[aria-label='Service address']", "http://127.0.0.1:8801"); pg.fill("input[aria-label='Service password']", "tok123"); pg.click("[data-a='gpu-save']"); pg.wait_for_selector("[data-a='gpu-cutout']")
+    check("connecting on the device offers the GPU option", True)
+    ev("()=>EdGpuCutout.connect('')")
     # 2. service set -> offered
     ev("()=>{VS.config.renderRelayUrl='http://127.0.0.1:8801';VS.config.renderRelayToken='tok123'}"); open_panel()
     check("service set: Studio quality (GPU) is offered", pg.locator("[data-a='gpu-cutout']").count() == 1)
