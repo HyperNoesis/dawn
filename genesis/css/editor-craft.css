@@ -235,11 +235,11 @@
 #studio .tl-lane.lck{background:#141a1d}
 #studio .ln-ctl{
   left:4px;
-  gap:3px;
+  gap:4px;
   margin-top:6px;
 }
 #studio .lnb{
-  width:24px;height:24px;
+  width:28px;height:28px;
   border:1px solid #425159;
   border-radius:7px;
   background:rgb(20 29 34 / 96%);

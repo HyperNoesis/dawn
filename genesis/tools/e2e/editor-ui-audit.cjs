@@ -50,8 +50,12 @@ const server = http.createServer((req, res) => {
 });
 
 const VIEWS = [
+  { name: 'phone-narrow', width: 320, height: 720, mobile: true },
   { name: 'phone', width: 390, height: 844, mobile: true },
-  { name: 'tablet', width: 820, height: 1180, mobile: false },
+  { name: 'phone-wide', width: 414, height: 896, mobile: true },
+  { name: 'tablet', width: 768, height: 1024, mobile: true },
+  { name: 'tablet-large', width: 820, height: 1180, mobile: true },
+  { name: 'laptop', width: 1024, height: 768, mobile: false },
   { name: 'desktop', width: 1440, height: 900, mobile: false }
 ];
 const failures = [];
@@ -149,8 +153,12 @@ async function main() {
             ruler: rect('#studio .tl-ruler'),
             addMedia: rect('#studio .tl-add'),
             mediaDock: rect('#editorMediaDock'),
+            toolButton: rect('#tools > .tool'),
+            imageToolVisible: [...document.querySelectorAll('#tools > .tool')].some((button) => button.textContent.trim() === 'Image'),
+            viewportAllowsZoom: !/user-scalable\\s*=\\s*no|maximum-scale\\s*=\\s*1(?:[;\\s]|$)/i.test(document.querySelector('meta[name="viewport"]')?.content || ''),
             signatureLoaded: links.some((href) => href.endsWith('editor-signature.css')),
-            detailSystemLoaded: links.some((href) => href.endsWith('editor-detail-system.css'))
+            detailSystemLoaded: links.some((href) => href.endsWith('editor-detail-system.css')),
+            craftSystemLoaded: links.some((href) => href.endsWith('editor-craft.css'))
           };
         });
         report.views[view.name] = { viewport: [view.width, view.height], metrics, panelChecks, pageErrors };
@@ -159,16 +167,19 @@ async function main() {
           view.name + ': editor stage is visible', metrics.stage);
         check(metrics.canvas && metrics.canvas.width > 0 && metrics.canvas.height > 0,
           view.name + ': preview canvas has layout dimensions', metrics.canvas);
-        check(metrics.signatureLoaded && metrics.detailSystemLoaded,
-          view.name + ': both redesign layers are linked', { signature: metrics.signatureLoaded, detail: metrics.detailSystemLoaded });
+        check(metrics.signatureLoaded && metrics.detailSystemLoaded && metrics.craftSystemLoaded,
+          view.name + ': all editor design layers are linked', { signature: metrics.signatureLoaded, detail: metrics.detailSystemLoaded, craft: metrics.craftSystemLoaded });
+        check(metrics.viewportAllowsZoom, view.name + ': browser zoom remains available', metrics.viewportAllowsZoom);
+        check(metrics.imageToolVisible, view.name + ': Image Studio is discoverable in the tool rail', metrics.imageToolVisible);
         check(panelChecks.Media && panelChecks.Text && panelChecks.Audio && panelChecks.Effects,
           view.name + ': primary editing panels open', Object.keys(panelChecks));
         if (view.mobile) {
-          check(metrics.ruler && metrics.ruler.height >= 48, 'phone: timeline ruler preserves a 48px touch row', metrics.ruler);
+          check(metrics.ruler && metrics.ruler.height >= 48, view.name + ': timeline ruler preserves a 48px touch row', metrics.ruler);
+          check(metrics.toolButton && metrics.toolButton.height >= 48, view.name + ': primary tool rail remains touch-sized', metrics.toolButton);
           check(metrics.addMedia && metrics.addMedia.width >= 44 && metrics.addMedia.height >= 44,
-            'phone: timeline add-media control is at least 44px', metrics.addMedia);
+            view.name + ': timeline add-media control is at least 44px', metrics.addMedia);
         }
-        if (view.width >= 1024) {
+        if (view.width >= 1200) {
           check(metrics.mediaDock && metrics.mediaDock.width > 0 && metrics.mediaDock.height > 0,
             'desktop: project/media dock is visible', metrics.mediaDock);
         }
