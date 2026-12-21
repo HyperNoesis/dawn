@@ -4,7 +4,7 @@
 (function (root) {
   'use strict';
 
-  const PRIMARY = ['Media', 'Text', 'Audio', 'Effects', 'Captions', 'Ratio'];
+  const PRIMARY = ['Media', 'Image', 'Text', 'Audio', 'Effects', 'Captions', 'Ratio'];
   const SECONDARY = ['Stickers', 'Overlay', 'Filters', 'Adjust', 'Brand'];
   const summarizeProject = (project) => {
     const tracks = project && Array.isArray(project.tracks) ? project.tracks : [];
@@ -18,7 +18,7 @@
     });
     return { clips, assets: visibleAssets.length, kinds };
   };
-  const shouldCompactTools = (width, hasSelection) => Number(width) <= 640 && !hasSelection;
+  const shouldCompactTools = (_width, hasSelection) => !hasSelection;
   root.GenesisEditorWorkbench = { PRIMARY, SECONDARY, summarizeProject, shouldCompactTools };
 
   const U = root.EdUI;
@@ -161,13 +161,36 @@
   function addMoreMenu(bar, secondaryButtons) {
     removeMenu();
     if (!secondaryButtons.length) return;
-    menuEl = h('div', { class: 'ew-more-menu', role: 'menu', hidden: true, 'aria-label': 'More editing tools' },
-      h('div', { class: 'ew-more-title' }, 'MORE TOOLS')
-    );
+    const title = h('div', { class: 'ew-more-title' }, 'MORE TOOLS');
+    const search = h('input', {
+      type: 'search',
+      class: 'ew-more-search',
+      placeholder: 'Find an editing tool…',
+      'aria-label': 'Find an editing tool'
+    });
+    const list = h('div', { class: 'ew-more-items' });
+    const empty = h('p', { class: 'ew-more-empty', hidden: true }, 'No matching tool');
     secondaryButtons.forEach((button) => {
       button.setAttribute('role', 'menuitem');
-      menuEl.append(button);
+      list.append(button);
     });
+    list.append(empty);
+    search.addEventListener('input', () => {
+      const query = search.value.trim().toLocaleLowerCase();
+      let visible = 0;
+      list.querySelectorAll('.tool').forEach((button) => {
+        const match = !query || button.textContent.toLocaleLowerCase().includes(query);
+        button.hidden = !match;
+        if (match) visible++;
+      });
+      empty.hidden = visible > 0;
+    });
+    menuEl = h('div', {
+      class: 'ew-more-menu',
+      role: 'menu',
+      hidden: true,
+      'aria-label': 'More editing tools'
+    }, title, search, list);
     document.body.append(menuEl);
     menuEl.addEventListener('click', (event) => {
       if (event.target.closest('.tool')) closeMenu();
