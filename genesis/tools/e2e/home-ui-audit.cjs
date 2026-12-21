@@ -108,6 +108,8 @@ async function main(){
         });
         check(before.horizontalOverflow<=1,view.name+': no horizontal page overflow',before.horizontalOverflow);
         check(before.hero&&before.hero.width>0&&before.hero.height>0,view.name+': main creator hero is visible',before.hero);
+        if(view.mobile) check(before.hero&&before.hero.height<=700,view.name+': Home hero stays compact enough for phone use',before.hero&&before.hero.height);
+        if(view.width>=1200) check(before.hero&&before.hero.height<=650,view.name+': desktop hero keeps the next actions near the first screen',before.hero&&before.hero.height);
         check(before.roomPreview&&before.roomPreview.width>0,view.name+': live room selector is visible',before.roomPreview);
         check(before.actionCards===3,view.name+': three first-class creator destinations are present',before.actionCards);
         check(before.imageHref==='image.html',view.name+': Image Studio has its own home destination',before.imageHref);

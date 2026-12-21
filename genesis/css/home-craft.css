@@ -738,3 +738,28 @@ body.hx2 .u-tab.is-on{color:var(--g-gold-text)}
   body.hx2 #envGallery .hx-room:hover span{transform:none}
   body.hx2 #hxScenes .hx-scene{transform:none}
 }
+
+
+/* First-screen refinement: keep the room preview cinematic without pushing
+   the next creator actions too far below the fold on phones and laptops. */
+body.hx2 .hx-hero2{padding:clamp(22px,2.6vw,34px)}
+body.hx2 .hx-hero2 .hx-stage{aspect-ratio:1.9}
+@media (max-width:760px){
+  body.hx2 .hx-hero2 .hx-stage{aspect-ratio:1.9}
+  body.hx2 .hx-cta{
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:8px;
+  }
+  body.hx2 .hx-cta>a{
+    width:100%;
+    min-width:0;
+    min-height:46px;
+    padding-inline:9px;
+    gap:7px;
+    font-size:11.5px;
+    white-space:nowrap;
+  }
+  body.hx2 .hx-trust{gap:6px 9px;font-size:9.5px}
+  body.hx2 .hx-trust li{white-space:nowrap}
+}
