@@ -392,3 +392,16 @@ Plan ticks "[~]" mean built and tested in headless Chromium, not yet on a phone.
 - `.github/workflows/modal-deploy.yml` deploys the service once the three repository secrets are set. It has not run successfully yet.
 - Cutout panel: Connect your GPU service stores the address and password on the device (not in the public `js/config.js`).
 - `cutout-blind-test.html`: pick Genesis and CapCut exports with matching names; sides are shuffled; shows the tally.
+
+## 2026-12-21: Phase 3 what can be done without a phone, network or recordings
+- B33: built the measurement tool, not the measurement. `tools/wer/wer.js` (WER, CER, strict and tone-mark-folded scores, pooled totals, "not enough data" is never a pass), `tools/wer/cli.js`, test `tools/unit/b33-wer.test.js` (answers worked out by hand; passes). Recording and scoring steps are in `B33_WER_PROTOCOL.md`. No samples exist, so **no accuracy number exists**. B33 stays `[ ]` in the plan until one does (change to `[~]` once samples are scored). The 25% target in the protocol is a proposal, not from the plan.
+- 3.25: wrote the owner checklist `PHASE3_PHONE_CHECKLIST.md`, every row UNVERIFIED, with a blank scorecard. The gate is still NOT passed.
+- Plan boxes to correct (the plan file is over the size my GitHub connector can rewrite, so it was not edited): step 3.12 header should read `[~]` (its items are `[~]`), step 3.22 header should read `[~]` (F584, F599 `[~]`, F608 `[x]`).
+- Not done, and why: F387 voice licences and listening checks (need a person who speaks each language); F599 WebM/MP4 alpha (the test Chromium cannot encode it); every phone and desktop check; live-service checks (network blocked in the build session); the eSpeak NG licence decision (yours); B26 (left aside on request).
+
+## 2026-12-21: Step 4.1 Projects and home: F024 cloud project sync (core built, NOT wired, NOT run live)
+- Database: `supabase/migrations/20261221_project_sync.sql` (table `editor_projects`, owner-only row security, 5 MB per project, 200 projects per person, soft delete). **Must be run once in your Supabase SQL editor.**
+- Logic `js/ed/s60-sync-logic.js` (pure), provider `js/providers/project-sync-provider.js`, engine `js/ed/s60-sync.js`. Rule: nothing is overwritten silently. Saves are guarded by a revision number; if both this device and the cloud changed, both are kept (the device's version becomes "(conflict copy)"). A delete never removes newer work made on another device; work edited here but deleted elsewhere is kept as a copy.
+- Checked: `tools/unit/s60-sync.test.js` (two simulated devices against a fake Supabase client: upload, download, edit, conflict, stale save, delete both ways, oversize project, two accounts kept apart). Full unit suite passes.
+- NOT done, so the step and F024 stay `[ ]`: no "Sync now" button or sync status in the project list yet (the engine is not loaded by `editor-pro.html` or `sw.js`); never run against the real Supabase project; media is not synced (a project opened on another device shows its media as missing; media sync is a separate piece of work); no automatic sync in the background; not tried on a phone.
+- Needed from you: run the SQL; say whether sync should be automatic or a button.
