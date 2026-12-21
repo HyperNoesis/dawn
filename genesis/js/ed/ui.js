@@ -523,6 +523,7 @@
     const list = await Store.listProjects();
     if (!root.EdHome) return; /* s21-home.js is still loading; it draws the list when it arrives */
     root.EdHome.render(Object.assign(homeCtx(), { body: $('#homeBody'), card: projectCard, newCard: () => h('button', { class: 'pcard new', onclick: newProjectDialog }, h('div', { class: 'plus' }, I('plus', 34)), h('b', null, 'New project'), h('small', null, 'Start from a Genesis recording or your files')) }), list);
+    if (root.EdSyncUI) root.EdSyncUI.mount(Object.assign(homeCtx(), { M }), $('#homeBody'));
   }
   const homeCtx = () => ({ h, Store, modal, askText, confirmBox, toast, removeProject, refresh: renderHome });
   function projectCard(p) {
@@ -546,7 +547,7 @@
       item('Delete', 'trash', async () => { if (!(await confirmBox('Delete “' + p.name + '”?', 'This removes the project from this device. Exported videos you already saved are not affected.'))) return; await removeProject(p); renderHome(); }, 'bad')]);
   }
   async function removeProject(p) {
-    await Store.delProject(p.id); try { await Store.delVersionsOf(p.id); await Store.delJob('job_' + p.id); } catch (_) { /* best effort */ } const others = await Store.listProjects(), used = new Set(); others.forEach((o) => Object.keys(o.assets || {}).forEach((a) => used.add(a)));
+    await Store.delProject(p.id); if (root.EdSyncUI) root.EdSyncUI.noteDelete(p.id); try { await Store.delVersionsOf(p.id); await Store.delJob('job_' + p.id); } catch (_) { /* best effort */ } const others = await Store.listProjects(), used = new Set(); others.forEach((o) => Object.keys(o.assets || {}).forEach((a) => used.add(a)));
     for (const id of Object.keys(p.assets || {})) if (!used.has(id) && !id.startsWith('font_')) { await Store.delMedia(id); await Store.delMedia(id + ':px'); }
   }
 
