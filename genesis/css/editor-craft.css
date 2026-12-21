@@ -970,3 +970,175 @@
   #studio .ew-action:active,
   #home .pcard:active{transform:none}
 }
+
+
+/* Final craft details: make tool state truthful, tighten the project dock and
+   remove dead space from the first-run project browser. */
+#studio .tools .tool.ew-image-tool{color:#9ca9af}
+#studio .tools .tool.ew-image-tool:hover{background:rgb(129 202 219 / 9%);color:#bfeaf3}
+#studio .tools .tool.ew-image-tool.on{
+  border-color:rgb(129 202 219 / 32%);
+  background:rgb(129 202 219 / 10%);
+  color:#bdeaf4;
+}
+#studio .ew-dock-actions .ew-action:not(.primary){
+  min-height:68px;
+  flex-direction:column;
+  align-items:flex-start;
+  justify-content:center;
+  gap:5px;
+  padding:10px 11px;
+  line-height:1.3;
+}
+#studio .ew-dock-actions .ew-action:not(.primary) .ic{
+  color:#bdc8cc;
+}
+#studio .sheet .sh-body:empty::after{
+  display:block;
+  width:min(100%,25ch);
+  margin:28px auto;
+  color:#99a8ae;
+  font-size:12px;
+  line-height:1.65;
+  text-align:center;
+  content:"Select a tool from the left rail to open its controls.";
+}
+#home .htop{
+  grid-template-columns:44px minmax(0,1fr) auto minmax(0,auto);
+  align-items:center;
+}
+#home .hactions{
+  display:flex;
+  min-width:0;
+  max-width:100%;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:flex-end;
+  gap:8px;
+}
+#home .hactions .btn{
+  min-width:0;
+  min-height:42px;
+  padding-inline:13px;
+  white-space:nowrap;
+}
+#home .hactions #btnNew{order:-1}
+#home .hactions #btnImport,
+#home .hactions #btnContent,
+#home .hactions #autoStyle{
+  background:#172126;
+  border-color:#35454c;
+  color:#e0e7e9;
+}
+#home .hactions #btnImport:hover,
+#home .hactions #btnContent:hover,
+#home .hactions #autoStyle:hover{
+  background:#233138;
+  border-color:#64767e;
+}
+#home .hactions #btnNew{
+  background:var(--craft-brass);
+  border-color:#efd2a0;
+  color:#211a10;
+}
+#home .hactions #btnNew:hover{background:var(--craft-brass-hi)}
+#home .hbody:has(> .empty){
+  display:grid;
+  grid-template-columns:minmax(220px,300px) minmax(0,1fr);
+  grid-template-rows:min-content auto;
+  align-items:center;
+  gap:8px 28px;
+}
+#home .hbody:has(> .empty) > .pgrid{
+  grid-column:1;
+  grid-row:1 / span 2;
+  grid-template-columns:minmax(0,1fr);
+  align-self:stretch;
+}
+#home .hbody:has(> .empty) > .pgrid .pcard.new{
+  min-height:184px;
+}
+#home .hbody:has(> .empty) > .empty{
+  grid-column:2;
+  grid-row:1;
+  align-self:end;
+  max-width:48ch;
+  margin:0;
+  padding:14px 20px 5px;
+  color:#b0bcc1;
+  text-align:left;
+}
+#home .hbody:has(> .empty) > .btn.sm{
+  grid-column:2;
+  grid-row:2;
+  justify-self:start;
+  align-self:start;
+  min-height:42px;
+  margin:0 20px;
+}
+@media (max-width:979px){
+  #studio .sheet .sh-body:empty::after{
+    content:"Choose a tool from the toolbar to open its controls.";
+  }
+  #studio .tools .ew-more-trigger{
+    position:sticky;
+    right:0;
+    z-index:3;
+    flex:0 0 60px;
+    margin-left:4px;
+    border-left:1px solid #3a484e;
+    background:#121a1e;
+    box-shadow:-10px 0 14px rgb(18 26 30 / 90%);
+  }
+  #studio .tools .ew-more-trigger:after{display:none}
+}
+@media (max-width:640px){
+  #home .htop{
+    display:grid;
+    grid-template-columns:40px minmax(0,1fr) auto;
+    grid-template-rows:auto auto;
+    align-items:center;
+    gap:8px;
+  }
+  #home .hactions{
+    grid-column:1/-1;
+    width:100%;
+    justify-content:flex-start;
+    gap:7px;
+    padding-top:2px;
+  }
+  #home .hactions .btn{
+    flex:1 1 auto;
+    min-height:42px;
+    padding-inline:10px;
+    font-size:11px;
+  }
+  #home .hactions #btnNew{flex:1.1 1 84px}
+  #home .hbody:has(> .empty){
+    display:flex;
+    flex-direction:column;
+    align-items:stretch;
+    gap:12px;
+  }
+  #home .hbody:has(> .empty) > .pgrid{
+    width:100%;
+    grid-template-columns:minmax(0,1fr);
+  }
+  #home .hbody:has(> .empty) > .pgrid .pcard.new{
+    min-height:146px;
+    align-items:flex-start;
+    justify-content:center;
+    padding:18px 20px;
+  }
+  #home .hbody:has(> .empty) > .empty{
+    max-width:none;
+    align-self:stretch;
+    margin:0;
+    padding:7px 4px 0;
+    text-align:left;
+  }
+  #home .hbody:has(> .empty) > .btn.sm{
+    align-self:flex-start;
+    margin:0;
+  }
+}

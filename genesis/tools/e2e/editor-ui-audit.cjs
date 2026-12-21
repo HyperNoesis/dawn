@@ -156,6 +156,8 @@ async function main() {
             toolButton: rect('#tools > .tool'),
             imageToolVisible: [...document.querySelectorAll('#tools > .tool')].some((button) => button.textContent.trim() === 'Image'),
             homeNewActionBackground: getComputedStyle(document.querySelector('#home #btnNew')).backgroundColor,
+            homeActionsOverflow: (() => { const row = document.querySelector('#home .hactions'); return row ? row.scrollWidth - row.clientWidth : 0; })(),
+            mobileMoreVisible: (() => { const el = document.querySelector('#studio .ew-more-trigger'); if (!el) return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.right <= innerWidth + 1 && r.left >= -1; })(),
             viewportAllowsZoom: !/user-scalable\s*=\s*no|maximum-scale\s*=\s*1(?:[;\s]|$)/i.test(document.querySelector('meta[name="viewport"]')?.content || ''),
             signatureLoaded: links.some((href) => href.endsWith('editor-signature.css')),
             detailSystemLoaded: links.some((href) => href.endsWith('editor-detail-system.css')),
@@ -172,6 +174,8 @@ async function main() {
           view.name + ': all editor design layers are linked', { signature: metrics.signatureLoaded, detail: metrics.detailSystemLoaded, craft: metrics.craftSystemLoaded });
         check(metrics.viewportAllowsZoom, view.name + ': browser zoom remains available', metrics.viewportAllowsZoom);
         check(metrics.homeNewActionBackground !== 'rgba(0, 0, 0, 0)', view.name + ': project browser primary action has a visible surface', metrics.homeNewActionBackground);
+        check(metrics.homeActionsOverflow <= 1, view.name + ': project browser actions wrap without clipping', metrics.homeActionsOverflow);
+        if (view.mobile) check(metrics.mobileMoreVisible, view.name + ': More tools stays discoverable in the toolbar', metrics.mobileMoreVisible);
         check(metrics.imageToolVisible, view.name + ': Image Studio is discoverable in the tool rail', metrics.imageToolVisible);
         check(panelChecks.Media && panelChecks.Text && panelChecks.Audio && panelChecks.Effects,
           view.name + ': primary editing panels open', Object.keys(panelChecks));
