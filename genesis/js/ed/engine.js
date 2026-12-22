@@ -281,7 +281,7 @@
   P._blurBg = function (c) {
     if (this.transparent) return;
     const s = this._src(c); if (!s) return; const sw = s.videoWidth || s.naturalWidth, sh = s.videoHeight || s.naturalHeight; if (!sw) return;
-    const k = Math.max(this.w / sw, this.h / sh) * 1.2, x = this.x; x.save(); x.filter = 'blur(' + (22 * this._u()).toFixed(2) + 'px) brightness(.55)';
+    const k = Math.max(this.w / sw, this.h / sh) * 1.2, x = this.x; x.save(); const amt = this.p.bg.blur == null ? 22 : this.p.bg.blur; /* F159: 0 to 60 */ x.filter = 'blur(' + (amt * this._u()).toFixed(2) + 'px) brightness(.55)';
     x.drawImage(s, (this.w - sw * k) / 2, (this.h - sh * k) / 2, sw * k, sh * k); x.restore();
   };
   /* chroma key / cutout: work on a (possibly downscaled) copy of the frame so the original element stays untouched */

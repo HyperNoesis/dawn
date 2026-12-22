@@ -383,6 +383,7 @@
         sect('Custom size'), h('div', { class: 'row', style: 'display:flex;gap:8px;align-items:center' }, wI, h('span', null, '×'), hI, apply), h('p', { class: 'mut small' }, 'Sets the shape of the canvas. Pick the quality when you export.'),
         sect('Background'), chips([['blur', 'Blur'], ['color', 'Solid'], ['gradient', 'Gradient']], bg.type, (v) => edit(() => { S.p.bg.type = v; if (v === 'gradient' && !S.p.bg.color2) { S.p.bg.color2 = COLORS[2]; S.p.bg.angle = 180; } })),
         h('p', { class: 'mut small' }, bg.type === 'gradient' ? 'Start colour' : 'Colour'), swatches(bg.color, (v) => edit(() => { S.p.bg.color = v || '#000000'; if (S.p.bg.type !== 'gradient') S.p.bg.type = 'color'; })));
+      if (bg.type === 'blur') body.append(slider('Blur amount', 0, 60, 1, () => (S.p.bg.blur == null ? 22 : S.p.bg.blur), (v) => { S.p.bg.blur = v; }, (v) => Math.round(v)));
       if (bg.type === 'gradient') body.append(h('p', { class: 'mut small' }, 'End colour'), swatches(bg.color2 || COLORS[2], (v) => edit(() => { S.p.bg.color2 = v || COLORS[0]; })), slider('Angle', 0, 360, 5, () => (S.p.bg.angle === undefined ? 180 : S.p.bg.angle), (v) => { S.p.bg.angle = v; }, (v) => Math.round(v) + '°'));
     }
   };
