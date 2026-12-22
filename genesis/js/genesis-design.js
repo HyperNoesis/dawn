@@ -1,9 +1,8 @@
 /* Genesis Appearance Studio — persistent, user-controlled themes */
 (()=>{'use strict';
  const root=document.documentElement, KEY='genesis.appearance.v1';
- /* Spec section 8: capture and edit workspaces default to charcoal so footage reads true; Home and Library stay light. A saved choice wins. */
- const workspace=/\/(studio|editor-pro|mix)(\.html)?$/.test(location.pathname);
- const defaults={mode:workspace?'dark':'light',accent:'amber',style:'atelier',density:'creator'};
+ /* One charcoal theme by default on every screen; a saved choice wins. */
+  const defaults={mode:'dark',accent:'amber',style:'atelier',density:'creator'};
  let state={...defaults};
  try{state={...defaults,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch{}
  if(!['system','dark','light'].includes(state.mode))state.mode=defaults.mode;

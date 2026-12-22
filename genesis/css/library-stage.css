@@ -1,0 +1,29 @@
+/* Library in the app's colour language: one colour per kind, newest item first and biggest. Paint and layout only. */
+body .bar h1{font-size:1.4rem;letter-spacing:-.02em;flex:none;overflow:visible}
+@media(min-width:720px){body .bar h1{font-size:1.9rem}}
+body .filters .chip{border-radius:999px!important;min-height:44px;padding:0 16px!important;--c:#d2a862}
+body .filters .chip[data-f="project"]{--c:#a78bfa}
+body .filters .chip[data-f^="export"]{--c:#3ddc97}
+body .filters .chip[data-f^="room"]{--c:#5b8cff}
+body .filters .chip:is([data-f="audio"],[data-f^="mix"]){--c:#ff7a50}
+body .filters .chip:is([data-f="take"],[data-f="project"],[data-f^="export"],[data-f^="room"],[data-f="audio"],[data-f^="mix"])::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--c);margin-right:7px;vertical-align:1px}
+body .filters .chip[aria-pressed="true"]{border-color:var(--c)!important;color:var(--c)!important;background:color-mix(in srgb,var(--c) 14%,transparent)!important}
+
+body .grid .card{border-radius:18px!important;overflow:hidden}
+body .grid .kind{background:#d2a862!important;color:#17120a!important;border:0!important;font-weight:700}
+body .grid .kind.project{background:#a78bfa!important}
+body .grid .kind[class*="export"]{background:#3ddc97!important}
+body .grid .kind.room{background:#5b8cff!important;color:#06102a!important}
+body .grid .kind[class*="mix"]{background:#ff7a50!important}
+body .grid:not(.as-list) .card:first-child:nth-last-child(n+2){grid-column:1/-1}
+body .grid:not(.as-list) .card:first-child:nth-last-child(n+2) .thumb{aspect-ratio:16/9}
+body .grid:not(.as-list) .meta{flex-wrap:wrap}
+body .grid:not(.as-list) .meta .nm{flex:1 0 100%}
+body .grid .meta .ibtn{border-radius:12px;background:rgba(128,128,128,.12)!important}
+body .grid:not(.as-list) .meta .ibtn{flex:1}
+body .grid .meta .ibtn[data-a="del"]{color:#ff6b6b!important}
+@media(min-width:900px){body .grid:not(.as-list) .card:first-child:nth-last-child(n+2){grid-column:span 2;grid-row:span 2}}
+
+body #empty:not([hidden]){margin:8px 0;padding:36px 18px;border-radius:24px;border:1px solid rgba(210,168,98,.35);background:radial-gradient(120% 90% at 50% 0,rgba(238,200,120,.18),transparent 65%)}
+body #empty h2{font-size:1.4rem}
+body .bar a[href^="studio"],body #empty .btn.key{background:linear-gradient(180deg,#eec878,#d2a862)!important;color:#17120a!important;border-color:transparent!important}
