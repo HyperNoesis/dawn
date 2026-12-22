@@ -538,6 +538,30 @@
     });
   }
 
+  /* F175 crop handles on the canvas: drag an edge of the selected clip to trim that side (writes the clip's crop, undoable) */
+  function initCropHandles() {
+    const sb = $('#selbox'); if (!sb || sb.querySelector('.cbh')) return;
+    ['l', 't', 'r', 'b'].forEach((edge) => { const d = document.createElement('i'); d.className = 'cbh'; d.dataset.edge = edge; sb.append(d);
+      d.addEventListener('pointerdown', (e) => {
+        e.stopPropagation(); const f = selClip(); if (!f) return; d.setPointerCapture(e.pointerId);
+        const c = f.c, snap = M.snap(S.p), c0 = Object.assign({ l: 0, t: 0, r: 0, b: 0 }, c.crop || {}), x0 = e.clientX, y0 = e.clientY, b0 = S.eng.boxes[c.id];
+        if (!b0) return; const a = -b0.r * Math.PI / 180; let moved = false;
+        d.onpointermove = (ev) => {
+          const dx = ev.clientX - x0, dy = ev.clientY - y0; const r = $('#cv').getBoundingClientRect(), k = S.eng.w / r.width;
+          const lx = (dx * Math.cos(a) - dy * Math.sin(a)) * k, ly = (dx * Math.sin(a) + dy * Math.cos(a)) * k;
+          const vis = 1 - c0.l - c0.r, visV = 1 - c0.t - c0.b; const nc = Object.assign({}, c0);
+          if (edge === 'l') nc.l = clamp(c0.l + lx / b0.w * vis, 0, 0.9 - c0.r);
+          if (edge === 'r') nc.r = clamp(c0.r - lx / b0.w * vis, 0, 0.9 - c0.l);
+          if (edge === 't') nc.t = clamp(c0.t + ly / b0.h * visV, 0, 0.9 - c0.b);
+          if (edge === 'b') nc.b = clamp(c0.b - ly / b0.h * visV, 0, 0.9 - c0.t);
+          moved = true; c.crop = nc; S.eng.renderAt(S.eng.t); queueSave();
+        };
+        d.onpointerup = d.onpointercancel = () => { d.onpointermove = d.onpointerup = d.onpointercancel = null; if (moved) { S.hist.push(snap); updUndo(); panelTick(); } };
+      });
+    });
+  }
+  initCropHandles();
+
   /* ---------- project list ---------- */
   async function renderHome() {
     $('#studio').hidden = true; const home = $('#home'); home.hidden = false; document.body.classList.remove('sheet-open');
