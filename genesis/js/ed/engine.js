@@ -236,6 +236,7 @@
     M.activeOf(this.p, ['adjust'], t).forEach((c) => this._adjust(c, t));
     M.activeOf(this.p, ['fx'], t).forEach((f) => { if (!f.target) this._fx(f, t); }); /* an effect pinned to one clip is drawn on that clip's layer above */
     M.activeOf(this.p, ['text'], t).forEach((c) => { if (c.type === 'text') this._text(c, t); else this._sticker(c, t); });
+    if (this.p.bar && root.EdBar) root.EdBar.draw(x, this.p.bar, t / (this.dur || M.duration(this.p)), w, h);
     { const wm = this.p.watermark, wa = wm && wm.enabled && this.assets[wm.assetId]; if (wa && wa.img && root.EdGraphics) root.EdGraphics.drawWatermark(this.x, wa.img, wm, this.w, this.h); } /* F508: always last, so it sits above everything */
     this.onDrew && this.onDrew();
   };
@@ -243,7 +244,7 @@
     this._nests = this._nests || new Map(); let n = this._nests.get(c.id);
     if (!n || n.out.cv.width !== this.w || n.out.cv.height !== this.h) { const w = this.w, h = this.h; n = { out: mk(w, h), L: [mk(w, h), mk(w, h)], T: mk(w, h), S: mk(w, h), G: mk(w, h), K: mk(w, h), A: null }; this._nests.set(c.id, n); }
     const keep = { p: this.p, cv: this.cv, x: this.x, L: this.L, T: this.T, S: this.S, G: this.G, K: this.K, A: this.A, boxes: this.boxes, onDrew: this.onDrew };
-    const v = root.EdEdit.view(this.p, c);
+    const v = root.EdEdit.view(this.p, c); delete v.bar; /* one bar per video, not per compound clip */
     Object.assign(this, { p: v, cv: n.out.cv, x: n.out.x, L: n.L, T: n.T, S: n.S, G: n.G, K: n.K, A: n.A, onDrew: null });
     try { this._draw(M.plan(v, t), t); } finally { n.A = this.A; Object.assign(this, keep); }
   };
