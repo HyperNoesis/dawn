@@ -455,3 +455,7 @@ All `[~]`: headless Chromium only, not a phone.
 - F153 Second-screen preview window (desktop).
 - Code: `js/ed/s62-logic.js`, `js/ed/s62-repair.js`; tests `tools/unit/s62.test.js`, `tests/editor_s62_repair_e2e.py`. Shell cache v366.
 - Rest of Phase 5 needs a model, paid generation, a GPU server or a team backend (F394, F470 (needs moderation and a sandbox design), F517, F528, F550 to F560, F567, F580, F606, F615, F616, F618). Phase gates 4.20 and 5.10 need a real phone.
+
+## 2026-12-22: Auto punch-in
+- New **Punch-in** tool (`js/ed/s63-punch.js`): zooms every other main-track shot (Subtle, Normal, Strong, Remove). Shots you already framed or animated are left alone. One undo step. It centres slightly high; it does not detect faces.
+- Tests: `tools/unit/s63-punch.test.js`, `tests/editor_s63_punch_e2e.py`. Headless Chromium only, not a phone. Shell cache v397.
