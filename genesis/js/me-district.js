@@ -31,4 +31,13 @@
   if (url) { status.textContent = 'Opens the game. You sign in there. The first visit can take a minute.'; }
   else { go.removeAttribute('href'); go.setAttribute('aria-disabled', 'true'); go.textContent = 'District opening soon'; status.textContent = 'The game server is not online yet. Light Hop below works now.'; }
   pick(0);
+  // The free server sleeps when idle: start waking it as soon as the District card is on screen.
+  if (url && 'IntersectionObserver' in window) {
+    var seen = new IntersectionObserver(function (entries) {
+      if (!entries.some(function (e) { return e.isIntersecting; })) return;
+      seen.disconnect();
+      fetch(url.replace(/\/$/, '') + '/health/live', { mode: 'no-cors', cache: 'no-store' }).catch(function () {});
+    });
+    seen.observe(box);
+  }
 })();
