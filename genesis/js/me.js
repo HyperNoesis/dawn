@@ -250,7 +250,8 @@
     try { if (navigator.share) await navigator.share({ text }); else { await navigator.clipboard.writeText(text); say('friendMsg', 'Copied. Paste it in any chat.'); } }
     catch (e) { if (e.name !== 'AbortError') say('friendMsg', 'Your username is @' + me.username); }
   });
-  if (friendsReady) friends();   // so a waiting request shows on the tab straight away
+  // The profiles table is what friends search, so it wins over the copy saved at sign-up.
+  if (cloud && !guest) myId().then((id) => rest('profiles?select=username&id=eq.' + id)).then((r) => r && r.ok ? r.json() : []).then((d) => { if (d[0] && d[0].username) { me.username = d[0].username; identity(); } }).catch(() => {}).then(() => { if (friendsReady) friends(); });   // then show any waiting request on the tab
 
   /* ---------- Light Hop ---------- */
   const G = window.VSLightHop, cv = $('gCanvas'), ctx = cv.getContext('2d');
