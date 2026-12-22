@@ -265,7 +265,7 @@ body.hx2 .hx-stage{container-type:size;aspect-ratio:auto;height:clamp(360px,62vh
 body.hx2 .hx-scene>span{top:0;bottom:auto;height:auto;width:max(100cqw,177.78cqh);transform:translateX(-50%) scale(1.22);transform-origin:50% 30%}
 body.hx2 .hx-pick .hx-scene{container-type:size}
 body.hx2 .hx-pick .hx-scene>span{transform:translateX(-50%) scale(1.45)}
-body.hx2 .hx .hx-scene img.who{filter:brightness(.95) saturate(.94) sepia(.07) drop-shadow(0 0 14px rgba(0,0,0,.38))}
+body.hx2 .hx .hx-scene img.who{filter:brightness(.95) saturate(.94) sepia(.07)}
 body.hx2 .hx-stage:after{height:38%}
 body.hx2 .hx-bar{padding:22px}
 body.hx2 .hx a.hx-rec{background:var(--sun);color:#17120a}
