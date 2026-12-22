@@ -1,7 +1,7 @@
 /* Genesis: The District on the Me page. The game needs its own live server; set its address in DISTRICT_URL (or VS.config.districtUrl). */
 (function () {
   'use strict';
-  var DISTRICT_URL = '';
+  var DISTRICT_URL = 'https://ile-app-1.onrender.com';
   var box = document.getElementById('districtHub');
   if (!box) return;
   var MODES = [
@@ -28,7 +28,7 @@
     list.appendChild(b);
   });
   var go = box.querySelector('.gd-enter'), status = box.querySelector('.gd-status');
-  if (url) { status.textContent = 'Opens the game. You sign in there.'; }
+  if (url) { status.textContent = 'Opens the game. You sign in there. The first visit can take a minute.'; }
   else { go.removeAttribute('href'); go.setAttribute('aria-disabled', 'true'); go.textContent = 'District opening soon'; status.textContent = 'The game server is not online yet. Light Hop below works now.'; }
   pick(0);
 })();
