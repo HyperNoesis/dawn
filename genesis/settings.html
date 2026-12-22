@@ -17,6 +17,7 @@
 <link rel="stylesheet" href="css/system-v3.css">
 <link rel="stylesheet" href="css/targets-v3.css"><link rel="stylesheet" href="css/settings-v3.css"><link rel="stylesheet" href="css/states.css">
 <style>.set-layout{visibility:hidden}body.set-ready .set-layout{visibility:visible}</style>
+<link rel="stylesheet" href="css/pages-stage.css">
 </head>
 <body>
   <div class="app-shell">
@@ -82,7 +83,7 @@
           <section class="settings-section" id="set-storage" aria-labelledby="h-storage">
             <h2 id="h-storage">Storage</h2>
             <div class="settings-row">
-              <div><div class="set-t">Recordings</div><div class="set-d" id="storageNote">Saved on this device via IndexedDB. No server copy exists yet.</div></div>
+              <div><div class="set-t">Recordings</div><div class="set-d" id="storageNote">Saved on this device only. Back up the ones you care about.</div></div>
               <a class="btn ghost" href="library.html">Open Library</a><svg class="set-chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
             </div>
             <div class="settings-row">
@@ -179,14 +180,14 @@
       });
 
       // Cloud vs local account copy — same real/local switch as elsewhere.
-      const isCloud = window.VS.auth.mode === 'supabase';
+      const isCloud = window.VS.auth.mode === 'supabase' && !user.guest;
       document.getElementById('setSub').textContent = isCloud
         ? 'Cloud account, works across any device you sign in on.'
         : (user.guest ? 'You are using Genesis as a guest. Everything stays on this device.' : 'Local account, stored on this device only.');
       document.body.classList.add('set-ready');
       document.getElementById('storageNote').textContent = window.VS.storage.mode === 'supabase'
         ? 'Synced to your account in the cloud, reachable from any device.'
-        : 'Saved on this device via IndexedDB. No server copy exists yet.';
+        : 'Saved on this device only. Back up the ones you care about.';
       // Local accounts verify a change with the current password (there's no
       // separate session to trust); Supabase's session is already the
       // verification, so that field would just be friction.

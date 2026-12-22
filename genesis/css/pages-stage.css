@@ -1,0 +1,26 @@
+/* Settings, Plans and Mix in the app's colour language. Paint and layout only. */
+body .settings-section{border-radius:20px!important}
+body .settings-section .honesty-note{background:none!important;padding:0!important;margin:6px 0 0!important;font-size:.8rem;opacity:.72}
+body .set-chev{display:none}
+body .set-nav a{border-radius:999px;min-height:44px;display:inline-flex;align-items:center;white-space:nowrap}
+body .set-main .settings-section h2::before{content:"";display:inline-block;width:10px;height:10px;border-radius:4px;background:var(--c,#d2a862);margin-right:10px}
+#set-appearance{--c:#a78bfa}#set-studio{--c:#ff7a50}#set-security{--c:#3ddc97}#set-storage{--c:#5b8cff}#set-account{--c:#ff6b6b}#set-diagnostics{--c:#8a9096}
+
+/* Plans: Pro first and lit, one name per card */
+body .sub-toggle{display:grid!important;grid-template-columns:1fr 1fr;width:100%;box-sizing:border-box}
+body .sub-card:has(.sub-badge){order:-1;border:1px solid #d2a862!important;background:radial-gradient(120% 70% at 50% 0,rgba(238,200,120,.2),transparent 70%)!important}
+body .sub-card .sub-badge{display:none}
+body .sub-card h3{font-size:1.2rem}
+body .sub-card:has(.sub-badge) h3,body .sub-card:has(.sub-badge) .sub-price{color:#eec878}
+body .sub-card:not(:has(.sub-badge)) .sub-price{display:none}
+body .sub-card ul{list-style:none;padding:0}
+body .sub-card li::before{content:"\2713";color:#3ddc97;font-weight:800;margin-right:10px}
+body .sub-card .btn{min-height:50px}
+
+/* Mix: each track has its own colour */
+main.mix #lanes>*{border-radius:18px;border-left:4px solid #3ddc97}
+main.mix #lanes>*:nth-child(4n+2){border-left-color:#5b8cff}
+main.mix #lanes>*:nth-child(4n+3){border-left-color:#a78bfa}
+main.mix #lanes>*:nth-child(4n){border-left-color:#ff7a50}
+main.mix .dock #play{background:linear-gradient(180deg,#eec878,#d2a862)!important;color:#17120a!important}
+main.mix #empty:not([hidden]){margin:16px;padding:32px 18px;border-radius:24px;border:1px solid rgba(61,220,151,.3);background:radial-gradient(120% 90% at 50% 0,rgba(61,220,151,.14),transparent 65%)}
