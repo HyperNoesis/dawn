@@ -31,6 +31,33 @@
     return { x: (sw - w) / 2, y: (sh - h) / 2, w, h };
   }
 
+  /** Pure. 'contain' when filling the box would cut off more than an eighth of the picture. */
+  function fitFor(pictureRatio, boxRatio) {
+    if (!(pictureRatio > 0) || !(boxRatio > 0)) return 'cover';
+    return Math.min(pictureRatio, boxRatio) / Math.max(pictureRatio, boxRatio) < 0.875 ? 'contain' : 'cover';
+  }
+
+  /**
+   * Pure. Chooses between the fast model (xs) and the better one (small). Fed once a second with the finished
+   * frames per second; returns the model to switch to, or null. After one retreat it stays on the fast model.
+   */
+  function governor() {
+    let tier = 'xs', good = 0, bad = 0, wait = 4, done = false;
+    return function step(fps, inputFps, running) {
+      if (done || !running) { good = bad = 0; return null; }
+      if (wait > 0) { wait--; return null; }
+      const target = Math.max(5, Math.min(30, inputFps || 30));
+      if (tier === 'xs') {
+        good = fps >= target * 0.85 ? good + 1 : 0;
+        if (good >= 6) { tier = 'small'; good = 0; wait = 4; return tier; }
+      } else {
+        bad = fps < target * 0.67 ? bad + 1 : 0;
+        if (bad >= 4) { tier = 'xs'; done = true; return tier; }
+      }
+      return null;
+    };
+  }
+
   const imageCache = new Map();
   async function sceneImage(id, custom) {
     if (custom) return custom;
@@ -101,10 +128,26 @@
         this.info = info; this.stream = stream; this.bgKey = bg.key;
         // frames queued before the model was ready may be the plain camera: skip them
         for (let i = 0; i < 3; i++) if (!(await this.nextFrame(5000))) return false;
+        // Left on automatic and started on the fast model: move up when this device has speed to spare.
+        if ((!tier || tier === 'auto') && info.preset === 'xs') this._govern(pipe, gen);
         return true;
       })();
       this._starting = run.catch((e) => { if (gen === this._gen) { const errs = this.errors.slice(); this.stop(); this.errors = errs; } throw e; }).finally(() => { if (gen === this._gen) this._starting = null; });
       return this._starting;
+    }
+    _govern(pipe, gen) {
+      const step = governor();
+      let busy = false;
+      this._timer = setInterval(async () => {
+        if (gen !== this._gen || busy) return;
+        busy = true;
+        try {
+          const st = await pipe.getStats();
+          const next = gen === this._gen && st ? step(st.fps, st.inputFps, st.status === 'running' && !root.document.hidden) : null;
+          if (next) { await pipe.setPreset(next); if (gen === this._gen) this.info = Object.assign({}, this.info, { preset: next }); }
+        } catch (e) { this.errors.push('quality switch: ' + (e && e.message || e)); }   // the current model keeps running
+        busy = false;
+      }, 1000);
     }
     _onError(e) {
       const msg = '[' + (e && e.type) + (e && e.fatal ? ' FATAL' : '') + '] ' + ((e && e.message) || '');
@@ -134,7 +177,7 @@
       v.style.cssText = 'position:absolute;object-fit:cover;opacity:1;pointer-events:none;background:#000;';
       v.style.setProperty('display', 'block', 'important'); v.style.setProperty('visibility', 'visible', 'important');
       afterEl.insertAdjacentElement('afterend', v);
-      const fit = () => { v.style.left = afterEl.offsetLeft + 'px'; v.style.top = afterEl.offsetTop + 'px'; v.style.width = afterEl.offsetWidth + 'px'; v.style.height = afterEl.offsetHeight + 'px'; v.style.borderRadius = getComputedStyle(afterEl).borderRadius; };
+      const fit = () => { this._after = afterEl; v.style.left = afterEl.offsetLeft + 'px'; v.style.top = afterEl.offsetTop + 'px'; v.style.width = afterEl.offsetWidth + 'px'; v.style.height = afterEl.offsetHeight + 'px'; v.style.borderRadius = getComputedStyle(afterEl).borderRadius; };
       fit();
       if (root.ResizeObserver) { this._ro = new root.ResizeObserver(fit); this._ro.observe(afterEl); this._ro.observe(afterEl.parentElement); }
       v.play().catch(() => {});
@@ -145,6 +188,13 @@
       const kx = v.videoWidth / vw, ky = v.videoHeight / vh, n = (a) => Math.max(0, Math.round(a)) + 'px';
       const box = 'inset(' + [n(crop.sy * ky), n((vw - crop.sx - crop.sw) * kx), n((vh - crop.sy - crop.sh) * ky), n(crop.sx * kx)].join(' ') + ')';
       if (box !== v.style.objectViewBox) v.style.objectViewBox = box;
+      const el = this._after; if (!el || !el.offsetHeight) return;
+      const how = fitFor(crop.sw / crop.sh, el.offsetWidth / el.offsetHeight);
+      if (how === this._how) return;
+      this._how = how;
+      v.style.objectFit = how;
+      // Studio's own canvases (preview with titles, drawing, guides) must line up with the video.
+      for (const c of el.parentElement.querySelectorAll('canvas')) c.style.setProperty('object-fit', how, 'important');
     }
     /** Hides the bare video while Studio's canvas (picture plus titles) is the preview. */
     cover(hidden) { if (this.video) this.video.style.opacity = hidden ? '0' : '1'; }
@@ -161,10 +211,11 @@
     async getStats() { try { return this.pipe ? await this.pipe.getStats() : null; } catch (_) { return null; } }
     stop() {
       this._gen++; this._starting = null;
+      clearInterval(this._timer); this._timer = null;
       if (this._ro) { try { this._ro.disconnect(); } catch (_) {} this._ro = null; }
       try { this.pipe && this.pipe.destroy(); } catch (_) {}
       if (this.video) { try { this.video.srcObject = null; this.video.remove(); } catch (_) {} }
-      this.pipe = null; this.video = null; this.stream = null; this.info = null; this.bgKey = null; this.fatal = null; this.errors = []; this.frames = 0; this._bgBusy = false;
+      this.pipe = null; this.video = null; this.stream = null; this.info = null; this.bgKey = null; this.fatal = null; this.errors = []; this.frames = 0; this._bgBusy = false; this._how = null; this._after = null;
     }
   }
 
@@ -172,5 +223,5 @@
   LongpipeDirect.matteReason = matteReason;
   LongpipeDirect.coverRect = coverRect;
   LongpipeDirect.buildBackground = buildBackground;
-  if (typeof module !== 'undefined' && module.exports) module.exports = { matteReason, coverRect };
+  if (typeof module !== 'undefined' && module.exports) module.exports = { matteReason, coverRect, fitFor, governor };
 })(typeof window !== 'undefined' ? window : globalThis);
