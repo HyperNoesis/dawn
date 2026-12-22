@@ -1100,14 +1100,12 @@
     });
   }
 
-  // On a phone the picture takes the camera's own shape, so nothing gets blown up or cut off.
-  // A shape the person picked themselves is left alone.
+  // A phone held upright gets a big, tall picture. A camera that only gives a wide or square picture is shown at
+  // 4:5, which stays large without blowing the person up. A shape the person picked themselves is left alone.
   function matchCameraShape() {
     let picked = false; try { picked = localStorage.getItem('genesis.studio.shapePicked') === '1'; } catch (e) {}
     if (picked || !videoNativeW || !videoNativeH || !window.matchMedia('(max-width: 900px)').matches) return;
-    const r = videoNativeW / videoNativeH;
-    const off = (a) => Math.abs(Math.log(a.ratio / r));
-    compositionEngine.setAspect(window.VS.CompositionEngine.listAspects().slice().sort((a, b) => off(a) - off(b))[0].id);
+    compositionEngine.setAspect(videoNativeH > videoNativeW ? '9:16' : '4:5');
     renderAspectSegControl();
   }
   function setCanvasSize(mode) {
@@ -1115,6 +1113,7 @@
     const maxDim = Math.max(preset.width, preset.height);
     const frame = compositionEngine.computeFrame(videoNativeW || preset.width, videoNativeH || preset.height, maxDim);
     outW = frame.outW; outH = frame.outH;
+    const shell = document.getElementById('studioShell'); if (shell) shell.dataset.shape = compositionEngine.aspectId;
     // els.canvas itself is NEVER resized from here once transferControlToOffscreen()
     // has run — the DOM spec throws if you try ("Cannot resize canvas after call to
     // transferControlToOffscreen()"). Its CSS already fills the preview box at 100%
@@ -2163,6 +2162,34 @@
   // ---- Longpipe Direct (js/providers/longpipe-direct.js): the default route. Longpipe draws the finished picture;
   // Studio adds overlays. The matte route below is used only while a feature that needs the cut-out is on.
   const longpipeDirect = new window.VS.LongpipeDirect();
+  // The offer of a better model: nothing changes unless the person taps "Switch now".
+  let qualityCard = null;
+  function closeQualityCard() { if (qualityCard) qualityCard.remove(); qualityCard = null; }
+  function showQualityCard(text, buttons) {
+    closeQualityCard();
+    const host = els.canvas && els.canvas.parentElement; if (!host) return;
+    const card = qualityCard = document.createElement('div'); card.className = 'quality-offer'; card.setAttribute('role', 'status');
+    const p = card.appendChild(document.createElement('p')); p.textContent = text;
+    const row = card.appendChild(document.createElement('div'));
+    for (const [label, run] of buttons) {
+      const b = row.appendChild(document.createElement('button')); b.type = 'button'; b.textContent = label;
+      b.addEventListener('click', () => run(b));
+    }
+    host.appendChild(card);
+  }
+  longpipeDirect.isBusy = () => liveActive || !!(recorder && recorder.state !== 'inactive');
+  longpipeDirect.onGone = closeQualityCard;
+  longpipeDirect.onBack = () => { showQualityCard('That was too heavy for this phone, so we switched back.', [['OK', closeQualityCard]]); };
+  longpipeDirect.onOffer = (accept, dismiss) => {
+    showQualityCard('Your phone can handle our next version, with a more accurate cut-out.', [
+      ['Not now', () => { dismiss(); closeQualityCard(); }],
+      ['Switch now', async (b) => {
+        b.disabled = true; b.textContent = 'Switching\u2026';
+        try { await accept(); closeQualityCard(); }
+        catch (e) { showQualityCard('Could not switch. Your picture is unchanged.', [['OK', closeQualityCard]]); }
+      }],
+    ]);
+  };
   let lpRoute = null;
   function wantedMatteReason() {
     return null;   // Longpipe direct is the only route: the cut-out (segmentation) route is switched off
@@ -2205,8 +2232,7 @@
     try {
       if (!longpipeDirect.active(stream)) {
         if (els.previewHint) els.previewHint.textContent = 'Starting\u2026';
-        let tier = 'auto'; try { tier = localStorage.getItem('vs_longpipe_tier') || 'auto'; } catch (e) {}
-        if (!(await longpipeDirect.start(stream, tier, directBackground(crop))) || myLoop !== loopToken) { if (myLoop === loopToken) scheduleNext(); return; }
+        if (!(await longpipeDirect.start(stream, 'auto', directBackground(crop))) || myLoop !== loopToken) { if (myLoop === loopToken) scheduleNext(); return; }
       }
       longpipeDirect.setBackground(directBackground(crop));
       if (!(await longpipeDirect.nextFrame()) || myLoop !== loopToken) { if (myLoop === loopToken) scheduleNext(); return; }

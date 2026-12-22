@@ -1,0 +1,15 @@
+'use strict';
+const assert = require('assert');
+const { fitFor, advisor } = require('../../js/providers/longpipe-direct.js');
+assert.strictEqual(fitFor(9 / 16, 0.56), 'cover');
+assert.strictEqual(fitFor(1, 0.56), 'contain');
+const run = (a, tier, fps, n) => { const out = []; for (let i = 0; i < n; i++) { const r = a(tier, fps, 30, true); if (r) out.push(r); } return out; };
+assert.deepStrictEqual(run(advisor(), 'xs', 29, 40), [{ offer: 'small' }], 'a fast phone is asked once');
+assert.deepStrictEqual(run(advisor(), 'small', 30, 40), [{ offer: 'medium' }]);
+assert.deepStrictEqual(run(advisor(), 'medium', 30, 40), [], 'large is never offered');
+assert.deepStrictEqual(run(advisor(), 'xs', 14, 60), [], 'a busy phone is not asked');
+let a = advisor(); a.dismiss(); assert.deepStrictEqual(run(a, 'xs', 30, 40), [], '"Not now" holds');
+a = advisor(); run(a, 'xs', 30, 20); a.accepted('xs');
+assert.deepStrictEqual(run(a, 'small', 29, 30), [], 'stays switched while it keeps up');
+assert.deepStrictEqual(run(a, 'small', 10, 30), [{ back: 'xs' }], 'goes back when it cannot');
+console.log('longpipe fit + advisor: ok');

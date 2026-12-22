@@ -106,3 +106,19 @@ html,body{background:#0b0b0c}
   #studioShell.sheet-open #prompterBody{font-size:15px!important}
   #studioShell.sheet-open #prompter{padding:6px 8px!important}
 }
+
+.quality-offer{position:absolute;left:10px;right:10px;bottom:10px;z-index:32;margin:0 auto;max-width:360px;padding:14px;border-radius:16px;background:rgba(14,12,9,.94);border:1px solid rgba(212,170,98,.45);color:#f4ead6;font:500 13px/1.45 system-ui,sans-serif;text-align:center}
+.quality-offer p{margin:0 0 10px}
+.quality-offer div{display:flex;gap:8px;justify-content:center}
+.quality-offer button{min-height:44px;padding:0 18px;border-radius:12px;border:1px solid rgba(212,170,98,.4);background:transparent;color:inherit;font:600 13px system-ui,sans-serif;cursor:pointer}
+.quality-offer button:last-child{background:#d4aa62;border-color:#d4aa62;color:#17130c}
+.quality-offer button:disabled{opacity:.6}
+
+/* A phone held upright: the picture runs edge to edge and the room choices float on it. */
+@media (max-width:900px) and (orientation:portrait){
+  html body #studioShell[data-shape]:not(.sheet-open) .preview-area{padding:0 !important;margin-bottom:-77px !important}
+  html body #studioShell[data-shape]:not(.sheet-open) #previewFrame{width:100% !important;height:100% !important;max-height:none !important;aspect-ratio:auto !important;margin:0 !important;border:0 !important;border-radius:0 !important}
+  html body #studioShell[data-shape]:not(.sheet-open) #atRooms{position:relative;z-index:20;background:linear-gradient(transparent,rgba(0,0,0,.72))}
+  html body #studioShell[data-shape]:not(.sheet-open) .quality-offer{bottom:88px}
+}
+#studioShell .quality-offer button:last-child{background:#d4aa62 !important;border-color:#d4aa62 !important;color:#17130c !important}

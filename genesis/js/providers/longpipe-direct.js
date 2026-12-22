@@ -37,25 +37,36 @@
     return Math.min(pictureRatio, boxRatio) / Math.max(pictureRatio, boxRatio) < 0.875 ? 'contain' : 'cover';
   }
 
+  // A model picked on an earlier visit never carries over: Studio always starts on automatic, like Longpipe's own demo.
+  try { root.localStorage.removeItem('vs_longpipe_tier'); } catch (_) {}
+
+  // The better model offered above each one. 'large' is too heavy to offer.
+  const NEXT = { xs: 'small', small: 'medium' };
+
   /**
-   * Pure. Chooses between the fast model (xs) and the better one (small). Fed once a second with the finished
-   * frames per second; returns the model to switch to, or null. After one retreat it stays on the fast model.
+   * Pure. Fed once a second with the finished frames per second. Says when to OFFER a better model (it never switches
+   * on its own), and after the person has switched, when to go back because the device cannot keep up.
    */
-  function governor() {
-    let tier = 'xs', good = 0, bad = 0, wait = 4, done = false;
-    return function step(fps, inputFps, running) {
-      if (done || !running) { good = bad = 0; return null; }
-      if (wait > 0) { wait--; return null; }
+  function advisor() {
+    let good = 0, bad = 0, wait = 5, from = null, closed = false;
+    const step = function (tier, fps, inputFps, running) {
+      if (!running || wait > 0) { good = bad = 0; if (running) wait--; return null; }
       const target = Math.max(5, Math.min(30, inputFps || 30));
-      if (tier === 'xs') {
-        good = fps >= target * 0.85 ? good + 1 : 0;
-        if (good >= 6) { tier = 'small'; good = 0; wait = 4; return tier; }
-      } else {
+      if (from) {
         bad = fps < target * 0.67 ? bad + 1 : 0;
-        if (bad >= 4) { tier = 'xs'; done = true; return tier; }
+        if (bad < 5) return null;
+        const back = from; from = null; closed = true; return { back };
       }
-      return null;
+      if (closed || !NEXT[tier]) return null;
+      good = fps >= target * 0.85 ? good + 1 : 0;
+      if (good < 8) return null;
+      closed = true; return { offer: NEXT[tier] };
     };
+    step.accepted = (previous) => { from = previous; bad = 0; wait = 5; closed = true; };
+    step.dismiss = () => { closed = true; };
+    // A restarted camera is on automatic again: someone who had switched may be asked again.
+    step.restart = () => { if (from) { from = null; closed = false; } good = bad = 0; wait = 5; };
+    return step;
   }
 
   const imageCache = new Map();
@@ -128,24 +139,30 @@
         this.info = info; this.stream = stream; this.bgKey = bg.key;
         // frames queued before the model was ready may be the plain camera: skip them
         for (let i = 0; i < 3; i++) if (!(await this.nextFrame(5000))) return false;
-        // Left on automatic and started on the fast model: move up when this device has speed to spare.
-        if ((!tier || tier === 'auto') && info.preset === 'xs') this._govern(pipe, gen);
+        if (!tier || tier === 'auto') this._watch(pipe, gen);
         return true;
       })();
       this._starting = run.catch((e) => { if (gen === this._gen) { const errs = this.errors.slice(); this.stop(); this.errors = errs; } throw e; }).finally(() => { if (gen === this._gen) this._starting = null; });
       return this._starting;
     }
-    _govern(pipe, gen) {
-      const step = governor();
+    _watch(pipe, gen) {
+      // one advisor per page, so "Not now" holds after the camera restarts
+      const step = this._advisor || (this._advisor = advisor());
+      step.restart();
       let busy = false;
+      const swap = async (tier) => { await pipe.setPreset(tier); if (gen === this._gen) this.info = Object.assign({}, this.info, { preset: tier }); };
       this._timer = setInterval(async () => {
         if (gen !== this._gen || busy) return;
         busy = true;
         try {
           const st = await pipe.getStats();
-          const next = gen === this._gen && st ? step(st.fps, st.inputFps, st.status === 'running' && !root.document.hidden) : null;
-          if (next) { await pipe.setPreset(next); if (gen === this._gen) this.info = Object.assign({}, this.info, { preset: next }); }
-        } catch (e) { this.errors.push('quality switch: ' + (e && e.message || e)); }   // the current model keeps running
+          const say = gen === this._gen && st ? step(st.preset, st.fps, st.inputFps, st.status === 'running' && !root.document.hidden && !(this.isBusy && this.isBusy())) : null;
+          if (say && say.back) { await swap(say.back); if (this.onBack) this.onBack(); }
+          if (say && say.offer && this.onOffer) {
+            const previous = st.preset;
+            this.onOffer(async () => { await swap(say.offer); step.accepted(previous); }, () => step.dismiss());
+          }
+        } catch (e) { this.errors.push('quality: ' + (e && e.message || e)); }   // the current model keeps running
         busy = false;
       }, 1000);
     }
@@ -212,6 +229,7 @@
     stop() {
       this._gen++; this._starting = null;
       clearInterval(this._timer); this._timer = null;
+      if (this.onGone) this.onGone();
       if (this._ro) { try { this._ro.disconnect(); } catch (_) {} this._ro = null; }
       try { this.pipe && this.pipe.destroy(); } catch (_) {}
       if (this.video) { try { this.video.srcObject = null; this.video.remove(); } catch (_) {} }
@@ -223,5 +241,5 @@
   LongpipeDirect.matteReason = matteReason;
   LongpipeDirect.coverRect = coverRect;
   LongpipeDirect.buildBackground = buildBackground;
-  if (typeof module !== 'undefined' && module.exports) module.exports = { matteReason, coverRect, fitFor, governor };
+  if (typeof module !== 'undefined' && module.exports) module.exports = { matteReason, coverRect, fitFor, advisor };
 })(typeof window !== 'undefined' ? window : globalThis);
