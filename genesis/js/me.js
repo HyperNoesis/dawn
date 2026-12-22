@@ -140,6 +140,7 @@
       const act = (label, fn) => { const b = el('button', '', label); b.type = 'button'; b.addEventListener('click', fn); box.appendChild(b); };
       if (mine) act('Delete', async () => { const r = await rest('greenroom_messages?id=eq.' + m.id, { method: 'DELETE' }).catch(() => null); if (r && r.ok) load(); else say('chatMsg', 'Could not delete. Try again.', true); });
       else {
+        act('Add friend', async () => say('chatMsg', ...await ask('friend_request', { p_other: m.user_id })));
         act('Report', async () => { const r = await rest('greenroom_reports', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ message_id: m.id }) }).catch(() => null); const ok = r && (r.ok || r.status === 409); say('chatMsg', ok ? 'Reported. Thank you.' : 'Could not report. Try again.', !ok); });
         act('Hide person', () => { set(HIDE, JSON.stringify(hidden().concat(m.user_id))); say('chatMsg', 'Hidden on this device.'); load(); });
       }
@@ -178,6 +179,78 @@
     } catch (err) { say('chatMsg', err.message === 'Failed to fetch' ? 'Not sent. Check your network and try again.' : err.message, true); }
     $('chatSend').disabled = false;
   });
+
+  /* ---------- Friends ---------- */
+  const ANSWER = { sent: 'Request sent.', friends: 'You are now friends.', already: 'Already sent, or already friends.', not_found: 'No one has that username. Check the spelling.', self: 'That is your own username.', limit: 'Too many requests waiting. Cancel some first.' };
+  let friendsReady = cloud && !guest;
+  const rpc = (fn, args) => rest('rpc/' + fn, { method: 'POST', body: JSON.stringify(args || {}) });
+  async function ask(fn, args) {   // returns [message, isProblem]
+    try {
+      const r = await rpc(fn, args); if (!r || !r.ok) throw 0;
+      const code = await r.json(); friends();
+      return [ANSWER[code] || 'Done.', !['sent', 'friends'].includes(code)];
+    } catch (e) { return ['That did not work. Check your network and try again.', true]; }
+  }
+  function note(text, label, go) {
+    const box = $('friendList'); box.textContent = '';
+    const d = el('div', 'me-empty'); d.appendChild(el('span', '', text));
+    if (label) { const a = el(typeof go === 'string' ? 'a' : 'button', 'me-btn', label); if (typeof go === 'string') a.href = go; else { a.type = 'button'; a.addEventListener('click', go); } d.appendChild(a); }
+    box.appendChild(d);
+  }
+  function person(f) {
+    const li = el('li'), id = el('span', 'me-who');
+    li.appendChild(el('i', 'me-face', (f.name || '?').trim().charAt(0).toUpperCase()));
+    id.appendChild(el('b', '', f.name || 'Creator'));
+    id.appendChild(el('small', '', (f.username ? '@' + f.username : '') + (f.state === 'outgoing' ? ' · waiting for reply' : '')));
+    li.appendChild(id);
+    const btn = (label, fn, cls) => { const b = el('button', 'me-btn ' + (cls || ''), label); b.type = 'button'; b.addEventListener('click', async () => { b.disabled = true; try { const r = await rpc(fn, { p_other: f.other_id }); if (!r || !r.ok) throw 0; say('friendMsg', ''); await friends(); } catch (e) { b.disabled = false; say('friendMsg', 'That did not work. Try again.', true); } }); li.appendChild(b); };
+    if (f.state === 'incoming') { btn('Accept', 'friend_accept', 'me-btn--people'); btn('Decline', 'friend_remove'); }
+    else if (f.state === 'outgoing') btn('Cancel', 'friend_remove');
+    else {   // removing a friend takes two taps
+      const b = el('button', 'me-btn', 'Remove'); b.type = 'button';
+      b.addEventListener('click', async () => { if (b.textContent === 'Remove') { b.textContent = 'Tap to confirm'; return; } const r = await rpc('friend_remove', { p_other: f.other_id }).catch(() => null); if (r && r.ok) friends(); else say('friendMsg', 'That did not work. Try again.', true); });
+      li.appendChild(b);
+    }
+    return li;
+  }
+  async function friends() {
+    const form = $('friendForm');
+    form.hidden = true; $('friendShare').hidden = true;
+    if (guest) return note('Friends need an account, so people can find you.', 'Create an account', 'auth.html?next=me.html');
+    if (!friendsReady) return note('Friends are not available on this copy of Genesis yet.');
+    try {
+      const r = await rpc('friend_list');
+      if (!r) return note('Sign in again to see your friends.', 'Sign in', 'auth.html?next=me.html');
+      if (r.status === 404) { friendsReady = false; return note('Friends are not switched on yet. The Genesis team needs to finish setting it up.'); }
+      if (!r.ok) throw 0;
+      const list = await r.json();
+      form.hidden = false; $('friendShare').hidden = !me.username;
+      const waiting = list.filter((f) => f.state === 'incoming').length;
+      $('friendBadge').textContent = waiting; $('friendBadge').hidden = !waiting;
+      if (!list.length) return note(me.username ? 'No friends yet. Add someone by username, or share yours.' : 'No friends yet. Set your username with Edit profile on the You tab, so friends can add you.');
+      const box = $('friendList'); box.textContent = '';
+      [['incoming', 'Wants to be friends'], ['friend', 'Friends'], ['outgoing', 'Sent']].forEach(([state, title]) => {
+        const some = list.filter((f) => f.state === state); if (!some.length) return;
+        const ul = el('ul', 'me-list me-people'); some.forEach((f) => ul.appendChild(person(f)));
+        box.append(el('h3', '', title), ul);
+      });
+    } catch (e) { note('Could not load friends. Check your network.', 'Try again', friends); }
+  }
+  $('friendForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const u = $('friendIn').value.trim().replace(/^@+/, '').toLowerCase();
+    if (!/^[a-z0-9_]{3,20}$/.test(u)) return say('friendMsg', 'Type a username: 3 to 20 letters, numbers or underscore.', true);
+    $('friendSend').disabled = true;
+    const [text, bad] = await ask('friend_add', { p_username: u });
+    say('friendMsg', text, bad); if (!bad) $('friendIn').value = '';
+    $('friendSend').disabled = false;
+  });
+  $('friendShare').addEventListener('click', async () => {
+    const text = 'Add me on Genesis: @' + me.username;
+    try { if (navigator.share) await navigator.share({ text }); else { await navigator.clipboard.writeText(text); say('friendMsg', 'Copied. Paste it in any chat.'); } }
+    catch (e) { if (e.name !== 'AbortError') say('friendMsg', 'Your username is @' + me.username); }
+  });
+  if (friendsReady) friends();   // so a waiting request shows on the tab straight away
 
   /* ---------- Light Hop ---------- */
   const G = window.VSLightHop, cv = $('gCanvas'), ctx = cv.getContext('2d');
@@ -239,18 +312,19 @@
   window.addEventListener('resize', fit);
 
   /* ---------- Tabs ---------- */
-  const names = ['you', 'chat', 'play'];
+  const names = ['you', 'friends', 'chat', 'play'];
   function show(name, focus) {
     names.forEach((n) => { const on = n === name, t = $('t-' + n); t.setAttribute('aria-selected', on); t.tabIndex = on ? 0 : -1; $('p-' + n).hidden = !on; if (on && focus) t.focus(); });
     history.replaceState(null, '', name === 'you' ? location.pathname + location.search : '#' + name);
     $('mainContent').classList.toggle('on-stage', name !== 'you');
     window.scrollTo(0, 0);
+    if (name === 'friends') friends();
     if (name === 'chat') openChat(); else clearInterval(timer);
     if (name === 'play') fit(); else pause();
   }
   names.forEach((n, i) => {
     $('t-' + n).addEventListener('click', () => show(n));
-    $('t-' + n).addEventListener('keydown', (e) => { const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (d) { e.preventDefault(); show(names[(i + d + 3) % 3], true); } });
+    $('t-' + n).addEventListener('keydown', (e) => { const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (d) { e.preventDefault(); show(names[(i + d + names.length) % names.length], true); } });
   });
   show(names.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'you');
 })();

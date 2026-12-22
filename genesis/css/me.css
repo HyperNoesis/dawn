@@ -78,3 +78,45 @@
   .me.on-stage .me-stage{margin-top:0}
 }
 .me.me .me-btn--key{background:var(--g-key)!important;border-color:var(--g-key)!important;color:var(--g-on-key)!important}
+
+/* ---- Colour: gold = act, teal = people, violet = play, red = danger. ---- */
+.me{--people:#0b6e63;--people-wash:#e0f3ef;--on-people:#fff;--play:#5b3fc4;--play-wash:#ede9fc}
+:root[data-theme="dark"] .me{--people:#5fd3c2;--people-wash:rgba(95,211,194,.14);--on-people:#06231f;--play:#b7a5ff;--play-wash:rgba(183,165,255,.16)}
+/* The mirror stays a dim dressing room in both themes, so the bulbs can glow. */
+.me-mirror{background:radial-gradient(120% 70% at 50% 0,#4a381c 0,#231c13 55%,#17130e 100%);border-color:#4a3a20;color:#fbf5e8;--soft:#cdbfa4}
+.me .me-mirror h2{color:#fbf5e8}
+.me .me-mirror :is(.me-handle,.me-lit,.me-note){color:#cdbfa4}
+.me .me-mirror .me-line{color:#f3d9a4}
+.me .me-mirror .me-av{background:linear-gradient(160deg,#f2d492,#c99a36);color:#231a08}
+.me .me-bulbs i:not(.on){background:#6b5a3c;border-color:#8d7750;opacity:1}
+.me .me-bulbs i.on{background:#ffe7ae;border-color:#ffe7ae;box-shadow:0 0 0 3px rgba(255,215,130,.25),0 0 14px #ffcf6b}
+.me.me .me-mirror .me-btn:not(.me-btn--key){color:#fbf5e8!important;border-color:#7a6640!important;background:rgba(255,255,255,.06)!important}
+.me.me .me-mirror input:not([type=file]){background:#100d09;color:#fbf5e8;border-color:#5c4b2e}
+.me .me-mirror .me-msg.bad{color:#ffaaa0}
+.me-tabs{grid-template-columns:repeat(4,1fr)}
+.me.me .me-tabs button[aria-selected=true]#t-you{color:var(--g-gold-text,#85600d)!important;background:var(--g-key-wash,#fbf3df)!important}
+.me.me .me-tabs button[aria-selected=true]:is(#t-friends,#t-chat){color:var(--people)!important;background:var(--people-wash)!important}
+.me.me .me-tabs button[aria-selected=true]#t-play{color:var(--play)!important;background:var(--play-wash)!important}
+.me-badge{display:inline-grid;place-items:center;min-width:18px;height:18px;border-radius:9px;background:var(--people);color:var(--on-people);font-size:.7rem}
+.me .me-list svg{box-sizing:content-box;padding:7px;border-radius:10px;background:var(--g-raised);flex:none}
+.me #meTools svg{background:var(--g-key-wash,#fbf3df);color:var(--g-gold-text,#85600d)}
+.me #meAccount li:has(.danger) svg{color:var(--g-record)}
+.me h3{display:flex;align-items:center;gap:8px}
+.me.me .me-btn--people{background:var(--people)!important;border-color:var(--people)!important;color:var(--on-people)!important}
+.me-add{margin-top:0}
+.me-share{width:100%;margin-bottom:12px}
+.me-empty{display:grid;justify-items:center;gap:12px;text-align:center;padding:32px 20px;border-radius:16px;background:var(--people-wash);color:var(--g-text);line-height:1.5}
+.me-people li{display:flex;align-items:center;gap:10px;padding:10px;flex-wrap:wrap}
+.me-face{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--people-wash);color:var(--people);font:700 16px system-ui,sans-serif;flex:none}
+.me-who{display:grid;flex:1;min-width:110px;overflow-wrap:anywhere}
+.me-who small{color:var(--soft)}
+.me.me .me-people button.me-btn{width:auto;min-height:44px;padding:0 12px!important;border:1px solid var(--line)!important;border-radius:12px!important;justify-content:center!important}
+.me.me .me-people button.me-btn--people{border-color:var(--people)!important;background:var(--people)!important}
+.me-m.mine{background:var(--people-wash);border-color:var(--people)}
+.me-score b{color:var(--play)}
+.me-board{box-shadow:0 0 0 3px var(--play-wash)}
+.me .me-who small{margin-left:0}
+.me-add .me-btn{white-space:nowrap}
+.me.me .me-tabs button{white-space:nowrap;padding:0 4px!important}
+.me-badge{margin-left:2px;vertical-align:middle}
+.me.me .me-share{border-color:var(--line)!important;background:transparent!important}

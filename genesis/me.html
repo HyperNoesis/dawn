@@ -52,6 +52,7 @@
     <div class="me-stage">
       <div class="me-tabs" role="tablist" aria-label="Green room">
         <button type="button" role="tab" id="t-you" aria-controls="p-you" aria-selected="true">You</button>
+        <button type="button" role="tab" id="t-friends" aria-controls="p-friends" aria-selected="false" tabindex="-1">Friends <span class="me-badge" id="friendBadge" hidden></span></button>
         <button type="button" role="tab" id="t-chat" aria-controls="p-chat" aria-selected="false" tabindex="-1">Chat</button>
         <button type="button" role="tab" id="t-play" aria-controls="p-play" aria-selected="false" tabindex="-1">Play</button>
       </div>
@@ -66,6 +67,16 @@
         <h3>Account</h3>
         <ul class="me-list" id="meAccount"></ul>
         <p class="me-msg" id="meInviteMsg" role="status"></p>
+      </section>
+
+      <section id="p-friends" role="tabpanel" aria-labelledby="t-friends" class="me-panel" hidden>
+        <form class="me-compose me-add" id="friendForm" hidden>
+          <input id="friendIn" maxlength="21" placeholder="Their username" aria-label="Friend's username" autocapitalize="none" spellcheck="false" autocomplete="off" enterkeyhint="send">
+          <button type="submit" class="me-btn me-btn--key" id="friendSend">Add friend</button>
+        </form>
+        <p class="me-msg" id="friendMsg" role="status"></p>
+        <button type="button" class="me-btn me-share" id="friendShare" hidden>Share my username</button>
+        <div id="friendList"></div>
       </section>
 
       <section id="p-chat" role="tabpanel" aria-labelledby="t-chat" class="me-panel me-chat" hidden>
