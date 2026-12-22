@@ -574,7 +574,21 @@
   }
 
   /* ---------- open / close project ---------- */
+  /* F023 single-tab lock: a project can be edited in one tab at a time. Tabs ask each other over a BroadcastChannel. */
+  const TAB_ID = Math.random().toString(36).slice(2), tabChan = typeof root.BroadcastChannel === 'function' ? new root.BroadcastChannel('genesis-editor-lock') : null;
+  let lockWaiter = null;
+  if (tabChan) tabChan.onmessage = (ev) => {
+    const d = ev.data || {};
+    if (d.tab === TAB_ID) return;
+    if (d.type === 'query' && S.p && S.p.id === d.id) tabChan.postMessage({ type: 'held', id: d.id, tab: TAB_ID });
+    if (d.type === 'held' && lockWaiter && lockWaiter.id === d.id) { lockWaiter.held = true; }
+  };
+  function heldElsewhere(id) {
+    if (!tabChan) return Promise.resolve(false);
+    return new Promise((resolve) => { lockWaiter = { id, held: false }; tabChan.postMessage({ type: 'query', id, tab: TAB_ID }); setTimeout(() => { const w = lockWaiter; lockWaiter = null; resolve(!!(w && w.held)); }, 250); });
+  }
   async function openProject(p, fresh) {
+    if (!fresh && p && (await heldElsewhere(p.id))) { toast('This project is open in another tab. Close that tab to edit it here.'); return; }
     const done = busy('Opening…');
     try {
       if (S.eng) { S.eng.pause(); S.eng.pool.forEach((e) => { try { e.el.removeAttribute('src'); } catch (_) { /* ignore */ } }); if (S.eng.ac) { try { S.eng.ac.close(); } catch (_) { /* ignore */ } } }
