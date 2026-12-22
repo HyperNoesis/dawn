@@ -1,0 +1,36 @@
+/* Editor stage: the home and Studio colour language (logo gold + one colour per job). Paint only, no layout or behaviour. */
+:root{--gold:#d2a862;--sun:#eec878;--c-frame:#a78bfa;--c-look:#ff7a50;--c-words:#5b8cff;--c-sound:#3ddc97;--c-time:#eec878;--c-bin:#ff6b6b}
+#studio.studio{--craft-brass:var(--gold);--craft-brass-hi:var(--sun);--craft-video:var(--c-words);--craft-audio:var(--c-sound);--craft-text-track:var(--c-look);--craft-fx:var(--c-frame)}
+
+/* tool bar / rail: the icon carries the colour, the label stays neutral */
+#studio .tool{--tc:#c9d1d5}
+html[data-surface] #studio .tools .tool[class] svg[viewBox]{color:var(--tc);width:32px!important;height:30px!important;min-width:32px!important;flex:none;padding:5px 6px!important;border-radius:10px;box-sizing:border-box;background:color-mix(in srgb,var(--tc) 14%,transparent);transition:background-color .16s ease,color .16s ease,transform .16s cubic-bezier(.23,1,.32,1)}
+#studio .tool:active svg{transform:scale(.92)}
+#studio .tool.on{color:#fff}
+#studio .tool.on svg{background:var(--tc);color:#0b0e10}
+#studio .tool[data-tool="media"],#studio .tool[data-tool="canvas"],#studio .tool[data-tool="crop"],#studio .tool[data-tool="key"],#studio .tool[data-tool="overlay"],#studio .tool[data-tool="sticker"],#studio .tool[data-tool="track"],#studio .tool[data-tool="reframe"],#studio .tool[data-tool="freeze"],#studio .tool[data-tool="transform"],#studio .tool[data-tool="art3d"],#studio .tool[data-tool="chart"],#studio .tool[data-tool="slides"],#studio .tool[data-tool="brand"],#studio .tool[data-tool="replace"],#studio .tool[data-tool="disable"],#studio .tool[data-tool="sticker"]{--tc:var(--c-frame)}
+#studio .tool[data-tool="effects"],#studio .tool[data-tool="filters"],#studio .tool[data-tool="adjust"],#studio .tool[data-tool="motion"],#studio .tool[data-tool="transition"],#studio .tool[data-tool="smart"],#studio .tool[data-tool="hlt"]{--tc:var(--c-look)}
+#studio .tool[data-tool="text"],#studio .tool[data-tool="captions"]{--tc:var(--c-words)}
+#studio .tool[data-tool="audio"],#studio .tool[data-tool="volume"],#studio .tool[data-tool="mix"],#studio .tool[data-tool="denoise"],#studio .tool[data-tool="beats"],#studio .tool[data-tool="mark"],#studio .tool[data-tool="extract"]{--tc:var(--c-sound)}
+#studio .tool[data-tool="split"],#studio .tool[data-tool="speed"],#studio .tool[data-tool="reverse"],#studio .tool[data-tool="silence"],#studio .tool[data-tool="delleft"],#studio .tool[data-tool="delright"],#studio .tool[data-tool="cut"],#studio .tool[data-tool="ripple"]{--tc:var(--c-time)}
+#studio .tool[data-tool="del"]{--tc:var(--c-bin)}
+#studio .tool.ew-image-tool{--tc:var(--c-frame)}
+
+/* export and play: the two gold moments */
+#studio #btnExport,#studio #btnPlay{background:linear-gradient(180deg,var(--sun),var(--gold))!important;color:#17120a!important;border-color:transparent!important;box-shadow:0 6px 20px -8px rgba(238,200,120,.7)}
+#studio #btnAdd{background:linear-gradient(180deg,var(--sun),var(--gold));color:#17120a;border-color:transparent}
+#studio #btnAdd svg{color:#17120a}
+
+/* empty lanes say what they will hold before anything is in them */
+#studio .tl-ghost button{color:#dbe4ff;border-color:color-mix(in srgb,var(--c-words) 55%,transparent);background:color-mix(in srgb,var(--c-words) 12%,transparent)}
+#studio .tl-ghost ~ .tl-ghost button{color:#d3f7e6;border-color:color-mix(in srgb,var(--c-sound) 55%,transparent);background:color-mix(in srgb,var(--c-sound) 12%,transparent)}
+
+/* editor home */
+#home.home .hbrand b{background:linear-gradient(95deg,var(--sun),var(--gold));-webkit-background-clip:text;background-clip:text;color:transparent}
+#home .pcard.new{background:linear-gradient(150deg,#f3d492,#d2a862 70%,#b98d4a)!important;border-color:transparent!important;color:#17120a!important;box-shadow:0 18px 40px -22px rgba(238,200,120,.75)}
+#home .pcard.new *{color:#17120a!important}
+#home .pcard.new svg{color:#17120a}
+#home #btnNew{background:linear-gradient(180deg,var(--sun),var(--gold))!important;color:#17120a!important;border-color:transparent!important}
+/* the add button's plus was squeezed to nothing by inherited padding */
+html[data-surface] #studio #btnAdd.tl-add[class]{padding:0!important}
+#studio #btnAdd svg{width:22px!important;height:22px!important;flex:none}
