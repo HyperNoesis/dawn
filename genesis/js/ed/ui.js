@@ -494,6 +494,26 @@
     for (const id of ids) { const b = S.eng.boxes[id], a = -b.r * Math.PI / 180, dx = x - b.cx, dy = y - b.cy, lx = dx * Math.cos(a) - dy * Math.sin(a), ly = dx * Math.sin(a) + dy * Math.cos(a); if (Math.abs(lx) <= b.w / 2 && Math.abs(ly) <= b.h / 2) return id; }
     return null;
   }
+  /* F141 centre guides and F142 rotation snap (x and y are canvas fractions, centre = 0) */
+  const CENTRE_SNAP = 0.012, ANGLE_SNAP = 4;
+  function snapCentre(x, y) {
+    const gx = Math.abs(x) < CENTRE_SNAP, gy = Math.abs(y) < CENTRE_SNAP;
+    if (gx && !S._gx && root.GenesisHaptics) root.GenesisHaptics.tick();
+    if (gy && !S._gy && root.GenesisHaptics) root.GenesisHaptics.tick();
+    S._gx = gx; S._gy = gy;
+    return { x: gx ? 0 : x, y: gy ? 0 : y, gx, gy };
+  }
+  function centreGuide(kind) {
+    const wrap = $('#cvWrap'); let el = wrap.querySelector('.stage-guide.' + kind);
+    if (!el) { el = document.createElement('div'); el.className = 'stage-guide ' + kind; wrap.append(el); }
+    return el;
+  }
+  function showCentreGuides(gx, gy) { centreGuide('v').hidden = !gx; centreGuide('h').hidden = !gy; }
+  function hideCentreGuides() { showCentreGuides(false, false); S._gx = S._gy = false; }
+  function snapAngle(deg) {
+    for (const t of [-360, -270, -180, -90, 0, 90, 180, 270, 360]) if (Math.abs(deg - t) < ANGLE_SNAP) return t;
+    return deg;
+  }
   function initStage() {
     const wrap = $('#cvWrap'), ptrs = new Map(); let g = null;
     const base = () => { const f = selClip(); if (!f) return null; const lt = clamp(S.eng.t - f.c.start, 0, f.c.dur); return { f, lt, x: M.propAt(f.c, 'x', lt), y: M.propAt(f.c, 'y', lt), s: M.propAt(f.c, 's', lt), r: M.propAt(f.c, 'r', lt) }; };
@@ -504,16 +524,16 @@
     });
     wrap.addEventListener('pointermove', (e) => {
       if (!ptrs.has(e.pointerId) || !g || !g.b) return; ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); const r = $('#cv').getBoundingClientRect(), c = g.b.f.c, lt = g.b.lt;
-      if (g.mode !== 'pinch' && (g.mode === 'drag' || Math.hypot(e.clientX - g.x0, e.clientY - g.y0) > 4)) { g.mode = 'drag'; g.changed = true; live(() => { M.setProp(c, 'x', g.b.x + (e.clientX - g.x0) / r.width, lt); M.setProp(c, 'y', g.b.y + (e.clientY - g.y0) / r.height, lt); }); }
+      if (g.mode !== 'pinch' && (g.mode === 'drag' || Math.hypot(e.clientX - g.x0, e.clientY - g.y0) > 4)) { g.mode = 'drag'; g.changed = true; const sn = snapCentre(g.b.x + (e.clientX - g.x0) / r.width, g.b.y + (e.clientY - g.y0) / r.height); showCentreGuides(sn.gx, sn.gy); live(() => { M.setProp(c, 'x', sn.x, lt); M.setProp(c, 'y', sn.y, lt); }); }
       else if (g.mode === 'pinch' && ptrs.size === 2) { const p = Array.from(ptrs.values()), d = Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y), a = Math.atan2(p[1].y - p[0].y, p[1].x - p[0].x); g.changed = true; live(() => { M.setProp(c, 's', clamp(g.b.s * d / g.d0, 0.05, 8), lt); M.setProp(c, 'r', g.b.r + (a - g.a0) * 180 / Math.PI, lt); }); }
     });
-    const up = (e) => { ptrs.delete(e.pointerId); if (ptrs.size === 0 && g) { if (g.changed) { S.hist.push(g.snap); updUndo(); renderTimeline(); panelTick(); } else if (g.mode === 'tap' && !g.hit && S.sel) selectClip(null); g = null; } else if (ptrs.size === 1 && g && g.mode === 'pinch') { g.mode = 'drag'; g.x0 = e.clientX; g.y0 = e.clientY; g.b = base(); } };
+    const up = (e) => { hideCentreGuides(); ptrs.delete(e.pointerId); if (ptrs.size === 0 && g) { if (g.changed) { S.hist.push(g.snap); updUndo(); renderTimeline(); panelTick(); } else if (g.mode === 'tap' && !g.hit && S.sel) selectClip(null); g = null; } else if (ptrs.size === 1 && g && g.mode === 'pinch') { g.mode = 'drag'; g.x0 = e.clientX; g.y0 = e.clientY; g.b = base(); } };
     wrap.addEventListener('pointerup', up); wrap.addEventListener('pointercancel', up);
     const hd = $('.sbh');
     hd.addEventListener('pointerdown', (e) => {
       e.stopPropagation(); const b = base(); if (!b) return; hd.setPointerCapture(e.pointerId); const rc = $('#selbox').getBoundingClientRect(), cx = rc.left + rc.width / 2, cy = rc.top + rc.height / 2;
       const d0 = Math.hypot(e.clientX - cx, e.clientY - cy) || 1, a0 = Math.atan2(e.clientY - cy, e.clientX - cx), snap = M.snap(S.p); let moved = false;
-      hd.onpointermove = (ev) => { moved = true; live(() => { M.setProp(b.f.c, 's', clamp(b.s * Math.hypot(ev.clientX - cx, ev.clientY - cy) / d0, 0.05, 8), b.lt); M.setProp(b.f.c, 'r', b.r + (Math.atan2(ev.clientY - cy, ev.clientX - cx) - a0) * 180 / Math.PI, b.lt); }); };
+      hd.onpointermove = (ev) => { moved = true; live(() => { M.setProp(b.f.c, 's', clamp(b.s * Math.hypot(ev.clientX - cx, ev.clientY - cy) / d0, 0.05, 8), b.lt); M.setProp(b.f.c, 'r', snapAngle(b.r + (Math.atan2(ev.clientY - cy, ev.clientX - cx) - a0) * 180 / Math.PI), b.lt); }); };
       hd.onpointerup = hd.onpointercancel = () => { hd.onpointermove = hd.onpointerup = hd.onpointercancel = null; if (moved) { S.hist.push(snap); updUndo(); panelTick(); } };
     });
   }
