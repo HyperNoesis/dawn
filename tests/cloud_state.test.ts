@@ -30,3 +30,32 @@ test('cloud state persists across restarts and fences a stale writer', async () 
   assert.deepEqual(row!.data, { n: 2 });
   server.close();
 });
+
+test('cloud state saves through the secret-protected functions', async () => {
+  let row: { data: unknown; version: number } | null = null;
+  const server = http.createServer((req, res) => {
+    let body = '';
+    req.on('data', (c) => (body += c));
+    req.on('end', () => {
+      const p = JSON.parse(body);
+      if (p.p_secret !== 's') { res.statusCode = 400; return res.end('not allowed'); }
+      if (req.url!.endsWith('district_state_load')) return res.end(JSON.stringify(row ? [row] : []));
+      const ok = p.p_version === (row?.version ?? 0);
+      if (ok) row = { data: p.p_data, version: p.p_version + 1 };
+      res.end(JSON.stringify(ok));
+    });
+  });
+  await new Promise<void>((r) => server.listen(0, r));
+  const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  const a = new CloudState(url, 'k', 5, 's');
+  assert.equal(await a.load(), null);
+  a.push('{"n":1}'); await a.flush();
+  const b = new CloudState(url, 'k', 5, 's');
+  assert.deepEqual(await b.load(), { n: 1 });
+  b.push('{"n":2}'); await b.flush();
+  a.push('{"n":0}'); await a.flush();
+  assert.equal(a.fenced, true);
+  assert.deepEqual(row!.data, { n: 2 });
+  await assert.rejects(new CloudState(url, 'k', 5, 'wrong').load());
+  server.close();
+});

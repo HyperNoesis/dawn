@@ -4,6 +4,7 @@ import http from 'http';
 import path from 'path';
 import { createServer as createViteServer } from 'vite';
 import { DistrictGameServer } from './src/server/gameServer';
+import { CloudState } from './src/server/persistence/cloudState';
 
 const PORT = Number(process.env.PORT ?? 3000);
 const HOST = process.env.HOST ?? '0.0.0.0';
@@ -24,9 +25,9 @@ async function bootstrap(): Promise<void> {
   if (IS_PROD) {
     const bad = (process.env.GAME_ALLOWED_ORIGINS ?? '').split(',').map((o) => o.trim()).filter(Boolean).filter((o) => !/^https:\/\/[^/\s]+$/.test(o) && !/^http:\/\/localhost(:\d+)?$/.test(o));
     if (bad.length) throw new Error(`GAME_ALLOWED_ORIGINS must be bare HTTPS origins (no path or trailing slash). Invalid: ${bad.join(', ')}`);
-    const hasCloud = Boolean(process.env.SUPABASE_URL?.trim() && process.env.SUPABASE_SERVICE_ROLE_KEY?.trim());
+    const hasCloud = CloudState.fromEnv() !== null;
     if (!hasCloud && process.env.ALLOW_EPHEMERAL_DATA !== 'true') {
-      throw new Error('Production needs SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY: without them player data is lost on every restart. Set ALLOW_EPHEMERAL_DATA=true only for throwaway tests.');
+      throw new Error('Production needs SUPABASE_URL plus SUPABASE_SERVICE_ROLE_KEY (or SUPABASE_ANON_KEY and DISTRICT_STATE_SECRET): without them player data is lost on every restart. Set ALLOW_EPHEMERAL_DATA=true only for throwaway tests.');
     }
   }
   const gameServer = new DistrictGameServer();

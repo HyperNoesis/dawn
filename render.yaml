@@ -17,7 +17,8 @@ services:
       - { key: GAME_SESSION_SECRET, generateValue: true }
       - { key: GAME_ALLOWED_ORIGINS, value: "https://ile-app-1.onrender.com" }
       - { key: GAME_DATA_DIR, value: /tmp/district }
-      - { key: ALLOW_EPHEMERAL_DATA, value: "true" }
+      - { key: ALLOW_EPHEMERAL_DATA, value: "false" }
+      - { key: DISTRICT_STATE_SECRET, sync: false }
       - { key: SUPABASE_URL, value: "https://fjeutowxlscqgjcobqmd.supabase.co" }
       - { key: SUPABASE_ANON_KEY, value: sb_publishable_11RCd9lXQuzc1x1w3wqtug_Rn-NnS82 }
       - { key: VITE_SUPABASE_URL, value: "https://fjeutowxlscqgjcobqmd.supabase.co" }
