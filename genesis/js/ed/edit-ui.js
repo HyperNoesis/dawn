@@ -144,6 +144,11 @@
     if (c.type !== 'gap') out.push(['label', 'Label', 'text', () => label(c.id)]);
     out.push(['colour', 'Colour tag', 'sparkles', () => colour([c.id])]);
     if (c.type === 'gap') out.push(['closegap', 'Close gap', 'trash', () => { U.edit(() => { const g = c.dur, st = c.start; f.tr.clips = f.tr.clips.filter((x) => x.id !== c.id); f.tr.clips.forEach((x) => { if (x.start >= st) x.start = Math.max(0, x.start - g); }); S.sel = null; }); }]);
+    /* F150 layer order: bring a picture, text or sticker layer to the front or back (moves its track) */
+    if (f.tr.kind === 'overlay' || f.tr.kind === 'text' || f.tr.kind === 'fx') {
+      const walk = (dir) => U.edit(() => { let n = 0; while (E.moveTrack(S.p, f.tr.id, dir)) n++; return n > 0; });
+      out.push(['front', 'Bring to front', 'layers', () => walk('up')], ['back', 'Send to back', 'layers', () => walk('down')]);
+    }
     if (c.type !== 'gap' && c.type !== 'adjust' && c.type !== 'fx') out.push(['compound', 'Make compound', 'layers', compound]);
     if (c.type === 'compound') out.push(['opencomp', 'Open compound', 'layers', () => openCompound(c.id)], ['breakcomp', 'Break apart', 'layers', () => breakApart(c.id)]);
     if (U.kit.clipboard()) out.push(['pasteattr', 'Paste attributes', 'paste', pasteAttrs]);

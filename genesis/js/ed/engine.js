@@ -458,6 +458,7 @@
   P._bgFill = function (x, w, h) {
     if (this.transparent) { x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, w, h); return; } /* F599: transparent export keeps empty areas clear */
     const b = this.p.bg || {}; let f = b.color || '#000';
+    if (b.type === 'image' && this.bgImg && this.bgImg.naturalWidth) { /* F160: background photo, cover-fit */ const iw = this.bgImg.naturalWidth, ih = this.bgImg.naturalHeight, k = Math.max(w / iw, h / ih); x.fillStyle = '#000'; x.fillRect(0, 0, w, h); x.drawImage(this.bgImg, (w - iw * k) / 2, (h - ih * k) / 2, iw * k, ih * k); return; }
     if (b.type === 'gradient') { const a = ((b.angle === undefined ? 180 : b.angle) - 90) * Math.PI / 180, dx = Math.cos(a), dy = Math.sin(a), r = (Math.abs(dx) * w + Math.abs(dy) * h) / 2, cx = w / 2, cy = h / 2, g = x.createLinearGradient(cx - dx * r, cy - dy * r, cx + dx * r, cy + dy * r); g.addColorStop(0, b.color || '#000'); g.addColorStop(1, b.color2 || '#fff'); f = g; }
     x.fillStyle = f; x.fillRect(0, 0, w, h);
   };

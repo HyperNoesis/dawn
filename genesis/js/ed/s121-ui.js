@@ -162,7 +162,8 @@
   const mode = () => read(SAVER_STORE, 'auto');
   function applySaver() {
     if (!S.eng) return;
-    const on = L.saverActive(mode(), state), want = on ? L.SAVER_LONG : L.FULL_LONG;
+    const on = L.saverActive(mode(), state), pqScale = { half: 0.5, quarter: 0.25 }[read('genesis.previewq', 'full')] || 1; /* F146 preview quality */
+    const want = Math.max(160, Math.round((on ? L.SAVER_LONG : L.FULL_LONG) * pqScale));
     S.eng.maxFps = on ? L.SAVER_FPS : 0;
     if (on !== saving && S.p && !S.eng.exact) { saving = on; S.eng.setSize(want); S.eng.refresh(); if (mode() === 'auto' && on) U.toast('Preview quality lowered to save battery. Export is not affected'); }
     else if (S.p && !S.eng.exact && S.eng.long !== want) { S.eng.setSize(want); S.eng.refresh(); }
@@ -193,6 +194,9 @@
     if ($('.modal')) return; let m = null; const chips = h('div', { class: 'chips', role: 'group', 'aria-label': 'Saver' });
     const draw = () => { chips.innerHTML = ''; [['auto', 'Automatic'], ['on', 'Always on'], ['off', 'Off']].forEach(([id, name]) => chips.append(h('button', { class: 'chip' + (mode() === id ? ' on' : ''), 'aria-pressed': String(mode() === id), 'data-saver': id, onclick: () => { write(SAVER_STORE, id); state.slow = false; gaps.length = 0; applySaver(); draw(); } }, name))); };
     m = U.modal([h('h3', null, 'Battery and heat saver'), h('p', { class: 'mut' }, 'Shows a smaller, slower preview so the phone works less. Your exported video is always full quality. Automatic turns it on when the battery is at 20% or less, or when playback cannot keep up.'), chips, h('div', { class: 'mbtns' }, h('button', { class: 'btn key', onclick: () => m.close() }, 'Done'))]);
+    const pqChips = h('div', { class: 'chips', role: 'group', 'aria-label': 'Preview quality' });
+    const drawPq = () => { pqChips.innerHTML = ''; [['full', 'Full'], ['half', 'Half'], ['quarter', 'Quarter']].forEach(([id, name]) => pqChips.append(h('button', { class: 'chip' + (read('genesis.previewq', 'full') === id ? ' on' : ''), 'data-pq': id, 'aria-pressed': String(read('genesis.previewq', 'full') === id), onclick: () => { write('genesis.previewq', id); drawPq(); applySaver(); } }, name))); };
+    drawPq(); chips.after(pqChips); /* F146: manual preview quality, export unaffected */
     draw();
   }
 

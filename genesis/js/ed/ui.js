@@ -529,6 +529,12 @@
     });
     const up = (e) => { hideCentreGuides(); ptrs.delete(e.pointerId); if (ptrs.size === 0 && g) { if (g.changed) { S.hist.push(g.snap); updUndo(); renderTimeline(); panelTick(); } else if (g.mode === 'tap' && !g.hit && S.sel) selectClip(null); g = null; } else if (ptrs.size === 1 && g && g.mode === 'pinch') { g.mode = 'drag'; g.x0 = e.clientX; g.y0 = e.clientY; g.b = base(); } };
     wrap.addEventListener('pointerup', up); wrap.addEventListener('pointercancel', up);
+    /* F149 edit text on the canvas: double-tap a text layer to change its words (one undo step) */
+    wrap.addEventListener('dblclick', async (e) => {
+      const hit = hitTest(e), f = hit && M.findClip(S.p, hit); if (!f || f.c.type !== 'text' || !f.c.text) return;
+      const snap = M.snap(S.p), v = await askText('Edit text', f.c.text.str || ''); if (v == null || v === f.c.text.str) return;
+      f.c.text.str = v; S.hist.push(snap); updUndo(); S.eng.refresh(); queueSave(); panelTick();
+    });
     const hd = $('.sbh');
     hd.addEventListener('pointerdown', (e) => {
       e.stopPropagation(); const b = base(); if (!b) return; hd.setPointerCapture(e.pointerId); const rc = $('#selbox').getBoundingClientRect(), cx = rc.left + rc.width / 2, cy = rc.top + rc.height / 2;
@@ -565,10 +571,20 @@
   /* ---------- project list ---------- */
   async function renderHome() {
     $('#studio').hidden = true; const home = $('#home'); home.hidden = false; document.body.classList.remove('sheet-open');
-    const list = await Store.listProjects();
+    const all = await Store.listProjects(), DAY = 864e5, now = Date.now();
+    for (const t of all.filter((x) => x.trashedAt && now - x.trashedAt > 30 * DAY)) await removeProject(t); /* F013: 30-day trash */
+    const list = all.filter((x) => !x.trashedAt), trashed = all.filter((x) => x.trashedAt && now - x.trashedAt <= 30 * DAY);
     if (!root.EdHome) return; /* s21-home.js is still loading; it draws the list when it arrives */
     root.EdHome.render(Object.assign(homeCtx(), { body: $('#homeBody'), card: projectCard, newCard: () => h('button', { class: 'pcard new', onclick: newProjectDialog }, h('div', { class: 'plus' }, I('plus', 34)), h('b', null, 'New project'), h('small', null, 'Start from a Genesis recording or your files')) }), list);
     if (root.EdSyncUI) root.EdSyncUI.mount(Object.assign(homeCtx(), { M }), $('#homeBody'));
+    if (trashed.length) $('#homeBody').append(h('button', { class: 'btn', 'data-act': 'trash', onclick: () => openTrash(trashed) }, 'Trash (' + trashed.length + ')'));
+  }
+  /* F013: restore a project from Trash, or delete it for good */
+  async function openTrash(trashed) {
+    let m; const row = (p) => h('div', { class: 'mitem' }, p.name + ' · deleted ' + new Date(p.trashedAt).toLocaleDateString(),
+      h('button', { class: 'chip', onclick: async () => { delete p.trashedAt; await Store.putProject(p); m.close(); renderHome(); } }, 'Restore'),
+      h('button', { class: 'chip bad', onclick: async () => { if (!(await confirmBox('Delete forever?', '“' + p.name + '” will be removed from this device.'))) return; await removeProject(p); m.close(); renderHome(); } }, 'Delete forever'));
+    m = modal([h('h3', null, 'Trash'), h('p', { class: 'mut' }, 'Projects here are kept for 30 days, then removed.'), ...trashed.map(row), h('div', { class: 'mbtns' }, h('button', { class: 'btn', onclick: () => m.close() }, 'Close'))]);
   }
   const homeCtx = () => ({ h, Store, modal, askText, confirmBox, toast, removeProject, refresh: renderHome });
   function projectCard(p) {
@@ -590,7 +606,8 @@
       item('Move to folder', 'copy', async () => { if (await root.EdHome.moveTo(homeCtx(), [p])) renderHome(); }),
       item('Tags', 'text', async () => { if (await root.EdHome.editTags(homeCtx(), p)) renderHome(); }),
       item('Choose cover', 'text', () => root.EdHome.pickCover(homeCtx(), p)),
-      item('Delete', 'trash', async () => { if (!(await confirmBox('Delete “' + p.name + '”?', 'This removes the project from this device. Exported videos you already saved are not affected.'))) return; await removeProject(p); renderHome(); }, 'bad')]);
+      item('Storage used', 'text', async () => { let bytes = 0; for (const id of Object.keys(p.assets || {})) { const rec = await Store.getMedia(id); const bl = rec && (rec.blob || rec); bytes += (bl && bl.size) || 0; } toast('Media for this project: ' + (bytes > 1048576 ? (bytes / 1048576).toFixed(1) + ' MB' : Math.max(0, Math.round(bytes / 1024)) + ' KB')); }),
+      item('Move to Trash', 'trash', async () => { if (!(await confirmBox('Move “' + p.name + '” to Trash?', 'You can restore it within 30 days. Exported videos you already saved are not affected.'))) return; p.trashedAt = Date.now(); await Store.putProject(p); toast('Moved to Trash'); renderHome(); }, 'bad')]);
   }
   async function removeProject(p) {
     await Store.delProject(p.id); if (root.EdSyncUI) root.EdSyncUI.noteDelete(p.id); try { await Store.delVersionsOf(p.id); await Store.delJob('job_' + p.id); } catch (_) { /* best effort */ } const others = await Store.listProjects(), used = new Set(); others.forEach((o) => Object.keys(o.assets || {}).forEach((a) => used.add(a)));
@@ -611,25 +628,33 @@
     if (!tabChan) return Promise.resolve(false);
     return new Promise((resolve) => { lockWaiter = { id, held: false }; tabChan.postMessage({ type: 'query', id, tab: TAB_ID }); setTimeout(() => { const w = lockWaiter; lockWaiter = null; resolve(!!(w && w.held)); }, 250); });
   }
+  /* F016 relink missing media: pick the new file for each missing item; it keeps every edit that used it */
+  function relinkDialog(p, ids) {
+    let m; const row = (id) => { const a = p.assets[id] || {}; const input = document.createElement('input'); input.type = 'file'; input.accept = (a.kind === 'audio' ? 'audio/*' : a.kind === 'image' ? 'image/*' : a.kind === 'video' ? 'video/*' : '*/*');
+      input.addEventListener('change', async () => { const f = input.files && input.files[0]; if (!f) return; await Store.putMedia(id, f, { name: a.name || f.name, source: 'relink' }); toast('Relinked ' + (a.name || 'media')); ids.splice(ids.indexOf(id), 1); m.close(); if (ids.length) relinkDialog(p, ids); else await openProject(p); });
+      return h('div', { class: 'mitem' }, (a.name || 'Media') + ' · ' + (a.kind || 'file'), h('label', { class: 'chip' }, 'Choose file', input)); };
+    m = modal([h('h3', null, 'Relink media'), h('p', { class: 'mut' }, 'These files are not on this device. Choose the same files to restore them.'), ...ids.map(row), h('div', { class: 'mbtns' }, h('button', { class: 'btn', onclick: () => m.close() }, 'Later'))]);
+  }
   async function openProject(p, fresh) {
     if (!fresh && p && (await heldElsewhere(p.id))) { toast('This project is open in another tab. Close that tab to edit it here.'); return; }
     const done = busy('Opening…');
     try {
       if (S.eng) { S.eng.pause(); S.eng.pool.forEach((e) => { try { e.el.removeAttribute('src'); } catch (_) { /* ignore */ } }); if (S.eng.ac) { try { S.eng.ac.close(); } catch (_) { /* ignore */ } } }
       root.EdEdit.exitAll(p); S.p = p; S.sel = null; S.multi = null; S.tool = null; S.hist = new M.History(); S.blobs = {}; S.pps = 70; S.headOff = 0;
-      $('#home').hidden = true; $('#studio').hidden = false; S.eng = new Engine($('#cv')); S.eng.onMatte = () => S.eng.refresh(); let missing = 0, unavailableLegacyMusic = 0;
+      $('#home').hidden = true; $('#studio').hidden = false; S.eng = new Engine($('#cv')); S.eng.onMatte = () => S.eng.refresh(); let missing = 0, unavailableLegacyMusic = 0; const missingIds = [];
       for (const id of Object.keys(p.assets)) {
         const a = p.assets[id], rec = await Store.getMedia(id);
         if (!rec && a.audius && a.audius.providerId) { unavailableLegacyMusic++; continue; }
-        if (!rec) { missing++; continue; }
+        if (!rec) { missing++; missingIds.push(id); continue; }
         if (a.kind === 'font') { S.blobs[id] = rec.blob; root.EdText.rememberFont(id, a.name); continue; }
         const url = URL.createObjectURL(rec.blob); S.blobs[id] = rec.blob; const info = { url, kind: a.kind, dur: a.dur, w: a.w, h: a.h };
         if (a.kind === 'image') { info.img = new Image(); info.img.src = url; try { await info.img.decode(); } catch (_) { /* ignore */ } info.anim = root.EdAnim ? await root.EdAnim.load(rec.blob, (rec.meta && rec.meta.name) || a.name) : null; } S.eng.addAsset(id, info);
         if (a.proxy) { const px = await Store.getMedia(id + ':px'); if (px && px.blob) info.purl = URL.createObjectURL(px.blob); } else if (a.kind === 'video') setTimeout(() => makeProxy(id, rec.blob, a), 1500);
       }
+      if (p.bg && p.bg.assetId && S.eng.assets[p.bg.assetId] && S.eng.assets[p.bg.assetId].img) S.eng.bgImg = S.eng.assets[p.bg.assetId].img; /* F160 */
       S.eng.onTick = onTick; S.eng.onDrew = onDrew; S.eng.setProject(p); $('#pname').textContent = p.name;
       fitStage(); renderTimeline(); renderTools(); renderSheet(); updTime(); updPlay(); updUndo(); setScroll(0);
-      if (missing) toast(missing + ' media file(s) are missing from this device');
+      if (missing) { toast(missing + ' media file(s) are missing from this device'); relinkDialog(p, missingIds); }
       if (unavailableLegacyMusic) toast(unavailableLegacyMusic + ' old Audius music reference(s) are not local audio files. Add replacement tracks from the ccMixter library.');
       if (fresh) openTool('media');
     } finally { done(); }
@@ -701,6 +726,21 @@
     renderHome();
     try { const q = new URLSearchParams(location.search), rid = q.get('rec'), pid = q.get('project'); if (rid || pid) history.replaceState(null, '', location.pathname); if (rid) openFromRecording(rid,pid); else if (pid) openById(pid); } catch (_) { /* ignore */ }
   }
+
+  /* F037 drag and drop files from the desktop: into the open project, or onto the home screen as a new project */
+  function initDrop() {
+    const hasFiles = (e) => Array.from((e.dataTransfer && e.dataTransfer.types) || []).includes('Files');
+    window.addEventListener('dragover', (e) => { if (hasFiles(e)) e.preventDefault(); });
+    window.addEventListener('drop', async (e) => {
+      if (!hasFiles(e)) return; e.preventDefault();
+      const files = Array.from(e.dataTransfer.files || []).filter((f) => /^(video|image|audio)\//.test(f.type));
+      if (!files.length) { toast('Drop a video, photo or audio file'); return; }
+      const items = files.map((f) => ({ blob: f, name: f.name }));
+      if (!$('#studio').hidden && S.p) { await importBlobs(items, { at: S.eng ? S.eng.t : 0 }); return; }
+      const p = M.newProject(files[0].name.replace(/\.[^.]+$/, '') || 'Untitled', '9:16'); await Store.putProject(p); await openProject(p, true); await importBlobs(items, { at: 0 });
+    });
+  }
+  initDrop();
 
   root.EdUI = { hooks: HOOKS, kit, seekTo, S, M, Store, $, h, I, ic, PANELS, toast, modal, askText, confirmBox, busy, edit, live, liveStruct, beginLive, endLive, changed, renderSheet, renderTimeline, renderTools, openTool, closeTool, selClip, selectClip, importBlobs, openFromRecording, openProject, renderHome, updUndo, fitStage, panelTick, queueSave, updPlay, boot, openExport: null };
 })(window);

@@ -6,7 +6,7 @@
   const usage = (p) => { const n = {}; p.tracks.forEach((t) => t.clips.forEach((c) => { if (c.assetId) n[c.assetId] = (n[c.assetId] || 0) + 1; })); return n; };
   function select(assets, o) {
     const q = String(o.q || '').toLowerCase().trim();
-    const list = assets.filter((a) => !a.wm && (!q || String(a.name || '').toLowerCase().includes(q)) && (!o.fav || a.fav) && (!o.kind || a.kind === o.kind) && (q || !o.folder || a.bin === o.folder));
+    const list = assets.filter((a) => !a.wm && !a.bg && (!q || String(a.name || '').toLowerCase().includes(q)) && (!o.fav || a.fav) && (!o.kind || a.kind === o.kind) && (q || !o.folder || a.bin === o.folder));
     const by = { name: (a, b) => String(a.name).localeCompare(String(b.name), undefined, { numeric: true }), date: (a, b) => (b.added || 0) - (a.added || 0), length: (a, b) => (b.dur || 0) - (a.dur || 0) };
     return list.sort(by[o.sort] || by.date);
   }
