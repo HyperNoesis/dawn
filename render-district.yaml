@@ -4,7 +4,7 @@ services:
     runtime: node
     plan: free
     region: frankfurt
-    buildCommand: tar -xzf district-game-source.tar.gz && cd district-game && npm install --include=dev --no-audit --no-fund && npm run build
+    buildCommand: mkdir -p /tmp/district-payload && cat .district-game-payload/part-* | base64 -d | tar -xJf - && cd district-game && npm install --include=dev --no-audit --no-fund && npm run build
     startCommand: cd district-game && npm run start
     healthCheckPath: /health/live
     envVars:
