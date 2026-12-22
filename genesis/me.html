@@ -15,6 +15,7 @@
 <link rel="stylesheet" href="css/system-v3.css">
 <link rel="stylesheet" href="css/targets-v3.css">
 <link rel="stylesheet" href="css/me.css">
+<link rel="stylesheet" href="css/me-grand.css">
 </head>
 <body>
 <div class="app-shell">
@@ -90,6 +91,24 @@
       </section>
 
       <section id="p-play" role="tabpanel" aria-labelledby="t-play" class="me-panel me-play" hidden>
+        <div class="gd" id="districtHub">
+          <div class="gd-sky">
+            <svg viewBox="0 0 800 340" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+              <circle cx="400" cy="250" r="86" fill="#ffe3a3"/>
+              <g class="gd-ring" fill="none" stroke="#fff1c9" stroke-width="3"><ellipse cx="400" cy="170" rx="150" ry="46"/><ellipse cx="400" cy="170" rx="46" ry="150" opacity=".55"/></g>
+              <path fill="#3b2163" d="M0 340V230h50v-60h36v90h44v-120l26-30 26 30v130h60v-70h40v140zM520 340V210h40v-80h48v110h36v-70l30-24 30 24v100h46v-50h50v120z"/>
+              <path fill="#17123a" d="M0 340V290h130v-40q35-55 70 0v40h60v-30q30-48 60 0v30h160v-30q30-48 60 0v30h60v-40q35-55 70 0v40h130v50z"/>
+            </svg>
+            <h2>The District<small>A Genesis world to run, race and build in</small></h2>
+          </div>
+          <div class="gd-body">
+            <div class="gd-modes" role="group" aria-label="Game modes"></div>
+            <div class="gd-mode" aria-live="polite"><b class="gd-mode-name"></b><span class="gd-mode-who"></span><p class="gd-mode-text"></p></div>
+            <a class="gd-enter">Enter the District</a>
+            <p class="gd-status"></p>
+          </div>
+        </div>
+        <h3>Light Hop</h3>
         <div class="me-score"><span>Score <b id="gScore">0</b></span><span id="gCombo" class="me-combo"></span><span>Best <b id="gBest">0</b></span></div>
         <div class="me-board">
           <canvas id="gCanvas" tabindex="0" aria-label="Light Hop. Tap or press Space when the spark points at the next lamp."></canvas>
@@ -115,6 +134,7 @@
 <script src="js/net-status.js"></script>
 <script src="js/me-game.js"></script>
 <script src="js/me.js"></script>
+<script src="js/me-district.js"></script>
 <script src="js/genesis-design.js"></script>
 <script src="js/system-ui.js"></script>
 </body>

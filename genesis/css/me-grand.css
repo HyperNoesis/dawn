@@ -1,0 +1,31 @@
+/* Me, grand edition. Indigo dusk, gold light, terracotta arches; the indigo dot band nods to adire cloth. */
+.me{--ink:#17123a;--gold:#ffd27a;--clay:#d9653b;--sea:#43c6b4}
+.me.me{max-width:1120px}
+.me .me-mirror{background:radial-gradient(90% 55% at 50% 0,rgba(255,210,122,.34),transparent 70%),linear-gradient(170deg,#2a2062,#17123a 60%,#3a1b35);border:1px solid rgba(255,210,122,.35);border-radius:200px 200px 28px 28px;padding-top:34px;box-shadow:0 24px 60px -30px #2a2062}
+.me .me-mirror::after{content:"";display:block;height:14px;margin-top:14px;background:radial-gradient(circle,var(--gold) 2px,transparent 3px) 0 0/16px 14px;opacity:.55}
+.me .me-mirror h2{font:600 2rem/1.1 Fraunces,Georgia,serif;letter-spacing:-.01em}
+.me h3{font:600 1.3rem/1.2 Fraunces,Georgia,serif}
+.me.me .me-tabs{border-radius:999px;padding:5px;backdrop-filter:blur(14px);border:1px solid var(--line)}
+.me.me .me-tabs button{border-radius:999px!important}
+.me .me-record{border-radius:999px!important;box-shadow:0 14px 30px -14px var(--g-key)}
+.me .me-list{border-radius:22px}
+.me .me-takes span{aspect-ratio:3/4;border-radius:60px 60px 14px 14px}
+.gd{position:relative;overflow:hidden;border-radius:28px;background:var(--ink);color:#fff8ea;margin-bottom:28px}
+.gd-sky{position:relative;height:clamp(230px,44vw,340px);overflow:hidden;background:linear-gradient(#1c1650 0,#59307a 45%,#d9653b 78%,#ffd27a 100%)}
+.gd-sky svg{position:absolute;inset:0;width:100%;height:100%}
+.gd-ring{transform-origin:400px 170px;animation:gd-turn 40s linear infinite}
+@keyframes gd-turn{to{transform:rotate(360deg)}}
+.gd h2{margin:0;position:absolute;left:20px;top:18px;font:700 clamp(2.1rem,8vw,4rem)/.95 Fraunces,Georgia,serif;letter-spacing:-.025em;color:#fff8ea!important;text-shadow:0 4px 24px rgba(12,8,40,.6)}
+.gd h2 small{display:block;font:500 1rem/1.6 system-ui,sans-serif;letter-spacing:0}
+.gd-body{padding:18px 20px 22px;display:grid;gap:12px}
+.gd-modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.me.me .gd-modes button{min-height:48px;border-radius:999px!important;border:1px solid rgba(255,248,234,.25)!important;background:transparent!important;color:#fff8ea!important;font:600 14px system-ui,sans-serif;cursor:pointer}
+.me.me .gd-modes button[aria-pressed=true]{background:var(--gold)!important;border-color:var(--gold)!important;color:#241600!important}
+.gd-mode{min-height:6.5em}
+.gd-mode b{font:600 1.5rem Fraunces,Georgia,serif;margin-right:10px}
+.gd-mode-who{color:var(--sea);font-size:.9rem}
+.gd-mode p{margin:6px 0 0;max-width:54ch;line-height:1.55;color:#ded7f3}
+.gd-enter{display:flex;align-items:center;justify-content:center;min-height:58px;border-radius:999px;background:linear-gradient(100deg,#ffd27a,#ff9a5c);color:#241600!important;font:700 17px system-ui,sans-serif;text-decoration:none}
+.gd-enter[aria-disabled]{background:rgba(255,248,234,.12);color:#fff8ea!important}
+.gd-status{margin:0;text-align:center;font-size:.85rem;color:#c3bbdf}
+@media(prefers-reduced-motion:reduce){.gd-ring{animation:none}}
