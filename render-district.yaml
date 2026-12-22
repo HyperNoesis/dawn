@@ -1,0 +1,28 @@
+services:
+  - type: web
+    name: campus-game-web
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: tar -xzf district-game-source.tar.gz && cd district-game && npm install --include=dev --no-audit --no-fund && npm run build
+    startCommand: cd district-game && npm run start
+    healthCheckPath: /health/live
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: GAME_REGION
+        value: eu-central
+      - key: GAME_SESSION_SECRET
+        generateValue: true
+      - key: GAME_ALLOWED_ORIGINS
+        value: https://campus-game-web.onrender.com
+      - key: GAME_DATA_DIR
+        value: /tmp/district-data
+      - key: SUPABASE_URL
+        value: https://fjeutowxlscqgjcobqmd.supabase.co
+      - key: SUPABASE_ANON_KEY
+        value: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZqZXV0b3d4bHNjcWdqY29icW1kIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU4MDU3NTgsImV4cCI6MjExMTM4MTc1OH0.DMHSmhIhoVpkZcDio43ZTsrjbsRAX4fjWZeEsNJPIGE
+      - key: VITE_SUPABASE_URL
+        value: https://fjeutowxlscqgjcobqmd.supabase.co
+      - key: VITE_SUPABASE_ANON_KEY
+        value: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZqZXV0b3d4bHNjcWdqY29ibWQifQ
