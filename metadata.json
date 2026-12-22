@@ -1,0 +1,9 @@
+{
+  "name": "Genesis: The District",
+  "description": "Deployable single-instance closed-beta build of the standalone Genesis: The District multiplayer game.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ],
+  "version": "1.0.0-beta.1"
+}
