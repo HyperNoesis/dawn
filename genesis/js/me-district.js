@@ -19,6 +19,7 @@
   function pick(i) {
     title.textContent = MODES[i][1]; who.textContent = MODES[i][2]; text.textContent = MODES[i][3];
     box.dataset.mode = MODES[i][0];
+    if (url) box.querySelector('.gd-enter').href = url.replace(/\/$/, '') + '/?mode=' + MODES[i][0];
     Array.prototype.forEach.call(list.children, function (b, n) { b.setAttribute('aria-pressed', n === i); });
   }
   MODES.forEach(function (m, i) {
@@ -27,7 +28,7 @@
     list.appendChild(b);
   });
   var go = box.querySelector('.gd-enter'), status = box.querySelector('.gd-status');
-  if (url) { go.href = url; status.textContent = 'Opens the game. You sign in there.'; }
+  if (url) { status.textContent = 'Opens the game. You sign in there.'; }
   else { go.removeAttribute('href'); go.setAttribute('aria-disabled', 'true'); go.textContent = 'District opening soon'; status.textContent = 'The game server is not online yet. Light Hop below works now.'; }
   pick(0);
 })();
