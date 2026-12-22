@@ -145,10 +145,11 @@
 .u-ai { display: grid; place-items: center; flex: none; padding: 0; border-radius: 50%; background: #17150F; border: 1px solid rgba(255,255,255,.28); box-shadow: 0 1px 3px rgba(0,0,0,.35); cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .u-ai img { display: block; width: 58%; height: 58%; object-fit: contain; pointer-events: none; }
 .u-ai--tab, .u-ai--rail { position: absolute; width: 22px !important; height: 22px !important; min-width: 0 !important; min-height: 0 !important; padding: 0 !important; z-index: 1; }
-.u-ai--tab { top: 8px; left: calc(50% + 15px); }
+.u-ai--tab { top: -18px; left: calc(50% - 15px); width: 30px !important; height: 30px !important; }
 .u-ai--rail { top: 6px; right: 2px; }
 .u-ai--tab:active, .u-ai--rail:active { transform: scale(.92); }
-.u-ai--tab::after, .u-ai--rail::after { content: ""; position: absolute; inset: -11px; }
+.u-ai--tab::after { content: ""; position: absolute; inset: -7px -7px 0; }
+.u-ai--rail::after { content: ""; position: absolute; inset: -11px; }
 .u-ai:focus-visible { outline: 2px solid var(--u-key, #c99e60); outline-offset: 2px; }
 .u-ai--lg { width: 44px; height: 44px; box-shadow: 0 2px 8px rgba(0,0,0,.3); cursor: default; }
 .u-ai-head { display: flex; align-items: center; gap: var(--u-2); margin: 0 var(--u-1) var(--u-1); }

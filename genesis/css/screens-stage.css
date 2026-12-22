@@ -1,0 +1,19 @@
+/* Screen fixes in the home/Studio language: Mix, Meet, Create, Environments. */
+.empty-say{max-width:32ch;margin:0 auto 14px;opacity:.75;line-height:1.5}
+.empty-acts{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.empty-acts .btn{min-height:48px;display:inline-flex;align-items:center}
+main.mix:has(#empty:not([hidden])) .chain,main.mix:has(#empty:not([hidden])) .dock{display:none!important}
+main.mix .chain .tog[aria-pressed="true"]{color:#3ddc97!important;border-color:rgba(61,220,151,.6)!important;background:rgba(61,220,151,.12)!important}
+
+.room-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.room-row .link-btn{min-height:44px;color:var(--key,#d2a862);font-weight:700}
+
+.is-wrap .is-panel:not(.is-preview){overflow:visible}
+@media(max-width:860px){
+  html body.image-studio-page #mainContent.main-content{overflow:visible!important}
+  .is-wrap #isIdeas,.is-wrap #isStyles{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+  .is-wrap .is-chips>*{flex:none}
+  .is-wrap .is-footer{position:sticky;bottom:calc(66px + env(safe-area-inset-bottom));z-index:5;margin:0 -8px;padding:10px 8px;border-radius:14px;background:var(--u-panel,#fff);box-shadow:0 -10px 24px -18px rgba(0,0,0,.5)}
+  #envGrid .upload-card{grid-column:1/-1;aspect-ratio:auto!important;min-height:64px!important;flex-direction:row!important;justify-content:center}
+}
+.is-wrap .is-make{background:linear-gradient(180deg,#eec878,#d2a862)!important;color:#17120a!important}
