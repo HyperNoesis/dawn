@@ -1,0 +1,42 @@
+/* Environments, Meet, Create: the Studio design language. One colour per job. */
+/* Environments: a browsable wall of rooms, colour-coded by category */
+#envGrid .env-card{--c:#a78bfa;border-radius:16px;overflow:hidden;transition:transform .18s cubic-bezier(.23,1,.32,1),border-color .18s}
+#envGrid .env-card[data-cat="Podcast"]{--c:#ff7a50}
+#envGrid .env-card[data-cat="Work"]{--c:#5b8cff}
+#envGrid .env-card[data-cat="Broadcast"]{--c:#ff6b6b}
+#envGrid .env-card[data-cat="Lifestyle"]{--c:#3ddc97}
+#envGrid .env-card:hover,#envGrid .env-card:focus-visible{border-color:var(--c)}
+#envGrid .env-card:active{transform:scale(.97)}
+#envGrid .env-card .env-cat{background:rgba(10,11,14,.78)!important;color:var(--c)!important;border:1px solid var(--c)!important;font-weight:700}
+html body #categoryTabs .tab.active{background:linear-gradient(180deg,#eec878,#d2a862)!important;color:#17120a!important;border-color:transparent!important}
+@media(max-width:700px){
+  html body #mainContent .page-head a[href="studio.html"]{display:none}
+  html body #envGrid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
+  #envGrid .env-card .env-use{display:none}
+  #envGrid .env-card .env-name{font-size:13px;line-height:17px}
+  #envGrid .env-card .env-cat{position:absolute;top:8px;right:8px;font-size:10px;padding:2px 7px;border-radius:99px}
+  #envGrid .env-card .env-body{padding:8px 10px!important;position:static}
+  #envGrid .env-card{position:relative}
+}
+/* Meet: see yourself first, quiet honest notes */
+#callJoinScreen .info-card{margin-top:8px!important;border-radius:22px}
+#callJoinScreen .honesty-note{background:none!important;border:0!important;padding:0 0 0 14px!important;margin:0 0 10px!important;font-size:12.5px;line-height:18px;border-left:2px solid #5b8cff!important;border-radius:0}
+#callTurnNote{border-left-color:#eec878!important}
+.cam-ph{display:none}
+#callPreview.hidden+.cam-ph{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;aspect-ratio:16/10;margin-bottom:10px;border-radius:16px;border:1px solid rgba(91,140,255,.35);background:radial-gradient(120% 90% at 50% 0%,rgba(91,140,255,.22),transparent 70%),#0d0f14;color:#aebfff;font-size:13px}
+.cam-ph svg{width:34px;height:34px}
+#callPreview{border-radius:16px!important}
+#callMeterBar{background:#3ddc97!important}
+html body #callCheckBtn{border:1px solid rgba(91,140,255,.6)!important;background:rgba(91,140,255,.12)!important;color:#c3d1ff!important}
+html body #callJoinBtn{background:linear-gradient(180deg,#eec878,#d2a862)!important;color:#17120a!important;min-height:54px;font-weight:800}
+/* Create: shorter header, tappable shapes, coral looks */
+.is-wrap .is-hero{position:relative}
+.is-wrap .is-hero .is-beta{position:absolute;top:0;right:0;margin:0}
+.is-wrap .is-chips .is-chip.is-active{border-color:#ff7a50!important;background:rgba(255,122,80,.16)!important;color:#ffb199!important}
+.is-wrap select.is-native{position:absolute!important;opacity:0;width:1px;height:1px;pointer-events:none}
+.is-wrap .is-pick{display:flex;flex-wrap:wrap;gap:6px}
+.is-wrap .is-pick button{display:flex;align-items:center;gap:6px;min-height:44px;padding:0 9px;border-radius:12px;border:1px solid var(--u-line,rgba(127,127,127,.3));background:transparent;color:inherit;font:600 13px/1 inherit;cursor:pointer}
+.is-wrap .is-pick button[aria-pressed="true"]{border-color:#a78bfa;background:rgba(167,139,250,.16);color:#cdbcff}
+.is-wrap .is-pick i{display:block;border:1.5px solid currentColor;border-radius:3px;height:16px}
+.is-wrap .is-section.is-controls{grid-template-columns:1fr!important}
+@media(max-width:860px){.is-wrap .is-hero p:not(.is-eyebrow){display:none}.is-wrap .is-hero h1{font-size:26px}}

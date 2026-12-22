@@ -17,6 +17,7 @@
 <link rel="stylesheet" href="css/system-v3.css">
 <link rel="stylesheet" href="css/targets-v3.css"><link rel="stylesheet" href="css/hooks-v3.css">
 <link rel="stylesheet" href="css/screens-stage.css">
+<link rel="stylesheet" href="css/studio-pages-stage.css">
 </head>
 <body>
   <div class="app-shell">
@@ -167,6 +168,7 @@
       filtered.forEach(env => {
         const card = document.createElement('div');
         card.className = 'env-card';
+        card.dataset.cat = env.category || 'Custom';
         card.tabIndex = 0; card.setAttribute('role', 'button'); card.setAttribute('aria-label', `Preview ${spHtml(env.name)}`);
         card.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openPreview(filtered, filtered.indexOf(env), card); } });
         card.innerHTML = `
