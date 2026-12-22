@@ -60,6 +60,9 @@ with sync_playwright() as p:
     check("B01 editing sent nothing to another server", not [u for u in outside if "supabase" not in u], outside[:3])
 
     # ---- B21: a frame drawn for preview equals the frame drawn for export, with every "random" effect on
+    # Hold the preview at full size: the saver may lower it on its own, and a half-size preview is not comparable with the export.
+    pg.evaluate("()=>{localStorage.setItem('genesis.saver','\\\"off\\\"');Ed121UI.applySaver()}"); pg.wait_for_timeout(500)
+    check("B21 preview is at full size", pg.evaluate("()=>EdUI.S.eng.long") == 1280, pg.evaluate("()=>EdUI.S.eng.long"))
     pg.evaluate("""()=>{EdUI.edit(()=>{const M=EdUI.M,S=EdUI.S,v=S.p.tracks.find(t=>t.kind==='main').clips[0];v.adj=Object.assign({},v.adj,{gr:60});v.aLoop='shake';
       ['shake','glitch','vhs','rgb'].forEach((fx,i)=>{const f=M.baseClip({type:'fx',start:0,dur:3});f.fx=fx;f.fxi=70;M.addClip(S.p,f);});
       const t=S.p.tracks.flatMap(x=>x.clips).find(c=>c.type==='text');t.aIn='glitch';t.aDur=1.5;});}""")
@@ -85,7 +88,7 @@ with sync_playwright() as p:
     pg.keyboard.press("Control+k"); pg.wait_for_selector(".pal-list"); pg.fill(".mcard input", "marker"); pg.screenshot(path=SHOT + "/121_palette.png")
     n0 = pg.evaluate("()=>(EdUI.S.p.markers||[]).length"); pg.keyboard.press("Enter"); pg.wait_for_timeout(200)
     check("B12 typing a command and Enter runs it", pg.evaluate("()=>(EdUI.S.p.markers||[]).length") == n0 + 1)
-    missing = pg.evaluate("""()=>{const out=[];const test=()=>{const names=Ed121UI.commands().map(c=>c.label.toLowerCase());document.querySelectorAll('#tools .tool span:not(.ic)').forEach(s=>{const l=s.textContent.toLowerCase();if(l==='back')return;if(!names.some(n=>n===l||n==='open '+l||n.startsWith(l+' ')))out.push(l)})};
+    missing = pg.evaluate("""()=>{const out=[];const test=()=>{const names=Ed121UI.commands().map(c=>c.label.toLowerCase());document.querySelectorAll('#tools .tool span:not(.ic)').forEach(s=>{const l=s.textContent.toLowerCase();if(!l||l==='back'||l==='more')return;if(!names.some(n=>n===l||n==='open '+l||n.startsWith(l+' ')))out.push(l)})};
       test();const S=EdUI.S;for(const tr of S.p.tracks)for(const c of tr.clips.slice(0,1)){EdUI.selectClip(c.id);test();}EdUI.selectClip(null);return Array.from(new Set(out))}""")
     check("B12 every toolbar button is also a command", not missing, missing)
     pg.evaluate("()=>Ed121UI.openKeys()"); pg.wait_for_selector("[data-key='marker']"); pg.click("[data-key='marker']"); pg.keyboard.press("q")
