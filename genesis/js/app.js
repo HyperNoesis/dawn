@@ -1100,6 +1100,16 @@
     });
   }
 
+  // On a phone the picture takes the camera's own shape, so nothing gets blown up or cut off.
+  // A shape the person picked themselves is left alone.
+  function matchCameraShape() {
+    let picked = false; try { picked = localStorage.getItem('genesis.studio.shapePicked') === '1'; } catch (e) {}
+    if (picked || !videoNativeW || !videoNativeH || !window.matchMedia('(max-width: 900px)').matches) return;
+    const r = videoNativeW / videoNativeH;
+    const off = (a) => Math.abs(Math.log(a.ratio / r));
+    compositionEngine.setAspect(window.VS.CompositionEngine.listAspects().slice().sort((a, b) => off(a) - off(b))[0].id);
+    renderAspectSegControl();
+  }
   function setCanvasSize(mode) {
     const preset = QUALITY_PRESETS[mode];
     const maxDim = Math.max(preset.width, preset.height);
@@ -1355,6 +1365,7 @@
 
     videoNativeW = els.video.videoWidth || dims.width;
     videoNativeH = els.video.videoHeight || dims.height;
+    matchCameraShape();
     setCanvasSize(quality); // re-derive real output size now that native video dims are known
     showMattePending(); // private preview stays hidden until a composited frame is ready
     watchBlackCamera();
@@ -4177,10 +4188,14 @@
   let annotating = false;
 
   function annotatePointFromEvent(e) {
-    const rect = els.annotateCanvas.getBoundingClientRect();
+    const c = els.annotateCanvas, rect = c.getBoundingClientRect();
+    // The picture may sit inside the box with bars (object-fit: contain), or overfill it (cover).
+    const fit = getComputedStyle(c).objectFit, kx = rect.width / c.width, ky = rect.height / c.height;
+    const k = fit === 'contain' ? Math.min(kx, ky) : fit === 'cover' ? Math.max(kx, ky) : 0;
+    const sx = k || kx, sy = k || ky;
     return {
-      x: (e.clientX - rect.left) * (els.annotateCanvas.width / rect.width),
-      y: (e.clientY - rect.top) * (els.annotateCanvas.height / rect.height),
+      x: (e.clientX - rect.left - (rect.width - c.width * sx) / 2) / sx,
+      y: (e.clientY - rect.top - (rect.height - c.height * sy) / 2) / sy,
     };
   }
 

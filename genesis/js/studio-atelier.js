@@ -82,6 +82,8 @@
   document.addEventListener('click', (e) => { if (e.isTrusted && e.target.closest && e.target.closest('[data-aspect]')) { try { localStorage.setItem(PICKED, '1'); } catch (err) { /* private window */ } } }, true);
   function tall() {
     let picked = false; try { picked = localStorage.getItem(PICKED) === '1'; } catch (err) { /* private window */ }
+    const cam = document.getElementById('video');
+    if (cam && cam.videoWidth) return;   // once the camera is on, the picture follows its shape
     if (!picked && phone.matches && !rec.classList.contains('recording') && window.VS && window.VS.applyConfigSnapshot) window.VS.applyConfigSnapshot({ aspect: '9:16' });
   }
   Promise.resolve(window.VS && window.VS.creatorReady).catch(() => {}).then(() => { tall(); setTimeout(tall, 1500); });
