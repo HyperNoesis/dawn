@@ -459,3 +459,7 @@ All `[~]`: headless Chromium only, not a phone.
 ## 2026-12-22: Auto punch-in
 - New **Punch-in** tool (`js/ed/s63-punch.js`): zooms every other main-track shot (Subtle, Normal, Strong, Remove). Shots you already framed or animated are left alone. One undo step. It centres slightly high; it does not detect faces.
 - Tests: `tools/unit/s63-punch.test.js`, `tests/editor_s63_punch_e2e.py`. Headless Chromium only, not a phone. Shell cache v397.
+
+## 2026-12-22: Scene detection
+- New **Scenes** tool (`js/ed/s63-scenes.js`): splits the selected video clip (or the longest one on the main track) where the picture changes. Three sensitivities, one undo step, runs on the device. Sharp cuts only, not slow fades. Very fast camera moves may be read as cuts.
+- Tests: `tools/unit/s63-scenes.test.js`, `tests/editor_s63_scenes_e2e.py`. Headless Chromium with a generated clip, not a phone or real footage. Shell cache v398.
