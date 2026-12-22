@@ -100,3 +100,9 @@ html,body{background:#0b0b0c}
 /* When something goes wrong, always say what and how to fix it (targets-v3.css hides #overlaySub on short screens). */
 #studioShell .preview-overlay[data-state="error"] #overlaySub{display:block !important;color:#fff !important;max-width:34ch;margin:0 auto;text-align:center;font-size:13px}
 #studioShell .preview-overlay[data-state="error"]{justify-content:center !important;background:rgba(7,6,11,.88) !important}
+
+/* With a tool drawer open the preview is small: shrink the script so lines stay readable (the saved size is unchanged). */
+@media (max-width:900px){
+  #studioShell.sheet-open #prompterBody{font-size:15px!important}
+  #studioShell.sheet-open #prompter{padding:6px 8px!important}
+}
