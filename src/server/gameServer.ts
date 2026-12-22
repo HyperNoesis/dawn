@@ -1,4 +1,5 @@
 import crypto from 'crypto';
+import { isNameAllowed } from '../shared/nameFilter';
 import type http from 'http';
 import type express from 'express';
 import { WebSocketServer, WebSocket } from 'ws';
@@ -947,6 +948,10 @@ export class DistrictGameServer {
         return;
       }
       try {
+        if (!isNameAllowed(parsed.data.displayName)) {
+          res.status(400).json({ error: 'Choose a different display name.' });
+          return;
+        }
         const profile = this.store.updateDisplayName(userId, parsed.data.displayName);
         res.json({ profile });
       } catch (err) {

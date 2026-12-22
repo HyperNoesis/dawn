@@ -1,32 +1,24 @@
-# Free-tier single-instance deployment. All player data lives in Supabase (game_state), so no paid disk is needed.
-# Free web services sleep after ~15 min idle: the first visit after that takes ~30 s to wake. Do not add replicas.
+# Adopts the unused ile-app-1 service (it never deployed successfully) as the District game server.
 services:
   - type: web
-    name: genesis-the-district
+    name: ile-app-1
     runtime: node
     plan: free
-    region: frankfurt
+    region: ohio
+    repo: https://github.com/HyperNoesis/dawn
+    branch: district
     buildCommand: npm install --include=dev --no-audit --no-fund && npm run build
     startCommand: npm run start
     healthCheckPath: /health/live
     envVars:
-      - key: NODE_ENV
-        value: production
-      - key: GAME_REGION
-        value: eu-central
-      - key: GAME_SESSION_SECRET
-        generateValue: true
-      - key: GAME_ALLOWED_ORIGINS
-        sync: false
-      - key: GAME_DATA_DIR
-        value: /tmp/district
-      - key: SUPABASE_URL
-        sync: false
-      - key: SUPABASE_ANON_KEY
-        sync: false
-      - key: SUPABASE_SERVICE_ROLE_KEY
-        sync: false
-      - key: VITE_SUPABASE_URL
-        sync: false
-      - key: VITE_SUPABASE_ANON_KEY
-        sync: false
+      - { key: NODE_ENV, value: production }
+      - { key: NODE_VERSION, value: "22" }
+      - { key: GAME_REGION, value: us-east }
+      - { key: GAME_SESSION_SECRET, generateValue: true }
+      - { key: GAME_ALLOWED_ORIGINS, value: "https://ile-app-1.onrender.com" }
+      - { key: GAME_DATA_DIR, value: /tmp/district }
+      - { key: ALLOW_EPHEMERAL_DATA, value: "true" }
+      - { key: SUPABASE_URL, value: "https://fjeutowxlscqgjcobqmd.supabase.co" }
+      - { key: SUPABASE_ANON_KEY, value: sb_publishable_11RCd9lXQuzc1x1w3wqtug_Rn-NnS82 }
+      - { key: VITE_SUPABASE_URL, value: "https://fjeutowxlscqgjcobqmd.supabase.co" }
+      - { key: VITE_SUPABASE_ANON_KEY, value: sb_publishable_11RCd9lXQuzc1x1w3wqtug_Rn-NnS82 }

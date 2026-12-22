@@ -666,6 +666,12 @@ export default function App() {
                     <span className="text-xs font-medium text-[#E8DFD1]">Password</span>
                     <input type="password" autoComplete={authFlow === 'sign_up' ? 'new-password' : 'current-password'} required minLength={8} maxLength={128} value={passwordInput} onChange={(e) => setPasswordInput(e.target.value)} placeholder="At least 8 characters" className="w-full min-h-[46px] px-3.5 rounded-lg bg-[#14213D] border border-white/15 text-sm text-white placeholder:text-[#9FB3C8]/60 focus:border-[#1EA8A8] focus:outline-none" />
                   </label>
+                  {authFlow === 'sign_up' && (
+                    <label className="flex items-start gap-2 text-xs text-[#E8DFD1]">
+                      <input type="checkbox" required className="mt-0.5 h-4 w-4" />
+                      <span>I am 13 or older. If I am under 18, a parent or guardian allows me to play.</span>
+                    </label>
+                  )}
                   {import.meta.env.PROD && authModeLabel !== 'supabase_jwt' && (
                     <p className="text-xs text-[#E9B44C] leading-relaxed">Production authentication is not configured on the server. Set SUPABASE_URL and SUPABASE_ANON_KEY, plus the VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY build variables, then redeploy.</p>
                   )}

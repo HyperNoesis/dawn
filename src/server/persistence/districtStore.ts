@@ -1,4 +1,5 @@
 import crypto from 'crypto';
+import { isNameAllowed } from '../../shared/nameFilter';
 import fs from 'fs';
 import path from 'path';
 import {
@@ -291,7 +292,7 @@ export class DistrictStore {
     const profile: PlayerProfile = {
       userId,
       username: cleanUsername,
-      displayName: username.slice(0, 24) || 'Runner',
+      displayName: isNameAllowed(username) ? username.slice(0, 24) || 'Runner' : 'Runner',
       avatarId: 'runner_v1',
       cosmetics: { ...DEFAULT_COSMETICS },
       xp: 0,
