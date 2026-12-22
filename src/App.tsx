@@ -413,6 +413,7 @@ export default function App() {
           break;
         }
         case 'system.error': {
+          if (msg.code === 'ROOM_NOT_AVAILABLE') net.joinRoom('plaza');
           showBanner(msg.message, 'warn');
           break;
         }
