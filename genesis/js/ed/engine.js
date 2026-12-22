@@ -319,7 +319,13 @@
     /* anchor (F172): the point that stays put while the clip scales and turns */
     const ax = M.propAt(c, 'ax', lt) * cw * k, ay = M.propAt(c, 'ay', lt) * ch * k, ox = w / 2 + px * w + ax, oy = h / 2 + py * h + ay;
     const place = (cx) => { cx.translate(ox, oy); cx.rotate(pr * Math.PI / 180); cx.scale(qx, qy); cx.translate(-ax * ps, -ay * ps); cx.scale(c.tf.fx ? -1 : 1, c.tf.fy ? -1 : 1); };
-    if (ms.shape === 'none') { x.save(); place(x); x.filter = M.cssFilter(a); x.drawImage(s, src[0], src[1], src[2], src[3], -dw / 2, -dh / 2, dw, dh); x.restore(); }
+    if (ms.shape === 'none') {
+      const fr = c.frame, fm = fr && (fr.r > 0 || fr.w > 0) ? Math.min(dw, dh) : 0, rr = fr ? clamp(fr.r || 0, 0, 0.5) * fm / 2 : 0; /* F184: corner radius and border, fractions of the shorter side */
+      const rect = (cx) => { cx.beginPath(); cx.moveTo(-dw / 2 + rr, -dh / 2); cx.arcTo(dw / 2, -dh / 2, dw / 2, dh / 2, rr); cx.arcTo(dw / 2, dh / 2, -dw / 2, dh / 2, rr); cx.arcTo(-dw / 2, dh / 2, -dw / 2, -dh / 2, rr); cx.arcTo(-dw / 2, -dh / 2, dw / 2, -dh / 2, rr); cx.closePath(); };
+      if (fm) { x.save(); place(x); rect(x); x.clip(); x.filter = M.cssFilter(a); x.drawImage(s, src[0], src[1], src[2], src[3], -dw / 2, -dh / 2, dw, dh); x.restore(); }
+      else { x.save(); place(x); x.filter = M.cssFilter(a); x.drawImage(s, src[0], src[1], src[2], src[3], -dw / 2, -dh / 2, dw, dh); x.restore(); }
+      if (fr && fr.w > 0) { x.save(); place(x); rect(x); x.lineWidth = clamp(fr.w, 0, 0.1) * fm; x.strokeStyle = fr.color || '#fff'; x.stroke(); x.restore(); }
+    }
     else {
       const hw = dw / 2 * ms.size, hh = dh / 2 * ms.size, fe = ms.feather / 100 * Math.min(hw, hh) * 0.5, big = Math.max(w, h) * 4;
       const path = (cx) => { maskPath(cx, ms.shape, hw, hh); if (ms.inv) cx.rect(-big, -big, big * 2, big * 2); };

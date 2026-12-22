@@ -500,9 +500,11 @@
     build(body) {
       const f = sc(); if (!f || !['video', 'image', 'compound'].includes(f.c.type)) { body.append(h('p', { class: 'empty' }, 'Select a video or photo clip.')); return; } const c = f.c, a = S.p.assets[c.assetId] || {}, rows = [];
       const setCrop = (k, v) => { const cr = M.cropOf(c), other = k === 'l' ? cr.r : k === 'r' ? cr.l : k === 't' ? cr.b : cr.t; cr[k] = clamp(v, 0, Math.max(0, 0.9 - other)); c.crop = cr; };
+      const fr = () => (c.frame = Object.assign({ r: 0, w: 0, color: COLORS[0] }, c.frame || {}));
       const csl = (label, k) => { const r = slider(label, 0, 0.8, 0.005, () => M.cropOf(c)[k], (v) => setCrop(k, v), (v) => Math.round(v * 100) + '%'); rows.push(r); return r; };
       const ratios = M.CROP_RATIOS.map((r) => h('button', { class: 'chip', onclick: () => edit(() => { if (r[0] === 'free') { c.crop = null; return; } const q = r[0].split(':').map(Number); c.crop = M.cropToRatio(a.w || 16, a.h || 9, q[0], q[1]); }) }, r[1]));
       body.append(sect('Crop'), h('div', { class: 'chips' }, ratios), csl('Left', 'l'), csl('Right', 'r'), csl('Top', 't'), csl('Bottom', 'b'));
+      body.append(sect('Corners and border'), slider('Corner radius', 0, 0.5, 0.01, () => (c.frame && c.frame.r) || 0, (v) => { fr().r = v; }, (v) => Math.round(v * 100) + '%'), slider('Border width', 0, 0.1, 0.002, () => (c.frame && c.frame.w) || 0, (v) => { fr().w = v; }, (v) => Math.round(v * 1000) / 10 + '%'), h('p', { class: 'mut small' }, 'Border colour'), swatches((c.frame && c.frame.color) || COLORS[0], (v) => { fr().color = v || COLORS[0]; }));
       const ms = M.maskOf(c), setMask = (o) => { c.mask = Object.assign(M.maskOf(c), o); if (c.mask.shape === 'none') c.mask = null; };
       body.append(sect('Mask shape'), chips(M.MASKS, ms.shape, (v) => edit(() => setMask({ shape: v }))));
       if (ms.shape !== 'none') body.append(slider('Size', 0.2, 1.5, 0.01, () => M.maskOf(c).size, (v) => setMask({ size: v }), (v) => Math.round(v * 100) + '%'),
