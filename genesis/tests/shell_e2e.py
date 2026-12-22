@@ -25,12 +25,10 @@ with sync_playwright() as p:
         ok(pg.is_hidden(".u-rail"), page + ": rail hidden on phone")
         h = pg.evaluate("()=>document.documentElement.scrollWidth<=innerWidth+1"); ok(h, page + ": no horizontal overflow")
     pg.goto(BASE + "home.html"); pg.wait_for_selector(".u-tabbar"); pg.wait_for_timeout(800)  # projects.html now redirects to library.html
-    # Me sheet
-    pg.click(".u-tabbar [data-open-me]"); pg.wait_for_selector(".u-sheet.open")
-    txt = pg.inner_text("#meSheet"); ok("Settings" in txt and "Plans" in txt and "Audio studio" in txt and "Leave guest mode" in txt and "Create an account" in txt, "Me sheet lists tools, account, guest actions")
-    ok("Profile" in txt, "guest can reach Profile (photo), as intended since 3e8f470")
-    pg.screenshot(path="/tmp/shell_phone_me.png"); pg.keyboard.press("Escape"); pg.wait_for_timeout(300)
-    ok(not pg.evaluate("()=>document.getElementById('meSheet').classList.contains('open')"), "Escape closes the Me sheet")
+    # Me page
+    pg.click(".u-tabbar a[href='me.html']"); pg.wait_for_selector("#meAccount li")
+    txt = pg.inner_text("#p-you"); ok("Settings" in txt and "Plans" in txt and "Audio studio" in txt and "Leave guest mode" in txt and "Create an account" in txt, "Me page lists tools, account, guest actions")
+    pg.screenshot(path="/tmp/shell_phone_me.png")
     # command palette
     pg.click("#openCmdkMobile"); pg.wait_for_selector(".u-cmdk.open"); pg.fill("#cmdkInput", "edit"); ok("Open Editor" in pg.inner_text("#cmdkList"), "palette filters")
     pg.keyboard.press("Enter"); pg.wait_for_url("**/editor-pro.html"); ok(True, "palette Enter opens the Editor")
@@ -46,7 +44,7 @@ with sync_playwright() as p:
     ok(pg.eval_on_selector_all(".u-rail .u-rail__item", "e=>e.length") == 6, "desktop: five destinations + search in the rail")
     ok(pg.evaluate("()=>document.querySelector('.u-rail__item[aria-current=page]').textContent.trim()") == "Home", "desktop: Home active")
     w = pg.evaluate("()=>document.querySelector('.u-rail').getBoundingClientRect().width"); ok(abs(w - 88) < 1, "rail is 88px wide (" + str(w) + ")")
-    pg.click(".u-rail [data-open-me]"); pg.wait_for_selector(".u-sheet.open"); pg.screenshot(path="/tmp/shell_desktop_me.png"); pg.keyboard.press("Escape")
+    pg.click(".u-rail a[href='me.html']"); pg.wait_for_selector("#meAccount li"); pg.screenshot(path="/tmp/shell_desktop_me.png")
     pg.keyboard.press("Control+k"); pg.wait_for_selector(".u-cmdk.open"); ok(True, "Ctrl+K opens palette"); pg.keyboard.press("Escape")
     pg.goto(BASE + "projects.html"); pg.wait_for_url("**/library.html"); pg.wait_for_selector("nav.tabs"); ok(True, "desktop: old Projects link lands on the Library with its rail")
     ctx.close()

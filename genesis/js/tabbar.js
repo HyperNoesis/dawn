@@ -7,7 +7,7 @@
     ['editor-pro.html', 'Editor', '<circle cx="6" cy="6.5" r="2.6"/><circle cx="6" cy="17.5" r="2.6"/><path d="M8.2 8 20 18.5M8.2 16 20 5.5"/>'],
     ['image.html', 'Create', '<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="9" r="1.6"/><path d="m21 15-5-5L5 20"/>'],
     ['library.html', 'Library', '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M7 4h10"/><path d="m10 11 5 2.5-5 2.5z"/>'],
-    ['settings.html', 'Me', '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 15-5 16 0"/>']
+    ['me.html', 'Me', '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 15-5 16 0"/>']
   ];
   var here = (location.pathname.split('/').pop() || '').replace(/\.html$/, '');
   var n = document.createElement('nav'); n.className = 'tabs'; n.setAttribute('aria-label', 'Primary');

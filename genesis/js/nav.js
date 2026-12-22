@@ -37,20 +37,9 @@
     { id: 'editor', href: 'editor-pro.html', label: 'Editor', raw: SCISSORS },
     { id: 'create', href: 'image.html', label: 'Create', raw: IMAGE_MARK, beta: true },
     { id: 'library', href: 'library.html', label: 'Library', icon: 'projects' },
-    { id: 'me', label: 'Me', icon: 'user' },
+    { id: 'me', href: 'me.html', label: 'Me', icon: 'user' },
   ];
-  const TAB_OF = { home: 'home', studio: 'studio', editor: 'editor', image: 'create', create: 'create', projects: 'library', library: 'library', take: 'library', environments: 'library', call: 'me', audio: 'me', profile: 'me', subscription: 'me', settings: 'me' };
-  const ME_ITEMS = [
-    { group: 'Tools', items: [
-      { href: 'audio.html', label: 'Audio studio', icon: 'audio', id: 'audio' },
-      { href: 'call.html', label: 'Live call', icon: 'users', id: 'call' },
-      { href: 'environments.html', label: 'Rooms and backgrounds', icon: 'environments', id: 'environments' } ] },
-    { group: 'Account', items: [
-      { href: 'profile.html', label: 'Profile', icon: 'user', id: 'profile', account: true },
-      { href: 'subscription.html', label: 'Plans', icon: 'sparkles', id: 'subscription' },
-      { href: 'settings.html', label: 'Settings', icon: 'settings', id: 'settings' } ] },
-  ];
-
+  const TAB_OF = { home: 'home', studio: 'studio', editor: 'editor', image: 'create', create: 'create', projects: 'library', library: 'library', take: 'library', environments: 'library', me: 'me', call: 'me', audio: 'me', profile: 'me', subscription: 'me', settings: 'me' };
   const CMDK_ACTIONS = [
     { label: 'Open Studio', icon: 'video', href: 'studio.html' },
     { label: 'Start camera in Studio', icon: 'video', href: 'studio.html?action=start' },
@@ -60,6 +49,7 @@
     { label: 'Start a live call', icon: 'users', href: 'call.html' },
     { label: 'Choose a room', icon: 'environments', href: 'environments.html' },
     { label: 'Open Audio studio', icon: 'audio', href: 'audio.html' },
+    { label: 'Open Me', icon: 'user', href: 'me.html' },
     { label: 'Open Plans', icon: 'sparkles', href: 'subscription.html' },
     { label: 'Open Settings', icon: 'settings', href: 'settings.html' },
     { label: 'Enter Focus mode', icon: 'maximize', href: 'studio.html?action=focus' },
@@ -108,9 +98,7 @@
     return `
       <nav class="u-rail" aria-label="Primary">
         <a class="u-rail__logo" href="home.html" aria-label="Genesis home"><img src="assets/genesis-logo-atelier.png" alt=""></a>
-        ${TABS.map((t) => { const item = t.href
-          ? `<a class="u-rail__item" href="${t.href}" ${t.id === activeTab ? 'aria-current="page"' : ''}${t.beta ? ' data-beta' : ''}>${glyph(t, 24)}<span>${t.label}</span>${t.beta ? '<i class="u-beta">Beta</i>' : ''}</a>`
-          : `<button type="button" class="u-rail__item ${t.id === activeTab ? 'is-on' : ''}" data-open-me aria-haspopup="dialog">${glyph(t, 24)}<span>${t.label}</span></button>`;
+        ${TABS.map((t) => { const item = `<a class="u-rail__item" href="${t.href}" ${t.id === activeTab ? 'aria-current="page"' : ''}${t.beta ? ' data-beta' : ''}>${glyph(t, 24)}<span>${t.label}</span>${t.beta ? '<i class="u-beta">Beta</i>' : ''}</a>`;
           return t.id === 'library' ? `<div class="u-cell">${item}${aiBadge('rail')}</div>` : item; }).join('')}
         <div class="u-rail__spacer"></div>
         <button type="button" class="u-rail__item" id="openCmdkRail" aria-label="Open quick actions (Command K)">${ic('search', 24)}<span>Search</span></button>
@@ -129,29 +117,9 @@
   function buildTabbar(activeTab) {
     return `
       <nav class="u-tabbar" aria-label="Primary">
-        ${TABS.map((t) => { const item = t.href
-          ? `<a class="u-tab" href="${t.href}" ${t.id === activeTab ? 'aria-current="page"' : ''}${t.beta ? ' data-beta' : ''}>${glyph(t, 24)}<span>${t.label}</span>${t.beta ? '<i class="u-beta">Beta</i>' : ''}</a>`
-          : `<button type="button" class="u-tab ${t.id === activeTab ? 'is-on' : ''}" data-open-me aria-haspopup="dialog">${glyph(t, 24)}<span>${t.label}</span></button>`;
+        ${TABS.map((t) => { const item = `<a class="u-tab" href="${t.href}" ${t.id === activeTab ? 'aria-current="page"' : ''}${t.beta ? ' data-beta' : ''}>${glyph(t, 24)}<span>${t.label}</span>${t.beta ? '<i class="u-beta">Beta</i>' : ''}</a>`;
           return t.id === 'library' ? `<div class="u-cell">${item}${aiBadge('tab')}</div>` : item; }).join('')}
       </nav>`;
-  }
-
-  function buildMeSheet(user, activePage) {
-    const guest = !!user.guest, ic = window.VS.icon;
-    const next = encodeURIComponent((location.pathname.split('/').pop() || 'home.html'));
-    const row = (i) => `<a class="u-row" href="${i.href}" ${i.id === activePage ? 'aria-current="page"' : ''}>${ic(i.icon, 20)}<span>${i.label}</span></a>`;
-    return `
-      <div class="u-sheet" id="meSheet" role="dialog" aria-modal="true" aria-labelledby="meTitle">
-        <div class="u-sheet__box">
-          <div class="u-sheet__grip"></div>
-          <h2 class="u-sheet__title" id="meTitle">${esc(user.name)}</h2>
-          <p class="u-sheet__sub">${guest ? 'Guest. Saved on this device only.' : esc(user.email || '')}</p>
-          ${ME_ITEMS.map((g) => `<div class="u-sheet__group">${g.group}</div>${g.items.map(row).join('')}`).join('')}
-          ${guest ? `<a class="u-row" href="auth.html?next=${next}">${ic('user', 20)}<span>Create an account</span></a>` : ''}
-          <button type="button" class="u-row" data-appearance>${ic('palette', 20)}<span>Appearance</span></button>
-          <button type="button" class="u-row u-row--danger" data-signout>${ic('logout', 20)}<span>${guest ? 'Leave guest mode' : 'Sign out'}</span></button>
-        </div>
-      </div>`;
   }
 
   function buildCmdk() {
@@ -240,20 +208,6 @@
   }
 
 
-  function wireMe(sheet) {
-    if (!sheet) return;
-    const openers = Array.from(document.querySelectorAll('[data-open-me]'));
-    let last = null;
-    const close = () => { sheet.classList.remove('open'); if (last) last.focus(); };
-    openers.forEach((b) => b.addEventListener('click', () => { last = b; sheet.classList.add('open'); const f = sheet.querySelector('a, button'); if (f) f.focus(); }));
-    sheet.addEventListener('click', (e) => { if (e.target === sheet) close(); });
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && sheet.classList.contains('open')) close(); });
-    const ap = sheet.querySelector('[data-appearance]');
-    if (ap) ap.addEventListener('click', () => { sheet.classList.remove('open'); if (window.VS.openAppearance) window.VS.openAppearance(); });
-    const so = sheet.querySelector('[data-signout]');
-    if (so) so.addEventListener('click', async () => { await window.VS.auth.signOut(); window.location.href = 'auth.html'; });
-  }
-
   /**
    * Renders the app shell (side rail on desktop, tab bar on phone) AND gates the page: awaits the current
    * user, redirects to auth.html (remembering where you were going) if there isn't one, and returns the user.
@@ -270,10 +224,9 @@
     if (!user) return null;
     const activeTab = TAB_OF[activePage] || '';
     const root = document.getElementById('nav-root');
-    root.innerHTML = buildTop() + buildRail(activeTab) + buildTabbar(activeTab) + buildMeSheet(user, activePage) + buildAiSheet() + buildCmdk();
+    root.innerHTML = buildTop() + buildRail(activeTab) + buildTabbar(activeTab) + buildAiSheet() + buildCmdk();
     const shell = root.closest('.app-shell');
     if (activePage === 'studio') document.body.classList.add('u-bare'); else if (shell) shell.classList.add('u-shell');
-    wireMe(document.getElementById('meSheet'));
     wireAi(document.getElementById('aiSheet'));
     wireCmdk(user);
     return user;

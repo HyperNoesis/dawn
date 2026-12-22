@@ -1,0 +1,80 @@
+/* Me: the Green Room. Gold (--g-key) is the main action and lit bulbs; nothing else uses it as a fill. */
+.me{--line:var(--g-border);--soft:var(--g-muted);--ease:cubic-bezier(.23,1,.32,1);max-width:980px;margin-inline:auto;width:100%;box-sizing:border-box}
+.me [hidden]{display:none!important}
+.me-sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.me-mirror{text-align:center;padding:20px 16px;border:1px solid var(--line);border-radius:24px;background:var(--g-panel)}
+.me-vanity{position:relative;display:inline-grid;place-items:center;width:152px;height:152px;cursor:pointer;border-radius:50%}
+.me-mirror:focus-within .me-vanity:has(+input:focus-visible),#meFile:focus-visible~h2{outline:2px solid var(--g-text)}
+.me-bulbs i{position:absolute;left:50%;top:50%;width:10px;height:10px;margin:-5px;border-radius:50%;background:var(--g-raised);border:1px solid var(--line);transform:rotate(var(--a)) translateY(-70px)}
+.me-bulbs i.on{background:var(--g-key);border-color:var(--g-key);box-shadow:0 1px 8px var(--g-key)}
+.me-av{width:112px;height:112px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:var(--g-raised);color:var(--g-text);font:700 36px/1 system-ui,sans-serif}
+.me-av img{width:100%;height:100%;object-fit:cover}
+.me-mirror h2{margin:10px 0 0;font-size:1.6rem;line-height:1.15;overflow-wrap:anywhere;text-wrap:balance}
+.me-handle,.me-line,.me-lit{margin:4px 0 0;overflow-wrap:anywhere}
+.me-handle,.me-lit,.me-note{color:var(--soft)}
+.me-lit{font-size:.85rem;margin-bottom:12px}
+.me-note{font-size:.875rem;margin:0 0 8px;line-height:1.45}
+.me-msg{min-height:1.2em;margin:8px 0 0;font-size:.875rem}
+.me-msg.bad{color:var(--g-record)}
+.me-btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--g-text);font:600 15px/1.2 system-ui,sans-serif;text-decoration:none;cursor:pointer;transition:transform 140ms var(--ease)}
+.me-btn:active{transform:scale(.97)}
+.me-btn:disabled{opacity:.5;cursor:default}
+.me .me-btn--key{background:var(--g-key);border-color:var(--g-key);color:var(--g-on-key)}
+.me :is(button,a,input,canvas,[tabindex]):focus-visible{outline:2px solid var(--g-text);outline-offset:2px}
+.me-form{display:grid;gap:10px;margin-top:12px;text-align:left}
+.me-form label{display:grid;gap:4px;font-size:.875rem;font-weight:600}
+.me input:not([type=file]){min-height:44px;box-sizing:border-box;width:100%;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--g-canvas);color:var(--g-text);font:400 16px system-ui,sans-serif}
+.me-row{display:flex;gap:8px;flex-wrap:wrap}
+.me-stage{margin-top:12px;min-width:0}
+.me-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;border-radius:16px;background:var(--g-raised);position:sticky;top:8px;z-index:5}
+.me-tabs button{min-height:44px;border:0;border-radius:12px;background:transparent;color:var(--soft);font:600 15px system-ui,sans-serif;cursor:pointer}
+.me-tabs button[aria-selected=true]{background:var(--g-panel);color:var(--g-text);box-shadow:0 1px 3px rgba(0,0,0,.14)}
+.me-panel{padding-top:16px}
+.me-panel h3{margin:24px 0 8px;font-size:1.05rem}
+.me .me-record{width:100%;box-sizing:border-box;min-height:56px;font-size:17px;border-radius:16px}
+.me-takes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.me-takes a{color:inherit;text-decoration:none;font-size:.8rem;min-width:0}
+.me-takes span{display:block;aspect-ratio:16/10;border-radius:12px;background:var(--g-raised) center/cover;margin-bottom:4px}
+.me-takes b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.me-takes p{grid-column:1/-1;margin:0;padding:14px;border:1px dashed var(--line);border-radius:12px;color:var(--soft)}
+.me-list{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:16px;background:var(--g-panel);overflow:hidden}
+.me-list li+li{border-top:1px solid var(--line)}
+.me-list :is(a,button){display:flex;align-items:center;gap:12px;width:100%;min-height:52px;box-sizing:border-box;padding:0 14px;border:0;background:none;color:var(--g-text);font:500 15px system-ui,sans-serif;text-align:left;text-decoration:none;cursor:pointer}
+.me-list :is(a,button):active{background:var(--g-hover)}
+.me-list small{margin-left:auto;color:var(--soft)}
+.me-list .danger{color:var(--g-record)}
+.me-log{height:min(52dvh,440px);overflow-y:auto;overscroll-behavior:contain;border:1px solid var(--line);border-radius:16px;background:var(--g-panel);padding:12px;display:flex;flex-direction:column;gap:10px}
+.me-log>.empty{margin:auto;text-align:center;color:var(--soft);max-width:28ch;display:grid;gap:12px;justify-items:center}
+.me-m{max-width:85%;align-self:flex-start;background:var(--g-raised);border-radius:4px 16px 16px 16px;padding:8px 12px;overflow-wrap:anywhere}
+.me-m.mine{align-self:flex-end;border-radius:16px 4px 16px 16px;border:1px solid var(--g-key)}
+.me-m small{display:block;color:var(--soft);font-size:.75rem}
+.me-m p{margin:2px 0 0;white-space:pre-wrap}
+.me-m button{border:0;background:none;color:var(--soft);min-height:44px;min-width:44px;padding:0 8px 0 0;font:500 .75rem system-ui,sans-serif;text-decoration:underline;cursor:pointer}
+.me-compose{display:flex;gap:8px;margin-top:8px}
+.me-score{display:flex;justify-content:space-between;align-items:center;min-height:28px;color:var(--soft);font-variant-numeric:tabular-nums}
+.me-score b{color:var(--g-text);font-size:1.25rem}
+.me-combo{font-weight:700;color:var(--g-text)}
+.me-board{position:relative;width:100%;max-width:420px;margin:8px auto 0;aspect-ratio:360/440;border-radius:20px;overflow:hidden;background:#0c0c0d}
+.me-board canvas{display:block;width:100%;height:100%;touch-action:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.me-over{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:8px;padding:24px;text-align:center;background:rgba(12,12,13,.78);color:#f2f0eb}
+.me-over b{font-size:1.8rem}
+.me-over p{margin:0 0 8px;max-width:28ch;line-height:1.5;color:#d6d2ca}
+@media(min-width:900px){
+  .me{display:grid;grid-template-columns:320px minmax(0,1fr);gap:24px;align-items:start}
+  .me-mirror{position:sticky;top:16px}
+  .me-stage{margin-top:0}
+}
+@media(prefers-reduced-motion:reduce){.me-btn{transition:none}.me-btn:active{transform:none}}
+/* The shared sheets outline every bare button; these three are not standalone buttons. */
+.me.me .me-tabs button{border:0!important;background:transparent!important;box-shadow:none!important}
+.me.me .me-tabs button[aria-selected=true]{background:var(--g-panel)!important;box-shadow:0 1px 3px rgba(0,0,0,.18)!important}
+.me.me .me-list button{border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;justify-content:flex-start!important;padding:0 14px!important;font:500 15px system-ui,sans-serif!important}
+.me.me .me-list button.danger{color:var(--g-record)!important}
+.me.me .me-m button{border:0!important;background:transparent!important;box-shadow:none!important;padding:0 14px 0 0!important;font-size:.75rem!important;color:var(--soft)!important}
+.me-bulbs i:not(.on){border-color:var(--g-muted);opacity:.55}
+.me-log{height:max(240px,calc(100dvh - 340px))}
+@media(max-width:899px){
+  .me.on-stage .me-mirror{display:none}   /* chat and game get the whole screen */
+  .me.on-stage .me-stage{margin-top:0}
+}
+.me.me .me-btn--key{background:var(--g-key)!important;border-color:var(--g-key)!important;color:var(--g-on-key)!important}
