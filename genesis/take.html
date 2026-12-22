@@ -3,6 +3,7 @@
 <script>(function(){try{var s={};try{s=JSON.parse(localStorage.getItem('genesis.appearance.v1')||'{}')}catch(e){}var m=s.mode||'dark',k=m==='system'?matchMedia('(prefers-color-scheme: dark)').matches:m!=='light';document.documentElement.dataset.theme=k?'dark':'light'}catch(e){}})()</script>
 <link rel="stylesheet" href="css/atelier-workspace.css"><link rel="stylesheet" href="css/atelier-screens.css"><link rel="stylesheet" href="css/creator-workflow.css"><script>(function(d){d.dataset.theme="dark";d.style.colorScheme="dark"})(document.documentElement)</script>
 <link rel="stylesheet" href="css/system-v3.css"><link rel="stylesheet" href="css/pass-v3.css">
+<link rel="stylesheet" href="css/flow-stage.css">
 </head>
 <body><a class="skip-link" href="#main">Skip to the take</a>
 <header class="bar"><a class="ibtn" id="backLink" href="library.html" aria-label="Back to Library">‹</a><h1 id="title">Take Review</h1><span class="pill ok" id="saved" hidden>Saved on this device</span></header>
@@ -10,7 +11,7 @@
 <div class="empty" id="empty" hidden><h2>No takes yet</h2><p>Record one in Studio.</p><a class="btn key" href="studio.html">Go to Studio</a></div>
 <p class="muted take-line" id="saveline" hidden></p><p class="muted take-line" id="roomline" hidden>Room can be changed in Editor.</p><p class="err take-line" id="takeerr" role="alert" hidden>This take could not be opened. It is still in your Library.</p>
 <div class="actions" id="actions" hidden><a class="btn key block" id="edit" href="editor-pro.html">Open in Editor</a>
-<div class="row"><button class="btn ghost" id="share" type="button">Quick Deliver · Share / Download</button><a class="btn ghost" id="recordAgain" href="studio.html">Record again</a></div><p class="muted take-line" id="deliveryNote">Quick delivery shares or downloads the original take. Use the Editor for captions, aspect variants and detailed finishing.</p><a class="btn ghost block" id="mixl" href="mix.html">Mix audio</a></div></main>
+<div class="row"><button class="btn ghost" id="share" type="button">Share or download</button><a class="btn ghost" id="recordAgain" href="studio.html">Record again</a></div><p class="muted take-line" id="deliveryNote">Share sends the original. Edit to add captions or change the shape.</p><a class="btn ghost block" id="mixl" href="mix.html">Mix audio</a></div></main>
 <script src="js/config.js"></script><script src="js/supabase-loader.js"></script><script src="js/providers/auth-provider.js"></script><script src="js/auth.js"></script>
 <script src="js/providers/storage-provider.js"></script><script src="js/storage.js"></script>
 <script src="js/model/project-v3.js"></script><script src="js/services/store.js"></script>
@@ -33,8 +34,7 @@ function paintSave(d){var sl=$('saveline');sl.textContent=(projectId?'Saved to t
 var dur=Number(meta.duration||meta.durationSec||(meta.durationMs?meta.durationMs/1000:0));paintSave(dur);
 if(!(dur>0)){v.addEventListener('loadedmetadata',function(){if(isFinite(v.duration))paintSave(v.duration)},{once:true})}
 if(meta.cleanId||(all.some(function(x){return x.meta&&x.meta.cleanOf===take.id})))$('roomline').hidden=false;
-$('mixl').href='mix.html?id='+encodeURIComponent(take.id);$('edit').href='editor-pro.html?rec='+encodeURIComponent(take.id);
-var ext=(take.mime||'').indexOf('mp4')>=0?'mp4':'webm',file=new File([take.blob],$('title').textContent.replace(/\s+/g,'-')+'.'+ext,{type:take.mime||'video/webm'});
+$('mixl').href='mix.html?id='+encodeURIComponent(take.id);var ext=(take.mime||'').indexOf('mp4')>=0?'mp4':'webm',file=new File([take.blob],$('title').textContent.replace(/\s+/g,'-')+'.'+ext,{type:take.mime||'video/webm'});
 $('share').onclick=async function(){try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:$('title').textContent});return}}catch(e){if(e&&e.name==='AbortError')return}
 var a=document.createElement('a');a.href=url;a.download=file.name;document.body.appendChild(a);a.click();a.remove()};
 })()</script><script src="js/system-ui.js"></script></body></html>

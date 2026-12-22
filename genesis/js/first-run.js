@@ -55,7 +55,7 @@
           ? '<div class="fr-rooms" role="group" aria-label="Choose a room">' + rooms.map((r) => '<button type="button" class="fr-room" data-id="' + r.id + '" aria-pressed="' + (r.id === envId) + '"><span class="fr-th" style="' + r.style + '"></span><span class="fr-nm"></span></button>').join('') + '</div>'
           : '<p>You can pick a room inside Studio.</p>';
         body = head('Pick a room to start with') + '<p>You can change it any time.</p>' + grid +
-          '<div class="fr-row"><button type="button" class="g-btn g-btn--secondary" id="frBack">Back</button><button type="button" class="g-btn g-btn--primary" id="frNext">Next</button></div>';
+          '<div class="fr-row"><button type="button" class="g-btn g-btn--secondary" id="frBack">Back</button><button type="button" class="fr-skip" id="frNow">Record now</button><button type="button" class="g-btn g-btn--primary" id="frNext">Next</button></div>';
       } else {
         body = head('Three things for a better first take') +
           '<ul><li><b>Face the light.</b> A window in front of you beats a lamp behind you.</li><li><b>Hold the phone at eye level</b> and keep it still.</li><li><b>Fit me in frame</b> and <b>Smart light</b> are in Studio if the framing or brightness looks off.</li></ul>' +
@@ -71,6 +71,7 @@
       on('frBack', () => { step--; render(); });
       on('frSkip', () => finish(false));
       on('frGo', () => finish(true));
+      on('frNow', () => finish(true));
       const t = dlg.querySelector('#frTitle'); if (t) t.focus();
     }
 

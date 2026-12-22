@@ -1,0 +1,16 @@
+/* Sign-up, first run and after-recording: the gold language plus less scrolling. */
+@media(max-width:720px){
+  body.door .d-shell:has(#signUpForm:not([hidden])) .d-stage{height:22svh!important;min-height:140px!important;overflow:hidden}
+}
+html body #frDlg{background:#14171a!important;color:#f3f1ec!important;border:1px solid rgba(210,168,98,.35)!important;border-radius:22px!important}
+html body #frDlg p{color:#c9cdd2}
+html body #frDlg h2{color:#f3f1ec;outline:none!important;box-shadow:none!important;border:0!important}
+html body #frDlg .fr-dots i.on{background:linear-gradient(90deg,#eec878,#d2a862)!important}
+html body #frDlg .g-btn{border-radius:12px;padding:0 18px}
+html body #frDlg .g-btn--primary{background:linear-gradient(180deg,#eec878,#d2a862)!important;color:#17120a!important;border-color:transparent!important}
+html body #frDlg .g-btn--secondary{background:transparent!important;color:#f3f1ec!important;border:1px solid rgba(255,255,255,.18)!important}
+html body #frDlg .fr-room[aria-pressed="true"]{border-color:#d2a862!important}
+
+/* after recording: two clear next steps */
+.take-wrap .actions #edit{min-height:54px;background:linear-gradient(180deg,#eec878,#d2a862)!important;color:#17120a!important;border-color:transparent!important}
+.take-wrap .actions #share{min-height:54px;color:#3ddc97!important;border-color:rgba(61,220,151,.55)!important;background:rgba(61,220,151,.1)!important}
