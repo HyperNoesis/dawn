@@ -7,6 +7,7 @@
  */
 
 const BUILT_IN_ENVIRONMENTS = [
+  { id: 'brick-podcast-room', name: 'Brick Podcast Room', category: 'Podcast', colors: ['#5a3a2c', '#1c120d'], image: 'assets/environments/brick-podcast-room.jpg' },
   { id: 'podcast-studio', name: 'Podcast Studio', category: 'Podcast', colors: ['#2b1b3d', '#0d0715'], image: 'assets/environments/podcast-studio.jpg' },
   { id: 'corporate-office', name: 'Corporate Office', category: 'Work', colors: ['#dfe6ee', '#aab8c2'], image: 'assets/environments/corporate-office.jpg' },
   { id: 'newsroom', name: 'Newsroom', category: 'Broadcast', colors: ['#1b2735', '#090a0f'], image: 'assets/environments/newsroom.jpg' },
@@ -16,7 +17,6 @@ const BUILT_IN_ENVIRONMENTS = [
   { id: 'moody-blue-backdrop', name: 'Moody Blue Backdrop', category: 'Studio', colors: ['#173142', '#050a0f'], image: 'assets/environments/moody-blue-backdrop.jpg' },
   { id: 'concrete-studio', name: 'Concrete Studio', category: 'Studio', colors: ['#5a626b', '#22262b'], image: 'assets/environments/concrete-studio.jpg' },
   { id: 'broadcast-wall', name: 'Broadcast Wall', category: 'Broadcast', colors: ['#0d2f66', '#060912'], image: 'assets/environments/broadcast-wall.jpg' },
-  { id: 'brick-podcast-room', name: 'Brick Podcast Room', category: 'Podcast', colors: ['#5a3a2c', '#1c120d'], image: 'assets/environments/brick-podcast-room.jpg' },
   { id: 'color-backdrop-studio', name: 'Color Backdrop Studio', category: 'Studio', colors: ['#1c3f66', '#e7e7ea'], image: 'assets/environments/color-backdrop-studio.jpg' },
   { id: 'gear-room', name: 'Gear Room', category: 'Studio', colors: ['#2a2a2e', '#0c0c0e'], image: 'assets/environments/gear-room.jpg' },
 ];
