@@ -1090,7 +1090,7 @@
       });
       els.envMiniGrid.before(bar);
     }
-    bar.querySelectorAll('button').forEach((b) => { const on = b.dataset.tab === envTab; b.setAttribute('aria-pressed', on); b.style.background = on ? '#d6ad70' : ''; b.style.color = on ? '#17120a' : ''; });
+    bar.querySelectorAll('button').forEach((b) => { const on = b.dataset.tab === envTab; b.setAttribute('aria-pressed', on); b.style.background = on ? 'var(--s-gold)' : ''; b.style.color = on ? 'var(--s-bg)' : ''; });
   }
 
   function renderEnvMiniGrid() {
@@ -1870,7 +1870,7 @@
       const i = longpipeDirect.info || {}, t = window.__vsT || {};
       return {
         engine: 'Longpipe', matteRoute: null, delegate: i.backend || 'starting', coveragePct: null, maskSize: null,
-        longpipe: { route: 'direct (Longpipe draws the whole picture)', tier: i.preset || null, backend: i.backend || null, dtype: i.dtype || null, errors: longpipeDirect.errors.slice(-5) },
+        longpipe: { route: 'direct', tier: i.preset || null, backend: i.backend || null, dtype: i.dtype || null, fps: recentFps, errors: longpipeDirect.errors.slice(-5) },
         renderMs: lastRenderMs, fps: recentFps, dropped: droppedFrames, batterySaver: saverOn,
         camera: window.__camSettings || 'n/a',
         msToCutout: t.cutoutVisible && t.camStart ? Math.round(t.cutoutVisible - t.camStart) : null,
@@ -1886,7 +1886,17 @@
       modelLongEdge: segProvider && typeof segProvider.longEdge === 'number' ? segProvider.longEdge : null,
       threads: segProvider && segProvider.threads ? segProvider.threads : 1,
       delegate: impl && impl.gpu !== undefined ? (impl.gpu ? 'GPU' : 'CPU') : (segProvider && segProvider.backend) || null,
-      longpipe: segProvider && segProvider.__genesisLongpipeLocked ? { tier: segProvider.tier, backend: segProvider.backend, lastMs: Math.round(segProvider.lastMs || 0), coverage: segProvider.lastCoverage == null ? null : Math.round(segProvider.lastCoverage * 1000) / 10 } : null,
+      longpipe: segProvider && segProvider.__genesisLongpipeLocked ? {
+        route: lpRoute || (running ? 'matte' : 'idle'),
+        tier: segProvider.resolvedTier || segProvider.tier,
+        backend: segProvider.backend,
+        dtype: segProvider.dtype,
+        fps: recentFps,
+        lastMs: Math.round(segProvider.lastMs || 0),
+        lastLagMs: segProvider.lastLagMs,
+        coverage: segProvider.lastCoverage == null ? null : Math.round(segProvider.lastCoverage * 1000) / 10,
+        errors: (segProvider.errors || []).slice(-5)
+      } : null,
       coveragePct: cov == null ? null : Math.round(cov * 1000) / 10,
       maskSize: lastMaskSize,
       maskMotion: maskMotion ? (maskMotionEnabled() ? maskMotion.getMetrics() : { status: 'disabled' }) : null,
@@ -2211,8 +2221,6 @@
   };
   let lpRoute = null;
   function wantedMatteReason() {
-    return null;   // Longpipe direct is the only route: the cut-out (segmentation) route is switched off
-    // eslint-disable-next-line no-unreachable
     return window.VS.LongpipeDirect.matteReason({
       sceneOn: !!(sceneState && sceneState.enabled), layout: els.layoutModeSelect && els.layoutModeSelect.value,
       brush: maskState.correctionEnabled, abPreview: realismState.abPreview, grade: window.VS.lastGradeState,

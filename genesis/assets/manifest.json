@@ -324,7 +324,8 @@
    "preview": "live:EdPreviews.transition(slideU)",
    "sizeKB": 0,
    "builtin": true
-  },  {
+  },
+  {
    "author": "Genesis",
    "pro": false,
    "ai": false,
@@ -857,7 +858,7 @@
    ],
    "file": "assets/environments/brick-podcast-room.jpg",
    "preview": "file",
-   "sizeKB": 167
+   "sizeKB": 111
   },
   {
    "author": "Genesis",
@@ -874,7 +875,7 @@
    ],
    "file": "assets/environments/broadcast-wall.jpg",
    "preview": "file",
-   "sizeKB": 206
+   "sizeKB": 135
   },
   {
    "author": "Genesis",
@@ -891,7 +892,7 @@
    ],
    "file": "assets/environments/classroom.jpg",
    "preview": "file",
-   "sizeKB": 135
+   "sizeKB": 149
   },
   {
    "author": "Genesis",
@@ -908,7 +909,7 @@
    ],
    "file": "assets/environments/color-backdrop-studio.jpg",
    "preview": "file",
-   "sizeKB": 118
+   "sizeKB": 136
   },
   {
    "author": "Genesis",
@@ -925,7 +926,7 @@
    ],
    "file": "assets/environments/concrete-studio.jpg",
    "preview": "file",
-   "sizeKB": 134
+   "sizeKB": 201
   },
   {
    "author": "Genesis",
@@ -942,7 +943,7 @@
    ],
    "file": "assets/environments/corporate-office.jpg",
    "preview": "file",
-   "sizeKB": 143
+   "sizeKB": 111
   },
   {
    "author": "Genesis",
@@ -959,7 +960,7 @@
    ],
    "file": "assets/environments/gear-room.jpg",
    "preview": "file",
-   "sizeKB": 124
+   "sizeKB": 126
   },
   {
    "author": "Genesis",
@@ -976,7 +977,7 @@
    ],
    "file": "assets/environments/interview-studio.jpg",
    "preview": "file",
-   "sizeKB": 116
+   "sizeKB": 181
   },
   {
    "author": "Genesis",
@@ -993,7 +994,7 @@
    ],
    "file": "assets/environments/moody-blue-backdrop.jpg",
    "preview": "file",
-   "sizeKB": 126
+   "sizeKB": 150
   },
   {
    "author": "Genesis",
@@ -1010,7 +1011,7 @@
    ],
    "file": "assets/environments/newsroom.jpg",
    "preview": "file",
-   "sizeKB": 143
+   "sizeKB": 128
   },
   {
    "author": "Genesis",
@@ -1027,7 +1028,7 @@
    ],
    "file": "assets/environments/outdoor.jpg",
    "preview": "file",
-   "sizeKB": 219
+   "sizeKB": 115
   },
   {
    "author": "Genesis",
@@ -1044,7 +1045,7 @@
    ],
    "file": "assets/environments/podcast-studio.jpg",
    "preview": "file",
-   "sizeKB": 156
+   "sizeKB": 124
   },
   {
    "author": "Genesis",
@@ -1078,7 +1079,7 @@
    ],
    "file": "assets/environments/scene-blue-news.jpg",
    "preview": "file",
-   "sizeKB": 148
+   "sizeKB": 108
   },
   {
    "author": "Genesis",
@@ -1112,7 +1113,7 @@
    ],
    "file": "assets/environments/scene-classroom-desk.jpg",
    "preview": "file",
-   "sizeKB": 94
+   "sizeKB": 119
   },
   {
    "author": "Genesis",
@@ -1146,7 +1147,7 @@
    ],
    "file": "assets/environments/scene-exec-office.jpg",
    "preview": "file",
-   "sizeKB": 153
+   "sizeKB": 103
   },
   {
    "author": "Genesis",
@@ -1180,7 +1181,7 @@
    ],
    "file": "assets/environments/scene-library-warm.jpg",
    "preview": "file",
-   "sizeKB": 108
+   "sizeKB": 119
   },
   {
    "author": "Genesis",
@@ -1231,7 +1232,7 @@
    ],
    "file": "assets/environments/scene-living-room.jpg",
    "preview": "file",
-   "sizeKB": 95
+   "sizeKB": 129
   },
   {
    "author": "Genesis",
@@ -1282,7 +1283,7 @@
    ],
    "file": "assets/environments/scene-lounge-seat.jpg",
    "preview": "file",
-   "sizeKB": 101
+   "sizeKB": 92
   },
   {
    "author": "Genesis",
@@ -1316,7 +1317,7 @@
    ],
    "file": "assets/environments/scene-minimal-studio.jpg",
    "preview": "file",
-   "sizeKB": 86
+   "sizeKB": 109
   },
   {
    "author": "Genesis",
@@ -1350,7 +1351,7 @@
    ],
    "file": "assets/environments/scene-news-desk.jpg",
    "preview": "file",
-   "sizeKB": 99
+   "sizeKB": 108
   },
   {
    "author": "Genesis",
@@ -1384,7 +1385,7 @@
    ],
    "file": "assets/environments/scene-office-bright.jpg",
    "preview": "file",
-   "sizeKB": 95
+   "sizeKB": 103
   },
   {
    "author": "Genesis",
@@ -1418,7 +1419,7 @@
    ],
    "file": "assets/environments/scene-podcast-wood.jpg",
    "preview": "file",
-   "sizeKB": 114
+   "sizeKB": 109
   },
   {
    "author": "Genesis",
@@ -1452,7 +1453,7 @@
    ],
    "file": "assets/environments/scene-premium-classroom.jpg",
    "preview": "file",
-   "sizeKB": 141
+   "sizeKB": 119
   },
   {
    "author": "Genesis",
@@ -1486,7 +1487,7 @@
    ],
    "file": "assets/environments/scene-premium-library.jpg",
    "preview": "file",
-   "sizeKB": 136
+   "sizeKB": 119
   },
   {
    "author": "Genesis",
@@ -1520,7 +1521,7 @@
    ],
    "file": "assets/environments/scene-premium-living.jpg",
    "preview": "file",
-   "sizeKB": 139
+   "sizeKB": 129
   },
   {
    "author": "Genesis",
@@ -1554,7 +1555,7 @@
    ],
    "file": "assets/environments/scene-premium-minimal.jpg",
    "preview": "file",
-   "sizeKB": 79
+   "sizeKB": 109
   },
   {
    "author": "Genesis",
@@ -1588,7 +1589,7 @@
    ],
    "file": "assets/environments/scene-premium-podcast.jpg",
    "preview": "file",
-   "sizeKB": 150
+   "sizeKB": 109
   },
   {
    "author": "Genesis",
@@ -1622,7 +1623,7 @@
    ],
    "file": "assets/environments/scene-premium-sports.jpg",
    "preview": "file",
-   "sizeKB": 205
+   "sizeKB": 96
   },
   {
    "author": "Genesis",
@@ -1656,7 +1657,7 @@
    ],
    "file": "assets/environments/scene-premium-stage.jpg",
    "preview": "file",
-   "sizeKB": 157
+   "sizeKB": 130
   },
   {
    "author": "Genesis",
@@ -1690,7 +1691,7 @@
    ],
    "file": "assets/environments/scene-premium-talkshow.jpg",
    "preview": "file",
-   "sizeKB": 156
+   "sizeKB": 129
   },
   {
    "author": "Genesis",
@@ -1724,7 +1725,7 @@
    ],
    "file": "assets/environments/scene-premium-tech.jpg",
    "preview": "file",
-   "sizeKB": 126
+   "sizeKB": 130
   },
   {
    "author": "Genesis",
@@ -1758,7 +1759,7 @@
    ],
    "file": "assets/environments/scene-premium-terrace.jpg",
    "preview": "file",
-   "sizeKB": 217
+   "sizeKB": 70
   },
   {
    "author": "Genesis",
@@ -1792,7 +1793,7 @@
    ],
    "file": "assets/environments/scene-sports-desk.jpg",
    "preview": "file",
-   "sizeKB": 98
+   "sizeKB": 96
   },
   {
    "author": "Genesis",
@@ -1826,7 +1827,7 @@
    ],
    "file": "assets/environments/scene-stage-hall.jpg",
    "preview": "file",
-   "sizeKB": 104
+   "sizeKB": 130
   },
   {
    "author": "Genesis",
@@ -1860,7 +1861,7 @@
    ],
    "file": "assets/environments/scene-talk-show.jpg",
    "preview": "file",
-   "sizeKB": 101
+   "sizeKB": 129
   },
   {
    "author": "Genesis",
@@ -1894,7 +1895,7 @@
    ],
    "file": "assets/environments/scene-tech-review.jpg",
    "preview": "file",
-   "sizeKB": 112
+   "sizeKB": 130
   },
   {
    "author": "Genesis",
@@ -1928,7 +1929,109 @@
    ],
    "file": "assets/environments/scene-terrace.jpg",
    "preview": "file",
-   "sizeKB": 102
+   "sizeKB": 70
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "room.starliner-deck",
+   "type": "room",
+   "name": "starliner deck",
+   "license": "unreviewed",
+   "licenseNote": "Source and licence of this photo are not recorded in the repository. Review before a paid release.",
+   "tags": [
+    "room"
+   ],
+   "file": "assets/environments/starliner-deck.jpg",
+   "preview": "file",
+   "sizeKB": 183
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "room.video-abyss-throne",
+   "type": "room",
+   "name": "video abyss throne",
+   "license": "unreviewed",
+   "licenseNote": "Source and licence of this photo are not recorded in the repository. Review before a paid release.",
+   "tags": [
+    "room"
+   ],
+   "file": "assets/environments/video-abyss-throne.jpg",
+   "preview": "file",
+   "sizeKB": 197
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "room.video-golden-shore",
+   "type": "room",
+   "name": "video golden shore",
+   "license": "unreviewed",
+   "licenseNote": "Source and licence of this photo are not recorded in the repository. Review before a paid release.",
+   "tags": [
+    "room"
+   ],
+   "file": "assets/environments/video-golden-shore.jpg",
+   "preview": "file",
+   "sizeKB": 39
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "room.video-living-wave",
+   "type": "room",
+   "name": "video living wave",
+   "license": "unreviewed",
+   "licenseNote": "Source and licence of this photo are not recorded in the repository. Review before a paid release.",
+   "tags": [
+    "room"
+   ],
+   "file": "assets/environments/video-living-wave.jpg",
+   "preview": "file",
+   "sizeKB": 35
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "room.video-sunset-beach",
+   "type": "room",
+   "name": "video sunset beach",
+   "license": "unreviewed",
+   "licenseNote": "Source and licence of this photo are not recorded in the repository. Review before a paid release.",
+   "tags": [
+    "room"
+   ],
+   "file": "assets/environments/video-sunset-beach.jpg",
+   "preview": "file",
+   "sizeKB": 96
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "room.video-world-atrium",
+   "type": "room",
+   "name": "video world atrium",
+   "license": "unreviewed",
+   "licenseNote": "Source and licence of this photo are not recorded in the repository. Review before a paid release.",
+   "tags": [
+    "room"
+   ],
+   "file": "assets/environments/video-world-atrium.jpg",
+   "preview": "file",
+   "sizeKB": 87
   }
  ]
 }

@@ -669,9 +669,12 @@ function renderFrame(personBitmap, maskBitmap, token, traceId, maskFrameId) {
         currentEnvId = msg.id;
         ensureBuiltinLoading(currentEnvId);
         break;
-      case 'customEnvironmentBitmap':
+      case 'customEnvironmentBitmap': {
+        const previous = customBitmaps.get(msg.id);
+        if (previous && previous !== msg.bitmap && typeof previous.close === 'function') previous.close();
         customBitmaps.set(msg.id, msg.bitmap);
         break;
+      }
       case 'setRealism':
         Object.assign(realismEngine, msg.state);
         break;

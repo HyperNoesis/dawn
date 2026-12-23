@@ -21,7 +21,7 @@
     if (s.brush) return 'manual brush';
     if (s.abPreview) return 'before/after preview';
     const g = s.grade;
-    if (g && ((g.filter && g.filter !== 'none') || g.tint || g.skin > 0 || g.auto || g.lut || g.assistTint)) return 'colour grade';
+    if (g && ((g.filter && g.filter !== 'none') || g.tint || g.skin > 0 || g.auto || g.lut || g.assistTint || (Number.isFinite(g.assistB) && Math.abs(g.assistB - 1) > 0.004))) return 'colour grade';
     return null;
   }
 
