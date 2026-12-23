@@ -18,8 +18,6 @@ var m='in';try{m=new URLSearchParams(location.search).get('mode')==='signup'?'up
   /* The creator on the stage is Amara, the same host as the landing page. Centred, full height of the photo area. */
   .d-photo img.d-vr.d-amara{--w:auto;left:0;right:0;margin-inline:auto;width:auto;height:100%;max-width:none}
   /* "Try it first" is the easiest way in, so it is a real button, not a footnote. */
-  #guestBtn{display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;margin:12px 0 0;border:1px solid var(--line2);border-radius:10px;background:rgba(244,240,232,.05);color:var(--txt);font-weight:600;font-size:15px;text-decoration:none}
-  #guestBtn:hover{background:rgba(244,240,232,.1);border-color:rgba(244,240,232,.4)}
 </style>
 <link rel="stylesheet" href="css/flow-stage.css">
 <link rel="stylesheet" href="css/room-stage.css">
@@ -140,8 +138,6 @@ var m='in';try{m=new URLSearchParams(location.search).get('mode')==='signup'?'up
         <button type="button" id="backToSignInLink" class="d-link">Back to sign in</button>
       </form>
 
-            <button type="button" class="d-btn d-btn-g" id="guestBtn">Try it first, no account</button>
-      <p class="d-note" id="authHonesty"></p>
       <p class="d-legal">By continuing you agree to the <a href="terms.html">Terms</a> and <a href="privacy.html">Privacy</a>.</p>
      </div>
     </div>
@@ -486,14 +482,11 @@ var m='in';try{m=new URLSearchParams(location.search).get('mode')==='signup'?'up
   document.addEventListener('focusin', function () { if (warmed) return; warmed = true; var l = document.createElement('link'); l.rel = 'prefetch'; l.href = 'home.html'; document.head.appendChild(l); }, { once: true });
   try { if (matchMedia('(pointer:fine)').matches && !location.hash) { var f0 = (current === 'up' ? signUpForm : signInForm).querySelector('input'); if (f0) f0.focus({ preventScroll: true }); } } catch (e) {}
 
-  /* ---- guest ---- */
-  $('guestBtn').addEventListener('click', function () { auth.continueAsGuest(); location.href = 'home.html'; });
-  $('authHonesty').textContent = auth.mode === 'supabase'
-    ? 'Guest studios are saved on this device. Add an account any time.'
-    : 'Everything is saved on this device. Add an account any time.';
-
-  /* Already signed in: go straight on. */
-  auth.getCurrentUser().then(function (user) { if (user && !user.guest) location.href = nextUrl(); }, function () {});
+  /* Already signed in: go straight on, but only once the server agrees the sign-in is still good. */
+  auth.getCurrentUser().then(function (user) {
+    if (!user) return;
+    return auth.verify().then(function (ok) { if (ok === false) return auth.signOut(); location.href = nextUrl(); });
+  }).catch(function () {});
 })();
 </script>
 <script>

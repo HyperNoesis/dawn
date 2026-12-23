@@ -316,3 +316,7 @@ body.hx2 .hx .hx-art--library img:nth-child(2){transform:translate(5%,-46%) rota
 body.hx2 .hx .hx-art--library img:nth-child(3){transform:translate(-50%,-54%)}
 body.hx2 .hx .hx-art--library i{position:absolute;left:50%;top:46%;width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.92);transform:translate(-50%,-50%)}
 body.hx2 .hx .hx-art--library i:after{content:"";position:absolute;left:14px;top:11px;border-left:12px solid #14130f;border-top:7px solid transparent;border-bottom:7px solid transparent}
+
+/* music button */
+.hx-hero2 h1{position:relative}
+.hx-song{position:absolute;right:0;bottom:0;line-height:0;color:#F4F0E8}

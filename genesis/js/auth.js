@@ -11,18 +11,22 @@
     ? new window.VS.SupabaseAuthProvider(cfg.supabaseUrl, cfg.supabaseAnonKey)
     : new window.VS.LocalAuthProvider();
 
-  // Guest mode (v0.65): lets someone use Studio with no account. Nothing is sent anywhere;
-  // work stays on this device. Entered only by an explicit action or the landing page's ?guest=1 link.
-  const GUEST_KEY = 'vs_guest';
-  const isGuestFlag = () => { try { return localStorage.getItem(GUEST_KEY) === '1'; } catch (e) { return false; } };
+  // There is no guest mode: every app page needs an account (js/guard.js).
   async function getCurrentUser() {
     const u = await provider.getCurrentUser();
     if (u) return u;
-    return isGuestFlag() ? { name: 'Guest', email: '', guest: true } : null;
+    return null;
   }
-  function continueAsGuest() { try { localStorage.setItem(GUEST_KEY, '1'); } catch (e) {} }
+  // true = the server accepts this sign-in, false = it rejects it, null = cannot tell (offline).
+  async function verify() {
+    if (!useSupabase) return !!(await provider.getCurrentUser());
+    try {
+      const { error } = await provider.client.auth.getUser();
+      if (!error) return true;
+      return error.name === 'AuthSessionMissingError' || (error.status >= 400 && error.status < 500 && error.status !== 429) ? false : null;
+    } catch (e) { return null; }
+  }
   async function requireAuth(redirectTo = 'auth.html') {
-    if (!isGuestFlag() && /[?&]guest=1\b/.test(location.search) && !(await provider.getCurrentUser())) continueAsGuest();
     const user = await getCurrentUser();
     if (!user) {
       // Remember where the person was going so sign-in can bring them back (auth.html checks an allow-list).
@@ -35,17 +39,17 @@
 
   window.VS = window.VS || {};
   window.VS.auth = {
-    signUp: async (...a) => { const r = await provider.signUp(...a); try { localStorage.removeItem(GUEST_KEY); } catch (e) {} return r; },
-    signIn: async (...a) => { const r = await provider.signIn(...a); try { localStorage.removeItem(GUEST_KEY); } catch (e) {} return r; },
-    signOut: async (...a) => { try { localStorage.removeItem(GUEST_KEY); } catch (e) {} return provider.signOut(...a); },
+    signUp: async (...a) => { const r = await provider.signUp(...a); return r; },
+    signIn: async (...a) => { const r = await provider.signIn(...a); return r; },
+    signOut: async (...a) => { return provider.signOut(...a); },
     getCurrentUser,
     isUsernameAvailable: (...a) => typeof provider.isUsernameAvailable === 'function' ? provider.isUsernameAvailable(...a) : Promise.resolve(null),
     getAccessToken: () => typeof provider.getAccessToken === 'function' ? provider.getAccessToken() : Promise.resolve(null),
     getAuthSettings: () => typeof provider.getAuthSettings === 'function' ? provider.getAuthSettings() : Promise.resolve(null),
     signInWithGoogle: () => provider.signInWithGoogle(),
     sendMagicLink: (...a) => provider.sendMagicLink(...a),
-    continueAsGuest,
-    isGuest: isGuestFlag,
+    verify,
+    isGuest: () => false,
     updateProfile: (...a) => provider.updateProfile(...a),
     updatePassword: (...a) => provider.updatePassword(...a),
     resetPassword: (...a) => provider.resetPassword(...a),

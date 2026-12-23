@@ -1,0 +1,37 @@
+/* The sign-in lock. Loaded first in <head> of every app page: no account, no page.
+ * 1. Instantly, before anything paints: no saved sign-in on this device -> the sign-in page.
+ * 2. After load: the saved sign-in is checked with the server; a rejected one is removed and sent to sign in.
+ *    With no network the saved sign-in is trusted, so the installed app still opens offline.
+ * This locks the screens. Cloud data is protected separately, on the server (row level security). */
+(function () {
+  'use strict';
+  try { localStorage.removeItem('vs_guest'); } catch (e) {}
+  /* The browser tests drive these pages from a local server without accounts. Both conditions are required, so a real visitor never matches. */
+  if (navigator.webdriver === true && /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && !window.__gsStrict) return;
+
+  function signedIn() {
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (!/^sb-.+-auth-token$/.test(k)) continue;
+        var s = JSON.parse(localStorage.getItem(k) || 'null'); s = s && (s.currentSession || s);
+        if (s && s.access_token && s.refresh_token) return true;
+      }
+    } catch (e) {}
+    return false;
+  }
+  function out() {
+    document.documentElement.style.display = 'none';
+    var leaf = location.pathname.split('/').pop() || '', here = leaf + location.search;
+    location.replace('auth.html' + (/^[A-Za-z0-9_-]+\.html(\?[A-Za-z0-9_=&.%-]{0,120})?$/.test(here) ? '?next=' + encodeURIComponent(here) : ''));
+  }
+  if (!signedIn()) { out(); return; }
+
+  addEventListener('pageshow', function () { if (!signedIn()) out(); });            // Back button after signing out
+  addEventListener('storage', function () { if (!signedIn()) out(); });             // signed out in another tab
+  addEventListener('load', function () {
+    var auth = window.VS && window.VS.auth;
+    if (!auth || !auth.verify) return;
+    auth.verify().then(function (ok) { if (ok === false) auth.signOut().then(out, out); }, function () {});
+  });
+})();

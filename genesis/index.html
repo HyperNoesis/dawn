@@ -143,7 +143,7 @@ footer{padding:36px 0;border-top:1px solid var(--line);color:var(--mut)}
 footer .w{display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap}
 footer nav{display:flex;gap:22px}
 @media(max-width:900px){
-.nav nav{display:none}.signin{margin-left:auto}
+.nav nav{display:none}.nav [data-song]{margin-left:auto}.nav .w{gap:12px}.signin{white-space:nowrap}
 h1{display:block}h1 span{display:block}
 .doors{flex-direction:column;height:auto}
 .door,.door:first-child,.doors .door:hover{flex:none;height:250px}
@@ -184,7 +184,7 @@ h1{font-size:clamp(3.4rem,7.9vw,7.3rem)}
 <header class="nav"><div class="w">
 <a class="brand" href="landing.html"><img src="assets/genesis-logo-atelier.png" alt="" width="30" height="32">Genesis</a>
 <nav aria-label="Main"><a href="#make">Make</a><a href="#meet">Meet</a><a href="#play">Unwind</a><a href="#next">Coming next</a></nav>
-<a class="signin" href="auth.html">Sign in</a><a class="btn" href="auth.html?mode=signup">Start free</a>
+<span data-song></span><a class="signin" href="auth.html">Sign in</a><a class="btn" href="auth.html?mode=signup">Start free</a>
 </div></header>
 <main id="main">
 <section id="hero" aria-labelledby="h1">
@@ -290,6 +290,7 @@ h1{font-size:clamp(3.4rem,7.9vw,7.3rem)}
 </main>
 <footer><div class="w"><a class="brand" href="landing.html"><img src="assets/genesis-logo-atelier.png" alt="" width="28" height="30">Genesis</a><nav aria-label="Footer"><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="auth.html">Sign in</a></nav><span>Genesis by Rejuvini</span></div></footer>
 <script src="js/config.js"></script>
+<script src="js/song.js"></script>
 <script>
 (function(){
 var biz=((window.VS||{}).config||{}).business||{},wa=String(biz.whatsapp||'').replace(/\D/g,''),em=String(biz.email||'').trim();
@@ -299,6 +300,9 @@ if(wa||em)document.querySelectorAll('[data-early]').forEach(function(f){f.hidden
 var still=matchMedia('(prefers-reduced-motion: reduce)').matches||(navigator.connection||{}).saveData;
 if(!still&&window.IntersectionObserver){var io=new IntersectionObserver(function(es){es.forEach(function(e){var v=e.target;if(e.isIntersecting){if(!v.src)v.src=v.dataset.src;v.play().catch(function(){})}else v.pause()})},{threshold:.35});
  document.querySelectorAll('video[data-src]').forEach(function(v){io.observe(v)})}
+try{for(var i=0;i<localStorage.length;i++)if(/^sb-.+-auth-token$/.test(localStorage.key(i))){
+ document.querySelectorAll('.signin').forEach(function(a){a.hidden=true});
+ document.querySelectorAll('a.btn[href="auth.html?mode=signup"]').forEach(function(a){a.href='home.html';a.firstChild.textContent='Open Genesis '})}}catch(e){}
 if('serviceWorker' in navigator)addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})});
 })();
 </script>
