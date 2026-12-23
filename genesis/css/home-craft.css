@@ -308,3 +308,11 @@ body.hx2 .hx #hxPicks>button.hx-pick{display:flex!important;flex-direction:colum
 body.hx2 .hx #hxPicks>button.hx-pick>span{flex:none;width:100%!important;height:auto!important;aspect-ratio:3/4}
 body.hx2 .hx .hx-empty>i img{width:100%;height:100%;object-fit:cover}
 body.hx2 .hx .creator-project-cover{background-size:cover;background-position:center}
+/* Library tile: a fanned stack of pictures with a play button. */
+body.hx2 .hx .hx-art--library{background:radial-gradient(120% 90% at 50% 100%,#2b3f9e,#0c1233 70%)}
+body.hx2 .hx .hx-art--library img{position:absolute;left:50%;top:50%;width:42%;height:76%;object-fit:cover;border:2px solid #fff;border-radius:10px;box-shadow:0 8px 18px rgba(0,0,0,.45)}
+body.hx2 .hx .hx-art--library img:nth-child(1){transform:translate(-105%,-46%) rotate(-12deg)}
+body.hx2 .hx .hx-art--library img:nth-child(2){transform:translate(5%,-46%) rotate(12deg)}
+body.hx2 .hx .hx-art--library img:nth-child(3){transform:translate(-50%,-54%)}
+body.hx2 .hx .hx-art--library i{position:absolute;left:50%;top:46%;width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.92);transform:translate(-50%,-50%)}
+body.hx2 .hx .hx-art--library i:after{content:"";position:absolute;left:14px;top:11px;border-left:12px solid #14130f;border-top:7px solid transparent;border-bottom:7px solid transparent}
