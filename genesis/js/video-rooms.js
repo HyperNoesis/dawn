@@ -13,9 +13,9 @@
       const img = new Image(), id = 'video:' + slug;
       img.onload = () => {
         const v = document.createElement('video'), c = document.createElement('canvas');
-        v.muted = true; v.loop = true; v.playsInline = true; v.preload = 'none'; v.src = 'assets/videorooms/' + slug + '.mp4';
+        v.muted = true; v.loop = true; v.playsInline = true; v.preload = 'auto';
         c.width = img.naturalWidth; c.height = img.naturalHeight; c.getContext('2d').drawImage(img, 0, 0);
-        players.set(id, { video: v, canvas: c }); host.add(id, img, name); res();
+        players.set(id, { video: v, canvas: c, slug }); host.add(id, img, name); res();
       };
       img.onerror = () => res(); img.src = 'assets/environments/video-' + slug + '.jpg';
     });
@@ -58,8 +58,12 @@
     players.forEach((p, k) => { if (k !== id) p.video.pause(); });
     const p = players.get(id);
     if (!p) return null;
+    if (p.slug && !p.video.src) {
+      if (!p.loading) p.loading = V.roomMedia(p.slug).then((u) => { p.video.src = u; }).catch((e) => { if (V.reportError) V.reportError(e.message); }).finally(() => setTimeout(() => { p.loading = null; }, 5000));
+      return p.canvas;
+    }
     if (p.video.paused && !document.hidden) p.video.play().catch(() => {});
-    if (p.video.readyState >= 2) p.canvas.getContext('2d').drawImage(p.video, 0, 0);
+    if (p.video.readyState >= 2) p.canvas.getContext('2d').drawImage(p.video, 0, 0, p.canvas.width, p.canvas.height);
     return p.canvas;
   }
 
