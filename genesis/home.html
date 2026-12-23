@@ -104,6 +104,7 @@
   <script src="js/providers/storage-provider.js"></script>
   <script src="js/storage.js"></script>
   <script src="js/icons.js"></script>
+  <script src="js/room-stage.js"></script>
   <script src="js/nav.js"></script>
   <script src="js/iris.js"></script>
   <script src="js/providers/scene-meta.js"></script>
@@ -125,18 +126,9 @@
       const h = new Date().getHours();
       document.getElementById('greeting').textContent = `${h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'}${first && first !== 'Guest' ? ', ' + first : ''}`;
 
-      // Hero: each preview is built from the room photo, a creator cutout, then the desk drawn again on top.
-      // person = [file, left %, top %, height %, cut-off %]; desk = clip-path polygon over the 16:9 room.
-      const ROOMS = [
-        ['podcast', 'Podcast', ['team-man', 36.8, 20, 66, 0], '0 64.7%,100% 64.7%,100% 100%,0 100%'],
-        ['talkshow', 'Talk show', ['cutout-amara', 38, 23.3, 87.5, 35], '1% 81%,3% 77%,12% 73%,28% 70%,50% 69.2%,72% 70%,88% 73%,97% 77%,99% 81%,97% 86%,80% 92%,50% 93%,20% 92%,3% 86%'],
-        ['terrace', 'Rooftop', ['cutout-laugh', 37.6, 21.7, 65.5, 0], '0 73.6%,35% 65.8%,73.9% 80%,67% 100%,0 100%'],
-        ['minimal', 'Minimal', ['cutout-amara', 37.5, 24.4, 90, 38], '13.6% 77.2%,86.4% 77.2%,91.3% 89%,91.3% 96%,8.7% 96%,8.7% 89%']
-      ];
-      const scene = ([id, , p, desk]) => {
-        const src = `assets/environments/scene-premium-${id}.jpg`;
-        return `<span class="hx-scene" data-room="${id}"><span><img src="${src}" alt=""><img class="who" src="assets/landing/${p[0]}.webp" alt="" style="left:${p[1]}%;top:${p[2]}%;height:${p[3]}%;clip-path:inset(0 0 ${p[4]}% 0)"><img src="${src}" alt="" style="clip-path:polygon(${desk})"></span></span>`;
-      };
+      // Hero scenes come from js/room-stage.js, shared with the landing page and sign-in.
+      const ROOMS = window.GenesisRooms.list;
+      const scene = (r) => window.GenesisRooms.scene(r, 'hx');
       document.getElementById('hxScenes').innerHTML = ROOMS.map(scene).join('');
       const pickBar = document.getElementById('hxPicks');
       pickBar.innerHTML = ROOMS.map(r => `<button type="button" class="hx-pick" data-room="${r[0]}"><span>${scene(r)}</span>${r[1]}</button>`).join('');

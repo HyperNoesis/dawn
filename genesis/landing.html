@@ -14,7 +14,7 @@
 <link rel="preload" href="assets/fonts/InstrumentSerif-Regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/genesis-q-ivory.svg" as="image"><link rel="preload" href="assets/genesis-q-gold.svg" as="image">
 <script src="js/splash.js"></script>
-<script>/* Heavy preloads only when this visitor is staying on the landing page (js/splash-route.js sets __gsRedirecting when it sends a returning visitor to Home). */(function(){if(window.__gsRedirecting)return;var h=document.head;function add(a){var l=document.createElement('link');l.rel=a[0];l.href=a[1];if(a[2])l.as=a[2];if(a[3])l.setAttribute('fetchpriority',a[3]);h.appendChild(l)}[['preload','assets/landing/cutout-amara.webp','image','high'],['preload','assets/landing/spot-wall.webp','image']].forEach(add);/* the 3D module is parsed on the main thread, so it waits for the splash to finish */var m=function(){add(['modulepreload','vendor/three/three.module.min.js'])};window.__gsAfter?window.__gsAfter(m):m()})()</script>
+<script>/* Heavy preloads only when this visitor is staying on the landing page (js/splash-route.js sets __gsRedirecting when it sends a returning visitor to Home). */(function(){if(window.__gsRedirecting)return;var h=document.head;function add(a){var l=document.createElement('link');l.rel=a[0];l.href=a[1];if(a[2])l.as=a[2];if(a[3])l.setAttribute('fetchpriority',a[3]);h.appendChild(l)}[['preload','assets/landing/team-man.webp','image','high'],['preload','assets/environments/scene-premium-podcast.jpg','image','high']].forEach(add);/* the 3D module is parsed on the main thread, so it waits for the splash to finish */var m=function(){add(['modulepreload','vendor/three/three.module.min.js'])};window.__gsAfter?window.__gsAfter(m):m()})()</script>
 <script>document.documentElement.classList.add('js');(function(){var n=navigator,c=n.connection||{},co=matchMedia('(pointer:coarse)').matches;if(c.saveData||(n.deviceMemory&&n.deviceMemory<=4)||(co&&n.hardwareConcurrency&&n.hardwareConcurrency<=4))document.documentElement.classList.add('lite')})()</script>
 <style>
 @font-face{font-family:"Space Grotesk";font-style:normal;font-weight:300 700;font-display:swap;src:url("assets/fonts/SpaceGrotesk-Variable.woff2") format("woff2")}
@@ -782,6 +782,39 @@ h1 em,h2 em{padding-right:0;margin-right:-.03em}
     .hs-lower{left:2%!important;bottom:2%!important;scale:.86;transform-origin:left bottom}
   }
 </style>
+<link rel="stylesheet" href="css/room-stage.css">
+<style>
+/* Hero: the same room preview people get inside the app. */
+#hero{min-height:auto;justify-content:center;padding:112px 0 72px;position:relative;z-index:1;background:radial-gradient(60% 70% at 72% 40%,rgba(214,173,112,.14),transparent 70%),#0F1114}
+#hero:before,#hero:after{display:none}
+#hero .hero-grid{grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr);gap:clamp(28px,4vw,64px);align-items:center}
+#hero h1{font-size:clamp(52px,6.4vw,104px);max-width:6.4em}
+#hero .lead{max-width:34ch;text-shadow:none}
+.lh{min-width:0}
+.lh-stage{position:relative;margin:0;aspect-ratio:5/4;border-radius:26px;overflow:hidden;box-shadow:0 0 0 1px rgba(255,255,255,.1),0 50px 110px -50px rgba(214,173,112,.6)}
+.lh-stage:after{content:"";position:absolute;inset:auto 0 0;height:34%;background:linear-gradient(transparent,rgba(8,8,10,.85));pointer-events:none}
+.lh-cap{position:absolute;z-index:1;inset:auto 22px 18px;display:flex;align-items:flex-end;justify-content:space-between;gap:12px;color:#fff}
+.lh-cap b{font:600 clamp(18px,2vw,24px)/1.2 var(--f);letter-spacing:-.02em}
+.lh-cap span{display:flex;align-items:center;gap:8px;font:600 12px var(--f);color:#e9e4da}
+.lh-cap i{width:8px;height:8px;border-radius:50%;background:#ff5a4f}
+.lh-picks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:12px}
+.lh-picks button{display:grid;gap:8px;min-width:0;min-height:44px;padding:0;border:0;background:none;color:#a7a39b;font:600 13px var(--f);white-space:nowrap;cursor:pointer}
+.lh-picks button span{display:block;aspect-ratio:16/9;border-radius:14px;overflow:hidden;opacity:.6;border:2px solid transparent;transition:opacity .2s,border-color .2s}
+.lh-picks img{display:block;width:100%;height:100%;object-fit:cover}
+.lh-picks button:hover span{opacity:1}
+.lh-picks button[aria-pressed=true]{color:#f4f0e8}
+.lh-picks button[aria-pressed=true] span{opacity:1;border-color:#d6ad70}
+.lh-picks button:focus-visible{outline:3px solid #d6ad70;outline-offset:4px;border-radius:14px}
+@media(max-width:900px){
+ #hero{justify-content:flex-start;padding:92px 0 56px}
+ #hero .hero-grid{grid-template-columns:minmax(0,1fr);gap:24px}
+ #hero h1{font-size:clamp(46px,13vw,76px);margin-bottom:14px}
+ .lh{grid-row:2}
+ #hero .mini-faces{display:none}#hero .cta{gap:6px}
+ .lh-stage{aspect-ratio:4/5;max-height:58svh;width:100%;border-radius:22px}
+ .lh-picks{gap:8px}.lh-picks button{font-size:12px}.lh-picks button span{aspect-ratio:4/3;border-radius:12px}
+}
+</style>
 </head>
 <body>
 
@@ -810,28 +843,22 @@ setTimeout(start,9000)})();</script><button class="btn btn-p js-open-soon" type=
 
 <main id="main">
 <section class="sec" id="hero" aria-labelledby="t">
-<div class="hs-rooms" aria-hidden="true"><img src="assets/landing/spot-wall.webp" alt="" data-name="Spotlight wall" data-c="#F0B65A" class=on decoding="async"><img src="assets/landing/midnight.webp" alt="" data-name="Midnight" data-c="#5C8CFF" decoding="async"><img src="assets/landing/sunset.webp" alt="" data-name="Sunset" data-c="#FF6A3D" decoding="async" loading=lazy><img src="assets/landing/soundstage.webp" alt="" data-name="Soundstage" data-c="#7FC4FF" decoding="async" loading=lazy><img src="assets/landing/gallery-chair.webp" alt="" data-name="Gallery" data-c="#E08A78" decoding="async" loading=lazy><img src="assets/landing/home-desk.webp" alt="" data-name="Home studio" data-c="#F2A15A" decoding="async" loading=lazy></div>
 <div class="w hero-grid">
 <div class="hero-copy">
-<p class="live-pill in"><span class="dot" aria-hidden="true"></span>A studio that lives in your browser</p>
 <h1 id="t" class="in">Great video. <em>Made easy.</em></h1>
-<p class="lead in d1">Live cutout, real light and ready-made rooms. A virtual video studio that runs in your browser.</p>
+<p class="lead in d1">Sit anywhere. Genesis removes your background and puts you in a studio, right in your browser.</p>
 <div class="cta in d2">
 <button class="btn btn-p js-open-soon" type="button">Start free <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
 <a class="more" href="#rooms">See the rooms</a>
 </div>
 <div class="trust in d3"><span class="mini-faces" aria-hidden="true"><img src="assets/landing/av-person.webp" alt="" width="40" height="40" loading="lazy"><img src="assets/landing/av-man.webp" alt="" width="40" height="40" loading="lazy"><img src="assets/landing/av-wow.webp" alt="" width="40" height="40" loading="lazy"><img src="assets/landing/av-point.webp" alt="" width="40" height="40" loading="lazy"></span><p class="fine hero-fine">Made for creators, teachers and teams.<br>Free while in early testing. Nothing to install.</p></div>
 </div>
-<div class="hs-wrap in d1">
-<figure class="hstage" id="hstage" tabindex="0" role="button" aria-label="Change room. Now showing Spotlight wall">
-  <div class="hs-glow" aria-hidden="true"></div>
-  <div class="hs-floor" aria-hidden="true"></div>
-  <div class="hs-fig"><img class="hs-cut" src="assets/landing/cutout-amara.webp" alt="A presenter in a green sweater, cut out live and placed in a virtual room" width="537" height="1096" fetchpriority="high"></div>
-  <div class="hs-lower" aria-hidden="true"><i></i><div><strong>Amara</strong><small>Host &middot; Genesis Studio</small></div></div>
+<div class="lh in d1">
+<figure class="lh-stage" id="lhStage">
+  <div class="rs" data-room-stage role="img" aria-label="Preview of a presenter placed in the Podcast room"></div>
+  <figcaption class="lh-cap"><b id="lhName">Podcast room</b><span><i aria-hidden="true"></i>Preview</span></figcaption>
 </figure>
-<div class="fc fc-rec" data-d="1.4" aria-hidden="true"><span class="dot"></span>REC <b id="recT">00:00</b></div>
-<div class="fc fc-cut" data-d=".7" aria-hidden="true"><span class="ok">&#10003;</span><div><strong>Cutout</strong><small>Hair-clean &middot; live</small></div></div>
-<p class="hs-tip">Tap the stage to change the room</p>
+<div class="lh-picks" id="lhPicks" role="group" aria-label="Try a room"></div>
 </div>
 </div>
 </section>
@@ -968,6 +995,7 @@ setTimeout(start,9000)})();</script><button class="btn btn-p js-open-soon" type=
   <div class="soon-card"><h2 id="soon-title">Coming soon</h2><p>Genesis is not open yet.</p><form class="early" data-early hidden><label class="sr" for="earlyContact2">WhatsApp number or email</label><input id="earlyContact2" name="contact" type="text" inputmode="email" autocomplete="email" placeholder="WhatsApp number or email" required><button class="btn btn-p" type="submit">Join the early list</button></form><button class="btn" id="soonClose" type="button">Close</button></div>
 </dialog>
 
+<script src="js/room-stage.js"></script>
 <script src="js/config.js"></script>
 <script>
 (function(){
@@ -1026,22 +1054,14 @@ g.fillStyle='rgba('+s.c+','+Math.min(1,a)+')';g.shadowColor='rgba('+s.c+',.9)';g
 </script>
 <script>(function(){
 var rm=matchMedia('(prefers-reduced-motion: reduce)').matches,co=matchMedia('(pointer:coarse)').matches,root=document.documentElement;
-/* hero stage: rooms cross-fade on their own, a tap jumps ahead */
-var st=document.getElementById('hstage');if(st){
- var imgs=[].slice.call(document.querySelectorAll('.hs-rooms img')),dots=[].slice.call(document.querySelectorAll('#hsDots i')),nm=document.getElementById('hsName'),k=0,timer;
- function show(i){k=(i+imgs.length)%imgs.length;var im=imgs[k];if(im.loading==='lazy')im.loading='eager';imgs.forEach(function(x,j){x.classList.toggle('on',j===k)});dots.forEach(function(d,j){d.classList.toggle('on',j===k)});
-  if(nm)nm.textContent=im.dataset.name;root.style.setProperty('--hc',im.dataset.c);st.setAttribute('aria-label','Change room. Now showing '+im.dataset.name);var nx=imgs[(k+1)%imgs.length];if(nx.loading==='lazy')nx.loading='eager'}
- function loop(){clearInterval(timer);if(!rm)timer=setInterval(function(){if(!document.hidden)show(k+1)},3400)}
- function next(){show(k+1);loop()}
- st.addEventListener('click',next);st.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();next()}});
- show(0);loop();
- var t0=Date.now(),rt=document.getElementById('recT');setInterval(function(){var s=Math.floor((Date.now()-t0)/1000)%3600;rt.textContent=('0'+Math.floor(s/60)).slice(-2)+':'+('0'+s%60).slice(-2)},1000);
- /* depth: the floating cards drift against the pointer (or the tilt of the phone) */
- var fcs=[].slice.call(document.querySelectorAll('.fc'));
- function par(x,y){fcs.forEach(function(f){var d=+f.dataset.d||1;f.style.setProperty('--px',(x*14*d).toFixed(1)+'px');f.style.setProperty('--py',(y*12*d).toFixed(1)+'px')})}
- if(!rm&&!co)addEventListener('pointermove',function(e){if(scrollY>innerHeight)return;par(e.clientX/innerWidth-.5,e.clientY/innerHeight-.5)},{passive:true});
- if(!rm&&co&&window.DeviceOrientationEvent&&typeof DeviceOrientationEvent.requestPermission!=='function')addEventListener('deviceorientation',function(e){if(e.gamma==null||scrollY>innerHeight)return;par(Math.max(-1,Math.min(1,e.gamma/30))*.5,Math.max(-1,Math.min(1,(e.beta-45)/30))*.5)},{passive:true});
-}
+/* hero: tap a room to put the presenter in it */
+var picks=document.getElementById('lhPicks'),R=window.GenesisRooms;if(picks&&R){
+ var stage=document.getElementById('lhStage'),scenes=stage.querySelectorAll('.rs-scene'),nm=document.getElementById('lhName');
+ picks.innerHTML=R.list.map(function(r,i){return '<button type="button" data-room="'+r[0]+'" aria-pressed="'+(!i)+'"><span><img src="assets/environments/scene-premium-'+r[0]+'.jpg" alt="" loading="lazy"></span>'+r[1]+'</button>'}).join('');
+ picks.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;var id=b.dataset.room,n=b.textContent;
+  [].forEach.call(picks.children,function(c){c.setAttribute('aria-pressed',String(c===b))});
+  [].forEach.call(scenes,function(x){x.classList.toggle('on',x.dataset.room===id)});
+  nm.textContent=n+' room';stage.querySelector('.rs').setAttribute('aria-label','Preview of a presenter placed in the '+n+' room')})}
 /* before / after: drag anywhere, and it shows itself once when it comes into view */
 var ba=document.getElementById('ba'),rg=document.getElementById('baRange');if(ba&&rg){
  var set=function(v){ba.style.setProperty('--x',v+'%')};rg.addEventListener('input',function(){set(rg.value);played=true});
@@ -1055,8 +1075,6 @@ var br=document.getElementById('baRooms');if(br&&ba){var bimg=ba.querySelector('
   [].forEach.call(br.children,function(c){c.setAttribute('aria-pressed',c===b?'true':'false')});
   ba.classList.add('swap');var im=new Image();im.onload=im.onerror=function(){setTimeout(function(){bimg.src=im.src;bkey.style.background='radial-gradient(40% 22% at 50% 24%,rgba('+b.dataset.c+',.45),transparent 70%)';ba.classList.remove('swap')},180)};im.src='assets/landing/'+b.dataset.r+'.webp';
   if(parseFloat(getComputedStyle(ba).getPropertyValue('--x'))>60){set(35);rg.value=35}})}
-/* hero: the colour dots pick a room too */
-if(st)document.querySelectorAll('#hsDots i').forEach(function(d,j){d.addEventListener('click',function(e){e.stopPropagation();show(j);loop()})});
 })();</script>
 
 <script>(function(){

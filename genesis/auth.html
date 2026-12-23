@@ -23,15 +23,14 @@ var m='in';try{m=new URLSearchParams(location.search).get('mode')==='signup'?'up
   #guestBtn:hover{background:rgba(244,240,232,.1);border-color:rgba(244,240,232,.4)}
 </style>
 <link rel="stylesheet" href="css/flow-stage.css">
+<link rel="stylesheet" href="css/room-stage.css">
 </head>
 <body class="door">
 <a class="d-skip" href="#main">Skip to the form</a>
 <div class="d-shell">
 
   <aside class="d-stage" aria-hidden="true">
-    <figure class="d-photo"><div class="d-set" aria-hidden="true"></div><img id="portrait" class="d-vr d-amara" src="assets/landing/cutout-amara.webp" alt="" width="537" height="1096" decoding="async" fetchpriority="high"></figure>
-    <div class="d-key"></div>
-    <div class="d-glow"></div>
+    <div class="rs d-rooms" data-room-stage></div>
   </aside>
 
   <main class="d-main" id="main">
@@ -506,5 +505,6 @@ try{if(matchMedia('(prefers-reduced-motion:reduce)').matches||!matchMedia('(poin
 var raf=0,tx=0,ty=0;document.addEventListener('pointermove',function(e){tx=(e.clientX/innerWidth-.5)*-14;ty=(e.clientY/innerHeight-.5)*-10;
 if(!raf)raf=requestAnimationFrame(function(){raf=0;st.style.setProperty('--px',tx.toFixed(1)+'px');st.style.setProperty('--py',ty.toFixed(1)+'px')})},{passive:true})})();
 </script>
+<script src="js/room-stage.js"></script>
 </body>
 </html>

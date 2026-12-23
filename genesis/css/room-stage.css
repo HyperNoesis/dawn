@@ -1,0 +1,11 @@
+/* Shared room scene (landing and sign-in). The 16:9 composite always covers its box. */
+.rs{position:absolute;inset:0;overflow:hidden;container-type:size;background:#141210}
+.rs .rs-scene{position:absolute;inset:0;display:block;opacity:0;transition:opacity .45s ease}
+.rs .rs-scene.on{opacity:1}
+.rs .rs-scene>span{position:absolute;top:0;left:50%;display:block;width:max(100cqw,177.78cqh);aspect-ratio:16/9;transform:translateX(-50%) scale(var(--rs-zoom,1.22));transform-origin:50% 30%}
+.rs .rs-scene img{position:absolute;inset:0;display:block;width:100%;height:100%;max-width:none;object-fit:cover}
+.rs .rs-scene img.who{inset:auto;width:auto;object-fit:contain;filter:brightness(.95) saturate(.94) sepia(.07)}
+@media (prefers-reduced-motion:reduce){.rs .rs-scene{transition:none}}
+/* Sign-in: the room fills the left side. */
+.d-rooms{--rs-zoom:1.18}
+@media (min-width:920px){.d-rooms{--rs-zoom:1.06}.d-stage .d-rooms .rs-scene>span{top:auto;bottom:0;transform-origin:50% 40%}}
