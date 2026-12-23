@@ -478,3 +478,6 @@ All `[~]`: headless Chromium only, not a phone.
 - `js/ed/library-pack.js` (original data): 21 filters, 18 text styles, 20 text templates, 9 project templates. `js/ed/glfx.js`: 10 new effects. Shell cache v401.
 - Stickers and sound effects were already large and were not changed. No music added (needs licensed tracks).
 - Test: `tests/editor_library_pack_e2e.py` (headless Chromium, not a phone).
+
+## 2026-12-23: Beats
+- **Beats** (`js/ed/beats.js`): 8 original instrumentals synthesised on the device, offline, no credit needed. Simple synth sound. Shell cache v402. Test: `tests/editor_beats_e2e.py`.
