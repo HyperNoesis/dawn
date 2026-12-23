@@ -5,7 +5,7 @@ services:
     repo: https://github.com/HyperNoesis/dawn
     branch: editor
     rootDir: .
-    buildCommand: cd genesis && sh scripts/build-site.sh && test -f www/studio.html && test -f www/models/modnet.onnx && test -f www/vendor/ort/ort-wasm-simd-threaded.asyncify.wasm
+    buildCommand: cd genesis && sh scripts/build-site.sh && test -f www/studio.html && test -f www/vendor/ort/ort-wasm-simd-threaded.asyncify.wasm
     staticPublishPath: genesis/www
     headers:
       - path: /sw.js

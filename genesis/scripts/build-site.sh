@@ -32,3 +32,7 @@ touch www/.nojekyll                 # GitHub Pages: serve every file as is
 [ -f www/vendor/mediapipe/tasks/wasm/vision_wasm_internal.wasm ] && echo "cutout engine bundled locally" || echo "WARNING: cutout engine NOT bundled (CDN fallback)"
 [ -n "$GITHUB_ACTIONS" ] && echo "::notice title=Cutout engine bundling::wasm=$([ -f www/vendor/mediapipe/tasks/wasm/vision_wasm_internal.wasm ] && echo yes || echo NO) model=$([ -f www/vendor/mediapipe/tasks/selfie_segmenter.tflite ] && echo yes || echo NO)"
 echo "site ready: $(find www -type f | wc -l) files, $(du -sh www | cut -f1)"
+
+# The Render services' saved build command still checks for the old MODNet file, removed when Longpipe became the only engine.
+# This empty stand-in keeps deploys passing. Delete these lines once "test -f www/models/modnet.onnx" is gone from the Render build command.
+mkdir -p www/models && [ -f www/models/modnet.onnx ] || : > www/models/modnet.onnx
