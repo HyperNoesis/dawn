@@ -46,4 +46,4 @@ jobs:
             case " $skip " in *" $n "*) continue;; esac
             if timeout 150 python "$f" > /tmp/out.txt 2>&1 && ! grep -qE '^FAIL ' /tmp/out.txt; then echo "PASS $n"; else echo "FAIL $n"; tail -15 /tmp/out.txt; failed="$failed $n"; fi
           done
-          echo "Failed:$failed"; test -z "$failed"
+          echo "Failed:$failed"; [ -z "$failed" ] || { echo "::error::Failed tests:$failed"; exit 1; }
