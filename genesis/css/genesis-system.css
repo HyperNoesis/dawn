@@ -1131,7 +1131,7 @@ input[type="range"] { accent-color: var(--ember); }
 .error-msg { padding: 0; } .error-msg:not(:empty) { background: rgba(255,107,120,.1); border: 1px solid rgba(255,107,120,.3); padding: 9px 12px; border-radius: 10px; }
 @media (min-width: 900px) {
   
-  .auth-visual { background: linear-gradient(0deg, rgba(9,8,12,.95) 0%, rgba(9,8,12,.35) 55%, rgba(9,8,12,.6) 100%), url("../assets/environments/scene-premium-podcast.jpg") center/cover; padding: 48px; }
+  .auth-visual { background: linear-gradient(0deg, rgba(9,8,12,.95) 0%, rgba(9,8,12,.35) 55%, rgba(9,8,12,.6) 100%), url("../assets/environments/podcast-studio.jpg") center/cover; padding: 48px; }
   .auth-visual::before { background: var(--grad-ember); }
   .auth-visual .eyebrow { color: var(--peach); letter-spacing: .18em; text-transform: uppercase; font-size: 11px; font-weight: 700; }
   .auth-visual h2 { font-size: 38px; max-width: 12ch; letter-spacing: -.045em; line-height: 1.02; }
@@ -1181,7 +1181,7 @@ body.landing header b { font-size: 18px; letter-spacing: -.03em; }
 body.landing .btn { border-radius: 999px; min-height: 48px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.2); color: #fff; text-decoration: none; backdrop-filter: blur(8px); font-family: var(--font-display); }
 body.landing .btn.primary { background: var(--grad-ember); border-color: transparent; color: #1a0b0c; box-shadow: 0 12px 30px rgba(238,106,122,.3); }
 body.landing main { max-width: 1120px; padding: 0 20px; }
-body.landing .hero { margin: 0 -20px; padding: clamp(110px, 20vw, 190px) clamp(20px, 5vw, 56px) clamp(40px, 7vw, 80px); position: relative; isolation: isolate; overflow: hidden; background: linear-gradient(0deg, var(--bg) 0%, rgba(9,8,12,.55) 55%, rgba(9,8,12,.75) 100%), linear-gradient(90deg, rgba(9,8,12,.8), transparent 70%), url("../assets/environments/scene-premium-podcast.jpg") center 30%/cover; }
+body.landing .hero { margin: 0 -20px; padding: clamp(110px, 20vw, 190px) clamp(20px, 5vw, 56px) clamp(40px, 7vw, 80px); position: relative; isolation: isolate; overflow: hidden; background: linear-gradient(0deg, var(--bg) 0%, rgba(9,8,12,.55) 55%, rgba(9,8,12,.75) 100%), linear-gradient(90deg, rgba(9,8,12,.8), transparent 70%), url("../assets/environments/podcast-studio.jpg") center 30%/cover; }
 body.landing h1 { font-size: var(--fs-display); letter-spacing: -.055em; line-height: .98; font-weight: 600; max-width: 12ch; text-wrap: balance; }
 body.landing .lead { color: rgba(246,242,238,.8); font-size: clamp(16px, 2vw, 19px); }
 body.landing .fine { color: rgba(246,242,238,.6); }

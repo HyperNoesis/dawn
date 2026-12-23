@@ -4,10 +4,7 @@ import { EffectsPipeline } from '../vendor/longpipe/dist/longpipe-pipeline.js';
 
 const $ = (id) => document.getElementById(id);
 const SCENES = [
-  ['scene-premium-talkshow', 'Talk show'], ['scene-news-desk', 'News desk'], ['scene-premium-tech', 'Tech'], ['scene-premium-podcast', 'Podcast'],
-  ['scene-premium-minimal', 'Minimal studio'], ['scene-premium-library', 'Library'], ['scene-premium-living', 'Living room'],
-  ['scene-premium-classroom', 'Classroom'], ['scene-premium-stage', 'Stage'], ['scene-premium-terrace', 'Terrace'],
-  ['scene-exec-office', 'Executive office'], ['scene-office-bright', 'Bright office'], ['outdoor', 'Outdoor'], ['newsroom', 'Newsroom']
+  ['podcast-studio', 'Walnut Studio'], ['corporate-office', 'City Penthouse'], ['newsroom', 'World News'], ['classroom', 'Grand Library'], ['outdoor', 'Island Beach'], ['interview-studio', 'Summit Lounge'], ['moody-blue-backdrop', 'Ocean Lounge'], ['concrete-studio', 'Star Cockpit'], ['broadcast-wall', 'Ancient Forest'], ['brick-podcast-room', 'Spaceship Deck'], ['color-backdrop-studio', 'Desert Night'], ['gear-room', 'Beach House']
 ];
 for (const [f, label] of SCENES) { const o = document.createElement('option'); o.value = 'assets/environments/' + f + '.jpg'; o.textContent = label; $('scene').appendChild(o); }
 

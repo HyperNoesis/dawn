@@ -42,7 +42,7 @@
               <span class="hx-live">Preview</span>
               <div class="hx-bar">
                 <div class="hx-selected"><small>Your room</small><b id="hxRoom" aria-live="polite">Podcast room</b></div>
-                <a class="hx-rec" id="ctaStudio" href="studio.html?env=scene-premium-podcast&amp;action=start"><i></i>Record</a>
+                <a class="hx-rec" id="ctaStudio" href="studio.html?env=podcast-studio&amp;action=start"><i></i>Record</a>
               </div>
             </div>
             <div class="hx-picks" id="hxPicks" role="group" aria-label="Choose a room"></div>
@@ -136,7 +136,7 @@
         document.querySelectorAll('#hxScenes .hx-scene').forEach(s => s.classList.toggle('on', s.dataset.room === id));
         pickBar.querySelectorAll('.hx-pick').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.room === id)));
         document.getElementById('hxRoom').textContent = ROOMS.find(r => r[0] === id)[1] + ' room';
-        document.getElementById('ctaStudio').href = 'studio.html?env=scene-premium-' + id + '&action=start';
+        document.getElementById('ctaStudio').href = 'studio.html?env=' + id + '&action=start';
       };
       pickBar.addEventListener('click', e => { const b = e.target.closest('.hx-pick'); if (b) show(b.dataset.room); });
       show('podcast');

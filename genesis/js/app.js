@@ -1001,7 +1001,7 @@
   
 
   const urlParams = new URLSearchParams(window.location.search);
-  const requestedEnv = urlParams.get('env');
+  const requestedEnv = urlParams.get('env') && roomId(urlParams.get('env'));
   const requestedAction = urlParams.get('action');
   const requestedTemplate = urlParams.get('template');
 

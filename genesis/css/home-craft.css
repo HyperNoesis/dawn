@@ -300,3 +300,5 @@ body.hx2 .u-ai{display:none}
 :root[data-theme="light"] body.hx2 .hx-pick>span{opacity:.92}
 body.hx2 .hx .hx-picks button.hx-pick{width:100%;justify-items:stretch;align-content:start;padding:0!important}
 body.hx2 .hx-pick>span{width:100%}
+/* Tall (9:16) room pictures: no 16:9 composite or zoom. */
+body.hx2 .hx .hx-scene>span,body.hx2 .hx-pick .hx-scene>span{left:0;width:100%;height:100%;aspect-ratio:auto;transform:none}

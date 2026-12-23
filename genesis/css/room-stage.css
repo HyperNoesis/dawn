@@ -9,3 +9,6 @@
 /* Sign-in: the room fills the left side. */
 .d-rooms{--rs-zoom:1.18}
 @media (min-width:920px){.d-rooms{--rs-zoom:1.06}.d-stage .d-rooms .rs-scene>span{top:auto;bottom:0;transform-origin:50% 40%}}
+/* The current room pictures are tall (9:16): fit them straight to the box, no 16:9 composite or zoom. */
+.rs .rs-scene>span{left:0;width:100%;height:100%;aspect-ratio:auto;transform:none}
+.d-stage .d-rooms .rs-scene>span{top:0;bottom:0}

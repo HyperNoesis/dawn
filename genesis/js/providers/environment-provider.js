@@ -21,16 +21,10 @@ const BUILT_IN_ENVIRONMENTS = [
   { id: 'gear-room', name: 'Beach House', category: 'Studio', colors: ['#8a6038', '#0c0c0e'], image: 'assets/environments/gear-room.jpg' },
 ];
 
-// M4: purpose-built desk scenes (scene.json library). Validated on load; a bad scene is skipped, never fatal.
-(function () {
-  try {
-    const V = window.VS || {};
-    if (!V.SceneMeta || !V.SCENE_LIBRARY) return;
-    V.SceneMeta.loadLibrary(V.SCENE_LIBRARY).scenes.forEach((m) => {
-      BUILT_IN_ENVIRONMENTS.push({ id: m.id, name: m.name, category: 'Studio Scenes', colors: ['#20242c', '#0b0d11'], image: m.image, scene: true, sceneType: m.type });
-    });
-  } catch (e) { /* keep the classic environments */ }
-})();
+
+// Rooms saved or linked under a retired desk-scene id open the matching current room.
+const RETIRED_ROOMS = { 'scene-premium-podcast': 'podcast-studio', 'scene-premium-talkshow': 'interview-studio', 'scene-premium-terrace': 'gear-room', 'scene-premium-minimal': 'podcast-studio', 'scene-premium-living': 'interview-studio', 'scene-premium-library': 'classroom', 'scene-premium-classroom': 'classroom', 'scene-premium-tech': 'concrete-studio', 'scene-premium-stage': 'concrete-studio', 'scene-premium-sports': 'brick-podcast-room' };
+const roomId = (id) => RETIRED_ROOMS[id] || (/^scene-/.test(id || '') ? 'podcast-studio' : id);
 
 const CUSTOM_ENV_KEY = 'vs_custom_environments';
 
@@ -118,7 +112,7 @@ class StaticEnvironmentProvider {
     if (this.customImages.has(id)) {
       return `background-image:url(${this.customImages.get(id).src}); background-size:cover; background-position:center;`;
     }
-    const env = BUILT_IN_ENVIRONMENTS.find(e => e.id === id);
+    const env = BUILT_IN_ENVIRONMENTS.find(e => e.id === roomId(id));
     if (!env) return '';
     if (env.image) {
       return `background-image:url(${env.image}); background-size:cover; background-position:center;`;
@@ -145,11 +139,11 @@ class StaticEnvironmentProvider {
       ctx.drawImage(this.customImages.get(id), 0, 0, width, height);
       return;
     }
-    if (this.builtinImageCache.has(id)) {
-      ctx.drawImage(this.builtinImageCache.get(id), 0, 0, width, height);
+    if (this.builtinImageCache.has(roomId(id))) {
+      ctx.drawImage(this.builtinImageCache.get(roomId(id)), 0, 0, width, height);
       return;
     }
-    const env = BUILT_IN_ENVIRONMENTS.find(e => e.id === id) || BUILT_IN_ENVIRONMENTS[0];
+    const env = BUILT_IN_ENVIRONMENTS.find(e => e.id === roomId(id)) || BUILT_IN_ENVIRONMENTS[0];
     const grad = ctx.createLinearGradient(0, 0, 0, height);
     grad.addColorStop(0, env.colors[0]);
     grad.addColorStop(1, env.colors[1]);

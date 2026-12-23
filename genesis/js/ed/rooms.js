@@ -13,7 +13,7 @@
     return libP || (libP = new Promise((res) => { const s = root.document.createElement('script'); s.src = 'js/providers/scene-library.js'; s.onload = () => res(); s.onerror = () => res(); root.document.head.appendChild(s); }));
   }
   function list() {
-    const lib = ((root.VS && root.VS.SCENE_LIBRARY) || []).filter((s) => s && s.id && s.image).map((s) => ({ id: s.id, name: s.name || s.id, image: s.image }));
+    const lib = [].filter((s) => s && s.id && s.image).map((s) => ({ id: s.id, name: s.name || s.id, image: s.image }));
     const seen = new Set(); return lib.concat(BUILTIN).filter((r) => (seen.has(r.id) ? false : (seen.add(r.id), true)));
   }
   const find = (id) => list().find((r) => r.id === id) || null;

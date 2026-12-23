@@ -14,7 +14,7 @@
 <link rel="preload" href="assets/fonts/InstrumentSerif-Regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/genesis-q-ivory.svg" as="image"><link rel="preload" href="assets/genesis-q-gold.svg" as="image">
 <script src="js/splash.js"></script>
-<script>/* Heavy preloads only when this visitor is staying on the landing page (js/splash-route.js sets __gsRedirecting when it sends a returning visitor to Home). */(function(){if(window.__gsRedirecting)return;var h=document.head;function add(a){var l=document.createElement('link');l.rel=a[0];l.href=a[1];if(a[2])l.as=a[2];if(a[3])l.setAttribute('fetchpriority',a[3]);h.appendChild(l)}[['preload','assets/landing/team-man.webp','image','high'],['preload','assets/environments/scene-premium-podcast.jpg','image','high']].forEach(add);})()</script>
+<script>/* Heavy preloads only when this visitor is staying on the landing page (js/splash-route.js sets __gsRedirecting when it sends a returning visitor to Home). */(function(){if(window.__gsRedirecting)return;var h=document.head;function add(a){var l=document.createElement('link');l.rel=a[0];l.href=a[1];if(a[2])l.as=a[2];if(a[3])l.setAttribute('fetchpriority',a[3]);h.appendChild(l)}[['preload','assets/environments/podcast-studio.jpg','image','high']].forEach(add);})()</script>
 <script>document.documentElement.classList.add('js');(function(){var n=navigator,c=n.connection||{},co=matchMedia('(pointer:coarse)').matches;if(c.saveData||(n.deviceMemory&&n.deviceMemory<=4)||(co&&n.hardwareConcurrency&&n.hardwareConcurrency<=4))document.documentElement.classList.add('lite')})()</script>
 <style>
 @font-face{font-family:"Space Grotesk";font-style:normal;font-weight:300 700;font-display:swap;src:url("assets/fonts/SpaceGrotesk-Variable.woff2") format("woff2")}
@@ -859,11 +859,11 @@ setTimeout(start,9000)})();</script><button class="btn btn-p js-open-soon" type=
 <button class="btn btn-p js-open-soon" type="button">Start free <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
 <a class="more" href="#rooms">See the rooms</a>
 </div>
-<div class="trust in d3"><span class="mini-faces" aria-hidden="true"><img src="assets/landing/av-person.webp" alt="" width="40" height="40" loading="lazy"><img src="assets/landing/av-man.webp" alt="" width="40" height="40" loading="lazy"><img src="assets/landing/av-wow.webp" alt="" width="40" height="40" loading="lazy"><img src="assets/landing/av-point.webp" alt="" width="40" height="40" loading="lazy"></span><p class="fine hero-fine">Made for creators, teachers and teams.<br>Free while in early testing. Nothing to install.</p></div>
+<div class="trust in d3"><span class="mini-faces" aria-hidden="true"><img src="assets/landing/av-person.webp" alt="" width="40" height="40" loading="lazy"><img src="assets/landing/av-wow.webp" alt="" width="40" height="40" loading="lazy"><img src="assets/landing/av-point.webp" alt="" width="40" height="40" loading="lazy"></span><p class="fine hero-fine">Made for creators, teachers and teams.<br>Free while in early testing. Nothing to install.</p></div>
 </div>
 <div class="lh in d1">
 <figure class="lh-stage" id="lhStage">
-  <div class="rs" data-room-stage role="img" aria-label="Preview of a presenter placed in the Podcast room"></div>
+  <div class="rs" data-room-stage role="img" aria-label="Preview of the Walnut Studio room"></div>
   <figcaption class="lh-cap"><b id="lhName">Podcast room</b><span><i aria-hidden="true"></i>Preview</span></figcaption>
 </figure>
 <div class="lh-picks" id="lhPicks" role="group" aria-label="Try a room"></div>
@@ -898,15 +898,18 @@ setTimeout(start,9000)})();</script><button class="btn btn-p js-open-soon" type=
 <h2 id="h-rooms">Pick your room.</h2>
 <p class="sub">Tap any room to see it full size.</p>
 <ul class="wall">
-<li><button type="button" data-room="podcast" data-desc="A warm desk for interviews and long talks."><img src="assets/environments/scene-premium-podcast.jpg" alt="" width="640" height="360" loading="lazy" decoding="async"><span>Podcast</span></button></li>
-<li><button type="button" data-room="talkshow" data-desc="Armchairs and city lights for conversations."><img src="assets/environments/scene-premium-talkshow.jpg" alt="" width="640" height="360" loading="lazy" decoding="async"><span>Talk show</span></button></li>
-<li><button type="button" data-room="terrace" data-desc="An open-air table at sunset."><img src="assets/environments/scene-premium-terrace.jpg" alt="" width="640" height="360" loading="lazy" decoding="async"><span>Terrace</span></button></li>
-<li><button type="button" data-room="minimal" data-desc="A clean dark set that keeps the eye on you."><img src="assets/environments/scene-premium-minimal.jpg" alt="" width="640" height="360" loading="lazy" decoding="async"><span>Minimal</span></button></li>
-<li><button type="button" data-room="living" data-desc="Soft daylight, for a relaxed update."><img src="assets/environments/scene-premium-living.jpg" alt="" width="640" height="360" loading="lazy" decoding="async"><span>Living room</span></button></li>
-<li><button type="button" data-room="library" data-desc="Dark wood and books, for talks and reviews."><img src="assets/environments/scene-premium-library.jpg" alt="" width="640" height="360" loading="lazy" decoding="async"><span>Library</span></button></li>
-<li><button type="button" data-room="classroom" data-desc="A bright desk for lessons and training."><img src="assets/environments/scene-premium-classroom.jpg" alt="" width="640" height="360" loading="lazy" decoding="async"><span>Classroom</span></button></li>
-<li><button type="button" data-room="tech" data-desc="A cool-toned desk for product videos."><img src="assets/environments/scene-premium-tech.jpg" alt="" width="640" height="360" loading="lazy" decoding="async"><span>Tech</span></button></li>
-<li><button type="button" data-room="stage" data-desc="A lit stage for announcements."><img src="assets/environments/scene-premium-stage.jpg" alt="" width="640" height="360" loading="lazy" decoding="async"><span>Stage</span></button></li>
+<li><button type="button" data-room="podcast-studio" data-desc="Walnut Studio."><img src="assets/environments/podcast-studio.jpg" alt="" width="720" height="1280" loading="lazy" decoding="async"><span>Walnut Studio</span></button></li>
+<li><button type="button" data-room="corporate-office" data-desc="City Penthouse."><img src="assets/environments/corporate-office.jpg" alt="" width="720" height="1280" loading="lazy" decoding="async"><span>City Penthouse</span></button></li>
+<li><button type="button" data-room="newsroom" data-desc="World News."><img src="assets/environments/newsroom.jpg" alt="" width="720" height="1280" loading="lazy" decoding="async"><span>World News</span></button></li>
+<li><button type="button" data-room="classroom" data-desc="Grand Library."><img src="assets/environments/classroom.jpg" alt="" width="720" height="1280" loading="lazy" decoding="async"><span>Grand Library</span></button></li>
+<li><button type="button" data-room="outdoor" data-desc="Island Beach."><img src="assets/environments/outdoor.jpg" alt="" width="720" height="1280" loading="lazy" decoding="async"><span>Island Beach</span></button></li>
+<li><button type="button" data-room="interview-studio" data-desc="Summit Lounge."><img src="assets/environments/interview-studio.jpg" alt="" width="720" height="1280" loading="lazy" decoding="async"><span>Summit Lounge</span></button></li>
+<li><button type="button" data-room="moody-blue-backdrop" data-desc="Ocean Lounge."><img src="assets/environments/moody-blue-backdrop.jpg" alt="" width="720" height="1280" loading="lazy" decoding="async"><span>Ocean Lounge</span></button></li>
+<li><button type="button" data-room="concrete-studio" data-desc="Star Cockpit."><img src="assets/environments/concrete-studio.jpg" alt="" width="720" height="1280" loading="lazy" decoding="async"><span>Star Cockpit</span></button></li>
+<li><button type="button" data-room="broadcast-wall" data-desc="Ancient Forest."><img src="assets/environments/broadcast-wall.jpg" alt="" width="720" height="1280" loading="lazy" decoding="async"><span>Ancient Forest</span></button></li>
+<li><button type="button" data-room="brick-podcast-room" data-desc="Spaceship Deck."><img src="assets/environments/brick-podcast-room.jpg" alt="" width="720" height="1280" loading="lazy" decoding="async"><span>Spaceship Deck</span></button></li>
+<li><button type="button" data-room="color-backdrop-studio" data-desc="Desert Night."><img src="assets/environments/color-backdrop-studio.jpg" alt="" width="720" height="1280" loading="lazy" decoding="async"><span>Desert Night</span></button></li>
+<li><button type="button" data-room="gear-room" data-desc="Beach House."><img src="assets/environments/gear-room.jpg" alt="" width="720" height="1280" loading="lazy" decoding="async"><span>Beach House</span></button></li>
 </ul>
 </div>
 </section>
@@ -937,7 +940,7 @@ setTimeout(start,9000)})();</script><button class="btn btn-p js-open-soon" type=
 </ol></div>
 </section>
 
-<section class="faq" id="faq" aria-labelledby="h-faq"><div class="faq-man" aria-hidden="true"><img src="assets/landing/team-man.webp" alt="" width="560" height="780" loading="lazy" decoding="async"></div><div class="w">
+<section class="faq" id="faq" aria-labelledby="h-faq"><div class="w">
 <h2 id="h-faq">Questions.</h2>
 <details><summary>Do I install anything?</summary><p>No. Genesis runs in your browser. On a phone you can add it to your home screen.</p></details>
 <details><summary>Does my video get uploaded?</summary><p>No. The cutout and the recording happen on your device. Nothing leaves it unless you choose a cloud option yourself.</p></details>
@@ -950,7 +953,7 @@ setTimeout(start,9000)})();</script><button class="btn btn-p js-open-soon" type=
 <h2 id="h-end" class="rv">A studio built around your <em>next video</em>.</h2>
 <div class="cta rv"><button class="btn btn-p js-open-soon" type="button">Start free <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
 <form class="early rv" data-early hidden><label class="sr" for="earlyContact">WhatsApp number or email</label><input id="earlyContact" name="contact" type="text" inputmode="email" autocomplete="email" placeholder="WhatsApp number or email" required><button class="btn btn-p" type="submit">Join the early list</button></form>
-<div class="trust rv"><span class="mini-faces" aria-hidden="true"><img src="assets/landing/av-person.webp" alt="" width="40" height="40" loading="lazy"><img src="assets/landing/av-man.webp" alt="" width="40" height="40" loading="lazy"><img src="assets/landing/av-wow.webp" alt="" width="40" height="40" loading="lazy"><img src="assets/landing/av-point.webp" alt="" width="40" height="40" loading="lazy"></span><p class="fine">Made for creators, teachers, podcasters and teams.<br>Free while in early testing. Nothing to install.</p></div>
+<div class="trust rv"><span class="mini-faces" aria-hidden="true"><img src="assets/landing/av-person.webp" alt="" width="40" height="40" loading="lazy"><img src="assets/landing/av-wow.webp" alt="" width="40" height="40" loading="lazy"><img src="assets/landing/av-point.webp" alt="" width="40" height="40" loading="lazy"></span><p class="fine">Made for creators, teachers, podcasters and teams.<br>Free while in early testing. Nothing to install.</p></div>
 </div>
 <div class="close-art rv"><figure class="close-photo"><img src="assets/landing/joy.webp" alt="A joyful creator celebrating with a laptop on a bright orange bean bag" width="736" height="981" loading="lazy" decoding="async"></figure><div class="fc fc-done" style="--k:0" aria-hidden="true"><span class="ok">&#10003;</span><div><strong>Recording saved</strong><small>On your device</small></div></div><div class="fc fc-take" style="--k:2" aria-hidden="true"><small>Take 3</small><strong>04:12 &middot; Ready to share</strong></div></div>
 </div></section>
@@ -1013,7 +1016,7 @@ var rm=matchMedia('(prefers-reduced-motion: reduce)').matches,co=matchMedia('(po
 /* hero: tap a room to put the presenter in it */
 var picks=document.getElementById('lhPicks'),R=window.GenesisRooms;if(picks&&R){
  var stage=document.getElementById('lhStage'),scenes=stage.querySelectorAll('.rs-scene'),nm=document.getElementById('lhName');
- picks.innerHTML=R.list.map(function(r,i){return '<button type="button" data-room="'+r[0]+'" aria-pressed="'+(!i)+'"><span><img src="assets/environments/scene-premium-'+r[0]+'.jpg" alt="" loading="lazy"></span>'+r[1]+'</button>'}).join('');
+ picks.innerHTML=R.list.map(function(r,i){return '<button type="button" data-room="'+r[0]+'" aria-pressed="'+(!i)+'"><span><img src="assets/environments/'+r[0]+'.jpg" alt="" loading="lazy"></span>'+r[1]+'</button>'}).join('');
  picks.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;var id=b.dataset.room,n=b.textContent;
   [].forEach.call(picks.children,function(c){c.setAttribute('aria-pressed',String(c===b))});
   [].forEach.call(scenes,function(x){x.classList.toggle('on',x.dataset.room===id)});
