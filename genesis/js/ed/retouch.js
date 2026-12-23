@@ -1,4 +1,5 @@
-/* Step 3.18: face retouch. F520 skin smoothing, F521 even skin tone, F522 teeth and eye brighten, F523 under-eye softening, F530 disclosure label.
+/* Step 3.18: face retouch. F520 skin smoothing, F521 even skin tone, F522 teeth and eye brighten, F523 under-eye softening, F530 disclosure label,
+   F526 makeup (lips, blush, brows), F529 one chosen person.
    OFF by default. "Find faces" runs MediaPipe FaceMesh (already vendored) over the clip once and stores the landmarks on the clip, so the
    retouch itself is drawn by the engine (preview and export identical) and costs nothing to analyse again. Edits stay inside the face outline;
    eyes, brows and lips are protected from smoothing. Data: c.retouch = { on, skin, tone, teeth, eyes, under, label:{on,text,pos}, track:{step,faces} } */
@@ -37,6 +38,10 @@
     }
     if (R.teeth > 0) { const tm = mask((x) => { poly(x, teeth); x.fill(); }, fw * 0.004); tint(tm, '#808080', 0.55 * R.teeth, 'saturation'); tint(tm, '#ffffff', 0.3 * R.teeth, 'screen'); }
     if (R.eyes > 0) { const em = mask((x) => eyes.forEach((e) => { poly(x, e); x.fill(); }), fw * 0.004); tint(em, '#ffffff', 0.28 * R.eyes, 'screen'); }
+    /* F526 makeup */
+    if (R.lip > 0) { const lips = loc(regs.lips), mouth = loc(regs.mouth), lm = mask((x) => { poly(x, lips); x.fill(); }, fw * 0.006, [mouth]); tint(lm, R.lipColor || '#b3263e', 0.55 * R.lip, 'color'); tint(lm, R.lipColor || '#b3263e', 0.3 * R.lip, 'multiply'); }
+    if (R.blush > 0) { const spots = loc(regs.cheeks), bm = mask((x) => spots.forEach((p) => { x.beginPath(); x.arc(p[0], p[1], fw * 0.11, 0, Math.PI * 2); x.fill(); }), fw * 0.07); tint(bm, R.blushColor || '#e0607a', 0.45 * R.blush, 'multiply'); }
+    if (R.brow > 0) { const brows = regs.brows.map(loc), wm = mask((x) => brows.forEach((b) => { poly(x, b); x.fill(); }), fw * 0.01); tint(wm, '#4a372b', 0.6 * R.brow, 'multiply'); }
     Lr.x.save(); Lr.x.setTransform(1, 0, 0, 1, 0, 0); Lr.x.globalAlpha = 1; Lr.x.filter = 'none'; Lr.x.globalCompositeOperation = 'source-over'; Lr.x.clearRect(bx, by, bw, bh); Lr.x.drawImage(S.cv, bx, by); Lr.x.restore();
   }
 
@@ -44,7 +49,7 @@
     const P = Eng.prototype, origLayer = P._layer, origDraw = P._draw; if (origLayer.__rt) return;
     const lay = function (c, t, Lr) {
       const ok = origLayer.call(this, c, t, Lr); const R = c.retouch; if (!ok || !R || !R.on || !R.track) return ok;
-      const box = this.boxes[c.id], faces = L.faceAt(R.track, t - c.start); if (!box || !faces.length) return ok;
+      const box = this.boxes[c.id], faces = L.pick(L.faceAt(R.track, t - c.start), R.who, L.middle(R.track)); if (!box || !faces.length) return ok;
       const a = this.assets[c.assetId], sw = (a && (a.w || (a.img && a.img.naturalWidth))) || 16, sh = (a && (a.h || (a.img && a.img.naturalHeight))) || 9, cr = M.cropOf(c), tf = c.tf || {};
       const map = (u, v) => L.sourceToCanvas(box, tf, cr, u, v);
       faces.forEach((f) => { const rg = L.regions(f, sw, sh), l = map(rg.bbox.x0, rg.bbox.y0), r = map(rg.bbox.x1, rg.bbox.y0), fw = Math.hypot(r[0] - l[0], r[1] - l[1]); if (fw > 12) retouchFace(Lr, rg, map, R, fw); });
@@ -54,7 +59,7 @@
     /* F530: the disclosure label is drawn last, on the finished picture, so it is in every export */
     const drw = function (pl, t) {
       origDraw.call(this, pl, t);
-      const labels = []; (pl || []).forEach((it) => (it.c ? [it.c] : [it.a, it.b]).forEach((c) => { const R = c && c.retouch; if (R && R.on && R.track && R.label && R.label.on && L.coverage(R.track) > 0 && L.faceAt(R.track, t - c.start).length) labels.push(R.label); }));
+      const labels = []; (pl || []).forEach((it) => (it.c ? [it.c] : [it.a, it.b]).forEach((c) => { const R = c && c.retouch; if (R && R.on && R.track && R.label && R.label.on && L.coverage(R.track) > 0 && L.pick(L.faceAt(R.track, t - c.start), R.who, L.middle(R.track)).length) labels.push(R.label); }));
       if (!labels.length) return; const lb = labels[0], x = this.x, w = this.w, h = this.h, fs = Math.max(11, Math.round(w / 30)), text = String(lb.text || 'Retouched').slice(0, 40), m = fs * 0.9;
       x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.filter = 'none'; x.globalCompositeOperation = 'source-over'; x.font = '600 ' + fs + 'px system-ui, -apple-system, Segoe UI, Roboto, sans-serif'; x.textBaseline = 'middle';
       const tw = x.measureText(text).width, bw = tw + fs * 1.2, bh = fs * 1.8, pos = lb.pos || 'br', px = pos[1] === 'l' ? m : w - m - bw, py = pos[0] === 't' ? m : h - m - bh;
@@ -125,7 +130,12 @@
       body.append(note('Face found in ' + Math.round(L.coverage(R.track) * 100) + '% of the clip. Where it is lost, no retouch is applied.'),
         sect('Skin'), slider('Smoothing', 0, 1, 0.01, () => R.skin, (v) => { R.skin = v; }, pct, 'skin'), slider('Even skin tone', 0, 1, 0.01, () => R.tone, (v) => { R.tone = v; }, pct, 'tone'), slider('Under-eye softening', 0, 1, 0.01, () => R.under, (v) => { R.under = v; }, pct, 'under'),
         sect('Eyes and teeth'), slider('Eye brighten', 0, 1, 0.01, () => R.eyes, (v) => { R.eyes = v; }, pct, 'eyes'), slider('Teeth whitening', 0, 1, 0.01, () => R.teeth, (v) => { R.teeth = v; }, pct, 'teeth'),
-        h('div', { class: 'chips' }, chip('Reset', false, () => { edit(() => { Object.assign(R, { skin: L.DEFAULT.skin, tone: L.DEFAULT.tone, under: L.DEFAULT.under, eyes: L.DEFAULT.eyes, teeth: L.DEFAULT.teeth }); }); again(); }), chip('Remove retouch', false, () => { edit(() => { delete c.retouch; }); again(); }, { 'data-act': 'rt-remove' })),
+        sect('Makeup'), slider('Lips', 0, 1, 0.01, () => R.lip || 0, (v) => { R.lip = v; }, pct, 'lip'),
+        h('div', { class: 'chips' }, [['#b3263e', 'Red'], ['#c2506e', 'Rose'], ['#8e3b46', 'Berry'], ['#b86a50', 'Nude']].map((p) => chip(p[1], (R.lipColor || '#b3263e') === p[0], () => { edit(() => { R.lipColor = p[0]; }); again(); }, { 'data-lip': p[0] }))),
+        slider('Blush', 0, 1, 0.01, () => R.blush || 0, (v) => { R.blush = v; }, pct, 'blush'), slider('Brows', 0, 1, 0.01, () => R.brow || 0, (v) => { R.brow = v; }, pct, 'brow'),
+        L.middle(R.track) == null ? null : h('div', null, sect('Who to retouch'), note('Choose by where the person sits. It assumes they do not swap sides.'),
+          h('div', { class: 'chips' }, [['all', 'Everyone'], ['left', 'Left person'], ['right', 'Right person']].map((p) => chip(p[1], (R.who || 'all') === p[0], () => { edit(() => { R.who = p[0]; }); again(); }, { 'data-who': p[0] })))),
+        h('div', { class: 'chips' }, chip('Reset', false, () => { edit(() => { Object.assign(R, { skin: L.DEFAULT.skin, tone: L.DEFAULT.tone, under: L.DEFAULT.under, eyes: L.DEFAULT.eyes, teeth: L.DEFAULT.teeth, lip: 0, blush: 0, brow: 0, who: 'all' }); }); again(); }), chip('Remove retouch', false, () => { edit(() => { delete c.retouch; }); again(); }, { 'data-act': 'rt-remove' })),
         sect('Disclosure label'), note('Optional. Adds a small label to the picture, in every export, so viewers know the face was retouched.'),
         h('div', { class: 'chips' }, chip(R.label.on ? 'Label on' : 'Add label', !!R.label.on, () => { edit(() => { R.label.on = !R.label.on; }); again(); }, { 'data-act': 'rt-label' })));
       if (R.label.on) body.append(h('div', { class: 'chips' }, L.LABELS.map((t) => chip(t, R.label.text === t, () => { edit(() => { R.label.text = t; }); again(); }))), h('div', { class: 'chips' }, [['tl', 'Top left'], ['tr', 'Top right'], ['bl', 'Bottom left'], ['br', 'Bottom right']].map((p) => chip(p[1], R.label.pos === p[0], () => { edit(() => { R.label.pos = p[0]; }); again(); }, { 'data-pos': p[0] }))));

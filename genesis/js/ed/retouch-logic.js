@@ -43,6 +43,10 @@
       holes: [scale(eyeL, 1.35), scale(eyeR, 1.35), scale(loop(f, IDX.browL), 1.2), scale(loop(f, IDX.browR), 1.2), scale(loop(f, IDX.lipsOut), 1.12)],
       eyes: [scale(eyeL, 0.8), scale(eyeR, 0.8)],
       teeth: scale(loop(f, IDX.lipsIn), 0.88),
+      lips: loop(f, IDX.lipsOut), mouth: loop(f, IDX.lipsIn),
+      brows: [loop(f, IDX.browL), loop(f, IDX.browR)],
+      /* cheeks come from points already stored, so faces found earlier work too */
+      cheeks: [[33, 61, 234], [263, 291, 454]].map((tri) => centroid(tri.map((k) => pt(f, k)))),
       under: [under([133, 155, 154, 153, 145, 144, 163, 7, 33], oL, iL), under([362, 382, 381, 380, 374, 373, 390, 249, 263], iR, oR)],
       roll: roll / DEG
     };
@@ -59,6 +63,19 @@
       else if (a[q] || b[q]) { /* seen on one side only: hold it for up to half a step */ const hold = a[q] || b[q]; if (Math.abs((a[q] ? i : j) - u) <= 0.6) out.push(hold); }
     }
     return out;
+  }
+  /* F529: 'left' or 'right' keeps one person. A lone face is judged against the line between the two people.
+     Assumes they do not swap sides. */
+  const midX = (face) => centroid(loop(face, IDX.oval))[0];
+  function middle(T) {
+    let sum = 0, n = 0;
+    ((T && T.faces) || []).forEach((s) => { if (s.length === 2) { sum += (midX(s[0]) + midX(s[1])) / 2; n++; } });
+    return n ? sum / n : null;
+  }
+  function pick(faces, who, mid) {
+    if (who !== 'left' && who !== 'right') return faces;
+    if (mid == null) return faces;
+    return faces.filter((f) => (midX(f) < mid) === (who === 'left'));
   }
   const coverage = (T) => (T && T.faces && T.faces.length ? T.faces.filter((s) => s.length).length / T.faces.length : 0);
 
@@ -83,6 +100,6 @@
     ring(IDX.lipsOut, cx, cy + b * 0.45, a * 0.32, a * 0.14); ring(IDX.lipsIn, cx, cy + b * 0.45, a * 0.26, a * 0.06);
     return lm;
   }
-  const api = { IDX, KEEP, pack, regions, faceAt, coverage, sourceToCanvas, scale, centroid, DEFAULT, LABELS, syntheticFace, Q };
+  const api = { IDX, KEEP, pack, regions, middle, pick, faceAt, coverage, sourceToCanvas, scale, centroid, DEFAULT, LABELS, syntheticFace, Q };
   root.EdRetouchLogic = api; if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

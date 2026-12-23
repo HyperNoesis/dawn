@@ -491,3 +491,8 @@ All `[~]`: headless Chromium only, not a phone.
 - Media backup (F610, F611): opt-in "Back up media" box beside Sync. 50 MB per file, about 500 MB per person. Cloud files no project uses are removed after a day, only after an error-free sync. Account deletion also clears `editor-media`.
 - `supabase/migrations/20261224_editor_media.sql` applied to the live project on 2026-12-24.
 - Checked: unit tests, `tests/editor_s60_sync_e2e.py` (fake Supabase; its stale delete step was fixed), SQL on local Postgres with a stand-in storage schema. Not tried live or on a phone. Brand files, fonts and LUTs kept outside project assets are not backed up.
+
+## 2026-12-24: Step 4.12: makeup and one chosen person
+- F526: lip colour (4 shades), blush, brows, in Face retouch. All start at zero.
+- F529: with two faces, retouch everyone, the left person or the right person. Assumes they do not swap sides.
+- Checked: `tools/unit/retouch.test.js`, `tests/editor_retouch_makeup_e2e.py` (made-up face on a flat picture, headless Chromium). Not judged on a real face or phone.

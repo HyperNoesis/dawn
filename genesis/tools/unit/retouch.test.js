@@ -25,3 +25,14 @@ const box = { cx: 300, cy: 500, w: 400, h: 600, r: 25 }, tf = { fx: true, fy: fa
 const c = L.sourceToCanvas(box, tf, crop, 0.4, 0.7); assert(isFinite(c[0]) && isFinite(c[1]));
 const G = MG || global.EdMaskGeom; if (G && G.canvasToSource) { const uv = G.canvasToSource(box, tf, crop, c[0], c[1]); assert(Math.abs(uv.u - 0.4) < 1e-9 && Math.abs(uv.v - 0.7) < 1e-9, 'round trip'); }
 console.log('retouch unit tests passed');
+
+{ /* F529 */
+  const assert = require('assert'), L = require('../../js/ed/retouch-logic.js');
+  const a = L.pack(L.syntheticFace(0.25, 0.5, 0.2)), b = L.pack(L.syntheticFace(0.75, 0.5, 0.2)), T = { step: 1, faces: [[b, a], [a]] };
+  const mid = L.middle(T);
+  assert.ok(Math.abs(mid - 0.5) < 0.01);
+  assert.deepStrictEqual(L.pick([b, a], 'left', mid), [a]);
+  assert.deepStrictEqual(L.pick([a], 'right', mid), [], 'the other person alone is left untouched');
+  assert.strictEqual(L.pick([b, a], 'all', mid).length, 2);
+  console.log('retouch: one chosen person ok');
+}

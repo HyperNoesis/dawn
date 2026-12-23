@@ -1055,15 +1055,15 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 **Done when:** all 4 items meet the definition of done in Part 1
 
-### [ ] Step 4.12: Face and body retouch
+### [~] Step 4.12: Face and body retouch
 
 *Build with:* Face landmarks and pose (MediaPipe); warps and masks in compositor. Off by default
 
 - [ ] F524 Face shape sliders
 - [ ] F525 Eye, nose, mouth sliders
-- [ ] F526 Makeup: lips, blush, brows
+- [~] F526 Makeup: lips, blush, brows
 - [ ] F527 Hair colour
-- [ ] F529 Retouch one chosen person
+- [~] F529 Retouch one chosen person (left or right of two)
 
 **Done when:** all 5 items meet the definition of done in Part 1
 
