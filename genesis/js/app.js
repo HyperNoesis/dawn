@@ -90,6 +90,7 @@
   }
   // The one message shown between Start and the first finished picture.
   let startingEl = null;
+  let camRetryAt = 0;   // last automatic camera restart, so a camera that keeps dropping cannot loop
   function setStarting(text) {
     const host = els.canvas && els.canvas.parentElement;
     if (!text || !host) { if (startingEl) startingEl.remove(); startingEl = null; return; }
@@ -1350,6 +1351,13 @@
         els.degradeBanner.classList.add('show');
         els.degradeBanner.textContent = 'Camera feed lost. Reconnect your camera, then Stop Camera and start again.';
         if (liveActive) setLiveStatus('error', 'Camera feed lost — you are live with no video. Reconnect and restart.');
+        // On screen and not recording or live: try once to bring the camera back without being asked.
+        const recording = recorder && recorder.state !== 'inactive';
+        if (document.visibilityState === 'visible' && !recording && !liveActive && Date.now() - camRetryAt > 30000) {
+          camRetryAt = Date.now();
+          els.stopBtn.click();
+          setTimeout(() => els.startBtn && els.startBtn.click(), 600);
+        }
       };
       liveVideoTrack.onmute = () => {
         if (liveActive) setLiveStatus('error', 'Camera signal paused (muted) — check the live feed.');
@@ -2257,7 +2265,7 @@
     els.previewFrame.classList.add('matte-pending');
     if (++lpFails === 3 && window.VS.reportError) window.VS.reportError(message);
     if (window.VS.logError) window.VS.logError('model restart ' + lpFails + ': ' + message);
-    setStarting('Reconnecting\u2026');
+    setStarting(lpFails < 4 ? 'Reconnecting\u2026' : 'Still trying. Close other apps and check your internet.');
     const t = loopToken;
     lpResume = () => {
       clearTimeout(lpRetry); lpResume = null;
