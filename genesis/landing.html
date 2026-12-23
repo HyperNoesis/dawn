@@ -3,10 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Genesis. Make it, meet, play.</title>
+<title>Genesis. Make it, meet, unwind.</title>
 <meta name="description" content="A video studio, editor, live calls, chat and a 3D game world in one app that runs in your browser.">
 <meta name="theme-color" content="#0E0F14">
-<meta property="og:type" content="website"><meta property="og:title" content="Genesis. Make it, meet, play."><meta property="og:description" content="Studio, editor, calls, chat and games in one app."><meta property="og:image" content="assets/landing/v3/plaza.webp"><meta name="twitter:card" content="summary_large_image">
+<meta property="og:type" content="website"><meta property="og:title" content="Genesis. Make it, meet, unwind."><meta property="og:description" content="Studio, editor, calls, chat and games in one app."><meta property="og:image" content="assets/landing/v3/plaza.webp"><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/genesis-logo-atelier.png"><link rel="manifest" href="manifest.json">
 <link rel="stylesheet" href="css/splash.css">
 <script src="js/splash-core.js"></script><script src="js/splash-route.js"></script>
@@ -157,31 +157,51 @@ h1{display:block}h1 span{display:block}
 }
 @media(max-width:520px){.facts{grid-template-columns:1fr}.extras .create{flex-direction:column}.create>div{padding-bottom:0}.create img{width:70%;align-self:center}.acts .btn{width:100%;justify-content:center}.acts span{max-width:none}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.door{transition:none}}
+h1{font-size:clamp(3.4rem,7.9vw,7.3rem)}
+.door video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.door .her{inset:auto;right:4%;bottom:0;left:auto;top:auto;width:auto;height:118%;object-fit:contain}
+.door:first-child{flex-grow:2.4}.door.d-play{flex-grow:.8}
+.doors:hover .door,.doors:focus-within .door{flex-grow:1}.doors .door:hover,.doors .door:focus-visible{flex-grow:2.4}
+.key{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.3fr);gap:14px;align-items:center;margin-top:48px}
+.key figure{position:relative;aspect-ratio:4/5;border-radius:22px;overflow:hidden}
+.key figure>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 70%}
+.key figcaption{position:absolute;left:12px;bottom:12px;padding:5px 12px;border-radius:999px;background:rgba(8,9,13,.72);font-size:.85rem}
+.key>div{padding-left:22px}.key p{margin-top:14px;color:var(--mut)}
+.row-h{margin:56px 0 0}
+.rooms{grid-auto-columns:minmax(150px,17%);margin-top:16px}
+.rooms img,.rooms video{display:block;width:100%;height:auto;aspect-ratio:9/14;object-fit:cover;border-radius:16px;background:#191B24}
+.edit{margin-top:clamp(80px,10vw,140px)}
+.facts.four{grid-template-columns:repeat(4,1fr)}
+.world>img{height:min(62vh,560px)}
+#next ul{grid-template-columns:repeat(4,1fr)}#next li:nth-child(4){min-height:370px}@media(max-width:900px){#next li:nth-child(n){min-height:0}}
+@media(max-width:900px){h1{font-size:clamp(3.6rem,17vw,7rem)}.door,.door:first-child,.door.d-play,.doors .door:hover{flex:none;height:250px}.door:first-child,.doors .door:first-child:hover{height:360px}
+.key{grid-template-columns:1fr 1fr}.key>div{grid-column:1/-1;padding:10px 0 0}.rooms{grid-auto-columns:42%}.facts.four{grid-template-columns:1fr 1fr}#next ul{grid-template-columns:1fr}.world>img{height:340px}}
+@media(max-width:520px){.facts.four{grid-template-columns:1fr 1fr;font-size:.92rem}}
 </style>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="nav"><div class="w">
 <a class="brand" href="landing.html"><img src="assets/genesis-logo-atelier.png" alt="" width="30" height="32">Genesis</a>
-<nav aria-label="Main"><a href="#make">Make</a><a href="#meet">Meet</a><a href="#play">Play</a><a href="#next">Coming next</a></nav>
+<nav aria-label="Main"><a href="#make">Make</a><a href="#meet">Meet</a><a href="#play">Unwind</a><a href="#next">Coming next</a></nav>
 <a class="signin" href="auth.html">Sign in</a><a class="btn" href="auth.html?mode=signup">Start free</a>
 </div></header>
 <main id="main">
 <section id="hero" aria-labelledby="h1">
 <div class="w hero-top">
-<h1 id="h1"><span>Make it.</span> <span>Meet.</span> <span>Play.</span></h1>
-<div class="hero-copy"><p>Genesis is a video studio, an editor, a place to talk and a world to play in. All of it runs in your browser.</p>
-<div class="acts"><a class="btn btn-p" href="auth.html?mode=signup">Start free <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><span>Free in early testing. Nothing to install.</span></div></div>
+<h1 id="h1"><span>Make it.</span> <span>Meet.</span> <span>Unwind.</span></h1>
+<div class="hero-copy"><p>Genesis is a video studio, a grand editor, a place to talk and a calm corner to unwind. All of it runs in your browser.</p>
+<div class="acts"><a class="btn btn-p" href="auth.html?mode=signup">Start free <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><span>Free to start. Nothing to install.</span></div></div>
 </div>
 <div class="w doors">
-<a class="door d-make" href="#make"><img src="assets/landing/v3/door-studio.webp" alt="The Genesis Studio with a podcast room loaded" width="968" height="544" fetchpriority="high"><span><b>Make</b>Record, edit and finish a video.</span></a>
+<a class="door d-make" href="#make"><video muted loop playsinline preload="none" poster="assets/environments/video-golden-shore.jpg" data-src="assets/videorooms/golden-shore.mp4" aria-hidden="true"></video><img class="her" src="assets/landing/vr-cut.webp" alt="A woman in a VR headset standing in a moving room" width="736" height="1313"><span><b>Make</b>Record in any world, then edit it properly.</span></a>
 <a class="door d-meet" href="#meet"><ul class="tiles" aria-hidden="true"><li class="t0"><b>A</b><span>Ada</span></li><li class="t1"><b>T</b><span>Tunde</span></li><li class="t2"><b>Z</b><span>Zainab</span></li><li class="t3"><b>C</b><span>Chidi</span></li></ul><span><b>Meet</b>Call, chat and keep your people close.</span></a>
-<a class="door d-play" href="#play"><img src="assets/landing/v3/plaza.webp" alt="The Plaza, the 3D town square in The District" width="1400" height="900"><span><b>Play</b>Run, race and build together.</span></a>
+<a class="door d-play" href="#play"><img src="assets/landing/v3/plaza.webp" alt="The Plaza, the 3D town square in The District" width="1400" height="900"><span><b>Unwind</b>Rest, race and hang out.</span></a>
 </div>
 </section>
 
 <section id="make" aria-labelledby="h-make"><div class="w">
-<header class="head"><h2 id="h-make">A whole studio, without the building.</h2><p>Pick a room, step in and record. Genesis removes your background on your own device, so there is no green screen to hang.</p></header>
+<header class="head"><h2 id="h-make">A whole studio, without the building.</h2><p>Step into a room that moves behind you and record. Genesis removes your background on your own device, so there is no green screen to hang.</p></header>
 <figure class="shot"><img src="assets/landing/v3/studio.webp" alt="Studio screen with rooms, show steps, titles, screens and a record button" width="1440" height="900" loading="lazy"></figure>
 <dl class="facts">
 <div><dt>Rooms</dt><dd>Podcast sets, news desks, classrooms, stages, or your own picture.</dd></div>
@@ -191,12 +211,19 @@ h1{display:block}h1 span{display:block}
 <div><dt>Second camera</dt><dd>Scan a code and a phone becomes another angle.</dd></div>
 <div><dt>Captions</dt><dd>Show your words on screen while you talk.</dd></div>
 </dl>
-<ul class="rooms" aria-label="Some of the rooms"><li><img src="assets/environments/scene-premium-podcast.jpg" alt="" loading="lazy" decoding="async" width="640" height="360"><span>Podcast</span></li><li><img src="assets/environments/scene-premium-talkshow.jpg" alt="" loading="lazy" decoding="async" width="640" height="360"><span>Talk show</span></li><li><img src="assets/environments/scene-news-desk.jpg" alt="" loading="lazy" decoding="async" width="640" height="360"><span>News desk</span></li><li><img src="assets/environments/scene-premium-classroom.jpg" alt="" loading="lazy" decoding="async" width="640" height="360"><span>Classroom</span></li><li><img src="assets/environments/scene-premium-stage.jpg" alt="" loading="lazy" decoding="async" width="640" height="360"><span>Stage</span></li><li><img src="assets/environments/scene-premium-terrace.jpg" alt="" loading="lazy" decoding="async" width="640" height="360"><span>Terrace</span></li><li><img src="assets/environments/scene-premium-living.jpg" alt="" loading="lazy" decoding="async" width="640" height="360"><span>Living room</span></li><li><img src="assets/environments/scene-premium-tech.jpg" alt="" loading="lazy" decoding="async" width="640" height="360"><span>Tech review</span></li></ul>
-
-<div class="split">
-<div class="copy"><h3>Then cut it like you mean it.</h3><p>The editor is built in. Your take is already there when you open it.</p>
-<ul><li>Timeline with trim, split, speed curves and keyframes</li><li>Text styles, captions and subtitle files</li><li>Cut silences, pick highlights and reframe for any platform</li><li>Background removal and green screen keying</li><li>Export to MP4 for TikTok, Reels, Shorts or YouTube</li></ul></div>
-<figure class="shot"><img src="assets/landing/v3/editor.webp" alt="Editor screen with a video on the timeline" width="1440" height="900" loading="lazy"></figure>
+<div class="key">
+<figure><img src="assets/landing/vr-wall.webp" alt="Before: standing against a plain wall" width="736" height="1313" loading="lazy"><figcaption>Your wall</figcaption></figure>
+<figure class="after"><img src="assets/environments/concrete-studio.jpg" alt="" width="720" height="1280" loading="lazy"><img class="her" src="assets/landing/vr-cut.webp" alt="After: the same person in the Star Cockpit room" width="736" height="1313" loading="lazy"><figcaption>Your world</figcaption></figure>
+<div><h3>No green screen. No studio rent.</h3><p>The same shot, two places. Your camera stays where it is and Genesis does the rest.</p></div>
+</div>
+<h3 class="row-h">Rooms that move</h3>
+<ul class="rooms" aria-label="Moving rooms"><li><video muted loop playsinline preload="none" poster="assets/environments/video-abyss-throne.jpg" data-src="assets/videorooms/abyss-throne.mp4" aria-hidden="true"></video><span>Abyss Throne</span></li><li><video muted loop playsinline preload="none" poster="assets/environments/video-world-atrium.jpg" data-src="assets/videorooms/world-atrium.mp4" aria-hidden="true"></video><span>World Atrium</span></li><li><video muted loop playsinline preload="none" poster="assets/environments/video-golden-shore.jpg" data-src="assets/videorooms/golden-shore.mp4" aria-hidden="true"></video><span>Golden Shore</span></li><li><video muted loop playsinline preload="none" poster="assets/environments/video-starlit-meadow.jpg" data-src="assets/videorooms/starlit-meadow.mp4" aria-hidden="true"></video><span>Starlit Meadow</span></li><li><video muted loop playsinline preload="none" poster="assets/environments/video-sunset-beach.jpg" data-src="assets/videorooms/sunset-beach.mp4" aria-hidden="true"></video><span>Sunset Beach</span></li><li><video muted loop playsinline preload="none" poster="assets/environments/video-living-wave.jpg" data-src="assets/videorooms/living-wave.mp4" aria-hidden="true"></video><span>Living Wave</span></li><li><video muted loop playsinline preload="none" poster="assets/environments/video-forest-suite.jpg" data-src="assets/videorooms/forest-suite.mp4" aria-hidden="true"></video><span>Forest Suite</span></li><li><video muted loop playsinline preload="none" poster="assets/environments/video-glowing-tide.jpg" data-src="assets/videorooms/glowing-tide.mp4" aria-hidden="true"></video><span>Glowing Tide</span></li><li><video muted loop playsinline preload="none" poster="assets/environments/video-neon-grove.jpg" data-src="assets/videorooms/neon-grove.mp4" aria-hidden="true"></video><span>Neon Grove</span></li><li><video muted loop playsinline preload="none" poster="assets/environments/video-dream-arch.jpg" data-src="assets/videorooms/dream-arch.mp4" aria-hidden="true"></video><span>Dream Arch</span></li></ul>
+<h3 class="row-h">Rooms that hold still</h3>
+<ul class="rooms" aria-label="Still rooms"><li><img src="assets/environments/moody-blue-backdrop.jpg" alt="" width="720" height="1280" loading="lazy" decoding="async"><span>Ocean Lounge</span></li><li><img src="assets/environments/podcast-studio.jpg" alt="" width="720" height="1280" loading="lazy" decoding="async"><span>Walnut Studio</span></li><li><img src="assets/environments/corporate-office.jpg" alt="" width="720" height="1280" loading="lazy" decoding="async"><span>City Penthouse</span></li><li><img src="assets/environments/newsroom.jpg" alt="" width="720" height="1280" loading="lazy" decoding="async"><span>World News</span></li><li><img src="assets/environments/classroom.jpg" alt="" width="720" height="1280" loading="lazy" decoding="async"><span>Grand Library</span></li><li><img src="assets/environments/outdoor.jpg" alt="" width="720" height="1280" loading="lazy" decoding="async"><span>Island Beach</span></li><li><img src="assets/environments/interview-studio.jpg" alt="" width="720" height="1280" loading="lazy" decoding="async"><span>Summit Lounge</span></li><li><img src="assets/environments/concrete-studio.jpg" alt="" width="720" height="1280" loading="lazy" decoding="async"><span>Star Cockpit</span></li><li><img src="assets/environments/broadcast-wall.jpg" alt="" width="720" height="1280" loading="lazy" decoding="async"><span>Ancient Forest</span></li><li><img src="assets/environments/gear-room.jpg" alt="" width="720" height="1280" loading="lazy" decoding="async"><span>Beach House</span></li></ul>
+<div class="edit">
+<header class="head"><h2>Grand editing, built in.</h2><p>Your take is already waiting when you open the editor. No exporting from one app to import into another.</p></header>
+<figure class="shot"><img src="assets/landing/v3/editor.webp" alt="The Genesis editor with a clip on the timeline" width="1440" height="900" loading="lazy"></figure>
+<dl class="facts four"><div><dt>Cut</dt><dd>Trim, split, ripple and arrange on a real timeline.</dd></div><div><dt>Speed</dt><dd>Speed curves and keyframes for slow-downs and punch-ins.</dd></div><div><dt>Words</dt><dd>Text styles, auto captions and subtitle files.</dd></div><div><dt>Clean up</dt><dd>Cut silences and pick out the highlights.</dd></div><div><dt>Key</dt><dd>Remove the background or a green screen after recording.</dd></div><div><dt>Sound</dt><dd>Clean the voice, duck the music and mix.</dd></div><div><dt>Reshape</dt><dd>Reframe one take for tall, square or wide.</dd></div><div><dt>Deliver</dt><dd>Export MP4 for TikTok, Reels, Shorts and YouTube.</dd></div></dl>
 </div>
 
 <div class="extras">
@@ -224,7 +251,7 @@ h1{display:block}h1 span{display:block}
 
 <section id="play" aria-labelledby="h-play">
 <div class="world"><img src="assets/landing/v3/plaza.webp" alt="A runner standing in the Plaza, with portals to each game" width="1400" height="900" loading="lazy">
-<div class="w"><h2 id="h-play">Then go and play.</h2><p>The District is a 3D town you walk into with your friends. No download.</p><a class="btn btn-ink" href="https://ile-app-1.onrender.com" rel="noopener">Enter the District <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div></div>
+<div class="w"><h2 id="h-play">Done for today? Unwind.</h2><p>Rest a while in The District, a 3D town to walk through and race in with your friends.</p><a class="btn btn-ink" href="https://ile-app-1.onrender.com" rel="noopener">Enter the District <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div></div>
 <div class="w games">
 <figure><img src="assets/landing/v3/circuit.webp" alt="A car at the start line of Solaris Loop" width="1200" height="563" loading="lazy"><figcaption><b>The Circuit</b>Drift and boost through arcade races, alone against the clock or with up to eight.</figcaption></figure>
 <ul>
@@ -239,9 +266,10 @@ h1{display:block}h1 span{display:block}
 <section id="next" aria-labelledby="h-next"><div class="w">
 <h2 id="h-next">Still building upwards.</h2>
 <ul>
-<li><h3>Bigger live calls</h3><p>More seats, shared screens and recording the whole room together.</p></li>
-<li><h3>Going live</h3><p>Stream your studio straight to the platforms where your audience already is.</p></li>
-<li><h3>A wider District</h3><p>New places to walk into and new ways to play them.</p></li>
+<li><h3>Grand live calls</h3><p>More seats, shared screens and recording the whole room together.</p></li>
+<li><h3>Your own groups</h3><p>Make a group chat for your class, crew or family.</p></li>
+<li><h3>Editing together</h3><p>Open one project with your team and finish it side by side.</p></li>
+<li><h3>Going live</h3><p>Stream your studio straight to where your audience already is.</p></li>
 </ul>
 </div></section>
 
@@ -250,6 +278,7 @@ h1{display:block}h1 span{display:block}
 <details><summary>Do I install anything?</summary><p>No. Genesis runs in your browser. On a phone you can add it to your home screen.</p></details>
 <details><summary>Does my video get uploaded?</summary><p>No. The cutout and the recording happen on your device. Nothing leaves it unless you choose a cloud option yourself.</p></details>
 <details><summary>What do I need?</summary><p>A phone or laptop. Add a camera and a microphone to record or call.</p></details>
+<details><summary>Is it free?</summary><p>You can start free. Some advanced tools are part of Pro, bought as a one-off pass that does not renew by itself.</p></details>
 <details><summary>Is everything finished?</summary><p>Not yet. Genesis is in early testing. Anything marked beta or coming next is still being built.</p></details>
 </div></div></section>
 
@@ -267,6 +296,9 @@ var biz=((window.VS||{}).config||{}).business||{},wa=String(biz.whatsapp||'').re
 if(wa||em)document.querySelectorAll('[data-early]').forEach(function(f){f.hidden=false;f.addEventListener('submit',function(e){e.preventDefault();var v=(f.contact.value||'').trim().slice(0,120);if(!v)return;
  var msg='Add me to the Genesis early list. My contact: '+v;
  if(wa)window.open('https://wa.me/'+wa+'?text='+encodeURIComponent(msg),'_blank','noopener');else location.href='mailto:'+em+'?subject='+encodeURIComponent('Genesis early list')+'&body='+encodeURIComponent(msg)})});
+var still=matchMedia('(prefers-reduced-motion: reduce)').matches||(navigator.connection||{}).saveData;
+if(!still&&window.IntersectionObserver){var io=new IntersectionObserver(function(es){es.forEach(function(e){var v=e.target;if(e.isIntersecting){if(!v.src)v.src=v.dataset.src;v.play().catch(function(){})}else v.pause()})},{threshold:.35});
+ document.querySelectorAll('video[data-src]').forEach(function(v){io.observe(v)})}
 if('serviceWorker' in navigator)addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})});
 })();
 </script>
