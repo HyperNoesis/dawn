@@ -1024,7 +1024,7 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 *Build with:* Effect manifest (JSON) + WGSL/GLSL shader; same file drives preview tile and export
 
-- [ ] F468 Face effects and lenses
+- [~] F468 Face effects and lenses
 
 **Done when:** all 1 items meet the definition of done in Part 1
 
@@ -1060,7 +1060,7 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 *Build with:* Face landmarks and pose (MediaPipe); warps and masks in compositor. Off by default
 
 - [ ] F524 Face shape sliders
-- [ ] F525 Eye, nose, mouth sliders
+- [~] F525 Eye, nose, mouth sliders
 - [~] F526 Makeup: lips, blush, brows
 - [ ] F527 Hair colour
 - [~] F529 Retouch one chosen person (left or right of two)
@@ -1072,7 +1072,7 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 *Build with:* Point, box and segmentation trackers writing keyframes the user can edit
 
 - [~] F538 Number-plate blur
-- [ ] F539 Camera tracking (pin to scene)
+- [~] F539 Camera tracking (pin to scene)
 
 **Done when:** all 2 items meet the definition of done in Part 1
 

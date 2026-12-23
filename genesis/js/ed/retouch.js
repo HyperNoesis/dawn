@@ -45,6 +45,35 @@
     Lr.x.save(); Lr.x.setTransform(1, 0, 0, 1, 0, 0); Lr.x.globalAlpha = 1; Lr.x.filter = 'none'; Lr.x.globalCompositeOperation = 'source-over'; Lr.x.clearRect(bx, by, bw, bh); Lr.x.drawImage(S.cv, bx, by); Lr.x.restore();
   }
 
+  /* F525: eye and mouth size. A round patch is enlarged over itself with a soft edge. */
+  function grow(Lr, cx, cy, r, k) {
+    const d = Math.ceil(r * 2); if (d < 6) return;
+    const T = cvs('G', d, d); T.x.drawImage(Lr.cv, cx - r, cy - r, d, d, d / 2 * (1 - k), d / 2 * (1 - k), d * k, d * k);
+    const g = T.x.createRadialGradient(d / 2, d / 2, r * 0.45, d / 2, d / 2, r); g.addColorStop(0, '#000'); g.addColorStop(1, 'rgba(0,0,0,0)');
+    T.x.globalCompositeOperation = 'destination-in'; T.x.fillStyle = g; T.x.fillRect(0, 0, d, d);
+    Lr.x.save(); Lr.x.setTransform(1, 0, 0, 1, 0, 0); Lr.x.globalAlpha = 1; Lr.x.filter = 'none'; Lr.x.globalCompositeOperation = 'source-over'; Lr.x.drawImage(T.cv, cx - r, cy - r); Lr.x.restore();
+  }
+  /* F468: simple drawn lenses that sit on the eyes and tilt with the head. */
+  function faceExtras(Lr, regs, map, R, fw) {
+    const mid = (pl) => { const c = pl.map((q) => map(q[0], q[1])); return [c.reduce((s, q) => s + q[0], 0) / c.length, c.reduce((s, q) => s + q[1], 0) / c.length]; };
+    const e = regs.eyes.map(mid).sort((a, b) => a[0] - b[0]); if (e.length < 2) return;
+    if (R.eyeSize > 0) e.forEach((p) => grow(Lr, p[0], p[1], fw * 0.15, 1 + 0.3 * R.eyeSize));
+    if (R.mouthSize > 0) { const m = mid(regs.lips); grow(Lr, m[0], m[1], fw * 0.27, 1 + 0.25 * R.mouthSize); }
+    if (!R.lens) return;
+    const d = Math.hypot(e[1][0] - e[0][0], e[1][1] - e[0][1]), x = Lr.x;
+    x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.filter = 'none'; x.globalCompositeOperation = 'source-over';
+    x.translate((e[0][0] + e[1][0]) / 2, (e[0][1] + e[1][1]) / 2); x.rotate(Math.atan2(e[1][1] - e[0][1], e[1][0] - e[0][0]));
+    if (R.lens === 'glasses' || R.lens === 'shades') {
+      x.lineWidth = Math.max(1.5, d * 0.07); x.strokeStyle = '#151515'; x.fillStyle = R.lens === 'shades' ? 'rgba(12,12,20,0.88)' : 'rgba(180,215,255,0.14)';
+      [-d / 2, d / 2].forEach((px) => { x.beginPath(); x.ellipse(px, 0, d * 0.38, d * 0.29, 0, 0, Math.PI * 2); x.fill(); x.stroke(); });
+      x.beginPath(); x.moveTo(-d * 0.12, -d * 0.04); x.quadraticCurveTo(0, -d * 0.14, d * 0.12, -d * 0.04); x.stroke();
+    } else if (R.lens === 'crown') {
+      const y = -d * 1.25; x.fillStyle = '#f2b921';
+      poly(x, [[-d * 0.8, y], [-d * 0.9, y - d * 0.75], [-d * 0.4, y - d * 0.35], [0, y - d * 0.9], [d * 0.4, y - d * 0.35], [d * 0.9, y - d * 0.75], [d * 0.8, y]]); x.fill();
+    }
+    x.restore();
+  }
+
   function install(Eng) {
     const P = Eng.prototype, origLayer = P._layer, origDraw = P._draw; if (origLayer.__rt) return;
     const lay = function (c, t, Lr) {
@@ -52,7 +81,7 @@
       const box = this.boxes[c.id], faces = L.pick(L.faceAt(R.track, t - c.start), R.who, L.middle(R.track)); if (!box || !faces.length) return ok;
       const a = this.assets[c.assetId], sw = (a && (a.w || (a.img && a.img.naturalWidth))) || 16, sh = (a && (a.h || (a.img && a.img.naturalHeight))) || 9, cr = M.cropOf(c), tf = c.tf || {};
       const map = (u, v) => L.sourceToCanvas(box, tf, cr, u, v);
-      faces.forEach((f) => { const rg = L.regions(f, sw, sh), l = map(rg.bbox.x0, rg.bbox.y0), r = map(rg.bbox.x1, rg.bbox.y0), fw = Math.hypot(r[0] - l[0], r[1] - l[1]); if (fw > 12) retouchFace(Lr, rg, map, R, fw); });
+      faces.forEach((f) => { const rg = L.regions(f, sw, sh), l = map(rg.bbox.x0, rg.bbox.y0), r = map(rg.bbox.x1, rg.bbox.y0), fw = Math.hypot(r[0] - l[0], r[1] - l[1]); if (fw > 12) { retouchFace(Lr, rg, map, R, fw); faceExtras(Lr, rg, map, R, fw); } });
       return ok;
     };
     lay.__rt = true; P._layer = lay;
@@ -97,7 +126,7 @@
     }
     return { step, faces };
   }
-  const api = { install, findFaces, retouchFace };
+  const api = { install, findFaces, retouchFace, faceExtras };
   root.EdRetouch = api;
   if (!U || !U.hooks || !U.PANELS) return;
 
@@ -130,12 +159,14 @@
       body.append(note('Face found in ' + Math.round(L.coverage(R.track) * 100) + '% of the clip. Where it is lost, no retouch is applied.'),
         sect('Skin'), slider('Smoothing', 0, 1, 0.01, () => R.skin, (v) => { R.skin = v; }, pct, 'skin'), slider('Even skin tone', 0, 1, 0.01, () => R.tone, (v) => { R.tone = v; }, pct, 'tone'), slider('Under-eye softening', 0, 1, 0.01, () => R.under, (v) => { R.under = v; }, pct, 'under'),
         sect('Eyes and teeth'), slider('Eye brighten', 0, 1, 0.01, () => R.eyes, (v) => { R.eyes = v; }, pct, 'eyes'), slider('Teeth whitening', 0, 1, 0.01, () => R.teeth, (v) => { R.teeth = v; }, pct, 'teeth'),
+        sect('Shape'), slider('Eye size', 0, 1, 0.01, () => R.eyeSize || 0, (v) => { R.eyeSize = v; }, pct, 'eyesize'), slider('Mouth size', 0, 1, 0.01, () => R.mouthSize || 0, (v) => { R.mouthSize = v; }, pct, 'mouthsize'),
+        sect('Lenses'), h('div', { class: 'chips' }, [['', 'None'], ['glasses', 'Glasses'], ['shades', 'Shades'], ['crown', 'Crown']].map((p) => chip(p[1], (R.lens || '') === p[0], () => { edit(() => { R.lens = p[0]; }); again(); }, { 'data-lens': p[0] || 'none' }))),
         sect('Makeup'), slider('Lips', 0, 1, 0.01, () => R.lip || 0, (v) => { R.lip = v; }, pct, 'lip'),
         h('div', { class: 'chips' }, [['#b3263e', 'Red'], ['#c2506e', 'Rose'], ['#8e3b46', 'Berry'], ['#b86a50', 'Nude']].map((p) => chip(p[1], (R.lipColor || '#b3263e') === p[0], () => { edit(() => { R.lipColor = p[0]; }); again(); }, { 'data-lip': p[0] }))),
         slider('Blush', 0, 1, 0.01, () => R.blush || 0, (v) => { R.blush = v; }, pct, 'blush'), slider('Brows', 0, 1, 0.01, () => R.brow || 0, (v) => { R.brow = v; }, pct, 'brow'),
         L.middle(R.track) == null ? null : h('div', null, sect('Who to retouch'), note('Choose by where the person sits. It assumes they do not swap sides.'),
           h('div', { class: 'chips' }, [['all', 'Everyone'], ['left', 'Left person'], ['right', 'Right person']].map((p) => chip(p[1], (R.who || 'all') === p[0], () => { edit(() => { R.who = p[0]; }); again(); }, { 'data-who': p[0] })))),
-        h('div', { class: 'chips' }, chip('Reset', false, () => { edit(() => { Object.assign(R, { skin: L.DEFAULT.skin, tone: L.DEFAULT.tone, under: L.DEFAULT.under, eyes: L.DEFAULT.eyes, teeth: L.DEFAULT.teeth, lip: 0, blush: 0, brow: 0, who: 'all' }); }); again(); }), chip('Remove retouch', false, () => { edit(() => { delete c.retouch; }); again(); }, { 'data-act': 'rt-remove' })),
+        h('div', { class: 'chips' }, chip('Reset', false, () => { edit(() => { Object.assign(R, { skin: L.DEFAULT.skin, tone: L.DEFAULT.tone, under: L.DEFAULT.under, eyes: L.DEFAULT.eyes, teeth: L.DEFAULT.teeth, lip: 0, blush: 0, brow: 0, eyeSize: 0, mouthSize: 0, lens: '', who: 'all' }); }); again(); }), chip('Remove retouch', false, () => { edit(() => { delete c.retouch; }); again(); }, { 'data-act': 'rt-remove' })),
         sect('Disclosure label'), note('Optional. Adds a small label to the picture, in every export, so viewers know the face was retouched.'),
         h('div', { class: 'chips' }, chip(R.label.on ? 'Label on' : 'Add label', !!R.label.on, () => { edit(() => { R.label.on = !R.label.on; }); again(); }, { 'data-act': 'rt-label' })));
       if (R.label.on) body.append(h('div', { class: 'chips' }, L.LABELS.map((t) => chip(t, R.label.text === t, () => { edit(() => { R.label.text = t; }); again(); }))), h('div', { class: 'chips' }, [['tl', 'Top left'], ['tr', 'Top right'], ['bl', 'Bottom left'], ['br', 'Bottom right']].map((p) => chip(p[1], R.label.pos === p[0], () => { edit(() => { R.label.pos = p[0]; }); again(); }, { 'data-pos': p[0] }))));

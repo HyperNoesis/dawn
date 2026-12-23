@@ -34,9 +34,36 @@
     const go = (fn) => () => { m.close(); fn(); };
     m = U.modal([h('h3', null, 'Track an object'), h('p', { class: 'mut' }, no || 'Pick what should follow it. Next you tap the subject in the picture.'),
       h('div', { class: 'chips' }, KINDS.map(([k, n]) => h('button', { class: 'chip', 'data-attach': k, disabled: no ? true : null, onclick: go(() => attach(footage, k)) }, n))),
+      footage.type === 'video' ? h('div', { class: 'chips' }, h('button', { class: 'chip', 'data-act': 'pin-scene', disabled: no ? true : null, onclick: go(() => pinToScene(footage)) }, 'Pin text to scene')) : null,
       footage.type === 'video' ? h('div', { class: 'sect' }, 'Privacy') : null,
       footage.type === 'video' ? h('div', { class: 'chips' }, h('button', { class: 'chip', 'data-act': 'blur-faces', disabled: no ? true : null, onclick: go(() => blurFaces(footage)) }, 'Blur all faces'), h('button', { class: 'chip', 'data-act': 'blur-plate', disabled: no ? true : null, onclick: go(() => attach(footage, 'pixel', true)) }, 'Hide number plate')) : null,
       h('div', { class: 'mbtns' }, h('button', { class: 'btn', onclick: () => m.close() }, 'Close'))]);
+  }
+
+  /* ---------- F539: pin text to the scene. Measure how the whole picture moves and carry the text with it. ---------- */
+  async function pinToScene(c) {
+    const LG = root.EdEnhanceLogic; if (!LG) { toast('Pinning is not available.'); return; }
+    let stop = false; const note = h('p', { class: 'mut' }, 'Reading the camera movement\u2026'), m = U.modal([h('h3', null, 'Pin to scene'), note, h('div', { class: 'mbtns' }, h('button', { class: 'btn', onclick: () => { stop = true; m.close(); } }, 'Cancel'))]);
+    let url = null; const v = document.createElement('video');
+    try {
+      const blob = S.blobs[c.assetId] || await (await fetch(S.eng.assets[c.assetId].url)).blob(); url = URL.createObjectURL(blob); v.muted = true; v.playsInline = true; v.preload = 'auto';
+      await new Promise((ok, no) => { v.onloadeddata = ok; v.onerror = () => no(new Error('Could not read the video')); v.src = url; });
+      const sw = v.videoWidth, sh = v.videoHeight, fw = 160, fh = Math.max(32, Math.round(160 * sh / sw)), cv = document.createElement('canvas'); cv.width = fw; cv.height = fh;
+      const cx = cv.getContext('2d', { willReadFrequently: true }), k = (c.fit === 'fill' ? Math.max : Math.min)(S.eng.w / sw, S.eng.h / sh), kx = [], ky = []; let prev = null, x = 0, y = 0;
+      for (let t = 0; t <= c.dur - 0.02; t += 0.1) {
+        if (stop) return;
+        const at = Math.min(v.duration - 0.05, (c.in || 0) + t * (c.speed || 1));
+        if (Math.abs(v.currentTime - at) > 0.001) await new Promise((ok) => { v.onseeked = ok; v.currentTime = at; });
+        cx.drawImage(v, 0, 0, fw, fh); const d = cx.getImageData(0, 0, fw, fh).data, g = new Float32Array(fw * fh); for (let i = 0; i < g.length; i++) g[i] = 0.3 * d[i * 4] + 0.59 * d[i * 4 + 1] + 0.11 * d[i * 4 + 2];
+        if (prev) { const s = LG.shift(prev, g, fw, fh, 12), zoom = M.propAt(c, 's', t); x += s[0] * (sw / fw) * k * zoom / S.eng.w * (c.tf.fx ? -1 : 1); y += s[1] * (sh / fh) * k * zoom / S.eng.h; }
+        prev = g; kx.push({ t: Math.round(t * 1000) / 1000, v: x, e: 'linear' }); ky.push({ t: Math.round(t * 1000) / 1000, v: y, e: 'linear' });
+        note.textContent = 'Reading the camera movement\u2026 ' + Math.round(100 * t / c.dur) + '%';
+      }
+      const id = make(c, 'text'); if (!id) return;
+      U.edit(() => { const g = M.findClip(S.p, id); g.c.kf = g.c.kf || {}; g.c.kf.x = kx; g.c.kf.y = ky; g.c.tracked = { from: 0, keys: kx.length }; });
+      toast('Pinned. Edit the words, and use Fix the track to move it.');
+    } catch (e) { toast(e.message || 'Could not pin to the scene'); }
+    finally { m.close(); v.removeAttribute('src'); v.load(); if (url) URL.revokeObjectURL(url); }
   }
 
   /* ---------- F537: find faces on this device and put a following blur on each person ---------- */

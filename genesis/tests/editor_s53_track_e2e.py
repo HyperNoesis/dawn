@@ -71,6 +71,11 @@ with sync_playwright() as p:
     pl = ev("()=>{const c=EdUI.M.findClip(EdUI.S.p,EdUI.S.sel).c;return {s:c.spot,label:c.label,tracked:!!c.tracked}}")
     check("number plate patch is a wide pixel box that is tracked", pl["tracked"] and pl["label"] == "Number plate" and pl["s"]["shape"] == "rect" and pl["s"]["ar"] < 0.5, pl)
     ev("()=>{const id=EdUI.S.sel;EdUI.edit(()=>{EdUI.M.removeClip(EdUI.S.p,id)})}")
+    # F539: text pinned to the scene (this clip's whole picture slides, so the text must slide with it)
+    ev("(id)=>{EdUI.closeTool();EdUI.selectClip(id)}", fid); pg.locator("#tools .tool:has-text('Track object')").click(); pg.click("[data-act='pin-scene']")
+    pg.wait_for_function("()=>EdUI.S.p.tracks.some(t=>t.clips.some(c=>c.type==='text'&&c.tracked))", timeout=120000)
+    pin = ev("()=>{const c=EdUI.S.p.tracks.flatMap(t=>t.clips).find(c=>c.type==='text'&&c.tracked);const r={id:c.id,d:EdUI.M.propAt(c,'x',2.5)-EdUI.M.propAt(c,'x',0.5)};EdUI.edit(()=>{EdUI.M.removeClip(EdUI.S.p,c.id)});return r}")
+    check("pinned text moves with the picture", abs(pin["d"] - 240 / 640) < 0.08, pin)
     # F537: blur all faces in one tap
     ev("(id)=>{EdUI.closeTool();EdUI.selectClip(id)}", fid); pg.locator("#tools .tool:has-text('Track object')").click(); pg.click("[data-act='blur-faces']")
     pg.wait_for_function("()=>EdUI.S.p.tracks.some(t=>t.clips.some(c=>c.spot))", timeout=240000)

@@ -503,3 +503,8 @@ All `[~]`: headless Chromium only, not a phone.
 
 ## 2026-12-24: F538 number-plate blur
 - Track object > Hide number plate: a wide pixel box; tap the plate and it follows. The plate is marked by hand (no automatic detection). Position only: it does not grow as a car gets closer. Not tried on real car footage or a phone.
+
+## 2026-12-24: F468, F525 (eyes and mouth only), F539
+- Face retouch: eye size, mouth size; lenses glasses, shades, crown. No nose slider yet; F524 face shape not started.
+- Track object > Pin text to scene: follows sideways and up-down camera movement only, not zoom or rotation; fast pans may drift.
+- Not tried on a phone or with real handheld footage.
