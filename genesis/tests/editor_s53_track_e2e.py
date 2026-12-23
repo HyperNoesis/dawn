@@ -65,6 +65,12 @@ with sync_playwright() as p:
         check("the rest of the picture is untouched at %.1f s" % t, abs(detail(on, far, 0.9) - detail(off, far, 0.9)) < 0.5)
     pg.screenshot(path="/tmp/shots/spot.png")
     ev("(id)=>EdUI.edit(()=>{EdUI.M.removeClip(EdUI.S.p,id)})", bid)
+    # F538: number plate preset, carried by the same tracker
+    ev("(id)=>{EdUI.closeTool();EdUI.selectClip(id)}", fid); pg.locator("#tools .tool:has-text('Track object')").click(); pg.click("[data-act='blur-plate']"); pg.wait_for_selector("[data-track-mark]")
+    pg.mouse.click(box["x"] + box["width"] * f0[1], box["y"] + box["height"] * f0[2]); pg.click("[data-act='track-go']"); pg.wait_for_selector("[data-track-mark]", state="detached", timeout=120000)
+    pl = ev("()=>{const c=EdUI.M.findClip(EdUI.S.p,EdUI.S.sel).c;return {s:c.spot,label:c.label,tracked:!!c.tracked}}")
+    check("number plate patch is a wide pixel box that is tracked", pl["tracked"] and pl["label"] == "Number plate" and pl["s"]["shape"] == "rect" and pl["s"]["ar"] < 0.5, pl)
+    ev("()=>{const id=EdUI.S.sel;EdUI.edit(()=>{EdUI.M.removeClip(EdUI.S.p,id)})}")
     # F537: blur all faces in one tap
     ev("(id)=>{EdUI.closeTool();EdUI.selectClip(id)}", fid); pg.locator("#tools .tool:has-text('Track object')").click(); pg.click("[data-act='blur-faces']")
     pg.wait_for_function("()=>EdUI.S.p.tracks.some(t=>t.clips.some(c=>c.spot))", timeout=240000)

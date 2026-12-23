@@ -500,3 +500,6 @@ All `[~]`: headless Chromium only, not a phone.
 ## 2026-12-24: Studio extras borrowed from the Editor
 - In Studio, Titles panel, folded away: chart on screen, tap reactions, talk timer bar (`js/studio-onscreen.js`). All are burned into the recording and stream.
 - Checked: `tests/studio_onscreen_e2e.py` (graphics overlay in headless Chromium; the full Studio page with a camera was not run). Not tried on a phone.
+
+## 2026-12-24: F538 number-plate blur
+- Track object > Hide number plate: a wide pixel box; tap the plate and it follows. The plate is marked by hand (no automatic detection). Position only: it does not grow as a car gets closer. Not tried on real car footage or a phone.

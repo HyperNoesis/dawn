@@ -12,18 +12,20 @@
   const timeNo = (c) => (M.hasCurve(c) || c.remap || c.rev ? 'Turn off the speed curve and reverse first.' : c.dur > 60 ? 'Split the clip: up to 60 seconds at a time.' : '');
 
   /* ---------- F533 to F536: make the thing, then let the picker follow the subject with it ---------- */
-  function make(footage, kind) {
+  // F538: a wide, hard-edged pixel box; the person taps the plate and the tracker carries it.
+  const PLATE = { kind: 'pixel', w: 0.2, ar: 0.3, amt: 85, shape: 'rect', feather: 8 };
+  function make(footage, kind, plate) {
     let id = null;
     U.edit(() => {
       const start = footage.start, dur = Math.max(0.5, footage.dur); let a;
       if (kind === 'text') a = M.textClip(start, 'Label'); else if (kind === 'sticker') a = M.stickerClip(start, '📍');
-      else a = M.baseClip({ type: 'adjust', start, dur, spot: { kind, w: 0.22, ar: 1, amt: 70, shape: 'oval', feather: 25 }, label: kind === 'pixel' ? 'Pixelate spot' : 'Blur spot' });
+      else a = M.baseClip({ type: 'adjust', start, dur, spot: plate ? Object.assign({}, PLATE) : { kind, w: 0.22, ar: 1, amt: 70, shape: 'oval', feather: 25 }, label: plate ? 'Number plate' : kind === 'pixel' ? 'Pixelate spot' : 'Blur spot' });
       a.dur = dur; a.tf = Object.assign({ x: 0, y: 0, s: 1, r: 0, o: 1, fx: false, fy: false }, a.tf || {}); a.tf.x = 0; a.tf.y = 0; M.addClip(S.p, a); S.sel = a.id; id = a.id;
     });
     return id;
   }
-  function attach(footage, kind) {
-    const id = make(footage, kind); if (!id) return;
+  function attach(footage, kind, plate) {
+    const id = make(footage, kind, plate); if (!id) return;
     T.open(id, { onCancel: () => { U.edit(() => { const g = M.findClip(S.p, id); if (g) { M.removeClip(S.p, id); S.sel = footage.id; } }); },
       onDone: () => { if (kind === 'blur' || kind === 'pixel') U.openTool('spot'); else U.openTool(kind === 'text' ? 'text' : 'sticker'); } });
   }
@@ -33,7 +35,7 @@
     m = U.modal([h('h3', null, 'Track an object'), h('p', { class: 'mut' }, no || 'Pick what should follow it. Next you tap the subject in the picture.'),
       h('div', { class: 'chips' }, KINDS.map(([k, n]) => h('button', { class: 'chip', 'data-attach': k, disabled: no ? true : null, onclick: go(() => attach(footage, k)) }, n))),
       footage.type === 'video' ? h('div', { class: 'sect' }, 'Privacy') : null,
-      footage.type === 'video' ? h('div', { class: 'chips' }, h('button', { class: 'chip', 'data-act': 'blur-faces', disabled: no ? true : null, onclick: go(() => blurFaces(footage)) }, 'Blur all faces')) : null,
+      footage.type === 'video' ? h('div', { class: 'chips' }, h('button', { class: 'chip', 'data-act': 'blur-faces', disabled: no ? true : null, onclick: go(() => blurFaces(footage)) }, 'Blur all faces'), h('button', { class: 'chip', 'data-act': 'blur-plate', disabled: no ? true : null, onclick: go(() => attach(footage, 'pixel', true)) }, 'Hide number plate')) : null,
       h('div', { class: 'mbtns' }, h('button', { class: 'btn', onclick: () => m.close() }, 'Close'))]);
   }
 

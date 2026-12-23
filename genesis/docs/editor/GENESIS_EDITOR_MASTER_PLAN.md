@@ -1071,7 +1071,7 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 *Build with:* Point, box and segmentation trackers writing keyframes the user can edit
 
-- [ ] F538 Number-plate blur
+- [~] F538 Number-plate blur
 - [ ] F539 Camera tracking (pin to scene)
 
 **Done when:** all 2 items meet the definition of done in Part 1
