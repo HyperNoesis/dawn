@@ -300,9 +300,6 @@ if(wa||em)document.querySelectorAll('[data-early]').forEach(function(f){f.hidden
 var still=matchMedia('(prefers-reduced-motion: reduce)').matches||(navigator.connection||{}).saveData;
 if(!still&&window.IntersectionObserver){var io=new IntersectionObserver(function(es){es.forEach(function(e){var v=e.target;if(e.isIntersecting){if(!v.src)v.src=v.dataset.src;v.play().catch(function(){})}else v.pause()})},{threshold:.35});
  document.querySelectorAll('video[data-src]').forEach(function(v){io.observe(v)})}
-try{for(var i=0;i<localStorage.length;i++)if(/^sb-.+-auth-token$/.test(localStorage.key(i))){
- document.querySelectorAll('.signin').forEach(function(a){a.hidden=true});
- document.querySelectorAll('a.btn[href="auth.html?mode=signup"]').forEach(function(a){a.href='home.html';a.firstChild.textContent='Open Genesis '})}}catch(e){}
 if('serviceWorker' in navigator)addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})});
 })();
 </script>

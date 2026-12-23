@@ -145,6 +145,7 @@ var m='in';try{m=new URLSearchParams(location.search).get('mode')==='signup'?'up
 </div>
 
 <script src="js/error-boundary.js"></script>
+<script src="js/human.js"></script>
 <script src="js/config.js"></script>
 <script src="js/supabase-loader.js"></script>
 <script src="js/providers/auth-provider.js"></script>
@@ -482,8 +483,8 @@ var m='in';try{m=new URLSearchParams(location.search).get('mode')==='signup'?'up
   document.addEventListener('focusin', function () { if (warmed) return; warmed = true; var l = document.createElement('link'); l.rel = 'prefetch'; l.href = 'home.html'; document.head.appendChild(l); }, { once: true });
   try { if (matchMedia('(pointer:fine)').matches && !location.hash) { var f0 = (current === 'up' ? signUpForm : signInForm).querySelector('input'); if (f0) f0.focus({ preventScroll: true }); } } catch (e) {}
 
-  /* Already signed in: go straight on, but only once the server agrees the sign-in is still good. */
-  auth.getCurrentUser().then(function (user) {
+  /* Opening this page shows the form, even on a signed-in device. Only the return from an email link or Google goes straight on. */
+  if (window.__gsAuthReturn) auth.getCurrentUser().then(function (user) {
     if (!user) return;
     return auth.verify().then(function (ok) { if (ok === false) return auth.signOut(); location.href = nextUrl(); });
   }).catch(function () {});
