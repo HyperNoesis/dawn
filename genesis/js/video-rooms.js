@@ -83,13 +83,13 @@
 
   async function init(h, anchor) {
     host = h;
+    let last = new URLSearchParams(location.search).get('env');
+    if (!last) try { last = localStorage.getItem('vs_last_env'); } catch (e) {}
     if (anchor) addButton(anchor);
     for (const [slug, name] of BUILTIN) await builtin(slug, name);
     let rows = [];
     try { rows = await tx('readonly', (s) => s.getAll()); } catch (e) { rows = []; }
     for (const row of rows) await prepare(row).catch(() => {});
-    let last = new URLSearchParams(location.search).get('env');
-    if (!last) try { last = localStorage.getItem('vs_last_env'); } catch (e) {}
     if (last && players.has(last)) host.select(last);
   }
 

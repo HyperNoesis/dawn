@@ -140,7 +140,7 @@
       const user = await window.VS.renderNav('home');
       if (!user) return;
       document.querySelectorAll('.hx [data-ic]').forEach(el => { el.innerHTML = window.VS.icon(el.dataset.ic, 22); });
-      const first = user.name.split(' ')[0];
+      const first = String(user.name || '').split(' ')[0];
       const h = new Date().getHours();
       document.getElementById('greeting').textContent = `${h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'}${first && first !== 'Guest' ? ', ' + first : ''}`;
 

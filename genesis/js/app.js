@@ -1077,8 +1077,27 @@
     renderEnvMiniGrid();
   }
 
+  let envTab = 'all';
+  function renderEnvTabs() {
+    let bar = document.getElementById('envTabsBar');
+    if (!bar) {
+      bar = document.createElement('div'); bar.id = 'envTabsBar'; bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', 'Room type');
+      bar.style.cssText = 'display:flex;gap:8px;margin:0 0 10px';
+      [['dynamic', 'Dynamic'], ['all', 'All rooms']].forEach(([key, label]) => {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.dataset.tab = key; b.textContent = label; b.style.flex = '1';
+        b.addEventListener('click', () => { envTab = key; renderEnvMiniGrid(); });
+        bar.appendChild(b);
+      });
+      els.envMiniGrid.before(bar);
+    }
+    bar.querySelectorAll('button').forEach((b) => { const on = b.dataset.tab === envTab; b.setAttribute('aria-pressed', on); b.style.background = on ? '#d6ad70' : ''; b.style.color = on ? '#17120a' : ''; });
+  }
+
   function renderEnvMiniGrid() {
-    const list = envProvider.list();
+    renderEnvTabs();
+    const moving = (e) => e.id.startsWith('video:');
+    const all = envProvider.list();
+    const list = envTab === 'dynamic' ? all.filter(moving) : [...all.filter(moving), ...all.filter((e) => !moving(e))];
     els.envMiniGrid.innerHTML = '';
     list.forEach(env => {
       const card = document.createElement('div');
@@ -3641,13 +3660,17 @@
 
   if (window.VS.VideoRooms) {
     window.VS.VideoRooms.init({
-      add(id, img, name) { envProvider.addCustomImage(id, img, name); populateEnvironments(); },
+      add(id, img, name) {
+        const chosen = els.envSelect.value;
+        envProvider.addCustomImage(id, img, name); populateEnvironments();
+        els.envSelect.value = chosen; renderEnvMiniGrid();
+      },
       select(id) { els.envSelect.value = id; renderEnvMiniGrid(); pushEnvironment(id); },
     }, els.uploadCardTrigger);
     // The other render path takes frames as bitmaps. Also pauses videos that are not selected.
     let sending = false;
     setInterval(() => {
-      const id = els.envSelect.value, canvas = window.VS.VideoRooms.frame(id);
+      const id = els.envSelect.value, canvas = window.VS.VideoRooms.frame(running ? id : '');
       if (!canvas || sending || !running || !(renderWorker || localCore) || longpipeDirect.active(stream)) return;
       sending = true;
       createImageBitmap(canvas).then((bitmap) => rendererSend({ type: 'customEnvironmentBitmap', id, bitmap }, [bitmap]))

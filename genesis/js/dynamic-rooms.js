@@ -8,7 +8,7 @@
   document.head.append(css);
   mount.className = 'dy';
   mount.innerHTML = '<h2>Dynamic images</h2><p>Rooms that move behind you</p><div class="dy-row">' + rooms.map(([id, name]) =>
-    `<a class="dy-card" href="studio.html?env=video:${id}" aria-label="Use ${name} in Studio"><video muted loop playsinline preload="none" poster="assets/environments/video-${id}.jpg" src="assets/videorooms/${id}.mp4"></video><span>${name}</span></a>`).join('') + '</div>';
+    `<a class="dy-card" style="background:#111 url(assets/environments/video-${id}.jpg) center/cover" href="studio.html?env=video:${id}" aria-label="Use ${name} in Studio"><video muted loop playsinline preload="none" poster="assets/environments/video-${id}.jpg" src="assets/videorooms/${id}.mp4"></video><span>${name}</span></a>`).join('') + '</div>';
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches || (navigator.connection && navigator.connection.saveData);
   if (still || !window.IntersectionObserver) return;
   const io = new IntersectionObserver((list) => list.forEach((e) => { if (e.isIntersecting) e.target.play().catch(() => {}); else e.target.pause(); }), { threshold: 0.6 });
