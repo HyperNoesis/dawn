@@ -22,6 +22,8 @@ window.VS.config = {
   business: { name: '', email: '', jurisdiction: 'Nigeria', effectiveDate: '', whatsapp: '' },
   // Optional hosted payment links (e.g. a Paystack payment page). Empty = the pricing buttons say "Join the pilot" instead.
   payLinks: { pro: '' },
+  // Set to true once the Flutterwave edge function is deployed (docs/PAYMENTS.md). Until then Plans shows prices and says payments open soon.
+  paymentsOpen: false,
   // Bank transfer details shown on Plans (subscription.html). accountName is what the customer sees in their bank app: make it match the account exactly.
   bank: { bankName: 'Moniepoint', accountName: 'Jrock12', accountNumber: '8262363207' },
   // Free key from klipy.com/developers switches on GIF search in the video editor for everyone.

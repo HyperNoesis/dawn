@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Genesis — Plans</title>
+<title>Genesis — Pro</title>
 <link rel="icon" href="assets/genesis-logo-atelier.png">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0C0C0D">
@@ -15,28 +15,34 @@
 <link rel="stylesheet" href="css/gx.css"><link rel="stylesheet" href="css/hub-v3.css">
 <script>(function(){try{var d=document.documentElement,s={};try{s=JSON.parse(localStorage.getItem('genesis.appearance.v1')||'{}')}catch(e){}var m=s.mode||'dark',k=m==='system'?(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches):m==='dark',a=s.accent;if(!a||(a==='violet'&&!localStorage.getItem('genesis.atelier.v2')))a='amber';d.dataset.theme=k?'dark':'light';d.dataset.style=s.style||'atelier';d.dataset.accent=a;d.dataset.density=s.density||'creator';d.style.colorScheme=k?'dark':'light'}catch(e){}})()</script>
 <style>
-  .sub-toggle{display:inline-flex;gap:4px;padding:4px;border-radius:10px;border:1px solid var(--g-border);margin:4px 0 16px}
-  .sub-toggle button{min-height:44px;padding:0 18px;border:0;border-radius:6px;background:transparent;color:inherit;font:inherit;cursor:pointer}
-  .sub-toggle button[aria-pressed="true"]{background:var(--g-key);color:var(--g-on-key);font-weight:600}
-  .sub-plans{display:grid;gap:12px;grid-template-columns:1fr}
-  @media(min-width:720px){.sub-plans{grid-template-columns:1fr 1fr}}
-  .sub-card{border:1px solid var(--g-border);border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:10px}
-  .sub-card.is-current{border-color:var(--hub-ok)}
-  .sub-card h3{margin:0;font-size:1.05rem}
-  .sub-price{font-size:1.8rem;font-weight:700}
-  .sub-price small{font-size:.85rem;font-weight:400;opacity:.7}
-  .sub-card ul{margin:0;padding-left:18px;display:grid;gap:6px}
-  .sub-card .btn{margin-top:auto;min-height:44px;justify-content:center}
-  .sub-badge{align-self:flex-start;font-size:.75rem;padding:2px 10px;border-radius:999px;background:var(--hub-pro);color:var(--hub-on-pro);font-weight:600;font-size:.8rem}
-  .sub-current{align-self:flex-start;font-size:.8rem;font-weight:600;padding:2px 10px;border-radius:999px;border:1px solid currentColor;color:var(--hub-ok)}
+  .pl{max-width:1040px}
+  .pl-hero{position:relative;overflow:hidden;isolation:isolate;border-radius:16px;padding:32px 22px;margin-bottom:22px;color:rgb(255,255,255);background:url(assets/environments/scene-premium-stage.jpg) center/cover}
+  .pl-hero::before{content:"";position:absolute;inset:0;z-index:-1;background:rgba(13,11,36,.78)}
+  .pl-hero img{width:76px;height:76px;animation:gx-gem 4s linear infinite}
+  .pl-hero h1{color:rgb(255,255,255);margin:10px 0 6px;font-size:clamp(1.7rem,6vw,2.6rem);line-height:1.1}
+  .pl-hero p{margin:0;opacity:.88;max-width:46ch}
+  .pl-bar{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-bottom:16px}
+  .pl-seg{display:inline-flex;gap:4px;padding:4px;border:1px solid var(--g-border);border-radius:999px}
+  .pl-seg button{min-height:44px;padding:0 16px;border:0;border-radius:999px;background:transparent;color:inherit;font:inherit;cursor:pointer}
+  .pl-seg button[aria-pressed="true"]{background:var(--g-key);color:var(--g-on-key);font-weight:600}
+  .pl-bar select{min-height:44px;border-radius:10px;padding:0 10px;background:transparent;color:inherit;border:1px solid var(--g-border);font:inherit}
+  .pl-grid{display:grid;gap:14px}
+  @media(min-width:820px){.pl-grid{grid-template-columns:repeat(3,1fr)}}
+  .pl-card{border:1px solid var(--g-border);border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:12px}
+  .pl-card.best{border:2px solid rgb(123,77,255);box-shadow:0 14px 40px rgba(123,77,255,.22)}
+  .pl-card h2{margin:0;font-size:1.15rem;display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .pl-price{font-size:2rem;font-weight:700}
+  .pl-price small{font-size:.85rem;font-weight:400;opacity:.7}
+  .pl-card ul{margin:0;padding-left:18px;display:grid;gap:6px}
+  .pl-card .btn{margin-top:auto;min-height:48px;justify-content:center}
+  .pl-why{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));margin:12px 0 28px}
+  .pl-why article{border:1px solid var(--g-border);border-radius:16px;overflow:hidden}
+  .pl-why img{width:100%;height:130px;object-fit:cover;display:block}
+  .pl-why div{padding:14px}
+  .pl-why h3{margin:0 0 6px;font-size:1rem}
+  .pl-why p{margin:0;opacity:.8;font-size:.92rem}
   .sub-status{padding:12px 14px;border-radius:10px;border:1px solid var(--g-border);margin-bottom:16px}
   .sub-status[hidden]{display:none}
-  .sub-bank{display:grid;gap:8px;margin:12px 0}
-  .sub-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;border:1px solid var(--g-border)}
-  .sub-row b{word-break:break-all}
-  .sub-row .btn{min-height:44px}
-  .sub-steps{margin:8px 0 0;padding-left:20px;display:grid;gap:6px}
-  #payPanel[hidden]{display:none}
 </style>
 <link rel="stylesheet" href="css/system-v3.css">
 <link rel="stylesheet" href="css/targets-v3.css"><link rel="stylesheet" href="css/pages-stage.css">
@@ -46,49 +52,45 @@
     <a class="skip-link" href="#mainContent">Skip to main content</a>
     <div id="nav-root"></div>
     <div class="main-content" id="mainContent" role="main">
-      <div class="page-head">
-        <div>
-          <h1>Plans</h1>
-          <p class="subtitle">Pay in naira. Pick weekly or monthly.</p>
-        </div>
-      </div>
-
+      <div class="pl">
+      <header class="pl-hero">
+        <img id="plGem" alt="">
+        <h1>Look like you own a studio.</h1>
+        <p>Genesis Pro gives your videos the room, the polish and the words that make people stay.</p>
+      </header>
       <div id="subStatus" class="sub-status" role="status" hidden></div>
-
-      <section class="settings-section" aria-labelledby="h-plans">
-        <h2 id="h-plans">Choose a plan</h2>
-        <div class="sub-toggle" role="group" aria-label="Billing period">
-          <button type="button" id="perWeek" aria-pressed="true">Weekly</button>
-          <button type="button" id="perMonth" aria-pressed="false">Monthly</button>
+      <div class="pl-bar">
+        <div class="pl-seg" role="group" aria-label="Pass length" id="plPeriods">
+          <button type="button" data-p="week">Weekly</button>
+          <button type="button" data-p="month">Monthly</button>
+          <button type="button" data-p="year">Yearly</button>
         </div>
-        <div class="sub-plans" id="planGrid"></div>
-        <p class="honesty-note" id="planNote"></p>
-      </section>
+        <label>Currency <select id="plCur"></select></label>
+      </div>
+      <div class="pl-grid" id="planGrid"></div>
+      <p class="honesty-note" id="planNote"></p>
+      <p class="set-msg" id="payMsg" role="status"></p>
 
-      <section class="settings-section" id="payPanel" aria-labelledby="h-pay" hidden>
-        <h2 id="h-pay">Pay by bank transfer</h2>
-        <p class="set-d" id="payIntro"></p>
-        <div class="sub-bank" id="bankBox"></div>
-        <ol class="sub-steps">
-          <li>Transfer the exact amount above from your bank app or USSD.</li>
-          <li>Put the reference in the transfer narration so we can match it.</li>
-          <li>Tap <b>I have paid</b>. We confirm and switch your plan on, usually within a few hours.</li>
-        </ol>
-        <div class="set-actions" style="margin-top:14px;flex-wrap:wrap">
-          <button type="button" class="btn primary" id="paidBtn" style="min-height:44px">I have paid</button>
-          <button type="button" class="btn ghost" id="cancelPay" style="min-height:44px">Back</button>
-          <span id="payMsg" class="set-msg" role="status"></span>
-        </div>
-        <p class="honesty-note">Payments are confirmed by a person for now, not automatically. Nothing is charged by this page.</p>
-      </section>
+      <h2>Why you will want it</h2>
+      <div class="pl-why">
+        <article><img src="assets/environments/scene-premium-library.jpg" alt="" loading="lazy"><div><h3>Premium rooms</h3><p>Your wall should not decide whether you post. Walk into a library, a stage or a talk show set from your bedroom.</p></div></article>
+        <article><img src="assets/environments/scene-premium-talkshow.jpg" alt="" loading="lazy"><div><h3>Looks and titles</h3><p>People judge a video before you finish your first sentence. Colour, name titles and banners make that second count.</p></div></article>
+        <article><img src="assets/environments/scene-premium-podcast.jpg" alt="" loading="lazy"><div><h3>Captions</h3><p>Many people watch with the sound off. Captions keep them with you.</p></div></article>
+        <article><img src="assets/environments/corporate-office.jpg" alt="" loading="lazy"><div><h3>Smart editing</h3><p>Cut silences, clean noise and follow the speaker, so editing takes minutes instead of your evening.</p></div></article>
+        <article><img src="assets/environments/scene-premium-stage.jpg" alt="" loading="lazy"><div><h3>Go live like a show</h3><p>Stream with a second phone camera, director mode and planned show steps.</p></div></article>
+        <article><img src="assets/environments/concrete-studio.jpg" alt="" loading="lazy"><div><h3>Your brand</h3><p>Your logo and colours on every video, so people know it is you before you speak.</p></div></article>
+      </div>
 
       <section class="settings-section" aria-labelledby="h-help">
         <h2 id="h-help">Questions</h2>
+        <div class="settings-row"><div><div class="set-t">Will I be charged again?</div><div class="set-d">No. Each pass is paid once and ends on its date.</div></div></div>
+        <div class="settings-row"><div><div class="set-t">How can I pay?</div><div class="set-d">On Flutterwave's secure page: card, and bank transfer, USSD or mobile money where your currency supports them.</div></div></div>
         <div class="settings-row">
-          <div><div class="set-t">Paid and not switched on yet?</div><div class="set-d">Message us with your reference and we will fix it.</div></div>
+          <div><div class="set-t">Paid and not switched on?</div><div class="set-d">Message us and we will fix it.</div></div>
           <a class="btn ghost" id="helpLink" href="#" style="min-height:44px">Message us</a>
         </div>
       </section>
+      </div>
     </div>
   </div>
 
@@ -100,146 +102,82 @@
   <script src="js/icons.js"></script>
   <script src="js/nav.js"></script>
   <script src="js/net-status.js"></script>
+  <script src="js/pro.js"></script>
+  <script src="js/pro-plans.js"></script>
   <script>
   (async () => {
     const user = await window.VS.renderNav('subscription');
     if (!user) return;
-
-    // ---- Config. Add `plans` and `bank` to js/config.js to override these defaults. ----
-    // PLACEHOLDER PRICES: set your real naira prices in js/config.js before launch.
-    const cfg = window.VS.config || {};
-    const plans = cfg.plans || {
-      free: { name: 'Free', week: 0, month: 0, perks: ['Record and download your video', 'Background removal', 'Basic scenes'] },
-      pro:  { name: 'Pro', week: 1500, month: 4500, featured: true, perks: ['All premium scenes', 'Brand kit and lower thirds', 'Longer recordings', 'Priority help on WhatsApp'] }
+    const cfg = window.VS.config || {}, P = window.GenesisPlans, $ = (id) => document.getElementById(id);
+    const PLANS = {
+      free: { name: 'Free', perks: ['Record and download', 'Background removal', 'Standard rooms', 'Teleprompter', 'Basic editing'] },
+      pro: { name: 'Pro', best: true, perks: ['Everything in Free', 'Premium rooms', 'Looks and titles', 'Captions', 'Smart editing: silences, noise, follow', 'Your brand kit'] },
+      studio: { name: 'Studio', perks: ['Everything in Pro', 'Go live', 'Second phone camera', 'Director mode and show steps', 'Priority help'] }
     };
-    const bank = cfg.bank || { bankName: '', accountName: '', accountNumber: '' };
-    const wa = (cfg.business && cfg.business.whatsapp || '').replace(/\D/g, '');
-    const KEY = 'genesis.subscription.v1';
-    const naira = (n) => '\u20A6' + Number(n).toLocaleString('en-NG');
-    const $ = (id) => document.getElementById(id);
-    const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } };
-    const save = (v) => { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) {} };
+    const REGION = { NG: 'NGN', GH: 'GHS', KE: 'KES', ZA: 'ZAR', GB: 'GBP', DE: 'EUR', FR: 'EUR', ES: 'EUR', IT: 'EUR', NL: 'EUR', IE: 'EUR', PT: 'EUR', BE: 'EUR', AT: 'EUR' };
+    const ZONE = { 'Africa/Lagos': 'NGN', 'Africa/Accra': 'GHS', 'Africa/Nairobi': 'KES', 'Africa/Johannesburg': 'ZAR', 'Europe/London': 'GBP' };
+    let zone = ''; try { zone = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch (e) {}
+    let saved = ''; try { saved = localStorage.getItem('genesis.currency') || ''; } catch (e) {}
+    let cur = P.PRICES[saved] ? saved : ZONE[zone] || REGION[(navigator.language || '').split('-')[1]] || 'USD';
+    let period = 'month', active = null;
+    const money = (n) => new Intl.NumberFormat(undefined, { style: 'currency', currency: cur, maximumFractionDigits: Number.isInteger(n) ? 0 : 2, minimumFractionDigits: Number.isInteger(n) ? 0 : 2 }).format(n);
 
-    // Cloud calls go straight to Supabase REST with the signed-in access token: no second Supabase client (that causes token-refresh races).
-    async function rest(path, opts) {
-      if (window.VS.auth.mode !== 'supabase') return null;
-      const t = await window.VS.auth.getAccessToken(); if (!t) return null;
-      let sub = ''; try { sub = JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).sub; } catch (e) {}
-      if (typeof path === 'function') path = path(sub);
-      if (opts && typeof opts.body === 'function') opts = Object.assign({}, opts, { body: opts.body(sub) });
-      const r = await fetch(cfg.supabaseUrl + '/rest/v1/' + path, Object.assign({}, opts, { headers: Object.assign({ apikey: cfg.supabaseAnonKey, Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' }, (opts && opts.headers) || {}) }));
-      return { r, sub };
-    }
-    async function cloudPlan() {
-      try {
-        const x = await rest('subscriptions?select=plan,period,expires_at&limit=1'); if (!x || !x.r.ok) return null;
-        const d = (await x.r.json())[0];
-        if (d && d.plan !== 'free' && d.expires_at && new Date(d.expires_at) > new Date()) return d;
-      } catch (e) {}
-      return null;
-    }
-    async function cloudRequest(r) {
-      try {
-        const x = await rest('subscription_requests', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: (sub) => JSON.stringify({ user_id: sub, plan: r.plan, period: r.period, amount_ngn: r.amount, ref: r.ref }) });
-        return !!x && !!x.sub && (x.r.ok || x.r.status === 409);
-      } catch (e) { return false; }
-    }
-
-    let period = 'week';
-    let chosen = null; // { plan, period, amount, ref }
-
-    function renderStatus() {
-      const s = load(), box = $('subStatus');
-      if (!s) { box.hidden = true; return; }
-      box.hidden = false;
-      if (s.status === 'active') box.innerHTML = '<b>' + esc(plans[s.plan].name) + ' is active.</b>' + (s.expires ? ' Until ' + new Date(s.expires).toLocaleDateString('en-NG', { day: 'numeric', month: 'short', year: 'numeric' }) + '.' : ' Thank you.');
-      else box.innerHTML = '<b>Waiting for confirmation.</b> ' + esc(plans[s.plan].name) + ', ' + (s.period === 'week' ? 'weekly' : 'monthly') + ', ' + naira(s.amount) + '. Reference <b>' + esc(s.ref) + '</b>.';
-    }
-
-    function renderPlans() {
-      $('perWeek').setAttribute('aria-pressed', period === 'week');
-      $('perMonth').setAttribute('aria-pressed', period === 'month');
-      const s = load();
-      $('planGrid').innerHTML = Object.keys(plans).map((id) => {
-        const p = plans[id], price = p[period], isFree = price === 0;
-        const current = s && s.plan === id && s.status === 'active';
-        const label = current ? 'Current' : (isFree ? 'Keep free' : 'Choose ' + esc(p.name));
-        return '<article class="sub-card' + (current ? ' is-current' : '') + '">' +
-          (current ? '<span class="sub-current">✓ Current</span>' : (isFree ? '' : '<span class="sub-badge">Pro</span>')) +
-          '<h3>' + esc(p.name) + '</h3>' +
-          '<div class="sub-price">' + (isFree ? 'Free' : naira(price)) + (isFree ? '' : '<small> / ' + period + '</small>') + '</div>' +
-          '<ul>' + p.perks.map((x) => '<li>' + esc(x) + '</li>').join('') + '</ul>' +
-          '<button type="button" class="btn ' + (p.featured ? 'primary' : 'ghost') + '" data-plan="' + id + '"' + ((isFree || current) ? ' disabled' : '') + '>' + label + '</button>' +
-          '</article>';
+    function render() {
+      $('plPeriods').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.p === period));
+      $('planGrid').innerHTML = Object.keys(PLANS).map((id) => {
+        const p = PLANS[id], free = id === 'free', mine = active && active.plan === id;
+        return '<article class="pl-card' + (p.best ? ' best' : '') + '"><h2>' + p.name + (free ? '' : '<span class="pro-badge">' + (p.best ? 'POPULAR' : 'PRO') + '</span>') + '</h2>' +
+          '<div class="pl-price">' + (free ? money(0) : money(P.price(cur, id, period)) + '<small> / ' + period + '</small>') + '</div>' +
+          '<ul>' + p.perks.map((x) => '<li>' + x + '</li>').join('') + '</ul>' +
+          (free ? '' : '<button type="button" class="btn ' + (p.best ? 'primary' : 'ghost') + '" data-plan="' + id + '">' + (mine ? 'Add more time' : 'Get ' + p.name) + '</button>') + '</article>';
       }).join('');
-      $('planGrid').querySelectorAll('button[data-plan]').forEach((b) => b.addEventListener('click', () => startPay(b.dataset.plan)));
-      const monthSave = Object.keys(plans).map((k) => plans[k]).find((p) => p.week && p.month && p.week * 4 > p.month);
-      $('planNote').textContent = monthSave ? 'Monthly saves you ' + naira(monthSave.week * 4 - monthSave.month) + ' compared with four weekly payments.' : '';
+      const save = Math.round((1 - P.price(cur, 'pro', 'year') / (P.price(cur, 'pro', 'month') * 12)) * 100);
+      $('planNote').textContent = 'One payment, no auto-renewal. Yearly Pro saves ' + save + '% against paying monthly.';
     }
 
-    function newRef() {
-      const a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let r = '';
-      const buf = new Uint8Array(5); (window.crypto || {}).getRandomValues ? crypto.getRandomValues(buf) : buf.forEach((_, i) => buf[i] = Math.random() * 255);
-      buf.forEach((v) => { r += a[v % a.length]; });
-      return 'GEN-' + r;
+    async function call(body) {
+      const t = window.VS.auth.mode === 'supabase' && await window.VS.auth.getAccessToken();
+      if (!t) throw new Error('Sign in with an account to buy a pass.');
+      const r = await fetch(cfg.supabaseUrl + '/functions/v1/payments', { method: 'POST', headers: { apikey: cfg.supabaseAnonKey, Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error('Payment could not be completed. Please try again or message us.');
+      return d;
+    }
+    async function loadPlan() {
+      try {
+        const t = window.VS.auth.mode === 'supabase' && await window.VS.auth.getAccessToken(); if (!t) return;
+        const r = await fetch(cfg.supabaseUrl + '/rest/v1/subscriptions?select=plan,expires_at&limit=1', { headers: { apikey: cfg.supabaseAnonKey, Authorization: 'Bearer ' + t } });
+        const d = r.ok ? (await r.json())[0] : null;
+        if (d && PLANS[d.plan] && d.plan !== 'free' && new Date(d.expires_at) > new Date()) {
+          active = d; $('subStatus').hidden = false;
+          $('subStatus').textContent = PLANS[d.plan].name + ' is active until ' + new Date(d.expires_at).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) + '.';
+          render();
+        }
+      } catch (e) {}
     }
 
-    function startPay(planId) {
-      const p = plans[planId], amount = p[period];
-      const prev = load();
-      const ref = (prev && prev.status === 'pending' && prev.plan === planId && prev.period === period) ? prev.ref : newRef();
-      chosen = { plan: planId, period, amount, ref };
-      $('payIntro').innerHTML = 'Send <b>' + naira(amount) + '</b> for <b>' + esc(p.name) + '</b> (' + (period === 'week' ? 'weekly' : 'monthly') + ').';
-      const ready = bank.accountNumber && bank.accountName && bank.bankName;
-      const row = (k, v, copy) => '<div class="sub-row"><div><div class="set-d">' + k + '</div><b>' + esc(v) + '</b></div>' + (copy ? '<button type="button" class="btn ghost" data-copy="' + esc(v) + '">Copy</button>' : '') + '</div>';
-      $('bankBox').innerHTML = ready
-        ? row('Bank', bank.bankName) + row('Account name', bank.accountName) + row('Account number', bank.accountNumber, true) + row('Amount', naira(amount)) + row('Reference (put in narration)', ref, true)
-        : '<div class="sub-status">Payment details are not set up yet. Add <code>bank</code> to js/config.js.</div>';
-      $('paidBtn').disabled = !ready;
-      $('bankBox').querySelectorAll('[data-copy]').forEach((b) => b.addEventListener('click', async () => {
-        try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = 'Copied'; } catch (e) { b.textContent = 'Press and hold to copy'; }
-        setTimeout(() => { b.textContent = 'Copy'; }, 1800);
-      }));
-      $('payMsg').textContent = '';
-      $('payPanel').hidden = false;
-      $('payPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-
-    $('perWeek').addEventListener('click', () => { period = 'week'; renderPlans(); });
-    $('perMonth').addEventListener('click', () => { period = 'month'; renderPlans(); });
-    $('cancelPay').addEventListener('click', () => { $('payPanel').hidden = true; chosen = null; });
-
-    $('paidBtn').addEventListener('click', async () => {
-      if (!chosen) return;
-      const synced = await cloudRequest(chosen);
-      save({ plan: chosen.plan, period: chosen.period, amount: chosen.amount, ref: chosen.ref, status: 'pending', email: user.email || '', createdAt: Date.now() });
-      renderStatus(); renderPlans();
-      $('payMsg').textContent = synced ? 'Saved to your account. We will confirm soon.' : 'Saved on this device. We will confirm soon.';
-      const text = 'Hi, I paid ' + naira(chosen.amount) + ' for Genesis ' + plans[chosen.plan].name + ' (' + chosen.period + '). Reference: ' + chosen.ref + (user.email ? '. Email: ' + user.email : '') + '.';
-      if (wa) window.open('https://wa.me/' + wa + '?text=' + encodeURIComponent(text), '_blank', 'noopener');
-      $('payPanel').hidden = true;
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+    $('plGem').src = window.GenesisPro.GEM;
+    $('plCur').innerHTML = Object.keys(P.PRICES).map((c) => '<option' + (c === cur ? ' selected' : '') + '>' + c + '</option>').join('');
+    $('plCur').addEventListener('change', (e) => { cur = e.target.value; try { localStorage.setItem('genesis.currency', cur); } catch (x) {} render(); });
+    $('plPeriods').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { period = b.dataset.p; render(); } });
+    $('planGrid').addEventListener('click', async (e) => {
+      const b = e.target.closest('button[data-plan]'); if (!b) return;
+      if (!cfg.paymentsOpen) { $('payMsg').textContent = 'Payments open soon. Everything is free to try while Genesis is a prototype.'; return; }
+      b.disabled = true; $('payMsg').textContent = 'Opening secure checkout…';
+      try { location.href = (await call({ action: 'checkout', plan: b.dataset.plan, period, currency: cur })).link; }
+      catch (err) { $('payMsg').textContent = err.message; b.disabled = false; }
     });
+    const biz = cfg.business || {}, wa = (biz.whatsapp || '').replace(/\D/g, ''), help = $('helpLink');
+    if (wa) help.href = 'https://wa.me/' + wa; else if (biz.email) help.href = 'mailto:' + biz.email; else help.hidden = true;
 
-    const help = $('helpLink');
-    if (wa) help.href = 'https://wa.me/' + wa;
-    else if (cfg.business && cfg.business.email) help.href = 'mailto:' + cfg.business.email;
-    else help.hidden = true;
-
-    // Hosted pay link (e.g. Paystack page): if set, Pro goes there instead of the transfer flow.
-    if (cfg.payLinks && cfg.payLinks.pro) {
-      window.__payLink = cfg.payLinks.pro;
-      $('planGrid').addEventListener('click', (e) => {
-        const b = e.target.closest('button[data-plan="pro"]');
-        if (b) { e.stopImmediatePropagation(); location.href = window.__payLink; }
-      }, true);
+    render();
+    const tx = new URLSearchParams(location.search).get('transaction_id');
+    if (tx) {
+      $('payMsg').textContent = 'Confirming your payment…';
+      try { await call({ action: 'verify', transaction_id: tx }); $('payMsg').textContent = 'Payment confirmed. Thank you.'; history.replaceState(null, '', location.pathname); }
+      catch (err) { $('payMsg').textContent = err.message; }
     }
-
-    renderStatus(); renderPlans();
-    const cp = await cloudPlan();
-    if (cp) { save({ plan: cp.plan, period: cp.period, amount: 0, ref: '', status: 'active', expires: cp.expires_at, createdAt: Date.now() }); renderStatus(); renderPlans(); }
-    else if (window.VS.auth.mode === 'supabase' && load() && load().status === 'active') { try { localStorage.removeItem(KEY); } catch (e) {} renderStatus(); renderPlans(); }
+    loadPlan();
   })();
   </script>
 <script src="js/genesis-design.js"></script>

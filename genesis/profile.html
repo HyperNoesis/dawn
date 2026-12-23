@@ -256,7 +256,7 @@
     function renderNext() {
       const box = $('pfNext'); if (recs === null) return;
       if (!recs.length) { box.hidden = false; box.innerHTML = '<h3>Make your first recording</h3><p>Pick a room, find your frame and press Record. It takes about a minute.</p><div><a class="btn primary" href="studio.html?action=start" style="min-height:44px">Start recording</a></div>'; return; }
-      if (!planActive && !guest) { box.hidden = false; box.innerHTML = '<h3>Ready for more?</h3><p>Plans are weekly or monthly, paid in naira.</p><div><a class="btn primary" href="subscription.html" style="min-height:44px">See plans</a></div>'; return; }
+      if (!planActive && !guest) { box.hidden = false; box.innerHTML = '<h3>Ready for more?</h3><p>Pay weekly, monthly or yearly, in your own currency.</p><div><a class="btn primary" href="subscription.html" style="min-height:44px">See plans</a></div>'; return; }
       box.hidden = true;
     }
     try {
