@@ -146,6 +146,7 @@
     } catch (e) { return null; }
   }
 
+  const layers = [];   /* extra drawings on top: js/studio-onscreen.js */
   function draw(now) {
     ctx.clearRect(0, 0, W, H);
     let any = false;
@@ -238,6 +239,7 @@
       ctx.font = '600 ' + Math.round(bh * 0.44) + 'px ' + FONT; ctx.fillText(fit(state.banner.text, bw2 - lw - 28, ctx), bx + lw + 14, by + bh / 2 + 1);
       ctx.restore();
     }
+    layers.forEach((l) => { if (l.draw(ctx, now)) any = true; });
     return any;
   }
   // Scoreboard plate: HOME [ 2 - 1 ] AWAY, then period and (optional) game clock. Scores sit on the brand/accent colour with readable text.
@@ -286,7 +288,7 @@
   const isOn = (o) => o.shownAt != null && (o.hiddenAt == null || o.hiddenAt < o.shownAt);
   const clampStr = (v, n) => String(v == null ? '' : v).slice(0, n);
   const api = {
-    state, listeners,
+    state, listeners, layers, kick,
     isOn: (k) => (k === 'lt' ? isOn(state.lt) : k === 'banner' ? isOn(state.banner) : k === 'card' ? isOn(state.card) : k === 'countdown' ? state.countdown.endAt != null : k === 'ticker' ? !!state.ticker.on : k === 'score' ? !!state.score.on : !!(state[k] && state[k].on)),
     showLT(item, secs) {
       if (item) Object.assign(state.lt, { name: item.name, title: item.title, accent: item.accent || state.lt.accent }, TEMPLATES.indexOf(item.template) >= 0 ? { template: item.template } : {});
@@ -355,7 +357,7 @@
       if (cmd === 'start' && sc.startedAt == null) sc.startedAt = now; else if (cmd === 'stop' && sc.startedAt != null) { sc.base += now - sc.startedAt; sc.startedAt = null; } else if (cmd === 'reset') { sc.base = 0; sc.startedAt = null; }
       kick(); notify();
     },
-    clearAll() { clearTimeout(ltTimer); state.score.on = false; const n = performance.now(); [state.lt, state.banner, state.card].forEach((o) => { if (isOn(o)) o.hiddenAt = n; }); state.ticker.on = false; state.countdown.endAt = null; state.social.on = false; state.qr.on = false; state.bug.on = false; kick(); notify(); },
+    clearAll() { clearTimeout(ltTimer); layers.forEach((l) => l.clear && l.clear()); state.score.on = false; const n = performance.now(); [state.lt, state.banner, state.card].forEach((o) => { if (isOn(o)) o.hiddenAt = n; }); state.ticker.on = false; state.countdown.endAt = null; state.social.on = false; state.qr.on = false; state.bug.on = false; kick(); notify(); },
     save, draw, canvas: cv, qrCornerPx: (text) => { const q = getQr(text); return q ? { modules: q.size + 8, side: cornerQrSize(q) } : null; }, pure: { ltProgress, tickerOffset, clockText, countdownText, wrapLines, gameClockText }, TEMPLATES, ACCENT_NAMES: Object.keys(ACCENTS),
   };
   window.VS = window.VS || {}; window.VS.Graphics = api;

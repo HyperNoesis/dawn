@@ -496,3 +496,7 @@ All `[~]`: headless Chromium only, not a phone.
 - F526: lip colour (4 shades), blush, brows, in Face retouch. All start at zero.
 - F529: with two faces, retouch everyone, the left person or the right person. Assumes they do not swap sides.
 - Checked: `tools/unit/retouch.test.js`, `tests/editor_retouch_makeup_e2e.py` (made-up face on a flat picture, headless Chromium). Not judged on a real face or phone.
+
+## 2026-12-24: Studio extras borrowed from the Editor
+- In Studio, Titles panel, folded away: chart on screen, tap reactions, talk timer bar (`js/studio-onscreen.js`). All are burned into the recording and stream.
+- Checked: `tests/studio_onscreen_e2e.py` (graphics overlay in headless Chromium; the full Studio page with a camera was not run). Not tried on a phone.
