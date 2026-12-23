@@ -3,6 +3,7 @@
 set -euo pipefail
 out="${1:-/tmp/media}"; mkdir -p "$out"; cd "$out"
 ff() { ffmpeg -loglevel error -y "$@"; }
+ff -f lavfi -i testsrc2=size=360x640:rate=30:duration=3 -f lavfi -i sine=frequency=550:duration=3 -c:v libvpx -b:v 1M -c:a libvorbis s.webm
 V="-c:v libvpx -b:v 1M"; A="-c:a libvorbis"
 ff -f lavfi -i testsrc2=size=640x360:rate=30:duration=4 -f lavfi -i sine=frequency=440:duration=4 $V $A a.webm
 ff -f lavfi -i mandelbrot=size=360x640:rate=30 -t 3 -f lavfi -i sine=frequency=660:duration=3 $V $A -shortest b.webm
