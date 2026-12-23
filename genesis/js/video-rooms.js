@@ -5,7 +5,7 @@
   const V = root.VS = root.VS || {}, DB = 'genesis-video-rooms', MAX = 60 * 1024 * 1024;
   const players = new Map();
   let host = null;
-  const BUILTIN = [['abyss-throne', 'Abyss Throne (moving)'], ['golden-shore', 'Golden Shore (moving)'], ['living-wave', 'Living Wave (moving)'], ['world-atrium', 'World Atrium (moving)'], ['sunset-beach', 'Sunset Beach (moving)']];
+  const BUILTIN = [['abyss-throne', 'Abyss Throne (moving)'], ['golden-shore', 'Golden Shore (moving)'], ['living-wave', 'Living Wave (moving)'], ['world-atrium', 'World Atrium (moving)'], ['sunset-beach', 'Sunset Beach (moving)'], ['starlit-meadow', 'Starlit Meadow (moving)'], ['forest-suite', 'Forest Suite (moving)'], ['glowing-tide', 'Glowing Tide (moving)'], ['neon-grove', 'Neon Grove (moving)'], ['dream-arch', 'Dream Arch (moving)']];
 
   /* Shipped rooms show their picture at once; the video is fetched only when the room is chosen. */
   function builtin(slug, name) {
@@ -63,7 +63,7 @@
       return p.canvas;
     }
     if (p.video.paused && !document.hidden) p.video.play().catch(() => {});
-    if (p.video.readyState >= 2) p.canvas.getContext('2d').drawImage(p.video, 0, 0, p.canvas.width, p.canvas.height);
+    if (p.video.readyState >= 2 && p.drawn !== p.video.currentTime) p.drawn = p.video.currentTime, p.canvas.getContext('2d').drawImage(p.video, 0, 0, p.canvas.width, p.canvas.height);
     return p.canvas;
   }
 

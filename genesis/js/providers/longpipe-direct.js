@@ -73,7 +73,7 @@
   async function sceneImage(id, custom) {
     if (custom) return custom;
     if (!imageCache.has(id)) {
-      imageCache.set(id, fetch(new URL('assets/environments/' + id + '.jpg', root.document.baseURI).href)
+      imageCache.set(id, fetch(new URL('assets/environments/' + id.replace(/^video:/, 'video-') + '.jpg', root.document.baseURI).href)
         .then((r) => (r.ok ? r.blob().then((b) => createImageBitmap(b)) : null))
         .catch((e) => { imageCache.delete(id); throw new Error('Could not load the background picture (' + e.message + ').'); }));
     }
@@ -84,7 +84,7 @@
   async function buildBackground(o) {
     const c = root.document.createElement('canvas'); c.width = o.vw; c.height = o.vh;
     const x = c.getContext('2d');
-    x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
+    x.imageSmoothingEnabled = true; x.imageSmoothingQuality = o.moving ? 'low' : 'high';
     const img = await sceneImage(o.id, o.custom);
     const paint = (r) => {
       if (img) {
@@ -99,7 +99,8 @@
         x.fillStyle = g; x.fillRect(r.sx, r.sy, r.sw, r.sh);
       }
     };
-    paint({ sx: 0, sy: 0, sw: o.vw, sh: o.vh });
+    // A moving room is rebuilt many times a second, so paint only the part that is shown.
+    if (!o.moving || !o.crop) paint({ sx: 0, sy: 0, sw: o.vw, sh: o.vh });
     if (o.crop) paint(o.crop);
     return createImageBitmap(c);
   }

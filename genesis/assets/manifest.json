@@ -1970,6 +1970,57 @@
    "pro": false,
    "ai": false,
    "metered": false,
+   "id": "room.video-dream-arch",
+   "type": "room",
+   "name": "video dream arch",
+   "license": "unreviewed",
+   "licenseNote": "Source and licence of this photo are not recorded in the repository. Review before a paid release.",
+   "tags": [
+    "room"
+   ],
+   "file": "assets/environments/video-dream-arch.jpg",
+   "preview": "file",
+   "sizeKB": 108
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "room.video-forest-suite",
+   "type": "room",
+   "name": "video forest suite",
+   "license": "unreviewed",
+   "licenseNote": "Source and licence of this photo are not recorded in the repository. Review before a paid release.",
+   "tags": [
+    "room"
+   ],
+   "file": "assets/environments/video-forest-suite.jpg",
+   "preview": "file",
+   "sizeKB": 66
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "room.video-glowing-tide",
+   "type": "room",
+   "name": "video glowing tide",
+   "license": "unreviewed",
+   "licenseNote": "Source and licence of this photo are not recorded in the repository. Review before a paid release.",
+   "tags": [
+    "room"
+   ],
+   "file": "assets/environments/video-glowing-tide.jpg",
+   "preview": "file",
+   "sizeKB": 40
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
    "id": "room.video-golden-shore",
    "type": "room",
    "name": "video golden shore",
@@ -1998,6 +2049,40 @@
    "file": "assets/environments/video-living-wave.jpg",
    "preview": "file",
    "sizeKB": 35
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "room.video-neon-grove",
+   "type": "room",
+   "name": "video neon grove",
+   "license": "unreviewed",
+   "licenseNote": "Source and licence of this photo are not recorded in the repository. Review before a paid release.",
+   "tags": [
+    "room"
+   ],
+   "file": "assets/environments/video-neon-grove.jpg",
+   "preview": "file",
+   "sizeKB": 39
+  },
+  {
+   "author": "Genesis",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "room.video-starlit-meadow",
+   "type": "room",
+   "name": "video starlit meadow",
+   "license": "unreviewed",
+   "licenseNote": "Source and licence of this photo are not recorded in the repository. Review before a paid release.",
+   "tags": [
+    "room"
+   ],
+   "file": "assets/environments/video-starlit-meadow.jpg",
+   "preview": "file",
+   "sizeKB": 163
   },
   {
    "author": "Genesis",

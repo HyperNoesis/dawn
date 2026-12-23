@@ -166,7 +166,7 @@ function ensureBuiltinLoading(id) {
   // current built-in follows this, see BUILT_IN_ENVIRONMENTS in
   // environment-provider.js. If a fetch 404s, this id is assumed to be a
   // custom/generated environment instead, whose bitmap arrives by message.
-  fetch(new URL(`assets/environments/${id}.jpg`, assetsBase).href)
+  fetch(new URL(`assets/environments/${String(id).replace(/^video:/, 'video-')}.jpg`, assetsBase).href)
     .then((res) => { if (!res.ok) throw new Error('not a built-in'); return res.blob(); })
     .then((blob) => createImageBitmap(blob))
     .then((bitmap) => { builtinBitmaps.set(id, bitmap); })

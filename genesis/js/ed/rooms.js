@@ -7,7 +7,7 @@
     ['podcast-studio', 'Walnut Studio'], ['corporate-office', 'City Penthouse'], ['newsroom', 'World News'], ['classroom', 'Grand Library'], ['outdoor', 'Island Beach'],
     ['interview-studio', 'Summit Lounge'], ['concrete-studio', 'Star Cockpit'], ['broadcast-wall', 'Ancient Forest'],
     ['brick-podcast-room', 'Spaceship Deck'], ['color-backdrop-studio', 'Desert Night'], ['gear-room', 'Beach House'],
-    ['starliner-deck', 'Starliner Deck'], ['video-abyss-throne', 'Abyss Throne'], ['video-golden-shore', 'Golden Shore'], ['video-living-wave', 'Living Wave'], ['video-world-atrium', 'World Atrium'], ['video-sunset-beach', 'Sunset Beach']
+    ['starliner-deck', 'Starliner Deck'], ['video-abyss-throne', 'Abyss Throne'], ['video-golden-shore', 'Golden Shore'], ['video-living-wave', 'Living Wave'], ['video-world-atrium', 'World Atrium'], ['video-sunset-beach', 'Sunset Beach'], ['video-starlit-meadow', 'Starlit Meadow'], ['video-forest-suite', 'Forest Suite'], ['video-glowing-tide', 'Glowing Tide'], ['video-neon-grove', 'Neon Grove'], ['video-dream-arch', 'Dream Arch']
   ].map((r) => ({ id: r[0], name: r[1], image: 'assets/environments/' + r[0] + '.jpg' }));
   let libP = null;
   function load() {

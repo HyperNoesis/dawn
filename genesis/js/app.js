@@ -2233,8 +2233,8 @@
     const o = { id, custom, colors: meta && meta.colors, vw: videoNativeW, vh: videoNativeH, crop };
     // A video room changes every tick: hand over its current frame, up to about 12 a second.
     const moving = window.VS.VideoRooms && window.VS.VideoRooms.has(id);
-    if (moving) o.custom = window.VS.VideoRooms.frame(id);
-    return { gap: moving ? 80 : 250, key: [id, o.vw, o.vh, crop.sx, crop.sy, crop.sw, crop.sh, moving ? Math.floor(performance.now() / 80) : 0].map((v) => typeof v === 'number' ? Math.round(v) : v).join('|'), build: () => window.VS.LongpipeDirect.buildBackground(o) };
+    if (moving) { o.custom = window.VS.VideoRooms.frame(id); o.moving = true; }
+    return { gap: moving ? 100 : 250, key: [id, o.vw, o.vh, crop.sx, crop.sy, crop.sw, crop.sh, moving ? Math.floor(performance.now() / 80) : 0].map((v) => typeof v === 'number' ? Math.round(v) : v).join('|'), build: () => window.VS.LongpipeDirect.buildBackground(o) };
   }
   function sendLiveOverlays() {
     liveOverlays.forEach((live, id) => {
@@ -3678,8 +3678,9 @@
     // The other render path takes frames as bitmaps. Also pauses videos that are not selected.
     let sending = false;
     setInterval(() => {
+      if (running && longpipeDirect.active(stream)) return;   // that path takes its own frames
       const id = els.envSelect.value, canvas = window.VS.VideoRooms.frame(running ? id : '');
-      if (!canvas || sending || !running || !(renderWorker || localCore) || longpipeDirect.active(stream)) return;
+      if (!canvas || sending || !running || !(renderWorker || localCore)) return;
       sending = true;
       createImageBitmap(canvas).then((bitmap) => rendererSend({ type: 'customEnvironmentBitmap', id, bitmap }, [bitmap]))
         .catch(() => {}).finally(() => { sending = false; });
