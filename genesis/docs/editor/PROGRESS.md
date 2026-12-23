@@ -481,3 +481,7 @@ All `[~]`: headless Chromium only, not a phone.
 
 ## 2026-12-23: Beats
 - **Beats** (`js/ed/beats.js`): 8 original instrumentals synthesised on the device, offline, no credit needed. Simple synth sound. Shell cache v402. Test: `tests/editor_beats_e2e.py`.
+
+## 2026-12-23: PRO tags
+- `js/ed/pro-tags.js`: a PRO tag on processing features (edit `LIST` to change). Display only; nothing locks, charges or adds to the export Pro count. Shell cache v418. Test: `tests/editor_pro_tags_e2e.py`.
+- Correction: scene splitting already existed (Smart panel, "Split at scene changes"), so the Scenes tool duplicates it. A 540-template browser also exists under Text.
