@@ -120,6 +120,9 @@ class LocalAuthProvider {
  * Real, cross-device accounts via Supabase Auth. Requires the Supabase JS
  * CDN script and a filled-in js/config.js (see docs/DEPLOY.md).
  */
+/* Bot-check token from the sign-in page (js/human.js). Other pages have none. */
+const captcha = () => (window.__gsCaptcha ? window.__gsCaptcha() : Promise.resolve(undefined));
+
 class SupabaseAuthProvider {
   constructor(url, anonKey) {
     if (typeof window.supabase === 'undefined') {
@@ -146,7 +149,7 @@ class SupabaseAuthProvider {
 
   // Passwordless: emails a one-time sign-in link. Only for people who already have an account.
   async sendMagicLink(email) {
-    const { error } = await this.client.auth.signInWithOtp({ email, options: { shouldCreateUser: false, emailRedirectTo: window.location.origin + window.location.pathname } });
+    const { error } = await this.client.auth.signInWithOtp({ email, options: { shouldCreateUser: false, emailRedirectTo: window.location.origin + window.location.pathname, captchaToken: await captcha() } });
     if (error) throw new Error(error.message);
   }
 
@@ -154,7 +157,7 @@ class SupabaseAuthProvider {
     username = username ? String(username).trim().replace(/^@+/, '').toLowerCase() : '';
     const meta = username ? { name, username } : { name };
     const { data, error } = await this.client.auth.signUp({
-      email, password, options: { data: meta }
+      email, password, options: { data: meta, captchaToken: await captcha() }
     });
     if (error) throw new Error(error.message);
     // If email confirmation is required (project default), there's no
@@ -183,7 +186,7 @@ class SupabaseAuthProvider {
   }
 
   async signIn(email, password) {
-    const { data, error } = await this.client.auth.signInWithPassword({ email, password });
+    const { data, error } = await this.client.auth.signInWithPassword({ email, password, options: { captchaToken: await captcha() } });
     if (error) throw new Error(error.message);
     // Ensure a profiles row exists even if signUp couldn't write one
     // earlier (email-confirmation-pending case above).
@@ -223,6 +226,7 @@ class SupabaseAuthProvider {
   async resetPassword(email) {
     const { error } = await this.client.auth.resetPasswordForEmail(email.trim().toLowerCase(), {
       redirectTo: `${window.location.origin}${window.location.pathname.replace(/[^/]*$/, '')}reset-password.html`,
+      captchaToken: await captcha(),
     });
     if (error) throw new Error(error.message);
   }

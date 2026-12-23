@@ -364,6 +364,7 @@ var m='in';try{m=new URLSearchParams(location.search).get('mode')==='signup'?'up
 
   /* friendly versions of the messages the server sends */
   function friendly(m) {
+    if (/captcha/i.test(m)) return 'The security check did not finish. Wait a moment and try again, or reload the page.';
     m = String(m || '');
     if (typeof navigator !== 'undefined' && navigator.onLine === false) return 'You are offline. Guests can still record and edit on this device.';
     if (/already registered|already exists|already been registered/i.test(m)) return 'There is already an account with this email. Try signing in instead.';
