@@ -6,7 +6,7 @@ JS = """() => {
   const L = EdRetouchLogic, W = 400, H = 400, rg = L.regions(L.pack(L.syntheticFace(0.5, 0.5, 0.6)), W, H), map = (u, v) => [u * W, v * H];
   const run = (R) => { const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d'); for (let i = 0; i < W; i += 8) { x.fillStyle = i % 16 ? '#c89678' : '#604030'; x.fillRect(i, 0, 8, H); }
     EdRetouch.faceExtras({ cv, x }, rg, map, R, 0.6 * W); return cv.toDataURL(); };
-  const base = run({}); return [{ lens: 'glasses' }, { lens: 'shades' }, { lens: 'crown' }, { eyeSize: 1 }, { mouthSize: 1 }, { nose: 1 }, { slim: 1 }].map((R) => run(R) !== base);
+  const base = run({}); return [{ lens: 'glasses' }, { lens: 'shades' }, { lens: 'crown' }, { lens: 'ears' }, { eyeSize: 1 }, { mouthSize: 1 }, { nose: 1 }, { slim: 1 }].map((R) => run(R) !== base);
 }"""
 async def main():
     srv = subprocess.Popen([sys.executable, '-m', 'http.server', '8767'], cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

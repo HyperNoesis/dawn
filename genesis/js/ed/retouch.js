@@ -69,6 +69,8 @@
       x.lineWidth = Math.max(1.5, d * 0.07); x.strokeStyle = '#151515'; x.fillStyle = R.lens === 'shades' ? 'rgba(12,12,20,0.88)' : 'rgba(180,215,255,0.14)';
       [-d / 2, d / 2].forEach((px) => { x.beginPath(); x.ellipse(px, 0, d * 0.38, d * 0.29, 0, 0, Math.PI * 2); x.fill(); x.stroke(); });
       x.beginPath(); x.moveTo(-d * 0.12, -d * 0.04); x.quadraticCurveTo(0, -d * 0.14, d * 0.12, -d * 0.04); x.stroke();
+    } else if (R.lens === 'ears') {
+      [-1, 1].forEach((s) => { x.fillStyle = '#2b2220'; poly(x, [[s * d * 0.35, -d * 1.15], [s * d * 1.05, -d * 1.85], [s * d * 1.05, -d * 0.85]]); x.fill(); x.fillStyle = '#e79aa6'; poly(x, [[s * d * 0.56, -d * 1.18], [s * d * 0.94, -d * 1.58], [s * d * 0.95, -d * 1.04]]); x.fill(); });
     } else if (R.lens === 'crown') {
       const y = -d * 1.25; x.fillStyle = '#f2b921';
       poly(x, [[-d * 0.8, y], [-d * 0.9, y - d * 0.75], [-d * 0.4, y - d * 0.35], [0, y - d * 0.9], [d * 0.4, y - d * 0.35], [d * 0.9, y - d * 0.75], [d * 0.8, y]]); x.fill();
@@ -163,7 +165,7 @@
         sect('Eyes and teeth'), slider('Eye brighten', 0, 1, 0.01, () => R.eyes, (v) => { R.eyes = v; }, pct, 'eyes'), slider('Teeth whitening', 0, 1, 0.01, () => R.teeth, (v) => { R.teeth = v; }, pct, 'teeth'),
         sect('Shape'), slider('Eye size', 0, 1, 0.01, () => R.eyeSize || 0, (v) => { R.eyeSize = v; }, pct, 'eyesize'), slider('Mouth size', 0, 1, 0.01, () => R.mouthSize || 0, (v) => { R.mouthSize = v; }, pct, 'mouthsize'),
         slider('Narrow nose', 0, 1, 0.01, () => R.nose || 0, (v) => { R.nose = v; }, pct, 'nose'), slider('Slim face', 0, 1, 0.01, () => R.slim || 0, (v) => { R.slim = v; }, pct, 'slim'),
-        sect('Lenses'), h('div', { class: 'chips' }, [['', 'None'], ['glasses', 'Glasses'], ['shades', 'Shades'], ['crown', 'Crown']].map((p) => chip(p[1], (R.lens || '') === p[0], () => { edit(() => { R.lens = p[0]; }); again(); }, { 'data-lens': p[0] || 'none' }))),
+        sect('Lenses'), h('div', { class: 'chips' }, [['', 'None'], ['glasses', 'Glasses'], ['shades', 'Shades'], ['crown', 'Crown'], ['ears', 'Cat ears']].map((p) => chip(p[1], (R.lens || '') === p[0], () => { edit(() => { R.lens = p[0]; }); again(); }, { 'data-lens': p[0] || 'none' }))),
         sect('Makeup'), slider('Lips', 0, 1, 0.01, () => R.lip || 0, (v) => { R.lip = v; }, pct, 'lip'),
         h('div', { class: 'chips' }, [['#b3263e', 'Red'], ['#c2506e', 'Rose'], ['#8e3b46', 'Berry'], ['#b86a50', 'Nude']].map((p) => chip(p[1], (R.lipColor || '#b3263e') === p[0], () => { edit(() => { R.lipColor = p[0]; }); again(); }, { 'data-lip': p[0] }))),
         slider('Blush', 0, 1, 0.01, () => R.blush || 0, (v) => { R.blush = v; }, pct, 'blush'), slider('Brows', 0, 1, 0.01, () => R.brow || 0, (v) => { R.brow = v; }, pct, 'brow'),
