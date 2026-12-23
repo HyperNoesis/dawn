@@ -42,3 +42,49 @@
   };
   sync(); setInterval(sync, 700);
 })();
+
+/* Studio frame: tall picture by default, teleprompter beside it, and no buttons that do nothing. */
+(function () {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const shell = $('studioShell'), frame = $('previewFrame'), box = $('prompter'), cam = $('video');
+  if (!shell || !frame) return;
+  const told = new Set();
+  ['sceneToggle', 'sceneDeskOn', 'abPreviewToggle', 'correctionToggle', 'brushModeControl', 'brushSizeRange', 'layoutModeSelect',
+    'gradeList', 'gradeStrength', 'gradeExposure', 'gradeTemp', 'gradeTint', 'gradePhoto', 'gradeReset'].forEach((id) => {
+    const n = $(id); if (!n) return;
+    const row = n.closest('label, .field') || n;
+    row.inert = true; row.style.opacity = '.4';
+    const section = n.closest('.control-section');
+    if (section && !told.has(section)) {
+      told.add(section);
+      const p = document.createElement('p'); p.textContent = 'Greyed-out controls do not work with the current cut-out yet.';
+      section.prepend(p);
+    }
+  });
+  let before = false, after = false;
+  function tall() {
+    let picked = false; try { picked = localStorage.getItem('genesis.studio.shapePicked') === '1'; } catch (e) { /* private window */ }
+    if (picked || /[?&]template=/.test(location.search) || !window.VS || !window.VS.applyConfigSnapshot) return;
+    const live = !!(cam && cam.videoWidth);
+    if (live ? after : before) return;
+    if (live) after = true; else before = true;
+    window.VS.applyConfigSnapshot({ aspect: '9:16' });
+  }
+  const home = box && box.parentElement, style = box && box.getAttribute('style');
+  function place() {
+    if (!box || box.style.display === 'none') return;
+    const area = (frame.closest('.preview-area') || frame.parentElement).getBoundingClientRect(), f = frame.getBoundingClientRect();
+    const [a, b] = String(shell.dataset.shape || '9:16').split(':').map(Number);
+    const right = f.left + (f.width + Math.min(f.width, f.height * a / b)) / 2;
+    const room = area.right - right - 24;
+    if (room >= 240) {
+      if (box.parentElement !== document.body) document.body.appendChild(box);
+      Object.assign(box.style, { position: 'fixed', left: right + 12 + 'px', right: 'auto', width: Math.min(room, 380) + 'px', top: f.top + 'px', height: f.height * 0.75 + 'px', zIndex: '60', background: 'rgba(0,0,0,.82)', color: '#fff' });
+    } else {
+      if (box.parentElement !== home) { home.appendChild(box); box.setAttribute('style', style); box.style.display = 'block'; }
+      box.style.height = '26%'; box.style.top = '2%';
+    }
+  }
+  setInterval(() => { tall(); place(); }, 500);
+})();
