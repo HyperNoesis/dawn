@@ -489,5 +489,5 @@ All `[~]`: headless Chromium only, not a phone.
 ## 2026-12-24: Step 4.1 and 4.17: sync hardening and media backup
 - `editor_projects` SQL applied to the live project (stored size and name checks; deleted projects no longer use up the 200 limit).
 - Media backup (F610, F611): opt-in "Back up media" box beside Sync. 50 MB per file, about 500 MB per person. Cloud files no project uses are removed after a day, only after an error-free sync. Account deletion also clears `editor-media`.
-- **Not applied yet:** `supabase/migrations/20261224_editor_media.sql`. Apply it before merging.
+- `supabase/migrations/20261224_editor_media.sql` applied to the live project on 2026-12-24.
 - Checked: unit tests, `tests/editor_s60_sync_e2e.py` (fake Supabase; its stale delete step was fixed), SQL on local Postgres with a stand-in storage schema. Not tried live or on a phone. Brand files, fonts and LUTs kept outside project assets are not backed up.

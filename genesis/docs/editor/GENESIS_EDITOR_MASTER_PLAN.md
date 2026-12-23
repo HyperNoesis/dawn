@@ -1110,7 +1110,7 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 *Build with:* Optional backend (Supabase is already wired for accounts)
 
 - [ ] F609 🟡 Accounts
-- [~] F610 Cloud backup (opt-in media backup; storage SQL not applied; see PROGRESS.md)
+- [~] F610 Cloud backup (opt-in media backup; not tried live or on a phone; see PROGRESS.md)
 - [~] F611 Sync across devices (manual Sync button; see PROGRESS.md)
 - [ ] F612 Shared team space
 - [ ] F613 Roles and permissions
