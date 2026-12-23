@@ -467,3 +467,9 @@ All `[~]`: headless Chromium only, not a phone.
 ## 2026-12-22: Video progress bar
 - New **Progress bar** tool (`js/ed/s63-bar.js`): top or bottom, three thicknesses, five colours, Remove. Saved with the project, drawn by the engine, included in undo. Shell cache v399.
 - Test: `tests/editor_s63_bar_e2e.py` (headless Chromium, not a phone).
+
+## 2026-12-23: Velocity, screen record, relight
+- **Velocity** (`js/ed/velocity.js`): Punch, Wave, Rush out speed ramps per shot, average 1x so cuts stay on the beat.
+- **Screen record** (`js/ed/screenrec.js`): desktop browsers only; the recording itself is not covered by a test.
+- **Relight** effect (`gx.relight`): a movable soft light and darker surroundings. Flat, not depth-aware. Shell cache v400.
+- Test: `tests/editor_velocity_e2e.py` (headless Chromium, not a phone).
