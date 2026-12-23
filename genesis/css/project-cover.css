@@ -1,0 +1,11 @@
+.pc-dlg{width:min(420px,92vw);padding:18px;border:1px solid rgba(255,255,255,.12);border-radius:20px;background:#10142a;color:#fff;font:14px/1.4 system-ui,sans-serif}
+.pc-dlg::backdrop{background:rgba(3,4,10,.7)}
+.pc-dlg h3{margin:0 0 10px}.pc-dlg p{margin:14px 0 8px;opacity:.7}
+.pc-dlg input[aria-label="Title"]{box-sizing:border-box;width:100%;padding:12px;border:1px solid rgba(255,255,255,.18);border-radius:12px;background:#0a0d1d;color:#fff;font:inherit}
+.pc-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-height:36vh;overflow:auto;margin-bottom:10px}
+.pc-row button{padding:0;aspect-ratio:4/3;border:2px solid transparent;border-radius:10px;overflow:hidden;background:none}
+.pc-row button[aria-pressed="true"]{border-color:#e8c48a}.pc-row img{display:block;width:100%;height:100%;object-fit:cover}
+.pc-btns{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+.pc-btns button{min-height:44px;padding:0 18px;border:0;border-radius:12px;background:rgba(255,255,255,.1);color:#fff;font:600 14px system-ui}
+.pc-btns .pc-save{background:#e8c48a;color:#17130c}
+.pc-edit{flex:none;width:40px;height:40px;border:0;border-radius:10px;background:rgba(255,255,255,.08);color:inherit;cursor:pointer}

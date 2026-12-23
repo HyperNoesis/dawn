@@ -172,7 +172,8 @@
       a.addEventListener('contextmenu', (ev) => { if (selecting) ev.preventDefault(); });
       const k = document.createElement('span'); k.className = 'kind ' + it.kind; k.textContent = LABEL[it.kind]; a.appendChild(k);
       const fo = folderOf(it.id); if (fo) { const ft = document.createElement('span'); ft.className = 'ftag'; ft.textContent = fo; a.appendChild(ft); }
-      if (it.thumb) { const im = document.createElement('img'); im.alt = ''; im.src = it.thumb; a.appendChild(im); }
+      if (it.kind === 'project') { const im = document.createElement('img'); im.alt = ''; im.src = it.project.cover || window.GenesisCover.DEFAULT; if (!it.project.cover) window.GenesisCover.of(it.project, store).then((u) => { im.src = u; }); a.appendChild(im); }
+      else if (it.thumb) { const im = document.createElement('img'); im.alt = ''; im.src = it.thumb; a.appendChild(im); }
       else if (it.kind === 'mixdown') { const g = document.createElement('span'); g.className = 'mixglyph'; g.textContent = '♪'; a.appendChild(g); }
       else if (it.blob) { const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'metadata'; const u = URL.createObjectURL(it.blob); urls.push(u); v.src = u + '#t=0.1'; a.appendChild(v);
         const du = document.createElement('span'); du.className = 'dur'; du.hidden = true; a.appendChild(du);
@@ -186,6 +187,7 @@
       nm.append(inp, small); meta.appendChild(nm);
       inp.onchange = () => rename(it, inp.value.trim() || it.name);
       if (it.kind !== 'room') { const d = iconBtn('dup', 'Duplicate', '⧉'); d.onclick = () => duplicate(it); meta.appendChild(d); const b = iconBtn('backup', 'Back up to a file', '⤓'); b.onclick = () => backup(it); meta.appendChild(b); }
+      if (it.kind === 'project') { const e = iconBtn('cover', 'Title and cover', '✎'); e.onclick = () => window.GenesisCover.edit(it.project, store, () => { load(); }); meta.appendChild(e); }
       const x = iconBtn('del', 'Delete', '✕'); x.onclick = () => del(it); meta.appendChild(x);
       c.append(a, meta); g.appendChild(c);
     });

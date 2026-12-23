@@ -588,10 +588,12 @@
   }
   const homeCtx = () => ({ h, Store, modal, askText, confirmBox, toast, removeProject, refresh: renderHome });
   function projectCard(p) {
-    const pic = p.cover || p.thumb;
-    return h('div', { class: 'pcard', onclick: () => openProject(p) },
+    const pic = p.cover || 'assets/covers/genesis-studio.jpg';
+    const card = h('div', { class: 'pcard', onclick: () => openProject(p) },
       h('div', { class: 'thumb', style: pic ? 'background-image:url(' + pic + ')' : '' }, h('span', { class: 'rt' }, p.ratio), h('span', { class: 'dr' }, M.fmt(M.duration(p)))),
       h('div', { class: 'pmeta' }, h('b', null, p.name), h('small', null, new Date(p.updated).toLocaleDateString() + (p.tags && p.tags.length ? ' · ' + p.tags.slice(0, 2).map((t) => '#' + t).join(' ') : '')), h('button', { class: 'dots', onclick: (e) => { e.stopPropagation(); projectMenu(p); }, 'aria-label': 'Project options' }, I('dots', 20))));
+    if (!p.cover && root.GenesisCover) root.GenesisCover.of(p, { getAsset: (id) => Store.getMedia(id) }).then((url) => { const t = card.querySelector('.thumb'); if (t) t.style.backgroundImage = 'url(' + url + ')'; });
+    return card;
   }
   function newProjectDialog() {
     let ratio = '9:16'; const name = h('input', { class: 'txt', value: 'Project ' + new Date().toLocaleDateString(undefined, { month: 'short', day: 'numeric' }), maxlength: 60 });

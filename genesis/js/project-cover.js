@@ -1,0 +1,64 @@
+/* Project pictures for Home and Library: the cover the person chose, else a frame of their own video or image,
+   else the Genesis Studio cover. Also the small "title and cover" editor. */
+(function (root) {
+  'use strict';
+  const DEFAULT = 'assets/covers/genesis-studio.jpg';
+  const memo = new Map();
+  const toJpeg = (src, w, h) => { const c = document.createElement('canvas'); c.width = 360; c.height = Math.round(360 * h / w) || 202; c.getContext('2d').drawImage(src, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', 0.78); };
+  async function fromImage(blob) { const b = await createImageBitmap(blob); try { return toJpeg(b, b.width, b.height); } finally { b.close(); } }
+  async function fromVideo(blob, fractions) {
+    const url = URL.createObjectURL(blob), v = document.createElement('video'), out = [];
+    const wait = (name, ms) => new Promise((r) => { const done = () => { v.removeEventListener(name, done); clearTimeout(t); r(); }; const t = setTimeout(done, ms); v.addEventListener(name, done); });
+    try {
+      v.muted = true; v.playsInline = true; v.preload = 'auto'; const ready = wait('loadeddata', 6000); v.src = url; await ready;
+      for (const f of fractions) {
+        if (!v.videoWidth) break;
+        /* phone recordings often report no duration: fall back to the first second */
+        const d = isFinite(v.duration) && v.duration > 0 ? v.duration : 2, seeked = wait('seeked', 1500); v.currentTime = Math.max(0.05, d * f); await seeked;
+        out.push(toJpeg(v, v.videoWidth, v.videoHeight));
+      }
+    } finally { v.removeAttribute('src'); v.load(); URL.revokeObjectURL(url); }
+    return out;
+  }
+  function mediaIds(p) {
+    const c = p.creator || {}, takes = (c.takes || []).slice().sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).map((t) => t.id);
+    return [...new Set([c.activeTakeId, ...takes, ...Object.keys(p.assets || {})].filter(Boolean))];
+  }
+  async function frames(blob, fractions) {
+    if (!blob) return [];
+    if (/^image\//.test(blob.type)) return [await fromImage(blob)];
+    if (/^audio\//.test(blob.type)) return [];
+    return fromVideo(blob, fractions);
+  }
+  async function auto(p, store) {
+    for (const id of mediaIds(p)) {
+      try { const a = await store.getAsset(id), f = await frames(a && a.blob, [0.25]); if (f[0]) return f[0]; } catch (_) { /* try the next file */ }
+    }
+    return p.thumb || DEFAULT;
+  }
+  function of(p, store) {
+    if (p.cover) return Promise.resolve(p.cover);
+    const key = p.id + ':' + (p.updated || 0);
+    if (!memo.has(key)) memo.set(key, auto(p, store).catch(() => p.thumb || DEFAULT));
+    return memo.get(key);
+  }
+  async function edit(p, store, done) {
+    const el = (tag, props, ...kids) => { const n = Object.assign(document.createElement(tag), props || {}); n.append(...kids); return n; };
+    const dlg = el('dialog', { className: 'pc-dlg' }), name = el('input', { value: p.name || '', maxLength: 80, ariaLabel: 'Title' }), row = el('div', { className: 'pc-row' });
+    let cover = p.cover || '';
+    const pick = (url, btn) => { cover = url; row.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b === btn))); };
+    const add = (url) => { const b = el('button', { type: 'button', ariaLabel: 'Use this picture' }, el('img', { src: url, alt: '' })); b.setAttribute('aria-pressed', String(url === cover)); b.onclick = () => pick(url, b); row.append(b); return b; };
+    const file = el('input', { type: 'file', accept: 'image/*', ariaLabel: 'Choose a picture from your phone' });
+    file.onchange = async () => { const f = file.files[0]; if (!f) return; try { const u = await fromImage(f); pick(u, add(u)); } catch (_) { file.value = ''; } };
+    const cancel = el('button', { type: 'button', textContent: 'Cancel' }), save = el('button', { type: 'button', className: 'pc-save', textContent: 'Save' });
+    const close = () => { dlg.close(); dlg.remove(); };
+    cancel.onclick = close; dlg.addEventListener('cancel', () => dlg.remove());
+    save.onclick = async () => { p.name = name.value.trim() || p.name; if (cover) p.cover = cover; await store.putProject(p); close(); done(); };
+    dlg.append(el('h3', { textContent: 'Title and cover' }), name, el('p', { textContent: 'Pick the moment people see first' }), row, file, el('div', { className: 'pc-btns' }, cancel, save));
+    document.body.append(dlg); dlg.showModal();
+    if (cover) add(cover);
+    for (const id of mediaIds(p).slice(0, 3)) { try { const a = await store.getAsset(id); (await frames(a && a.blob, [0.1, 0.35, 0.6, 0.85])).forEach(add); } catch (_) { /* skip */ } }
+    if (!row.children.length) add(DEFAULT);
+  }
+  root.GenesisCover = { of, edit, frames, DEFAULT };
+})(window);
