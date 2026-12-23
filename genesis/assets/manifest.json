@@ -606,6 +606,23 @@
    "sizeKB": 130
   },
   {
+   "author": "Mathieu Triay",
+   "pro": false,
+   "ai": false,
+   "metered": false,
+   "id": "font.bricolagegrotesque-variable",
+   "type": "font",
+   "name": "Bricolage Grotesque",
+   "license": "OFL-1.1",
+   "licenseFile": "assets/fonts/OFL-BricolageGrotesque.txt",
+   "tags": [
+    "font"
+   ],
+   "file": "assets/fonts/BricolageGrotesque-Variable.woff2",
+   "preview": "live:font-face",
+   "sizeKB": 40
+  },
+  {
    "author": "Florian Karsten",
    "pro": false,
    "ai": false,
