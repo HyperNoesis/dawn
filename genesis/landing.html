@@ -14,7 +14,7 @@
 <link rel="preload" href="assets/fonts/InstrumentSerif-Regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/genesis-q-ivory.svg" as="image"><link rel="preload" href="assets/genesis-q-gold.svg" as="image">
 <script src="js/splash.js"></script>
-<script>/* Heavy preloads only when this visitor is staying on the landing page (js/splash-route.js sets __gsRedirecting when it sends a returning visitor to Home). */(function(){if(window.__gsRedirecting)return;var h=document.head;function add(a){var l=document.createElement('link');l.rel=a[0];l.href=a[1];if(a[2])l.as=a[2];if(a[3])l.setAttribute('fetchpriority',a[3]);h.appendChild(l)}[['preload','assets/landing/team-man.webp','image','high'],['preload','assets/environments/scene-premium-podcast.jpg','image','high']].forEach(add);/* the 3D module is parsed on the main thread, so it waits for the splash to finish */var m=function(){add(['modulepreload','vendor/three/three.module.min.js'])};window.__gsAfter?window.__gsAfter(m):m()})()</script>
+<script>/* Heavy preloads only when this visitor is staying on the landing page (js/splash-route.js sets __gsRedirecting when it sends a returning visitor to Home). */(function(){if(window.__gsRedirecting)return;var h=document.head;function add(a){var l=document.createElement('link');l.rel=a[0];l.href=a[1];if(a[2])l.as=a[2];if(a[3])l.setAttribute('fetchpriority',a[3]);h.appendChild(l)}[['preload','assets/landing/team-man.webp','image','high'],['preload','assets/environments/scene-premium-podcast.jpg','image','high']].forEach(add);})()</script>
 <script>document.documentElement.classList.add('js');(function(){var n=navigator,c=n.connection||{},co=matchMedia('(pointer:coarse)').matches;if(c.saveData||(n.deviceMemory&&n.deviceMemory<=4)||(co&&n.hardwareConcurrency&&n.hardwareConcurrency<=4))document.documentElement.classList.add('lite')})()</script>
 <style>
 @font-face{font-family:"Space Grotesk";font-style:normal;font-weight:300 700;font-display:swap;src:url("assets/fonts/SpaceGrotesk-Variable.woff2") format("woff2")}
@@ -814,16 +814,24 @@ h1 em,h2 em{padding-right:0;margin-right:-.03em}
  .lh-stage{aspect-ratio:4/5;max-height:58svh;width:100%;border-radius:22px}
  .lh-picks{gap:8px}.lh-picks button{font-size:12px}.lh-picks button span{aspect-ratio:4/3;border-radius:12px}
 }
+/* room wall */
+#rooms{position:relative;z-index:1}
+#rooms h2,#rooms .sub{margin-left:0;margin-right:0;text-align:left}
+.wall{list-style:none;margin:32px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.wall button{display:block;position:relative;width:100%;padding:0;border:0;border-radius:14px;overflow:hidden;background:none;cursor:pointer;color:inherit;font:inherit}
+.wall img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;transition:transform .35s ease}
+.wall span{display:block;padding:10px 2px 2px;text-align:left;font-weight:600;font-size:.95rem}
+.wall button:hover img{transform:scale(1.03)}
+.wall button:focus-visible{outline:2px solid var(--txt);outline-offset:3px}
+@media(max-width:760px){.wall{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.wall li:last-child{grid-column:1/-1}}
+@media(prefers-reduced-motion:reduce){.wall img{transition:none}}
 </style>
 </head>
 <body>
 
 <a class="skip" href="#main">Skip to content</a>
 <div class="prog" id="prog" aria-hidden="true"></div>
-<canvas id="gl" aria-hidden="true"></canvas>
 
-<div class="aur" aria-hidden="true"><i></i><i></i><i></i></div>
-<canvas id="sparks" aria-hidden="true"></canvas>
 <div class="vig" aria-hidden="true"></div>
 
 <header class="top" id="top"><div class="w">
@@ -863,37 +871,11 @@ setTimeout(start,9000)})();</script><button class="btn btn-p js-open-soon" type=
 </div>
 </section>
 
-<section class="proof-band" aria-labelledby="proof-title">
-  <div class="w proof-grid">
-    <div class="demo" id="demo" aria-label="Genesis Studio switching rooms live" role="img">
-      <div class="demo-bar" aria-hidden="true"><span class="demo-dots"><i></i><i></i><i></i></span><span class="demo-title">Genesis Studio</span><span class="demo-rec"><span class="dot"></span><b id="demoT">00:00</b></span></div>
-      <div class="demo-stage" aria-hidden="true">
-        <img src="assets/landing/spot-wall.webp" alt="" class="on" decoding="async" loading="lazy"><img src="assets/landing/sunset.webp" alt="" decoding="async" loading="lazy"><img src="assets/landing/midnight.webp" alt="" decoding="async" loading="lazy"><img src="assets/landing/gallery-chair.webp" alt="" decoding="async" loading="lazy"><img src="assets/landing/soundstage.webp" alt="" decoding="async" loading="lazy">
-        <div class="demo-key"></div>
-        <img class="demo-cut" src="assets/landing/cutout-amara.webp" alt="" decoding="async" loading="lazy">
-        <div class="demo-lt"><i></i><div><strong>Amara</strong><small>Host &middot; Genesis Studio</small></div></div>
-        <span class="demo-chip"><span class="ok">&#10003;</span>Cutout live</span>
-        <!-- Real footage: set data-src on #demoVideo to a short muted loop (e.g. assets/landing/studio-loop.mp4) and it replaces this scene. -->
-        <video id="demoVideo" muted loop playsinline preload="none" data-src=""></video>
-      </div>
-      <div class="demo-dock" aria-hidden="true"><span class="on" style="--bg:url(assets/landing/spot-wall.webp)"></span><span style="--bg:url(assets/landing/sunset.webp)"></span><span style="--bg:url(assets/landing/midnight.webp)"></span><span style="--bg:url(assets/landing/gallery-chair.webp)"></span><span style="--bg:url(assets/landing/soundstage.webp)"></span><b id="demoName">Spotlight wall</b></div>
-    </div>
-    <div class="proof-copy">
-      <p class="eyebrow">MADE FOR THE WORK</p><h2 id="proof-title">A video studio, <em>not</em> another video call.</h2>
-      <ul class="proof-benefits">
-        <li><span aria-hidden="true">01</span><span>Choose a virtual room that fits your format.</span></li>
-        <li><span aria-hidden="true">02</span><span>Build the frame with graphics and on-screen elements.</span></li>
-        <li><span aria-hidden="true">03</span><span>Bring cameras, sound and recording into one workspace.</span></li>
-      </ul>
-    </div>
-  </div>
-</section>
 
 <section class="beauty" id="beauty" aria-labelledby="h-beauty">
   <div class="rays" aria-hidden="true"></div>
   <div class="w beauty-grid">
     <div class="beauty-copy">
-      <p class="eyebrow">LIGHT, LIVE</p>
       <h2 id="h-beauty" class="rv">Step into the <em>light</em>.</h2>
       <p class="sub rv">Same camera. Same you. A room that flatters you, and light that finds your face.</p>
       <ul class="ba-points rv"><li>Cutout that keeps every curl</li><li>Warm key light on any room</li><li>Runs on your own device</li></ul>
@@ -913,29 +895,25 @@ setTimeout(start,9000)})();</script><button class="btn btn-p js-open-soon" type=
 </section>
 
 <section class="sec sec-rooms" id="rooms" aria-labelledby="h-rooms"><div class="w">
-<h2 id="h-rooms" class="rv">Pick your <em>room</em>.</h2>
-<p class="sub rv">Choose the atmosphere that fits your next video.</p>
-</div>
-<div id="stage" tabindex="0" role="group" aria-label="Room stage. Use the left and right arrow keys, or the buttons below, to change room.">
-  <div class="room-fallback-grid" aria-label="Genesis room previews">
-    <img src="assets/landing/spot-wall.webp" alt="Spotlight wall room preview" width="640" height="360" loading="lazy">
-    <img src="assets/landing/gallery-chair.webp" alt="Gallery room preview" width="640" height="360" loading="lazy">
-    <img src="assets/landing/midnight.webp" alt="Midnight room preview" width="640" height="360" loading="lazy">
-    <img src="assets/landing/home-desk.webp" alt="Home studio room preview" width="640" height="360" loading="lazy">
-    <img src="assets/landing/sunset.webp" alt="Sunset room preview" width="640" height="360" loading="lazy">
-    <img src="assets/landing/soundstage.webp" alt="Soundstage room preview" width="640" height="360" loading="lazy">
-  </div>
-</div>
-<div class="w pick">
-<div><p class="hint">Drag or flick to spin &middot; tap the front room to see it full size</p><div class="chips" id="roomChips" role="group" aria-label="Rooms"></div>
-<h3 id="roomName" aria-live="polite"></h3><p id="roomDesc"></p></div>
-<div class="pick-act"><button class="more" id="roomPrev" type="button">View full screen</button><button class="more js-open-soon" id="roomOpen" type="button">Start free</button></div>
+<h2 id="h-rooms">Pick your room.</h2>
+<p class="sub">Tap any room to see it full size.</p>
+<ul class="wall">
+<li><button type="button" data-room="podcast" data-desc="A warm desk for interviews and long talks."><img src="assets/environments/scene-premium-podcast.jpg" alt="" width="640" height="360" loading="lazy" decoding="async"><span>Podcast</span></button></li>
+<li><button type="button" data-room="talkshow" data-desc="Armchairs and city lights for conversations."><img src="assets/environments/scene-premium-talkshow.jpg" alt="" width="640" height="360" loading="lazy" decoding="async"><span>Talk show</span></button></li>
+<li><button type="button" data-room="terrace" data-desc="An open-air table at sunset."><img src="assets/environments/scene-premium-terrace.jpg" alt="" width="640" height="360" loading="lazy" decoding="async"><span>Terrace</span></button></li>
+<li><button type="button" data-room="minimal" data-desc="A clean dark set that keeps the eye on you."><img src="assets/environments/scene-premium-minimal.jpg" alt="" width="640" height="360" loading="lazy" decoding="async"><span>Minimal</span></button></li>
+<li><button type="button" data-room="living" data-desc="Soft daylight, for a relaxed update."><img src="assets/environments/scene-premium-living.jpg" alt="" width="640" height="360" loading="lazy" decoding="async"><span>Living room</span></button></li>
+<li><button type="button" data-room="library" data-desc="Dark wood and books, for talks and reviews."><img src="assets/environments/scene-premium-library.jpg" alt="" width="640" height="360" loading="lazy" decoding="async"><span>Library</span></button></li>
+<li><button type="button" data-room="classroom" data-desc="A bright desk for lessons and training."><img src="assets/environments/scene-premium-classroom.jpg" alt="" width="640" height="360" loading="lazy" decoding="async"><span>Classroom</span></button></li>
+<li><button type="button" data-room="tech" data-desc="A cool-toned desk for product videos."><img src="assets/environments/scene-premium-tech.jpg" alt="" width="640" height="360" loading="lazy" decoding="async"><span>Tech</span></button></li>
+<li><button type="button" data-room="stage" data-desc="A lit stage for announcements."><img src="assets/environments/scene-premium-stage.jpg" alt="" width="640" height="360" loading="lazy" decoding="async"><span>Stage</span></button></li>
+</ul>
 </div>
 </section>
 
 <section class="tools" id="tools" aria-labelledby="h-tools">
   <div class="w">
-    <div class="tools-head"><p class="eyebrow">THE WHOLE STUDIO</p><h2 id="h-tools" class="rv">Every tool, one <em>beautiful</em> place.</h2><p class="sub rv">Blur, sound, editing, graphics and cameras, built to feel as good as the video they make.</p></div>
+    <div class="tools-head"><h2 id="h-tools" class="rv">Every tool, one <em>beautiful</em> place.</h2><p class="sub rv">Blur, sound, editing, graphics and cameras, built to feel as good as the video they make.</p></div>
     <div class="bento">
       <article class="tile ph t-blur rv"><div class="bgbox"><div class="bgimg"><img src="assets/landing/blur-focus.webp" alt="A person focused at a computer while the busy office behind them dissolves into soft blur" width="735" height="976" loading="lazy" decoding="async" onerror="this.remove()"><div class="focus" aria-hidden="true"></div></div></div><span class="pill">Background blur: on</span><h3>Blur that knows where you end.</h3><p>You stay sharp. The world behind you melts away, live, on your own device.</p></article>
       <article class="tile ph t-audio rv"><img class="bg" src="assets/landing/audio-joy.webp" alt="A man smiling with his eyes closed, lost in the music through headphones" width="667" height="1000" loading="lazy" decoding="async" onerror="this.remove()"><div class="wavebox" aria-hidden="true"><b style="--i:0"></b><b style="--i:1"></b><b style="--i:2"></b><b style="--i:3"></b><b style="--i:4"></b><b style="--i:5"></b><b style="--i:6"></b><b style="--i:7"></b><b style="--i:8"></b><b style="--i:9"></b><b style="--i:10"></b><b style="--i:11"></b><b style="--i:12"></b><b style="--i:13"></b></div><h3>Audio studio</h3><p>Voice polish, optional noise removal, music that dips when you talk.</p></article>
@@ -946,14 +924,6 @@ setTimeout(start,9000)})();</script><button class="btn btn-p js-open-soon" type=
       <article class="tile t-show rv"><div class="show" aria-hidden="true"><div class="show-scr"><img src="assets/landing/midnight.webp" alt="" loading="lazy"><img class="show-cut" src="assets/landing/cutout-laugh.webp" alt="" loading="lazy"><div class="show-lt"><i></i><div><strong>Chapter 2</strong><small>The big idea</small></div></div><div class="show-tp">&hellip;and that is why light matters.</div></div><div class="nextbtn"><span>Next</span><i></i></div></div><h3>Run the show</h3><p>One Next button moves graphics, scene and teleprompter, even from a second phone.</p></article>
       <article class="tile t-safe rv"><div class="saves" aria-hidden="true"><div class="sv"><span class="dot"></span><b>Take 3</b><span class="sv-bar"><i></i></span><em>04:12</em></div><div class="sv sv-copy"><span class="ok">&#10003;</span><b>Safety copy</b><span class="sv-bar"><i></i></span><em>saving</em></div></div><h3>Safe recording</h3><p>A safety copy is kept as you record.</p></article>
     </div>
-  </div>
-</section>
-
-<section class="statement" aria-labelledby="h-state">
-  <div class="w st-grid">
-    <img class="st-l" src="assets/landing/cutout-laugh.webp" alt="" width="513" height="760" loading="lazy" decoding="async" aria-hidden="true">
-    <div class="st-c"><p class="eyebrow">FOR EVERY FACE</p><h2 id="h-state" class="rv">Everyone looks better in <em>good light</em>.</h2><p class="sub rv">The glow, the room and the clean cutout are built in, so you can simply be you.</p></div>
-    <img class="st-r" src="assets/landing/cutout-shades.webp" alt="" width="542" height="900" loading="lazy" decoding="async" aria-hidden="true">
   </div>
 </section>
 
@@ -977,7 +947,6 @@ setTimeout(start,9000)})();</script><button class="btn btn-p js-open-soon" type=
 
 <section class="sec sec-close" id="close" aria-labelledby="h-end"><div class="rays" aria-hidden="true"></div><div class="w close-grid">
 <div class="close-copy">
-<p class="eyebrow">YOUR TURN</p>
 <h2 id="h-end" class="rv">A studio built around your <em>next video</em>.</h2>
 <div class="cta rv"><button class="btn btn-p js-open-soon" type="button">Start free <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
 <form class="early rv" data-early hidden><label class="sr" for="earlyContact">WhatsApp number or email</label><input id="earlyContact" name="contact" type="text" inputmode="email" autocomplete="email" placeholder="WhatsApp number or email" required><button class="btn btn-p" type="submit">Join the early list</button></form>
@@ -1010,18 +979,14 @@ document.querySelectorAll('.js-open-soon').forEach(function(b){b.addEventListene
 closeBtn.addEventListener('click',closeSoon);
 dialog.addEventListener('click',function(e){if(e.target===dialog)closeSoon();});
 dialog.addEventListener('close',function(){if(returnFocus&&returnFocus.isConnected)returnFocus.focus();returnFocus=null;});
-var RID=['spot-wall','gallery-chair','midnight','home-desk','sunset','soundstage'],pv=document.getElementById('roomPreview'),pvRet=null;
-function openPrev(t){if(!pv||pv.open)return;var ch=[].slice.call(document.querySelectorAll('#roomChips .chip')),k=Math.max(0,ch.findIndex(function(c){return c.getAttribute('aria-pressed')==='true'}));
- document.getElementById('pvImg').src='assets/landing/'+(RID[k]||RID[0])+'.webp';document.getElementById('pvImg').alt=(document.getElementById('roomName').textContent||'Room')+' room, full size';
- document.getElementById('pv-name').textContent=document.getElementById('roomName').textContent;document.getElementById('pvDesc').textContent=document.getElementById('roomDesc').textContent;
- pvRet=t||document.activeElement;pv.showModal();document.getElementById('pvClose').focus()}
-function closePrev(){if(pv&&pv.open)pv.close()}
-document.getElementById('roomPrev').addEventListener('click',function(){openPrev(this)});
-document.getElementById('pvClose').addEventListener('click',closePrev);
-pv.addEventListener('click',function(e){if(e.target===pv)closePrev()});
+var pv=document.getElementById('roomPreview'),pvRet=null;
+document.querySelectorAll('.wall button').forEach(function(t){t.addEventListener('click',function(){var n=t.textContent;
+ var im=document.getElementById('pvImg');im.src=t.querySelector('img').getAttribute('src');im.alt=n+' room, full size';
+ document.getElementById('pv-name').textContent=n;document.getElementById('pvDesc').textContent=t.dataset.desc;
+ pvRet=t;pv.showModal();document.getElementById('pvClose').focus()})});
+document.getElementById('pvClose').addEventListener('click',function(){pv.close()});
+pv.addEventListener('click',function(e){if(e.target===pv)pv.close()});
 pv.addEventListener('close',function(){if(pvRet&&pvRet.isConnected)pvRet.focus();pvRet=null});
-var ro=document.getElementById('roomOpen');if(ro)new MutationObserver(function(){var l=ro.getAttribute('aria-label')||'',f=l.replace('Explore Genesis','Start free');if(f!==l)ro.setAttribute('aria-label',f)}).observe(ro,{attributes:true,attributeFilter:['aria-label']});
-window.GenesisLanding={openComingSoon:openPrev};
 var biz=((window.VS||{}).config||{}).business||{},wa=String(biz.whatsapp||'').replace(/\D/g,''),em=String(biz.email||'').trim();
 if(wa||em)document.querySelectorAll('[data-early]').forEach(function(f){
   f.hidden=false;
@@ -1041,15 +1006,6 @@ var root=document.documentElement,rm=matchMedia('(prefers-reduced-motion: reduce
 /* tilt on beauty cards + light that follows the cursor on tiles */
 document.querySelectorAll('.bcard').forEach(function(c){if(co||rm)return;c.addEventListener('pointermove',function(e){var r=c.getBoundingClientRect();c.style.setProperty('--ry',((e.clientX-r.left)/r.width-.5)*10+'deg');c.style.setProperty('--rx',(.5-(e.clientY-r.top)/r.height)*8+'deg')});c.addEventListener('pointerleave',function(){c.style.setProperty('--ry','0deg');c.style.setProperty('--rx','0deg')})});
 document.querySelectorAll('.tile').forEach(function(t){t.addEventListener('pointermove',function(e){var r=t.getBoundingClientRect();t.style.setProperty('--mx',(e.clientX-r.left)+'px');t.style.setProperty('--my',(e.clientY-r.top)+'px')})});
-/* gold + rose sparkles drifting upward, brighter near the pointer */
-var cv=document.getElementById('sparks');if(!cv||rm||root.classList.contains('lite'))return;var g=cv.getContext('2d'),W,H,P=[],n=co?34:70,px=-1e3,py=-1e3,cols=['255,226,189','246,201,210','188,216,255'];
-function fit(){W=cv.width=innerWidth;H=cv.height=innerHeight}fit();addEventListener('resize',fit);
-addEventListener('pointermove',function(e){px=e.clientX;py=e.clientY},{passive:true});
-function mk(i){return{x:Math.random()*W,y:i?Math.random()*H:H+10,r:Math.random()*1.8+.5,v:Math.random()*.35+.12,p:Math.random()*6.28,c:cols[i%3]}}
-for(var i=0;i<n;i++)P.push(mk(i+1));
-(function loop(){requestAnimationFrame(loop);if(document.hidden)return;g.clearRect(0,0,W,H);
-P.forEach(function(s,i){s.y-=s.v;s.x+=Math.sin(s.p+=.012)*.25;if(s.y<-10)P[i]=mk(0);var d=Math.hypot(s.x-px,s.y-py),b=d<140?1.8-d/180:1,a=(.35+.35*Math.sin(s.p*3))*b;
-g.fillStyle='rgba('+s.c+','+Math.min(1,a)+')';g.shadowColor='rgba('+s.c+',.9)';g.shadowBlur=10;g.beginPath();g.arc(s.x,s.y,s.r*b,0,6.283);g.fill()})})();
 })();
 </script>
 <script>(function(){
@@ -1129,17 +1085,5 @@ function bellNote(f){if(state!=='play')return;var t=AC.currentTime,g=AC.createGa
 var nm=document.getElementById('hsName');if(nm&&window.MutationObserver){var names=['Spotlight wall','Midnight','Sunset','Soundstage','Gallery','Home studio'];
  new MutationObserver(function(){var k=names.indexOf(nm.textContent);if(k<0||k===roomK)return;roomK=k;bellNote(NOTES[k%NOTES.length])}).observe(nm,{childList:true,characterData:true,subtree:true})}
 })();</script>
-<script>(function(){
-/* studio demo: the room changes on a beat, the dock and the name follow; a real loop replaces it when #demoVideo has data-src */
-var d=document.getElementById('demo');if(!d)return;var rm=matchMedia('(prefers-reduced-motion: reduce)').matches;
-var v=document.getElementById('demoVideo');if(v&&v.dataset.src){v.src=v.dataset.src;d.classList.add('has-video');v.play&&v.play().catch(function(){})}
-var ims=[].slice.call(d.querySelectorAll('.demo-stage>img:not(.demo-cut)')),dk=[].slice.call(d.querySelectorAll('.demo-dock span')),nm=document.getElementById('demoName'),tm=document.getElementById('demoT'),
- names=['Spotlight wall','Sunset','Midnight','Gallery','Soundstage'],keys=['255,214,150','255,150,110','150,185,255','255,215,195','190,220,255'],k=0,on=false,t0=0;
-function go(i){k=i%ims.length;ims.forEach(function(x,j){x.classList.toggle('on',j===k)});dk.forEach(function(x,j){x.classList.toggle('on',j===k)});nm.textContent=names[k];d.style.setProperty('--dk',keys[k]);d.classList.remove('flash');void d.offsetWidth;d.classList.add('flash')}
-if('IntersectionObserver' in window)new IntersectionObserver(function(es){on=es[0].isIntersecting;if(on){ims.forEach(function(x){x.loading='eager'});if(!t0)t0=Date.now()}},{threshold:.25}).observe(d);
-setInterval(function(){if(!on||document.hidden)return;var s=Math.floor((Date.now()-t0)/1000);tm.textContent=('0'+Math.floor(s/60)).slice(-2)+':'+('0'+s%60).slice(-2)},1000);
-if(!rm)setInterval(function(){if(on&&!document.hidden&&!d.classList.contains('has-video'))go(k+1)},2600);
-})();</script>
-<script>/* The 3D scene starts only if the visitor is staying (see js/splash-route.js). */(function(){if(window.__gsRedirecting)return;var go=function(){var s=document.createElement('script');s.type='module';s.src='js/landing3d.js';document.body.appendChild(s)};window.__gsAfter?window.__gsAfter(go):go()})()</script>
 </body>
 </html>

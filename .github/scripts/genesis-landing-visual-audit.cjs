@@ -67,13 +67,6 @@ async function main() {
       const badAssets = assetResults.filter(item => item.status !== 200 || !item.type.includes('image'));
       assert(badAssets.length === 0, 'All ' + ASSETS.length + ' landing images return HTTP 200 as images', badAssets);
 
-      // The 3D stage settles on either "gl-ready" or the "nogl" image fallback.
-      let webglState = 'initializing';
-      for (let i = 0; i < 40 && webglState === 'initializing'; i++) {
-        webglState = await page.evaluate(() => document.documentElement.classList.contains('gl-ready') ? 'ready' : (document.documentElement.classList.contains('nogl') ? 'fallback' : 'initializing'));
-        if (webglState === 'initializing') await page.waitForTimeout(500);
-      }
-
       const closeImg = page.locator('#close .close-photo img');
       await closeImg.scrollIntoViewIfNeeded();
       await closeImg.evaluate(img => img.decode());
@@ -100,11 +93,9 @@ async function main() {
           closePhotoCover: !!img && getComputedStyle(img).objectFit === 'cover',
           closePhotoSrc: img && (img.currentSrc || img.src).split('/').pop(),
           noPlaceholders: !/STUDIO PREVIEW SLOT|Studio screenshot slot|lorem ipsum/i.test(text),
-          roomsStagePresent: !!document.querySelector('#rooms #stage'),
-          roomChips: document.querySelectorAll('#roomChips .chip').length,
+          roomTiles: document.querySelectorAll('#rooms .wall button').length,
         };
       });
-      layout.webglState = webglState;
       console.log('LAYOUT ' + viewport.name + ' ' + JSON.stringify(layout));
       fs.writeFileSync(path.join(OUT, 'layout-' + viewport.name + '.json'), JSON.stringify(layout, null, 2));
 
@@ -121,8 +112,7 @@ async function main() {
       assert(layout.noPlaceholders, 'No placeholder text left on the page', viewport.name);
       assert(layout.heroCtaBottom !== null && layout.heroCtaBottom <= layout.viewportHeight, 'The main button is on the first screen', { viewport: viewport.name, bottom: layout.heroCtaBottom, height: layout.viewportHeight });
       assert(layout.closePhotoLoaded && layout.closePhotoCover, 'Closing portrait loads and fills its frame', { viewport: viewport.name, file: layout.closePhotoSrc });
-      assert(layout.roomsStagePresent && layout.roomChips >= 4, 'Room stage and room buttons are present', { viewport: viewport.name, chips: layout.roomChips });
-      assert(layout.webglState !== 'initializing', '3D room stage or its image fallback is ready', { viewport: viewport.name, state: layout.webglState });
+      assert(layout.roomTiles >= 4, 'The room wall is present', { viewport: viewport.name, tiles: layout.roomTiles });
       assert(pageErrors.length === 0, 'No uncaught browser JavaScript errors', pageErrors);
 
       results.push({ viewport, layout, assetResults, pageErrors });

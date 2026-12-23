@@ -6,7 +6,7 @@
 
 // Bump on every deploy that touches js/*, css/*, or SHELL_ASSETS — this is
 // what forces an already-installed client to drop stale cached files.
-const SHELL_CACHE = 'genesis-shell-v403';
+const SHELL_CACHE = 'genesis-shell-v404';
 const RUNTIME_CACHE = 'genesis-runtime-v11';
 
 const SHELL_ASSETS = [
@@ -56,7 +56,7 @@ const SHELL_ASSETS = [
   'js/error-boundary.js', 'js/face-fit-core.js', 'js/first-run.js', 'js/genesis-design.js',
   'js/gesture-control.js', 'js/golive-core.js', 'js/golive.js', 'js/grade-core.js',
   'js/grade-ui.js', 'js/graphics.js', 'js/hand-gesture-core.js', 'js/icons.js',
-  'js/iris.js', 'js/landing.js', 'js/landing3d.js', 'vendor/three/three.module.min.js', 'js/legal.js', 'js/light-meter.js',
+  'js/iris.js', 'js/landing.js', 'js/legal.js', 'js/light-meter.js',
   'js/loader.js', 'js/looks.js', 'js/multisource-core.js', 'js/multisource.js',
   'js/nav.js', 'js/net-status.js', 'js/ort-loader.js', 'js/projects-page.js',
   'js/prompter-core.js', 'js/prompter-remote.js', 'js/providers/auth-provider.js', 'js/providers/captions-provider.js',
