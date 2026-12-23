@@ -41,7 +41,7 @@
               <div id="hxScenes" aria-hidden="true"></div>
               <span class="hx-live">Preview</span>
               <div class="hx-bar">
-                <div class="hx-selected"><small>Your room</small><b id="hxRoom" aria-live="polite">Podcast room</b></div>
+                <div class="hx-selected"><small>Your room</small><b id="hxRoom" aria-live="polite">Walnut Studio</b></div>
                 <a class="hx-rec" id="ctaStudio" href="studio.html?env=podcast-studio&amp;action=start"><i></i>Record</a>
               </div>
             </div>
@@ -57,7 +57,7 @@
               <span class="hx-big-copy"><b>Edit a video</b><small>Cut, caption, colour and finish</small></span><svg class="hx-arrow" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>
             </a>
             <a class="hx-big hx-big--image" href="image.html">
-              <span class="hx-art hx-art--image" aria-hidden="true"><img src="assets/landing/sunset.webp" alt="" loading="lazy"><img src="assets/landing/av-shades.webp" alt="" loading="lazy"></span>
+              <span class="hx-art hx-art--image" aria-hidden="true"><img src="assets/environments/broadcast-wall.jpg" alt="" loading="lazy"><img src="assets/environments/color-backdrop-studio.jpg" alt="" loading="lazy"></span>
               <span class="hx-big-copy"><b>Create an image <em class="hx-tagbeta">Beta</em></b><small>Turn an idea into a visual</small></span><svg class="hx-arrow" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>
             </a>
             <a class="hx-big hx-big--library" href="library.html">
@@ -135,11 +135,11 @@
       const show = (id) => {
         document.querySelectorAll('#hxScenes .hx-scene').forEach(s => s.classList.toggle('on', s.dataset.room === id));
         pickBar.querySelectorAll('.hx-pick').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.room === id)));
-        document.getElementById('hxRoom').textContent = ROOMS.find(r => r[0] === id)[1] + ' room';
+        document.getElementById('hxRoom').textContent = ROOMS.find(r => r[0] === id)[1];
         document.getElementById('ctaStudio').href = 'studio.html?env=' + id + '&action=start';
       };
       pickBar.addEventListener('click', e => { const b = e.target.closest('.hx-pick'); if (b) show(b.dataset.room); });
-      show('podcast');
+      show(ROOMS[0][0]);
 
       const recContainer = document.getElementById('recentRecordings');
       const homeUrls = [];

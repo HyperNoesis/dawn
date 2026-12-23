@@ -227,7 +227,7 @@ function boot() {
     return { pivot, g, hit, photo, photoMat, topLine, glare, reflection, a, lift: 0, s: 1 };
   });
   /* the presenter steps into whichever room is at the front, fading out while the ring turns */
-  const amaraTex = loader.load('assets/landing/cutout-amara.webp'); amaraTex.colorSpace = THREE.SRGBColorSpace;
+  const amaraTex = loader.load('assets/landing/person.webp'); amaraTex.colorSpace = THREE.SRGBColorSpace;
   const amaraMat = new THREE.MeshBasicMaterial({ map: amaraTex, transparent: true, opacity: 0, depthWrite: false, depthTest: false, toneMapped: false, fog: false });
   const AH = 2.35, amara = mesh(new THREE.PlaneGeometry(AH * 537 / 1096, AH), amaraMat, 0, .62 + AH / 2, 9.35, rooms); amara.renderOrder = 5;
   const amaraShadow = halo(0x000000, 1.6, 0, rooms); amaraShadow.material.blending = THREE.NormalBlending; amaraShadow.position.set(0, .7, 9.3); amaraShadow.scale.set(1.7, .35, 1);
