@@ -26,7 +26,6 @@ export class CompositePassthroughWebGPU {
   constructor(
     private readonly backend: WebGPUBackend,
     image: Tensor,
-    matte = false,   // GENESIS PATCH: show the .r channel as (r,r,r) = the alpha matte
   ) {
     const device = backend.device
 
@@ -40,12 +39,7 @@ export class CompositePassthroughWebGPU {
     new Uint32Array(ab, 0, 1)[0] = image.w
     device.queue.writeBuffer(this.uniformBuffer, 0, ab)
 
-    let src = backend.dtype === 'f16' ? compositePassthroughF16Src : compositePassthroughF32Src
-    if (matte) {
-      const patched = src.replace('image[i].rgb', 'image[i].rrr')
-      if (patched === src) throw new Error('matte presenter: WGSL patch point not found')
-      src = patched
-    }
+    const src = backend.dtype === 'f16' ? compositePassthroughF16Src : compositePassthroughF32Src
     const module = device.createShaderModule({ code: src })
 
     this.pipeline = device.createRenderPipeline({

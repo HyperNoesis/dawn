@@ -1,6 +1,6 @@
 // Genesis Direct: upstream Longpipe EffectsPipeline exactly as the official demo uses it (camera in, finished picture out).
 // Longpipe cuts out the person, places the background and outputs the picture in one GPU step; this page only shows it.
-import { EffectsPipeline } from '../vendor/longpipe/dist/longpipe-pipeline.js';
+import { EffectsPipeline } from '../vendor/longpipe/dist/longpipe-pipeline.js?v=41c6aeb';
 
 const $ = (id) => document.getElementById(id);
 const SCENES = [

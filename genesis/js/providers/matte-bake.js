@@ -11,7 +11,7 @@
 (function (root) {
   'use strict';
   const V = root.VS = root.VS || {};
-  const RUNTIME = 'vendor/longpipe/dist/longpipe-runtime.js?v=284d3c6-m1';
+  const RUNTIME = 'vendor/longpipe/dist/longpipe-runtime.js?v=41c6aeb';
   const MIN_LONG = 720, MAX_LONG = 1280;
 
   /** Pure. Matte size for a source: source aspect, longer side clamped to 720..1280, even numbers. */

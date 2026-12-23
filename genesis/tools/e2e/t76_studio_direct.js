@@ -1,5 +1,5 @@
 // CI GATE: studio.html on its DEFAULT route: Longpipe draws the whole picture inside Studio. Real Chromium (software GL),
-// fake camera, offline. Checks the live preview, a background change, recording, the switch to the cut-out route and back,
+// fake camera, offline. Checks the live preview, a background change, recording, that no setting leaves that route,
 // the diagnostics state and Stop/Start. Speed is printed, not judged.
 const http = require('http'), fs = require('fs'), path = require('path');
 const ROOT = path.resolve(__dirname, '..', '..'), FIX = path.join(__dirname, 'fixtures');
@@ -25,7 +25,7 @@ const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/jav
   const stats = () => page.evaluate(() => document.getElementById('stats').textContent);
   const state = () => page.evaluate(() => window.VS.diagState());
   const banner = () => page.evaluate(() => { const b = document.getElementById('degradeBanner'); return b.classList.contains('show') ? b.textContent : ''; });
-  const shot = () => page.locator('#canvas').screenshot();
+  const shot = () => page.locator('#previewFrame').screenshot();
   const live = async () => page.waitForFunction(() => /FPS: \d+/.test(document.getElementById('stats').textContent), null, { timeout: 180000 });
   const setEnv = (id) => page.evaluate((id) => { const s = document.getElementById('envSelect'); s.value = id; s.dispatchEvent(new Event('change', { bubbles: true })); }, id);
   await page.goto(base + '/studio.html'); await page.waitForSelector('#startBtn',{state:'attached'}); await page.evaluate(() => document.getElementById('startBtn').click());
@@ -52,9 +52,7 @@ const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/jav
   ok('recording saved', await page.evaluate(() => document.getElementById('recordingsList').querySelectorAll('a, video, button').length > 0));
   const toggle = (v) => page.evaluate((v) => { const s = document.getElementById('layoutModeSelect'); s.value = v; s.dispatchEvent(new Event('change', { bubbles: true })); }, v);
   await toggle('cutout'); await page.waitForTimeout(3000);
-  await page.waitForFunction(() => { const s = window.VS.diagState(); return s.longpipe && s.longpipe.route === 'matte' && s.longpipe.backend && s.maskSize; }, null, { timeout: 60000 });
-  const cutout = await state();
-  ok('cutout layout produces a Longpipe matte', cutout.longpipe && cutout.longpipe.route === 'matte' && !!cutout.longpipe.backend && !!cutout.longpipe.dtype && !!cutout.maskSize, cutout.longpipe);
+  ok('one cut-out path: a layout choice does not leave Longpipe direct', (await state()).longpipe.route === 'direct', (await state()).longpipe);
   await page.waitForFunction(() => [...document.querySelectorAll('#envSelect option')].some((o) => o.value === 'video:golden-shore'), null, { timeout: 30000 });
   await setEnv('video:golden-shore'); await page.waitForTimeout(5000);
   const movingRoom = await page.evaluate(() => { const c = window.VS.VideoRooms.frame('video:golden-shore'); return c && c.toDataURL(); });
@@ -62,7 +60,7 @@ const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/jav
   await page.waitForTimeout(1200);
   const movingRoomLater = await page.evaluate(() => { const c = window.VS.VideoRooms.frame('video:golden-shore'); return c && c.toDataURL(); });
   const secondVideoComposite = await shot();
-  ok('moving room advances behind the segmented subject', !!movingRoom && movingRoom !== movingRoomLater && !firstVideoComposite.equals(secondVideoComposite) && window.VS.diagState().longpipe.route === 'matte', { route: (await state()).longpipe.route });
+  ok('moving room advances behind the segmented subject', !!movingRoom && movingRoom !== movingRoomLater && !firstVideoComposite.equals(secondVideoComposite) && (await state()).longpipe.route === 'direct', { route: (await state()).longpipe.route });
   await toggle('default'); await page.waitForTimeout(500);
   await page.evaluate(() => document.getElementById('stopBtn').click()); await page.waitForTimeout(1500);
   await page.evaluate(() => { document.getElementById('stats').textContent = ''; document.getElementById('startBtn').click(); });

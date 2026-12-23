@@ -1,7 +1,7 @@
 # Vendored Longpipe runtime
 
 - Upstream: https://github.com/sb2702/longpipe (MIT, code and weights)
-- Pinned commit: `284d3c64d31f3307f58fba910b86bbc6d2e1c4b0` (package version 0.0.24)
+- Pinned commit: `41c6aebf4f9b542c958c1cf97d89e83cb79445ab` (package version 0.0.29)
 - Weights release: v0.0.5 (`https://cdn.longpipe.dev/models/v/0.0.5/`)
 - Licences: `LICENSE` (code), `WEIGHTS_LICENSE` (weights). Keep both with this folder.
   Training data provenance: https://longpipe.dev/docs/licensing (read before commercial release).
@@ -24,16 +24,11 @@ Re-copy the folders above from a new upstream commit, update the SHA here and in
 put Genesis changes in `entry.ts` or Genesis-owned modules.
 
 ## Deviations from the Task 1 spec
-- Upstream is 0.0.24, not 0.0.23. Pinned to the commit above instead of an npm version.
+- Upstream is 0.0.29, not 0.0.23. Pinned to the commit above instead of an npm version.
 - Pipeline/worker/audio ARE vendored now (Task 4 decision: reuse upstream's real renderer instead of re-implementing it).
 
-## Genesis patch: matte output (patches/0001-matte-output.patch)
-Upstream's EffectsPipeline cannot output the alpha matte (and with background 'none' the model does not run). Genesis
-needs the matte for its own scenes/effects, so `src/` carries one small patch (~34 lines, 8 files): a `CompositeMatte`
-presenter in the WebGL2 and WebGPU backends (passthrough shader with `.rgb`→`.rrr`), `{mode:'matte'}` in RenderOp,
-`{kind:'matte'}` backgrounds, and the input string `'matte'`. Alpha stays on the GPU. Re-apply after upgrading:
-`git apply genesis/vendor/longpipe/patches/0001-matte-output.patch`, then rebuild.
-This replaces the earlier "do not edit src/" rule for these files only.
+## No Genesis patches
+`src/` is upstream, unmodified. The matte output Genesis needed has been built in since upstream 0.0.29.
 
 ## Status
 - Longpipe is the single matting engine in the Genesis app (`js/providers/longpipe-provider.js`). The tier defaults to 'auto'.

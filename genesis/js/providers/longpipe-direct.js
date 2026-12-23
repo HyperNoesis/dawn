@@ -8,7 +8,7 @@
 (function (root) {
   'use strict';
   const V = root.VS = root.VS || {};
-  const PIPE_URL = 'vendor/longpipe/dist/longpipe-pipeline.js?v=284d3c6-m1';
+  const PIPE_URL = 'vendor/longpipe/dist/longpipe-pipeline.js?v=41c6aeb';
   const TRIM_TOP = {};   // same as render-core.js
 
   /** Pure. Why the cut-out route is needed, or null when Longpipe can draw the whole picture. */
@@ -99,8 +99,7 @@
         x.fillStyle = g; x.fillRect(r.sx, r.sy, r.sw, r.sh);
       }
     };
-    // A moving room is rebuilt many times a second, so paint only the part that is shown.
-    if (!o.moving || !o.crop) paint({ sx: 0, sy: 0, sw: o.vw, sh: o.vh });
+    paint({ sx: 0, sy: 0, sw: o.vw, sh: o.vh });
     if (o.crop) paint(o.crop);
     return createImageBitmap(c);
   }

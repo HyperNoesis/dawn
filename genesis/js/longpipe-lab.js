@@ -1,6 +1,6 @@
 // Longpipe lab. Mode A: stock upstream EffectsPipeline (blur). Mode B: the Genesis path (matte output + GPU alpha converter).
 // Same fps meter for both so the numbers are comparable. Every error is shown.
-import { EffectsPipeline, PRESETS } from '../vendor/longpipe/dist/longpipe-pipeline.js?v=284d3c6-m1';
+import { EffectsPipeline, PRESETS } from '../vendor/longpipe/dist/longpipe-pipeline.js?v=41c6aeb';
 
 const $ = (id) => document.getElementById(id);
 const log = (...a) => { $('log').textContent += '\n' + a.join(' '); $('log').scrollTop = 1e9; };

@@ -24,7 +24,7 @@
   'use strict';
   const V = root.VS = root.VS || {};
   // The service worker serves /vendor/ cache-first, so the build id in the query is what makes a rebuilt bundle reach phones. Bump it with every rebuild.
-  const PIPE_URL = 'vendor/longpipe/dist/longpipe-pipeline.js?v=284d3c6-m1';
+  const PIPE_URL = 'vendor/longpipe/dist/longpipe-pipeline.js?v=41c6aeb';
   const TIERS = ['auto', 'xs', 'small', 'medium', 'large', 'xl'];
   const OUT_W = 640, OUT_H = 360;        // matte resolution (long side); the app scales the mask to the scene
   const FRAME_TIMEOUT_MS = 2000;

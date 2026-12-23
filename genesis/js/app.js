@@ -1226,7 +1226,6 @@
     // v0.13: ask for 30 fps explicitly. A phone report showed 9 fps with only 39 ms of work per frame: the camera itself was
     // delivering ~9 fps because no frame rate was requested (many Android cameras default low or drop in dim light).
     const dims = { width: 1280, height: 720, frameRate: { ideal: 30 } };
-    if (tuned && tuned.cam) Object.assign(dims, tuned.cam); // camera mode found by the full test (resolution/resizeMode that really delivers more fps)
     // Explicit device pick (desktop dropdown) wins. Otherwise prefer facingMode —
     // Android/iOS enumerate cameras inconsistently, but facingMode is reliable and
     // gets a front-facing camera by default instead of whatever the OS lists first.
@@ -1373,10 +1372,7 @@
         st = vt.getSettings();
       }
       try { window.VS.LightMeter && window.VS.LightMeter.start(els.video, vt); } catch (e) {}
-      try {   // v0.49 Phase 1: after the light meter's first pass, test frame-rate/exposure controls in the background; keeps one only if real fps rises
-        const cc = window.VS.CameraControl, myStream = stream;
-        if (cc) setTimeout(() => { if (stream === myStream && running) cc.start({ track: vt, video: els.video, canRun: () => stream === myStream && running && !((recorder && recorder.state !== 'inactive') || liveActive) }); }, 2500);
-      } catch (e) {}
+      // The camera's own automatic exposure is left alone: forcing a short exposure darkened night pictures and hurt the cut-out.
       window.__camFps = st.frameRate ? Math.round(st.frameRate * 10) / 10 : null;
       window.__camSettings = (st.width || '?') + 'x' + (st.height || '?') + ' @' + (st.frameRate || '?') + ' fps';
     } catch (e) {}
@@ -2220,12 +2216,8 @@
     ]);
   };
   let lpRoute = null;
-  function wantedMatteReason() {
-    return window.VS.LongpipeDirect.matteReason({
-      sceneOn: !!(sceneState && sceneState.enabled), layout: els.layoutModeSelect && els.layoutModeSelect.value,
-      brush: maskState.correctionEnabled, abPreview: realismState.abPreview, grade: window.VS.lastGradeState,
-    });
-  }
+  // One cut-out path only: Longpipe draws the picture, as in its own demo. No setting may switch to another.
+  function wantedMatteReason() { return null; }
   function directBackground(crop) {
     const id = els.envSelect.value || '';
     const custom = envProvider.customImages.get(id) || null;

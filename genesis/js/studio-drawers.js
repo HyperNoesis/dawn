@@ -51,7 +51,7 @@
   if (!shell || !frame) return;
   const told = new Set();
   ['sceneToggle', 'sceneDeskOn', 'abPreviewToggle', 'correctionToggle', 'brushModeControl', 'brushSizeRange', 'layoutModeSelect',
-    'gradeList', 'gradeStrength', 'gradeExposure', 'gradeTemp', 'gradeTint', 'gradePhoto', 'gradeReset'].forEach((id) => {
+    'gradeList', 'gradeStrength', 'gradeExposure', 'gradeTemp', 'gradeTint', 'gradePhoto', 'gradeReset', 'smartLight', 'skinAmount'].forEach((id) => {
     const n = $(id); if (!n) return;
     const row = n.closest('label, .field') || n;
     row.inert = true; row.style.opacity = '.4';
