@@ -56,16 +56,19 @@
   /* The current frame of the selected room, or null when it is a still picture. Pauses the others. */
   function fit(p, aspect) {
     const src = p.canvas, own = src.width / src.height;
-    if (!aspect || aspect <= own * 1.25) return src;
+    if (!aspect || Math.max(own, aspect) / Math.min(own, aspect) <= 1.25) return src;
     const out = p.wide || (p.wide = document.createElement('canvas')), soft = p.soft || (p.soft = document.createElement('canvas'));
-    const h = src.height, w = Math.round(h * aspect);
+    const h = 832, w = Math.round(h * aspect);
     if (out.width !== w || out.height !== h) { out.width = w; out.height = h; }
     soft.width = 24; soft.height = Math.max(2, Math.round(24 / aspect));
-    const sh = 24 / own; soft.getContext('2d').drawImage(src, 0, (soft.height - sh) / 2, 24, sh);
+    const sk = Math.max(24 / src.width, soft.height / src.height);
+    soft.getContext('2d').drawImage(src, (24 - src.width * sk) / 2, (soft.height - src.height * sk) / 2, src.width * sk, src.height * sk);
     const g = out.getContext('2d');
     g.drawImage(soft, 0, 0, w, h);
     g.fillStyle = 'rgba(0,0,0,.3)'; g.fillRect(0, 0, w, h);
-    g.drawImage(src, Math.round((w - src.width) / 2), 0);
+    // at most 1.35 times "whole picture visible", never more than a full cover
+    const k = Math.min(Math.max(w / src.width, h / src.height), Math.min(w / src.width, h / src.height) * 1.35);
+    g.drawImage(src, (w - src.width * k) / 2, (h - src.height * k) / 2, src.width * k, src.height * k);
     return out;
   }
   function frame(id, aspect) {

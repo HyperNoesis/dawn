@@ -5,18 +5,14 @@
   const onlyMoving = mount.dataset.dynamicRooms === 'moving';
   const moving = [['abyss-throne', 'Abyss Throne'], ['world-atrium', 'World Atrium'], ['living-wave', 'Living Wave'], ['golden-shore', 'Golden Shore'], ['sunset-beach', 'Sunset Beach'], ['starlit-meadow', 'Starlit Meadow'], ['forest-suite', 'Forest Suite'], ['glowing-tide', 'Glowing Tide'], ['neon-grove', 'Neon Grove'], ['dream-arch', 'Dream Arch']]
     .map(([slug, name]) => ({ slug, name, id: 'video:' + slug, file: 'video-' + slug, live: true }));
-  // These four files are only a still picture zooming in and out. Shown as still rooms until real footage replaces them: then delete the name here.
-  const FAKE = ['abyss-throne', 'golden-shore', 'living-wave', 'world-atrium'];
-  const zooming = moving.filter((r) => FAKE.includes(r.slug)).map((r) => Object.assign(r, { live: false }));
-  zooming.forEach((r) => moving.splice(moving.indexOf(r), 1));
-  const stills = ((window.VS && window.VS.BUILT_IN_ENVIRONMENTS) || []).map((e) => ({ name: e.name, id: e.id, file: e.id })).concat(zooming);
+  const stills = ((window.VS && window.VS.BUILT_IN_ENVIRONMENTS) || []).map((e) => ({ name: e.name, id: e.id, file: e.id }));
   // Alternate moving and still so the first screen shows both.
   const mixed = []; for (let i = 0; i < Math.max(moving.length, stills.length); i++) { if (moving[i]) mixed.push(moving[i]); if (stills[i]) mixed.push(stills[i]); }
   const thumb = (r) => 'assets/environments/thumbs/' + r.file + '.jpg', full = (r) => 'assets/environments/' + r.file + '.jpg';
   const saver = () => !!(navigator.connection && navigator.connection.saveData);
 
   const css = document.createElement('style');
-  css.textContent = `.dy{margin:20px 0}.dy h2{margin:0 0 4px}.dy p{margin:0 0 12px;opacity:.7}.dy h3{margin:16px 0 8px}.dy-strip{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px;max-width:100%;min-width:0}.dy-card{position:relative;flex:0 0 min(58vw,230px);aspect-ratio:480/832;scroll-snap-align:start;border:0;padding:0!important;margin:0;border-radius:16px;overflow:hidden;background:#171a24;color:#fff;cursor:pointer}.dy-card img,.dy-card video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}.dy-card video{opacity:0;transition:opacity .3s}.dy-card span{position:absolute;inset:auto 0 0;z-index:1;padding:30px 12px 10px;text-align:left;font-weight:700;background:linear-gradient(transparent,rgba(0,0,0,.82))}.dy-card i{position:absolute;top:10px;left:10px;z-index:1;font:600 12px system-ui;background:#d6ad70;color:#17120a;border-radius:999px;padding:4px 9px}.dy-more{display:block;text-align:center;padding:12px;color:#d6ad70}.dy-view{border:0;padding:16px;width:100%;max-width:720px;height:100%;max-height:100%;box-sizing:border-box;background:#090b12;color:#fff}.dy-view[open]{display:flex;flex-direction:column;gap:10px}.dy-stage{flex:1;min-height:0;position:relative}.dy-stage img,.dy-stage video{position:absolute;inset:0;margin:auto;width:100%;height:100%;max-width:480px;max-height:832px;object-fit:contain}.dy-bar{display:flex;gap:8px;align-items:center}.dy-bar b{flex:1}.dy-bar button,.dy-try{border:1px solid #444;background:none;color:#fff;border-radius:14px;padding:12px 16px;font:inherit}.dy-try{background:#d6ad70;color:#17120a;border:0;text-align:center;text-decoration:none;font-weight:700}`;
+  css.textContent = `.dy{margin:20px 0}.dy h2{margin:0 0 4px}.dy p{margin:0 0 12px;opacity:.7}.dy h3{margin:16px 0 8px}.dy-strip{display:flex;align-items:center;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px;max-width:100%;min-width:0}.dy-card{position:relative;flex:0 0 min(58vw,230px);aspect-ratio:480/832;scroll-snap-align:start;border:0;padding:0!important;margin:0;border-radius:16px;overflow:hidden;background:#171a24;color:#fff;cursor:pointer}.dy-card img,.dy-card video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}.dy-card video{opacity:0;transition:opacity .3s}.dy-card span{position:absolute;inset:auto 0 0;z-index:1;padding:30px 12px 10px;text-align:left;font-weight:700;background:linear-gradient(transparent,rgba(0,0,0,.82))}.dy-card i{position:absolute;top:10px;left:10px;z-index:1;font:600 12px system-ui;background:#d6ad70;color:#17120a;border-radius:999px;padding:4px 9px}.dy-more{display:block;text-align:center;padding:12px;color:#d6ad70}.dy-view{border:0;padding:16px;width:100%;max-width:720px;height:100%;max-height:100%;box-sizing:border-box;background:#090b12;color:#fff}.dy-view[open]{display:flex;flex-direction:column;gap:10px}.dy-stage{flex:1;min-height:0;position:relative}.dy-stage img,.dy-stage video{position:absolute;inset:0;margin:auto;width:100%;height:100%;object-fit:contain}.dy-bar{display:flex;gap:8px;align-items:center}.dy-bar b{flex:1}.dy-bar button,.dy-try{border:1px solid #444;background:none;color:#fff;border-radius:14px;padding:12px 16px;font:inherit}.dy-try{background:#d6ad70;color:#17120a;border:0;text-align:center;text-decoration:none;font-weight:700}`;
   document.head.append(css);
 
   mount.className = 'dy';
@@ -42,11 +38,12 @@
     at = (i + list.length) % list.length; const r = list[at], img = new Image();
     img.src = full(r); img.alt = r.name; $('.dy-stage').replaceChildren(img);
     $('b').textContent = r.name; $('p').textContent = ''; $('.dy-try').href = 'studio.html?env=' + r.id;
-    $('[data-a=play]').hidden = !(r.live && saver());
-    if (r.live && !saver()) play(r);
+    $('[data-a=play]').hidden = true;
+    if (r.live) play(r);   // the tap that opened this is the request to play, data saver or not
   }
   view.addEventListener('click', (e) => {
     const a = e.target.dataset.a;
+    if (e.target.tagName === 'VIDEO') { if (e.target.paused) e.target.play().catch(() => {}); else e.target.pause(); return; }
     if (a === 'close') view.close(); else if (a === 'prev') show(at - 1); else if (a === 'next') show(at + 1); else if (a === 'play') play(list[at]);
   });
   view.addEventListener('close', () => $('.dy-stage').replaceChildren());
@@ -71,7 +68,7 @@
     rooms.forEach((r, i) => {
       const b = document.createElement('button'), img = new Image(), s = document.createElement('span');
       b.type = 'button'; b.className = 'dy-card'; b.room = r; img.loading = 'lazy'; img.alt = ''; img.src = r.live ? full(r) : thumb(r); s.textContent = r.name; b.append(img, s);
-      if (r.live) { const t = document.createElement('i'); t.textContent = 'Moving'; b.append(t); seen.observe(b); }
+      if (r.live) { img.onload = () => { const k = img.naturalWidth / img.naturalHeight; b.style.aspectRatio = k; b.style.flexBasis = 'min(' + Math.round(360 * k) + 'px, 86vw)'; }; const t = document.createElement('i'); t.textContent = 'Moving'; b.append(t); seen.observe(b); }
       b.onclick = () => { list = rooms; view.showModal(); show(i); };
       strip.append(b);
     });

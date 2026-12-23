@@ -5,7 +5,7 @@
   V.roomMedia = (slug) => {
     if (!urls.has(slug)) urls.set(slug, (async () => {
       const path = 'assets/videorooms/' + slug + '.mp4';
-      let store = null; try { store = await caches.open('genesis-room-media-v1'); } catch (e) {}
+      let store = null; try { store = await caches.open('genesis-room-media-v2'); } catch (e) {}
       let res = store && await store.match(path);
       if (!res) {
         res = await fetch(path);
