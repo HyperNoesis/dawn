@@ -169,7 +169,11 @@
     _onError(e) {
       const msg = '[' + (e && e.type) + (e && e.fatal ? ' FATAL' : '') + '] ' + ((e && e.message) || '');
       this.errors.push(msg); if (this.errors.length > 20) this.errors.shift();
-      if (e && (e.fatal || /no-backend|weights|model/i.test(String(e.type)))) this.fatal = new Error('Longpipe failed: ' + msg);
+      // When the GPU or worker drops, upstream shows the raw camera while it recovers. Hide it and restart instead: the room is private.
+      // ('destroyed' is our own stop, not a failure.)
+      const lost = e && /backend-lost|worker-crash/.test(String(e.type)) && !/destroyed/i.test(String(e.message));
+      if (lost && this.video) this.video.style.setProperty('visibility', 'hidden', 'important');
+      if (e && (lost || e.fatal || /no-backend|weights|model/i.test(String(e.type)))) this.fatal = new Error('Longpipe failed: ' + msg);
     }
     /** Resolves true on the next finished picture, false if the pipeline was stopped; throws on failure or stall. */
     nextFrame(timeoutMs) {
