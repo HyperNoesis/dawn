@@ -10,7 +10,7 @@ for (const bg of ['wb-1', 'wb-2']) for (const fg of ['tx', 'tx-2', 'tx-3', 'key'
 need('wb-input', 'wb-1', 3); need('wb-input', 'wb-2', 3);
 need('on-key', 'key', 4.5); need('on-destroy', 'destroy', 4.5);
 for (const f of ['pro', 'pro-hover', 'pro-press', 'c-video', 'c-image', 'c-audio', 'c-text', 'c-effect', 'c-sticker', 'c-adjust']) need('#FFFFFF', f, 4.5);
-for (const p of ['studio', 'editor-pro', 'mix', 'call', 'cam', 'remote', 'direct', 'record', 'take']) {
+for (const p of ['studio', 'editor-pro', 'mix', 'call', 'cam', 'remote', 'direct', 'take']) {
   const h = read(p + '.html');
   assert(/<html[^>]*data-surface="workbench"/.test(h), p + ': not marked as workbench');
   assert(h.includes('css/tokens.css') || h.includes('css/atelier-workspace.css'), p + ': tokens not loaded');

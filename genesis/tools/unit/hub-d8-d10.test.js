@@ -23,7 +23,7 @@ for (const [name, sel, bgs] of [['light', ':root[data-theme="light"]{', ['a-shel
 assert(/--a-r-chip:6px; --a-r-control:6px; --a-r-panel:10px; --a-r-sheet:16px/.test(tok), 'hub radii are 6/6/10/16');
 
 // 2. Lint gate 1 on the D8 to D10 files (no gradients, radii on scale, 12 px floor, no stray hex).
-const files = ['library.html', 'projects.html', 'subscription.html', 'profile.html', 'direct.html', 'record.html', 'cam.html', 'remote.html', 'take.html',
+const files = ['library.html', 'projects.html', 'subscription.html', 'profile.html', 'direct.html', 'cam.html', 'remote.html', 'take.html',
   'css/hub-v3.css', 'css/camera-v3.css', 'css/system-v3.css', 'css/atelier-screens.css', 'js/library-page.js', 'js/system-ui.js', 'js/first-run.js'];
 const okRad = /^(var\([^)]*\)|0|6px|10px|16px|50%|999px|100%|inherit)(\s+(var\([^)]*\)|0|6px|10px|16px))*$/;
 const hexOk = new Set(['css/hub-v3.css', 'css/system-v3.css']);                 // token-level files
