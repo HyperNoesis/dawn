@@ -5,6 +5,21 @@
   const V = root.VS = root.VS || {}, DB = 'genesis-video-rooms', MAX = 60 * 1024 * 1024;
   const players = new Map();
   let host = null;
+  const BUILTIN = [['golden-shore', 'Golden Shore (moving)'], ['living-wave', 'Living Wave (moving)'], ['world-atrium', 'World Atrium (moving)']];
+
+  /* Shipped rooms show their picture at once; the video is fetched only when the room is chosen. */
+  function builtin(slug, name) {
+    return new Promise((res) => {
+      const img = new Image(), id = 'video:' + slug;
+      img.onload = () => {
+        const v = document.createElement('video'), c = document.createElement('canvas');
+        v.muted = true; v.loop = true; v.playsInline = true; v.preload = 'none'; v.src = 'assets/videorooms/' + slug + '.mp4';
+        c.width = img.naturalWidth; c.height = img.naturalHeight; c.getContext('2d').drawImage(img, 0, 0);
+        players.set(id, { video: v, canvas: c }); host.add(id, img, name); res();
+      };
+      img.onerror = () => res(); img.src = 'assets/environments/video-' + slug + '.jpg';
+    });
+  }
 
   const open = () => new Promise((res, rej) => {
     const q = indexedDB.open(DB, 1);
@@ -69,8 +84,9 @@
   async function init(h, anchor) {
     host = h;
     if (anchor) addButton(anchor);
+    for (const [slug, name] of BUILTIN) await builtin(slug, name);
     let rows = [];
-    try { rows = await tx('readonly', (s) => s.getAll()); } catch (e) { return; }
+    try { rows = await tx('readonly', (s) => s.getAll()); } catch (e) { rows = []; }
     for (const row of rows) await prepare(row).catch(() => {});
     let last = null; try { last = localStorage.getItem('vs_last_env'); } catch (e) {}
     if (last && players.has(last)) host.select(last);

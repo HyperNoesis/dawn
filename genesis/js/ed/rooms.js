@@ -6,7 +6,8 @@
     ['moody-blue-backdrop', 'Ocean Lounge'], 
     ['podcast-studio', 'Walnut Studio'], ['corporate-office', 'City Penthouse'], ['newsroom', 'World News'], ['classroom', 'Grand Library'], ['outdoor', 'Island Beach'],
     ['interview-studio', 'Summit Lounge'], ['concrete-studio', 'Star Cockpit'], ['broadcast-wall', 'Ancient Forest'],
-    ['brick-podcast-room', 'Spaceship Deck'], ['color-backdrop-studio', 'Desert Night'], ['gear-room', 'Beach House']
+    ['brick-podcast-room', 'Spaceship Deck'], ['color-backdrop-studio', 'Desert Night'], ['gear-room', 'Beach House'],
+    ['video-golden-shore', 'Golden Shore'], ['video-living-wave', 'Living Wave'], ['video-world-atrium', 'World Atrium']
   ].map((r) => ({ id: r[0], name: r[1], image: 'assets/environments/' + r[0] + '.jpg' }));
   let libP = null;
   function load() {
