@@ -2225,7 +2225,7 @@
     const o = { id, custom, colors: meta && meta.colors, vw: videoNativeW, vh: videoNativeH, crop };
     // A video room changes every tick: hand over its current frame, up to about 12 a second.
     const moving = window.VS.VideoRooms && window.VS.VideoRooms.has(id);
-    if (moving) { o.custom = window.VS.VideoRooms.frame(id); o.moving = true; }
+    if (moving) { o.custom = window.VS.VideoRooms.frame(id, outW / outH); o.moving = true; }
     return { gap: moving ? 100 : 250, key: [id, o.vw, o.vh, crop.sx, crop.sy, crop.sw, crop.sh, moving ? Math.floor(performance.now() / 80) : 0].map((v) => typeof v === 'number' ? Math.round(v) : v).join('|'), build: () => window.VS.LongpipeDirect.buildBackground(o) };
   }
   function sendLiveOverlays() {

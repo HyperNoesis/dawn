@@ -12,13 +12,13 @@
   const saver = () => !!(navigator.connection && navigator.connection.saveData);
 
   const css = document.createElement('style');
-  css.textContent = `.dy{margin:20px 0}.dy h2{margin:0 0 4px}.dy p{margin:0 0 12px;opacity:.7}.dy-tabs{display:flex;gap:8px;margin-bottom:12px;overflow-x:auto}.dy-tabs button{border:1px solid rgba(214,173,112,.4);background:none;color:inherit;border-radius:99px;padding:8px 14px;font:inherit;white-space:nowrap}.dy-tabs button[aria-pressed=true]{background:#d6ad70!important;color:#17120a!important}.dy-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.dy-card{position:relative;aspect-ratio:3/4;border:0;padding:0!important;margin:0;border-radius:18px;overflow:hidden;background:#171a24;color:#fff;cursor:pointer}.dy-card:first-child{grid-column:1/-1;aspect-ratio:4/3}.dy-card img{width:100%;height:100%;object-fit:cover;display:block}.dy-card span{position:absolute;inset:auto 0 0;padding:30px 12px 10px;text-align:left;font-weight:700;background:linear-gradient(transparent,rgba(0,0,0,.82))}.dy-card i{position:absolute;top:10px;left:10px;font:600 11px system-ui;background:#d6ad70;color:#17120a;border-radius:99px;padding:4px 9px}.dy-more{display:block;text-align:center;padding:12px;color:#d6ad70}.dy-view{border:0;padding:16px;width:100%;max-width:720px;height:100%;max-height:100%;box-sizing:border-box;background:#090b12;color:#fff}.dy-view[open]{display:flex;flex-direction:column;gap:10px}.dy-stage{flex:1;min-height:0;position:relative}.dy-stage img,.dy-stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}.dy-bar{display:flex;gap:8px;align-items:center}.dy-bar b{flex:1}.dy-bar button,.dy-try{border:1px solid #444;background:none;color:#fff;border-radius:14px;padding:12px 16px;font:inherit}.dy-try{background:#d6ad70;color:#17120a;border:0;text-align:center;text-decoration:none;font-weight:700}`;
+  css.textContent = `.dy{margin:20px 0}.dy h2{margin:0 0 4px}.dy p{margin:0 0 12px;opacity:.7}.dy h3{margin:16px 0 8px}.dy-strip{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px;max-width:100%;min-width:0}.dy-card{position:relative;flex:0 0 min(58vw,230px);aspect-ratio:480/832;scroll-snap-align:start;border:0;padding:0!important;margin:0;border-radius:16px;overflow:hidden;background:#171a24;color:#fff;cursor:pointer}.dy-card img,.dy-card video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}.dy-card video{opacity:0;transition:opacity .3s}.dy-card span{position:absolute;inset:auto 0 0;z-index:1;padding:30px 12px 10px;text-align:left;font-weight:700;background:linear-gradient(transparent,rgba(0,0,0,.82))}.dy-card i{position:absolute;top:10px;left:10px;z-index:1;font:600 12px system-ui;background:#d6ad70;color:#17120a;border-radius:999px;padding:4px 9px}.dy-more{display:block;text-align:center;padding:12px;color:#d6ad70}.dy-view{border:0;padding:16px;width:100%;max-width:720px;height:100%;max-height:100%;box-sizing:border-box;background:#090b12;color:#fff}.dy-view[open]{display:flex;flex-direction:column;gap:10px}.dy-stage{flex:1;min-height:0;position:relative}.dy-stage img,.dy-stage video{position:absolute;inset:0;margin:auto;width:100%;height:100%;max-width:480px;max-height:832px;object-fit:contain}.dy-bar{display:flex;gap:8px;align-items:center}.dy-bar b{flex:1}.dy-bar button,.dy-try{border:1px solid #444;background:none;color:#fff;border-radius:14px;padding:12px 16px;font:inherit}.dy-try{background:#d6ad70;color:#17120a;border:0;text-align:center;text-decoration:none;font-weight:700}`;
   document.head.append(css);
 
   mount.className = 'dy';
-  mount.innerHTML = `<h2>${onlyMoving ? 'Dynamic images' : 'Environments'}</h2><p>${onlyMoving ? 'Rooms that move behind you' : 'Step into any room. Tap to preview.'}</p>` +
-    (onlyMoving ? '' : '<div class="dy-tabs"></div>') + '<div class="dy-grid"></div>' + (onlyMoving ? '' : '<a class="dy-more" href="environments.html">See all environments</a>');
-  const grid = mount.querySelector('.dy-grid'), view = document.createElement('dialog');
+  mount.innerHTML = `<h2>${onlyMoving ? 'Dynamic images' : 'Environments'}</h2><p>${onlyMoving ? 'Rooms that move behind you' : 'Step into any room. Tap to preview.'}</p><div class="dy-strip" data-k="moving" aria-label="Moving rooms"></div>` +
+    (onlyMoving ? '' : '<h3>Still rooms</h3><div class="dy-strip" data-k="still" aria-label="Still rooms"></div><a class="dy-more" href="environments.html">See all environments</a>');
+  const view = document.createElement('dialog');
   view.className = 'dy-view';
   view.innerHTML = '<div class="dy-bar"><b></b><button type="button" data-a="close">Close</button></div><div class="dy-stage"></div><p role="status"></p><div class="dy-bar"><button type="button" data-a="prev">Previous</button><button type="button" data-a="play" hidden>Play motion</button><button type="button" data-a="next">Next</button></div><a class="dy-try">Try in Studio</a>';
   document.body.append(view);
@@ -47,20 +47,38 @@
   });
   view.addEventListener('close', () => $('.dy-stage').replaceChildren());
 
-  function render(tab) {
-    list = onlyMoving || tab === 'moving' ? moving : tab === 'still' ? stills : mixed;
-    grid.replaceChildren(...list.slice(0, onlyMoving || tab === 'moving' ? list.length : 5).map((r, i) => {
+  /* Moving cards play by themselves while on screen, at their own shape so they are never cropped or blown up. */
+  const still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const seen = new IntersectionObserver((entries) => entries.forEach(async (en) => {
+    const b = en.target, r = b.room; b.on = en.isIntersecting;
+    let v = b.querySelector('video');
+    if (!b.on) { if (v) { v.removeAttribute('src'); v.load(); v.remove(); } return; }
+    if (v || b.busy || saver() || still) return;
+    b.busy = true;
+    try {
+      const url = await window.VS.roomMedia(r.slug);
+      if (b.on) { v = document.createElement('video'); v.muted = v.loop = v.playsInline = v.autoplay = true; v.onplaying = () => { v.style.opacity = 1; }; v.src = url; b.querySelector('img').after(v); v.play().catch(() => {}); }
+    } catch (e) { /* the still picture stays */ }
+    b.busy = false;
+  }), { threshold: 0.35 });
+
+  mount.querySelectorAll('.dy-strip').forEach((strip) => {
+    const rooms = strip.dataset.k === 'moving' ? moving : stills;
+    rooms.forEach((r, i) => {
       const b = document.createElement('button'), img = new Image(), s = document.createElement('span');
-      b.type = 'button'; b.className = 'dy-card'; img.loading = 'lazy'; img.alt = ''; img.src = thumb(r); s.textContent = r.name; b.append(img, s);
-      if (r.live) { const t = document.createElement('i'); t.textContent = 'Moving'; b.append(t); }
-      b.onclick = () => { view.showModal(); show(i); };
-      return b;
-    }));
-    mount.querySelectorAll('.dy-tabs button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.t === tab));
-  }
-  const tabs = mount.querySelector('.dy-tabs');
-  if (tabs) [['all', 'All'], ['moving', 'Dynamic images'], ['still', 'Still']].forEach(([t, label]) => {
-    const b = document.createElement('button'); b.type = 'button'; b.dataset.t = t; b.textContent = label; b.onclick = () => render(t); tabs.append(b);
+      b.type = 'button'; b.className = 'dy-card'; b.room = r; img.loading = 'lazy'; img.alt = ''; img.src = r.live ? full(r) : thumb(r); s.textContent = r.name; b.append(img, s);
+      if (r.live) { const t = document.createElement('i'); t.textContent = 'Moving'; b.append(t); seen.observe(b); }
+      b.onclick = () => { list = rooms; view.showModal(); show(i); };
+      strip.append(b);
+    });
+    // Slides along by itself; stops for good once the person touches it.
+    let touched = still;
+    ['pointerdown', 'wheel', 'focusin'].forEach((n) => strip.addEventListener(n, () => { touched = true; }, { passive: true }));
+    setInterval(() => {
+      const card = strip.firstElementChild, box = strip.getBoundingClientRect();
+      if (touched || !card || view.open || document.hidden || box.bottom < 0 || box.top > innerHeight) return;
+      const end = strip.scrollLeft + strip.clientWidth >= strip.scrollWidth - 4;
+      strip.scrollTo({ left: end ? 0 : strip.scrollLeft + card.offsetWidth + 10, behavior: 'smooth' });
+    }, 3500);
   });
-  render('all');
 })();
