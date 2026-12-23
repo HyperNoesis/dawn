@@ -6,27 +6,9 @@
 (function (root) {
   const VS = root.VS = root.VS || {};
 
-  // Model registry. `runner:null` = measured and NOT enabled (see docs/PROMPT2_REPORT.md). Licences verified on the official repos (Oct 30 2026).
-  const MODELS = {
-    'modnet-hq': { id: 'modnet-hq', name: 'MODNet, high quality (offline)', licence: 'Apache-2.0', licenceUrl: 'https://github.com/ZHKKKe/MODNet/blob/master/LICENSE',
-      url: 'models/modnet.onnx', bytes: 13066403, sha256: '8ab20e3ff799e90f71fad2d6dc1f4e3b0dc7b18c1a9b7f545f358b095e4d4940', longEdge: 512, runner: 'modnet-worker', minMemoryGb: 0, needsWebGpu: false },
-    'birefnet-tiny': { id: 'birefnet-tiny', name: 'BiRefNet swin-tiny (1024 px)', licence: 'MIT', licenceUrl: 'https://github.com/ZhengPeng7/BiRefNet/blob/main/LICENSE',
-      url: 'https://github.com/ZhengPeng7/BiRefNet/releases/download/v1/BiRefNet-general-bb_swin_v1_tiny-epoch_232.onnx', bytes: 224005088,
-      sha256: '5600024376f572a557870a5eb0afb1e5961636bef4e1e22132025467d0f03333', longEdge: 1024, runner: null, minMemoryGb: 8, needsWebGpu: true,
-      note: 'Not enabled: a 1024x1024 pass was killed by the OS on a 4 GB machine (onnxruntime CPU), so it cannot be offered on phones. Needs a WebGPU desktop test first.' },
-    'ben2-base': { id: 'ben2-base', name: 'BEN2 base', licence: 'MIT', licenceUrl: 'https://github.com/PramaLLC/BEN2/blob/main/LICENSE',
-      url: 'https://huggingface.co/PramaLLC/BEN2/resolve/main/BEN2_Base.onnx', bytes: 0, sha256: '', longEdge: 1024, runner: null, minMemoryGb: 8, needsWebGpu: true,
-      note: 'Not measured: the ONNX file is hosted on Hugging Face, which the build sandbox cannot reach.' },
-    // After-recording full route: PP-MattingV2 + EdgeTAM + edge-band refinement, with no live time limit.
-    'ultramatte-full': { id: 'ultramatte-full', name: 'UltraMatte Full (after recording, slow)', licence: 'Apache-2.0', licenceUrl: 'https://github.com/PaddlePaddle/PaddleSeg/blob/release/2.9/LICENSE',
-      url: '', bytes: 0, sha256: '', longEdge: 512, runner: 'ultramatte-full', optIn: true, minMemoryGb: 2, needsWebGpu: false, note: 'Beta. Not yet measured on phones.' },
-    // v0.94: opt-in export engine (Apache-2.0). Never the default and never offered unless the caller passes sig.ppmatting (flags.json ppmattingBeta).
-    // Its weights are fetched and SHA-256 verified by VS.ModelStore (models/registry.json 'ppmatting-hrnet'), not by Enhance's own ModelStore.
-    'ppmatting-hrnet-hq': { id: 'ppmatting-hrnet-hq', registryId: 'ppmatting-hrnet', name: 'PP-Matting HRNet (offline export, beta)', licence: 'Apache-2.0', licenceUrl: 'https://github.com/PaddlePaddle/PaddleSeg/blob/release/2.9/LICENSE',
-      url: 'models/ppmatting_v1.onnx', bytes: 98335400, sha256: '24639937f579f1cc06d3b1206c5305f8bb93db6951de30da475f880d72e0a4f4', longEdge: 512, runner: 'ppmatting-export', optIn: true, minMemoryGb: 2, needsWebGpu: false,
-      note: 'Beta. The network sees at most 512 px on the short side and is heavier than MODNet (about 1.6 s per frame on a 2-core CPU in the build sandbox). Not measured on phones.' },
-  };
-  const DEFAULT_MODEL = 'modnet-hq';
+  // One engine: Longpipe (MIT). Weights ship with the site in models/longpipe/.
+  const MODELS = { longpipe: { id: 'longpipe', name: 'Longpipe', licence: 'MIT', licenceUrl: 'https://github.com/sb2702/longpipe/blob/main/LICENSE', runner: 'longpipe' } };
+  const DEFAULT_MODEL = 'longpipe';
 
   /** Which engines may be OFFERED on this device. Pure: pass {deviceMemory, webgpu, ppmatting}. Opt-in engines need their own switch. */
   function availableModels(sig) {

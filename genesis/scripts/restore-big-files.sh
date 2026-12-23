@@ -9,19 +9,4 @@ mkdir -p models vendor/ort
 [ -f vendor/ort/ort-wasm-simd-threaded.wasm ] || curl -fL --retry 3 -o vendor/ort/ort-wasm-simd-threaded.wasm "$B/vendor/ort/ort-wasm-simd-threaded.wasm"
 # WebGPU runtime (onnxruntime-web 1.25.1 uses the asyncify build; the old jsep build has no webgpuInit)
 [ -f vendor/ort/ort-wasm-simd-threaded.asyncify.wasm ] || curl -fL --retry 3 -o vendor/ort/ort-wasm-simd-threaded.asyncify.wasm https://cdn.jsdelivr.net/npm/onnxruntime-web@1.25.1/dist/ort-wasm-simd-threaded.asyncify.wasm
-T=$(mktemp -d)
-if [ ! -f models/modnet.onnx ]; then
-  curl -fL --retry 3 -o "$T/modnet.onnx" "$B/models/modnet.onnx"
-fi
-if [ ! -f models/rvm_mobilenetv3_fp32.onnx ]; then
-  curl -fL --retry 3 -o "$T/rvm_mobilenetv3_fp32.onnx" "$B/models/rvm_mobilenetv3_fp32.onnx" || curl -fL --retry 3 -o "$T/rvm_mobilenetv3_fp32.onnx" https://github.com/PeterL1n/RobustVideoMatting/releases/download/v1.0.0/rvm_mobilenetv3_fp32.onnx
-fi
-for f in modnet.onnx rvm_mobilenetv3_fp32.onnx; do
-  [ -f "$T/$f" ] || continue
-  want=$(grep " $f\$" BIG_FILES_ORIGINAL.sha256 | cut -d' ' -f1); got=$(sha256sum "$T/$f" | cut -d' ' -f1)
-  [ "$want" = "$got" ] || { echo "ORIGINAL $f hash mismatch (got $got) - not used"; exit 1; }
-  python3 -c "import onnx" 2>/dev/null || pip install --break-system-packages -q onnx
-  python3 tools/model-pack/pack_fp16.py "$T/$f" "models/$f"
-done
-rm -rf "$T"
 sha256sum -c BIG_FILES.sha256 || echo "NOTE: a re-packed model can differ byte-for-byte (different onnx version). It is numerically the same; if js/enhance-core.js rejects it, copy the new sha256 into that file."

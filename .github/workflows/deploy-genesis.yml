@@ -25,8 +25,8 @@ jobs:
         run: |
           cd genesis
           sh scripts/build-site.sh
-          test -f www/studio.html && test -f www/models/modnet.onnx
-          test -f www/vendor/ort/ort-wasm-simd-threaded.asyncify.wasm && test -f www/js/providers/hybrid-provider.js
+          test -f www/studio.html && test -f www/models/longpipe/model_xs.f16.bin
+          test -f www/vendor/ort/ort-wasm-simd-threaded.asyncify.wasm && test -f www/js/providers/longpipe-direct.js
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
@@ -42,7 +42,7 @@ jobs:
           sleep 25
           B=https://hypernoesis.github.io/dawn
           bad=0
-          for p in "" studio.html index.html sw.js manifest.json models/modnet.onnx models/ppmatting_v2.onnx js/app.js js/providers/hybrid-provider.js vendor/ort/ort-wasm-simd-threaded.asyncify.wasm; do
+          for p in "" studio.html index.html sw.js manifest.json models/longpipe/model_xs.f16.bin js/app.js js/providers/longpipe-direct.js vendor/ort/ort-wasm-simd-threaded.asyncify.wasm; do
             code=$(curl -s -o /dev/null -L -w '%{http_code} %{size_download}B %{content_type}' "$B/$p")
             echo "::notice title=live check::/dawn/$p -> $code"
             case "$code" in 200*) ;; *) bad=1;; esac

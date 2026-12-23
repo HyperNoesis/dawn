@@ -42,7 +42,7 @@
     async clear(job, n) { for (let i = 0; i < n; i++) await this.tx('masks', 'readwrite', (s) => s.delete(job + ':' + i)); await this.tx('jobs', 'readwrite', (s) => s.delete(job)); },
   };
 
-  function supported() { return typeof VideoEncoder !== 'undefined' && typeof VideoFrame !== 'undefined' && !!window.WebMMuxer && !!VS.createRenderCore && !!VS.MODNetWorkerProvider; }
+  function supported() { return typeof VideoEncoder !== 'undefined' && typeof VideoFrame !== 'undefined' && !!window.WebMMuxer && !!VS.createRenderCore && !!VS.MatteBake; }
 
   /**
    * @param {{blob:Blob, jobId?:string, envId:string, states?:object, fps?:number, model?:string, onProgress?:(p:{phase:string,done:number,total:number})=>void, signal?:AbortSignal, bitrate?:number, keepJob?:boolean}} o
@@ -52,9 +52,6 @@
     if (!supported()) throw new Error('This browser cannot do Enhance (needs WebCodecs: use current Chrome or Edge).');
     const model = C.MODELS[o.model || C.DEFAULT_MODEL]; if (!model || !model.runner) throw new Error('This enhance engine is not enabled: ' + (model && model.note));
     const prog = (phase, done, total) => { try { o.onProgress && o.onProgress({ phase, done, total }); } catch (e) {} };
-    const viaPP = model.runner === 'ppmatting-export';   // v0.94 opt-in engine: weights are fetched + SHA-256 verified by VS.ModelStore inside VS.PPMattingExport.create
-    const viaUM = model.runner === 'ultramatte-full';
-    if (!viaPP && !viaUM) await ModelStore.ensure(model.id, { signal: o.signal, onProgress: (f) => prog('model', Math.round(f * 100), 100) });
     // 1. open the raw clip
     const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'auto'; const url = URL.createObjectURL(o.blob); v.src = url;
     try {
@@ -62,29 +59,12 @@
       if (!isFinite(v.duration)) { v.currentTime = 1e101; await new Promise((r) => v.addEventListener('timeupdate', r, { once: true })); v.currentTime = 0; await once(v, 'seeked'); }   // MediaRecorder files have no duration
       const W = v.videoWidth & ~1, H = v.videoHeight & ~1, plan = C.plan(v.duration, o.fps || 15), N = plan.frames, jobId = o.jobId || ('job-' + (o.blob.size || 0) + '-' + N + '-' + model.id);
       const seekTo = async (i) => { v.currentTime = Math.min(v.duration - 0.001, (i + 0.5) / plan.fps); await once(v, 'seeked'); };
-      // 2. pass 1 - matte every frame with MODNet at the enhance size (resumable)
-      let seg;
-      const stats = { frames: 0, refinedTiles: 0, trackedFrames: 0 };
-      if (viaUM) {
-        await VS.loadScript('js/providers/matte-engines.js');
-        const loaded = await VS.MatteEngines.loadEngine('genesis-hybrid-tam');
-        if (!loaded.ok) throw new Error('UltraMatte files did not load');
-        const base = new VS.GenesisHybridProvider(); base.offline = true;
-        const um = VS.EdgeTAMGate.create(base, { refreshEvery: 4, blocking: true });
-        um.onProgress = (f) => prog('model', Math.round((f || 0) * 100), 100);
-        await um.initialize('quality', { threads: 1 }); um.longEdge = model.longEdge;
-        if (um.edgetam.status !== 'ready') throw new Error('The tracker could not start: ' + um.edgetam.error);
-        const fc = document.createElement('canvas'); fc.width = W; fc.height = H; fc.__vsSegmentationFrame = true; Object.defineProperties(fc, { videoWidth: { value: W }, videoHeight: { value: H }, readyState: { value: 4 } }); const fx = fc.getContext('2d');
-        seg = { async segment(src) { fx.drawImage(src, 0, 0, W, H); const r = await um.segment(fc); if (base.hy.off) throw new Error('Edge refinement failed: ' + base.hy.lastError); stats.frames++; stats.refinedTiles += base.hy.refined || 0; if (base.hy.tracked) stats.trackedFrames++; return r; }, dispose() { um.dispose(); } };
-      } else if (viaPP) {   // adapter: same {segment(v) -> {segmentationMask: canvas with the matte in its alpha}} shape as the MODNet provider, at the network's fixed size
-        if (!VS.PPMattingExport) await VS.loadScript('js/providers/ppmatting-export.js');
-        const ex = await VS.PPMattingExport.create({ model: model.registryId, onProgress: (f) => prog('model', Math.round(f * 100), 100) });
-        const mcv = document.createElement('canvas'), mcx = mcv.getContext('2d');
-        seg = { async segment(src) { const r = await ex.matte(src, { maxShort: 512 }); const nw = r.netSize[0], nh = r.netSize[1]; mcv.width = nw; mcv.height = nh; const im = mcx.createImageData(nw, nh); for (let k = 0; k < r.netAlpha.length; k++) { im.data[k * 4] = im.data[k * 4 + 1] = im.data[k * 4 + 2] = 255; im.data[k * 4 + 3] = r.netAlpha[k]; } mcx.putImageData(im, 0, 0); return { segmentationMask: mcv }; }, dispose() { ex.dispose(); } };
-      } else {
-              seg = new VS.MODNetWorkerProvider(); seg.useRoi = false;   // v0.88: Enhance needs every frame's mask at ONE fixed size; the live person-crop (v0.80) returns masks of varying size and broke smoothing + resume
-      await seg.initialize('balanced'); seg.longEdge = model.longEdge;
-      }
+      // 2. pass 1 - matte every frame (resumable)
+      // Longpipe, one decoded frame at a time, at its large tier (the same network family as the live Studio).
+      prog('model', 0, 100);
+      const bake = await VS.MatteBake.open({ width: W, height: H, tier: VS.MatteBake.qualityPlan('auto', VS.MatteBake.deviceTier()).export });
+      const stats = { frames: 0 };
+      const seg = { async segment(src) { stats.frames++; return { segmentationMask: bake.matte(src) }; }, dispose() { bake.dispose(); } };
       const alphas = new Array(N).fill(null); let resumed = 0, mw = 0, mh = 0; const job = await Jobs.getJob(jobId).catch(() => null);
       if (job && job.n === N) { mw = job.mw; mh = job.mh; for (let i = 0; i < N; i++) { const m = await Jobs.getMask(jobId, i).catch(() => null); if (m && m.length === mw * mh) { alphas[i] = m; resumed++; } } }
       const rd = document.createElement('canvas'), rx = rd.getContext('2d', { willReadFrequently: true });
@@ -134,21 +114,15 @@
   function attach(item, getRaw, onSaved) {
     if (!supported()) return; const b = document.createElement('button'); b.type = 'button'; b.className = 'btn small'; b.textContent = 'Enhance quality'; b.title = 'Re-process your original camera footage for a cleaner cut-out. Takes a few minutes; runs on this device.';
     const st = document.createElement('span'); st.className = 'muted'; st.style.marginLeft = '8px'; let ctl = null;
-    // v0.95 engine picker: shown only when more than the default engine is offered (PP-Matting HRNet needs the ppmattingBeta flag and enough memory). Default stays MODNet.
-    let sel = null;
-    try {
-      const flagOn = !VS.Flags || VS.Flags.get('ppmattingBeta') !== 0, offered = C.availableModels({ deviceMemory: navigator.deviceMemory || 0, webgpu: !!navigator.gpu, ppmatting: flagOn });
-      if (offered.length > 1) { sel = document.createElement('select'); sel.className = 'btn small'; sel.style.marginLeft = '6px'; sel.title = 'Engine for the clean-up pass'; offered.forEach((id) => { const o = document.createElement('option'); o.value = id; o.textContent = C.MODELS[id].name; sel.appendChild(o); }); sel.value = C.DEFAULT_MODEL; }
-    } catch (e) { sel = null; }
     b.addEventListener('click', async () => {
       if (ctl) { ctl.abort(); return; } const raw = await getRaw(); if (!raw) { st.textContent = 'No original footage was kept for this take. Turn on "Keep original for Enhance" before recording.'; return; }
       ctl = new AbortController(); b.textContent = 'Cancel'; const label = { model: 'Preparing', matting: 'Cleaning edges', rendering: 'Rendering' };
-      try { const r = await run({ model: sel ? sel.value : undefined, blob: raw.blob, envId: raw.envId, states: raw.states, fps: raw.fps, signal: ctl.signal, onProgress: (p) => { st.textContent = (label[p.phase] || p.phase) + ' ' + p.done + '/' + p.total; } });
+      try { const r = await run({ blob: raw.blob, envId: raw.envId, states: raw.states, fps: raw.fps, signal: ctl.signal, onProgress: (p) => { st.textContent = (label[p.phase] || p.phase) + ' ' + p.done + '/' + p.total; } });
         st.textContent = 'Done (' + r.frames + ' frames' + (r.audio ? ', with audio' : ', no audio') + ').'; const a = document.createElement('a'); a.href = URL.createObjectURL(r.blob); a.download = 'genesis-enhanced-' + Date.now() + '.webm'; a.textContent = ' Download enhanced'; item.appendChild(a); onSaved && onSaved(r.blob);
       } catch (e) { st.textContent = e && e.name === 'AbortError' ? 'Cancelled. Press Enhance again to continue where it stopped.' : 'Enhance failed: ' + (e && e.message ? e.message : e); }
       ctl = null; b.textContent = 'Enhance quality';
     });
-    item.appendChild(b); if (sel) item.appendChild(sel); item.appendChild(st);
+    item.appendChild(b); item.appendChild(st);
   }
 
   VS.Enhance = { run, ModelStore, Jobs, supported };
