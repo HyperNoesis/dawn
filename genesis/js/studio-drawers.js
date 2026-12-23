@@ -74,6 +74,8 @@
   const home = box && box.parentElement, style = box && box.getAttribute('style');
   function place() {
     if (!box || box.style.display === 'none') return;
+    const btn = frame.querySelector('[data-cmd="toggle"]');
+    if (btn) Object.assign(btn.parentElement.style, { top: 'auto', bottom: '12px' });
     const area = (frame.closest('.preview-area') || frame.parentElement).getBoundingClientRect(), f = frame.getBoundingClientRect();
     const [a, b] = String(shell.dataset.shape || '9:16').split(':').map(Number);
     const right = f.left + (f.width + Math.min(f.width, f.height * a / b)) / 2;
