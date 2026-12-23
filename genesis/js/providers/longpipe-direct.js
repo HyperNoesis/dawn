@@ -9,7 +9,7 @@
   'use strict';
   const V = root.VS = root.VS || {};
   const PIPE_URL = 'vendor/longpipe/dist/longpipe-pipeline.js?v=284d3c6-m1';
-  const TRIM_TOP = { 'podcast-studio': 32, 'brick-podcast-room': 32, 'color-backdrop-studio': 32, 'gear-room': 32 };   // same as render-core.js
+  const TRIM_TOP = {};   // same as render-core.js
 
   /** Pure. Why the cut-out route is needed, or null when Longpipe can draw the whole picture. */
   function matteReason(s) {

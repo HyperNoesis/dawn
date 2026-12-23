@@ -3,9 +3,9 @@
 (function (root) {
   'use strict';
   const BUILTIN = [
-    ['podcast-studio', 'Podcast Studio'], ['corporate-office', 'Corporate Office'], ['newsroom', 'Newsroom'], ['classroom', 'Classroom'], ['outdoor', 'Outdoor'],
-    ['interview-studio', 'Interview Studio'], ['moody-blue-backdrop', 'Moody Blue Backdrop'], ['concrete-studio', 'Concrete Studio'], ['broadcast-wall', 'Broadcast Wall'],
-    ['brick-podcast-room', 'Brick Podcast Room'], ['color-backdrop-studio', 'Colour Backdrop'], ['gear-room', 'Gear Room']
+    ['podcast-studio', 'Walnut Studio'], ['corporate-office', 'City Penthouse'], ['newsroom', 'World News'], ['classroom', 'Grand Library'], ['outdoor', 'Island Beach'],
+    ['interview-studio', 'Summit Lounge'], ['moody-blue-backdrop', 'Ocean Lounge'], ['concrete-studio', 'Star Cockpit'], ['broadcast-wall', 'Ancient Forest'],
+    ['brick-podcast-room', 'Spaceship Deck'], ['color-backdrop-studio', 'Desert Night'], ['gear-room', 'Beach House']
   ].map((r) => ({ id: r[0], name: r[1], image: 'assets/environments/' + r[0] + '.jpg' }));
   let libP = null;
   function load() {

@@ -7,18 +7,18 @@
  */
 
 const BUILT_IN_ENVIRONMENTS = [
-  { id: 'brick-podcast-room', name: 'Brick Podcast Room', category: 'Podcast', colors: ['#5a3a2c', '#1c120d'], image: 'assets/environments/brick-podcast-room.jpg' },
-  { id: 'podcast-studio', name: 'Podcast Studio', category: 'Podcast', colors: ['#2b1b3d', '#0d0715'], image: 'assets/environments/podcast-studio.jpg' },
-  { id: 'corporate-office', name: 'Corporate Office', category: 'Work', colors: ['#dfe6ee', '#aab8c2'], image: 'assets/environments/corporate-office.jpg' },
-  { id: 'newsroom', name: 'Newsroom', category: 'Broadcast', colors: ['#1b2735', '#090a0f'], image: 'assets/environments/newsroom.jpg' },
-  { id: 'classroom', name: 'Classroom', category: 'Work', colors: ['#fdfbfb', '#ebedee'], image: 'assets/environments/classroom.jpg' },
-  { id: 'outdoor', name: 'Outdoor', category: 'Lifestyle', colors: ['#87ceeb', '#e0f7fa'], image: 'assets/environments/outdoor.jpg' },
-  { id: 'interview-studio', name: 'Interview Studio', category: 'Broadcast', colors: ['#3a1c1c', '#150a0a'], image: 'assets/environments/interview-studio.jpg' },
-  { id: 'moody-blue-backdrop', name: 'Moody Blue Backdrop', category: 'Studio', colors: ['#173142', '#050a0f'], image: 'assets/environments/moody-blue-backdrop.jpg' },
-  { id: 'concrete-studio', name: 'Concrete Studio', category: 'Studio', colors: ['#5a626b', '#22262b'], image: 'assets/environments/concrete-studio.jpg' },
-  { id: 'broadcast-wall', name: 'Broadcast Wall', category: 'Broadcast', colors: ['#0d2f66', '#060912'], image: 'assets/environments/broadcast-wall.jpg' },
-  { id: 'color-backdrop-studio', name: 'Color Backdrop Studio', category: 'Studio', colors: ['#1c3f66', '#e7e7ea'], image: 'assets/environments/color-backdrop-studio.jpg' },
-  { id: 'gear-room', name: 'Gear Room', category: 'Studio', colors: ['#2a2a2e', '#0c0c0e'], image: 'assets/environments/gear-room.jpg' },
+  { id: 'brick-podcast-room', name: 'Spaceship Deck', category: 'Podcast', colors: ['#0a1a3a', '#1c120d'], image: 'assets/environments/brick-podcast-room.jpg' },
+  { id: 'podcast-studio', name: 'Walnut Studio', category: 'Podcast', colors: ['#4a2c1c', '#0d0715'], image: 'assets/environments/podcast-studio.jpg' },
+  { id: 'corporate-office', name: 'City Penthouse', category: 'Work', colors: ['#1c2a48', '#aab8c2'], image: 'assets/environments/corporate-office.jpg' },
+  { id: 'newsroom', name: 'World News', category: 'Broadcast', colors: ['#0d2f66', '#090a0f'], image: 'assets/environments/newsroom.jpg' },
+  { id: 'classroom', name: 'Grand Library', category: 'Work', colors: ['#3a2618', '#ebedee'], image: 'assets/environments/classroom.jpg' },
+  { id: 'outdoor', name: 'Island Beach', category: 'Lifestyle', colors: ['#4fb8c0', '#e0f7fa'], image: 'assets/environments/outdoor.jpg' },
+  { id: 'interview-studio', name: 'Summit Lounge', category: 'Broadcast', colors: ['#8a5a48', '#150a0a'], image: 'assets/environments/interview-studio.jpg' },
+  { id: 'moody-blue-backdrop', name: 'Ocean Lounge', category: 'Studio', colors: ['#0c4a6e', '#050a0f'], image: 'assets/environments/moody-blue-backdrop.jpg' },
+  { id: 'concrete-studio', name: 'Star Cockpit', category: 'Studio', colors: ['#2a2018', '#22262b'], image: 'assets/environments/concrete-studio.jpg' },
+  { id: 'broadcast-wall', name: 'Ancient Forest', category: 'Broadcast', colors: ['#2c3c1c', '#060912'], image: 'assets/environments/broadcast-wall.jpg' },
+  { id: 'color-backdrop-studio', name: 'Desert Night', category: 'Studio', colors: ['#12284a', '#e7e7ea'], image: 'assets/environments/color-backdrop-studio.jpg' },
+  { id: 'gear-room', name: 'Beach House', category: 'Studio', colors: ['#8a6038', '#0c0c0e'], image: 'assets/environments/gear-room.jpg' },
 ];
 
 // M4: purpose-built desk scenes (scene.json library). Validated on load; a bad scene is skipped, never fatal.

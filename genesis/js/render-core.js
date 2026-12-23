@@ -281,7 +281,7 @@ function computeMaskBounds(maskCanvas, mw, mh) {
 
 // v1.06: four 1280x964 scene photos carry a white band baked into their top rows (bright rows 6-25, fading out by about row 30), which showed as a
 // white line across the top of the studio. Drop those source rows when drawing; the files themselves are unchanged.
-const ENV_TRIM_TOP = { 'podcast-studio': 32, 'brick-podcast-room': 32, 'color-backdrop-studio': 32, 'gear-room': 32 };
+const ENV_TRIM_TOP = {};
 function drawEnvironment(ctx, cw, ch) {
   const builtin = builtinBitmaps.get(currentEnvId);
   const bmp = builtin || customBitmaps.get(currentEnvId);
