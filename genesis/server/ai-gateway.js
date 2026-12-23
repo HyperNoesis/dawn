@@ -43,6 +43,7 @@ const TASKS = {
   'roughcut-judge':  { tier: 'smart', maxTokens: 900,  maxInput: 30000, note: 'Pick the best take of repeated lines' },
   'headline':        { tier: 'fast',  maxTokens: 250,  maxInput: 4000,  note: 'Short thumbnail headline options' },
   'backdrop-prompt': { tier: 'fast',  maxTokens: 350,  maxInput: 2000,  note: 'Turn a plain description into a backdrop prompt' },
+  'translate':       { tier: 'fast',  maxTokens: 2000, maxInput: 8000,  note: 'Translate captions' },
   'app-assist':      { tier: 'fast',  maxTokens: 900,  maxInput: 6000,  note: 'App-wide assistant' },
   'assist':          { tier: 'smart', maxTokens: 1000, maxInput: 12000, note: 'General in-app assistant' }
 };
