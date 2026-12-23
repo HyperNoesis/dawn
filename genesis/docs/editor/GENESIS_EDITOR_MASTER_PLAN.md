@@ -1105,13 +1105,13 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 **Done when:** all 2 items meet the definition of done in Part 1
 
-### [ ] Step 4.17: Cloud and teamwork
+### [~] Step 4.17: Cloud and teamwork
 
 *Build with:* Optional backend (Supabase is already wired for accounts)
 
 - [ ] F609 🟡 Accounts
-- [ ] F610 Cloud backup
-- [ ] F611 Sync across devices
+- [~] F610 Cloud backup (opt-in media backup; storage SQL not applied; see PROGRESS.md)
+- [~] F611 Sync across devices (manual Sync button; see PROGRESS.md)
 - [ ] F612 Shared team space
 - [ ] F613 Roles and permissions
 - [ ] F614 Review link with timestamped comments

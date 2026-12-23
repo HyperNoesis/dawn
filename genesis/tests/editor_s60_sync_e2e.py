@@ -3,8 +3,10 @@ import asyncio, subprocess, sys, pathlib
 from playwright.async_api import async_playwright
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 FAKE = """
-window.__fakeRows=[]; window.__signedIn=true;
+window.__fakeRows=[]; window.__files={}; window.__signedIn=true;
 window.__gsSb={auth:{getSession:async()=>window.__signedIn?{data:{session:{user:{id:'u1'}}},error:null}:{data:{session:null},error:null}},
+ storage:{from(){return{list:async(u)=>({data:Object.entries(window.__files).filter(([k])=>k.startsWith(u+'/')).map(([k,b])=>({name:k.split('/')[1],metadata:{size:b.size},created_at:new Date().toISOString()})),error:null}),
+  upload:async(k,b)=>{window.__files[k]=b;return{error:null}},download:async(k)=>({data:window.__files[k],error:null}),remove:async(a)=>{a.forEach(k=>delete window.__files[k]);return{error:null}}}}},
  from(){const q={op:'select',f:[],single:false};const rows=window.__fakeRows;const b={
   select(){return b},insert(r){q.op='insert';q.row=r;return b},update(p){q.op='update';q.patch=p;return b},eq(k,v){q.f.push([k,v]);return b},maybeSingle(){q.single=true;return b},
   then(res,rej){return Promise.resolve(ex()).then(res,rej)}};
@@ -37,9 +39,18 @@ async def main():
             await pg.wait_for_selector('[data-ctl=sync-row]'); await pg.click('[data-act=sync-now]')
             await pg.wait_for_function("document.querySelector('[data-ctl=sync-status]').textContent.includes('received')")
             assert await pg.evaluate("(async()=>(await EdStore.listProjects()).map(p=>p.name).join())()") == 'Sync me'
+            # 3b media: nothing leaves the device until the box is ticked, then it is backed up and restored
+            await pg.evaluate("async()=>{const p=(await EdStore.listProjects())[0];p.assets.a1={name:'clip.png',kind:'image'};await EdStore.putProject(p);await EdStore.putMedia('a1',new Blob(['pixels'],{type:'image/png'}),{name:'clip.png'});await EdUI.renderHome()}")
+            await pg.wait_for_selector('[data-ctl=sync-row]'); await pg.click('[data-act=sync-now]'); await pg.wait_for_function("document.querySelector('[data-ctl=sync-status]').textContent.includes('sent')")
+            assert await pg.evaluate("Object.keys(window.__files).length") == 0
+            await pg.check('[data-ctl=sync-media]'); await pg.click('[data-act=sync-now]'); await pg.wait_for_function("document.querySelector('[data-ctl=sync-status]').textContent.includes('backed up')")
+            await pg.evaluate("EdStore.delMedia('a1')"); await pg.click('[data-act=sync-now]'); await pg.wait_for_function("document.querySelector('[data-ctl=sync-status]').textContent.includes('restored')")
+            assert await pg.evaluate("(async()=>(await EdStore.getMedia('a1')).blob.text())()") == 'pixels'
             # 4 deleting here through the real delete path reaches the cloud
             await pg.evaluate("async()=>{const l=await EdStore.listProjects();await EdUI.hooks&&0;}")
             await pg.locator('.dots').first.click(); await pg.click('.mitem:has-text("Move to Trash")')
+            await pg.locator('.btn:has-text("Delete"), .btn:has-text("OK"), .btn:has-text("Yes")').last.click(); await pg.wait_for_timeout(500)
+            await pg.click('[data-act=trash]'); await pg.click('.mitem button:has-text("Delete forever")')
             await pg.locator('.btn:has-text("Delete"), .btn:has-text("OK"), .btn:has-text("Yes")').last.click(); await pg.wait_for_timeout(500)
             await pg.click('[data-act=sync-now]'); await pg.wait_for_function("document.querySelector('[data-ctl=sync-status]').textContent.includes('removed from the cloud')")
             assert await pg.evaluate("window.__fakeRows[0].deleted") is True

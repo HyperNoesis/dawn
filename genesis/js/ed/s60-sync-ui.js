@@ -1,5 +1,5 @@
 /* Step 4.1 F024: the "Sync" row on the project list. A button, not automatic: the person decides when projects go to the cloud.
-   Needs the shared Supabase client (window.__gsSb) and a signed-in account. Media files are NOT synced (see PROGRESS.md). */
+   Needs the shared Supabase client (window.__gsSb) and a signed-in account. Media files are backed up only when the person ticks the box (s60-media.js). */
 (function (root) {
   'use strict';
   const KEY = 'gs_sync_v1';
@@ -32,6 +32,8 @@
     return null;
   }
 
+  const MKEY = 'gs_sync_media';
+  const wantsMedia = () => { try { return localStorage.getItem(MKEY) === '1'; } catch (_) { return false; } };
   let lastMsg = '';   /* shown again after the list redraws, so the result is not lost */
   const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
   function summary(rep) {
@@ -42,6 +44,13 @@
     if (rep.removedHere.length) bits.push(plural(rep.removedHere.length, 'project') + ' removed here (deleted elsewhere)');
     if (rep.removedCloud.length) bits.push(plural(rep.removedCloud.length, 'project') + ' removed from the cloud');
     if (rep.errors.length) bits.push(plural(rep.errors.length, 'project') + ' not synced: ' + rep.errors[0].error);
+    const m = rep.media;
+    if (m) {
+      if (m.sent) bits.push(plural(m.sent, 'media file') + ' backed up');
+      if (m.received) bits.push(plural(m.received, 'media file') + ' restored');
+      if (m.missing) bits.push(plural(m.missing, 'media file') + ' not on this device or in the cloud');
+      if (m.errors.length) bits.push(plural(m.errors.length, 'media file') + ' failed: ' + m.errors[0].error);
+    }
     return bits.length ? bits.join('. ') + '.' : 'Everything is up to date.';
   }
 
@@ -61,7 +70,14 @@
       newId: () => M.uid('p'),
     };
     const rep = await root.EdSync.run(deps);
-    if (!rep.errors.length) deps.state.stamp();
+    if (wantsMedia() && root.MediaSyncProvider) {
+      const projects = await Store.listProjects();   /* saved versions reuse the project's assets */
+      rep.media = await root.EdMediaSync.run({
+        projects, get: Store.getMedia, put: Store.putMedia, provider: new root.MediaSyncProvider(c),
+        clean: !rep.errors.length, onStep: ctx.onStep,
+      });
+    }
+    if (!rep.errors.length && !(rep.media && rep.media.errors.length)) deps.state.stamp();
     return rep;
   }
 
@@ -72,19 +88,24 @@
     const c = client(); if (!c) return;
     const status = h('small', { class: 'mut', 'data-ctl': 'sync-status', role: 'status' }), btn = h('button', { class: 'btn sm', 'data-act': 'sync-now' }, 'Sync');
     const row = h('div', { class: 'mbtns', 'data-ctl': 'sync-row', style: 'align-items:center;gap:10px;margin-bottom:8px' }, btn, status);
+    const box = h('input', { type: 'checkbox', 'data-ctl': 'sync-media' });
+    box.checked = wantsMedia();
+    box.onchange = () => { try { localStorage.setItem(MKEY, box.checked ? '1' : '0'); } catch (_) { /* private window */ } };
+    row.append(h('label', { class: 'mut', style: 'display:flex;align-items:center;gap:6px;min-height:44px' }, box, 'Back up media (uses data)'));
+    row.style.flexWrap = 'wrap';
     body.prepend(row);
     let signedIn = false;
     try { const r = await c.auth.getSession(); signedIn = !!(r && r.data && r.data.session); } catch (_) { /* offline */ }
     const last = makeState().last();
-    const idle = () => { status.textContent = signedIn && lastMsg ? lastMsg : signedIn ? (last ? 'Last synced ' + new Date(last).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : 'Not synced yet. Media files stay on this device.') : 'Sign in to keep your projects on every device.'; btn.textContent = signedIn ? 'Sync' : 'Sign in'; };
+    const idle = () => { status.textContent = signedIn && lastMsg ? lastMsg : signedIn ? (last ? 'Last synced ' + new Date(last).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : 'Not synced yet.') : 'Sign in to keep your projects on every device.'; btn.textContent = signedIn ? 'Sync' : 'Sign in'; };
     idle();
     btn.onclick = async () => {
       if (!signedIn) { location.href = 'auth.html'; return; }
       if (btn.disabled) return;
       btn.disabled = true; status.textContent = 'Syncing…';
       try {
-        const rep = await sync(ctx); lastMsg = summary(rep); status.textContent = lastMsg; ctx.toast(lastMsg);
-        if (rep.downloaded.length || rep.conflicts.length || rep.removedHere.length) ctx.refresh();
+        const rep = await sync(Object.assign({}, ctx, { onStep: (n, t) => { status.textContent = 'Media ' + n + ' of ' + t + '…'; } })); lastMsg = summary(rep); status.textContent = lastMsg; ctx.toast(lastMsg);
+        if ((rep.media && rep.media.received) || rep.downloaded.length || rep.conflicts.length || rep.removedHere.length) ctx.refresh();
       } catch (e) { status.textContent = 'Could not sync: ' + (e && e.message || e); }
       btn.disabled = false;
     };

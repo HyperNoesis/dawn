@@ -244,7 +244,7 @@ class SupabaseAuthProvider {
     const MAX_OBJECTS = 10000;
     const PAGE_SIZE = 500;
     const CHUNK_SIZE = 100;
-    for (const bucket of ['recordings', 'environments']) {
+    for (const bucket of ['recordings', 'environments', 'editor-media']) {
       const paths = [];
       const collect = async (prefix, depth) => {
         if (depth > 5) throw new Error('Storage folder nesting exceeded the safe account-cleanup limit.');
