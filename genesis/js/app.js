@@ -1539,8 +1539,21 @@
 
   // Tab hidden/shown: frames captured before a background gap are not the frames shown after it. Invalidate any
   // in-flight inference and the cached matte so the first visible frame after resume uses a fresh, paired mask.
+  let hiddenAt = 0;
   document.addEventListener('visibilitychange', () => {
-    try { if (document.visibilityState === 'visible' && running) resetSegCache('tab-resume'); } catch (e) { /* never break the page for a hygiene step */ }
+    try {
+      if (document.visibilityState !== 'visible') { hiddenAt = Date.now(); return; }
+      if (!running) return;
+      resetSegCache('tab-resume');
+      const track = els.video.srcObject && els.video.srcObject.getVideoTracks()[0];
+      const recording = recorder && recorder.state !== 'inactive';
+      // The phone took the camera while the app was away: start it again without asking the person to.
+      if (track && track.readyState === 'ended' && !recording) { els.stopBtn.click(); setTimeout(() => els.startBtn && els.startBtn.click(), 600); return; }
+      if (els.video.paused) els.video.play().catch(() => {});
+      if (lpResume) { lpFails = 0; lpResume(); }
+      // After a long absence the phone may have dropped the GPU work: the next frame starts the model fresh.
+      else if (hiddenAt && Date.now() - hiddenAt > 20000 && !recording) longpipeDirect.stop();
+    } catch (e) { /* never break the page for a hygiene step */ }
   });
 
   let pipeFailCount = 0;
@@ -2234,15 +2247,26 @@
       createImageBitmap(live.videoEl).then((bitmap) => { rendererSend({ type: 'overlaySlides', id, slides: [bitmap] }, [bitmap]); }).catch(() => {});
     });
   }
+  // The model is never left stopped: a failure (app left, network change, GPU taken away) restarts it, waiting a little longer each time.
+  let lpFails = 0, lpRetry = 0, lpResume = null;
   function directFailed(err) {
     const message = String(err && err.message || err);
     longpipeDirect.stop();
     rendererSend({ type: 'clear' });
-    if (window.VS.reportError) window.VS.reportError(message);
-    if (liveActive) setLiveStatus('error', 'The picture stopped. Stop the camera and start it again.');
-    modelFailedKeepCamera(message);
-    setStarting('Something went wrong. Turn the camera off, then on again.');
+    lpRoute = null; revealed = false;
+    els.previewFrame.classList.add('matte-pending');
+    if (++lpFails === 3 && window.VS.reportError) window.VS.reportError(message);
+    if (window.VS.logError) window.VS.logError('model restart ' + lpFails + ': ' + message);
+    setStarting('Reconnecting\u2026');
+    const t = loopToken;
+    lpResume = () => {
+      clearTimeout(lpRetry); lpResume = null;
+      if (running && t === loopToken) processLoop();
+    };
+    clearTimeout(lpRetry);
+    lpRetry = setTimeout(() => { if (lpResume) lpResume(); }, Math.min(15000, 500 * Math.pow(2, lpFails - 1)));
   }
+  window.addEventListener('online', () => { if (lpResume) { lpFails = 0; lpResume(); } });
   async function directLoop() {
     const myLoop = loopToken, frameStart = performance.now();
     if (saverOn && lastLoopAt && frameStart - lastLoopAt < window.VS.PerfProfile.SAVER_FRAME_MS - 4) { requestAnimationFrame(processLoop); return; }
@@ -2289,6 +2313,7 @@
     lastRenderMs = Math.round((performance.now() - frameStart) * 10) / 10;
     totalFrames++; frameCount++;
     revealCutout('longpipe-direct');
+    lpFails = 0; setStarting(null);
     compositionEngine.drawGuides(guideCtx, w, h);
     const now = performance.now();
     if (now - lastFpsTime >= 1000) {
@@ -2409,7 +2434,8 @@
           if (recoverable) void recoverLockedModnet(message, myLoop);
           else showMaskBanner('The model could not produce a cutout (' + message + '). The unprocessed camera remains hidden. Check Diagnostics for the inference stage.');
         } else if (segProvider && segProvider.__genesisLongpipeLocked) {
-          showMaskBanner('Longpipe could not produce a cutout (' + String(err && err.message || err) + '). The unprocessed camera remains hidden. Check Diagnostics and restart the camera after the model is ready.');
+          directFailed(err);
+          return;
         } else if (segProvider && segProvider.__genesisPhoneLite) {
           showMaskBanner('Phone Lite could not produce a cutout (' + String(err && err.message || err) + '). The unprocessed camera remains hidden. Check Diagnostics for the inference stage.');
         }
