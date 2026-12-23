@@ -46,7 +46,7 @@ with sync_playwright() as p:
     # change the room through the Room sheet
     pg.goto("http://localhost:8765/editor-pro.html?rec=" + ids["fin"])
     pg.wait_for_selector("#studio:not([hidden])", timeout=20000); pg.evaluate(stub); pg.wait_for_timeout(1500); decline()
-    pg.wait_for_selector('#btnRoom:not([hidden])', timeout=8000); pg.click('#btnRoom'); pg.wait_for_selector(".roomtile", timeout=8000)
+    pg.wait_for_selector('#btnRoom:not([hidden])', state='attached', timeout=8000); pg.click('#btnTopMore'); pg.click(".top-menu button:has-text('Change the room')"); pg.wait_for_selector(".roomtile", timeout=8000)
     pg.click(".roomtile:has-text('Corporate Office')"); pg.wait_for_timeout(2000)
     env2 = pg.evaluate("()=>GenesisSceneRecipe.currentEnvironment(EdUI.S.p)")
     ok(env2 == "corporate-office", "Change room swaps the environment: " + str(env2))

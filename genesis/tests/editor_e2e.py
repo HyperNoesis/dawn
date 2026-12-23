@@ -43,7 +43,7 @@ with sync_playwright() as p:
     pg.evaluate("()=>EdUI.openTool('transform')"); pg.click(".chip:has-text('Zoom in')"); pg.wait_for_timeout(600)
     # audio
     pg.evaluate("()=>{EdUI.selectClip(null);EdUI.openTool('audio')}")
-    with pg.expect_file_chooser() as fc2: pg.click("button:has-text('Add music')")
+    with pg.expect_file_chooser() as fc2: pg.click("button:has-text('Import audio file')")
     fc2.value.set_files(["/tmp/media/m.ogg"]); pg.wait_for_selector(".clip.t-audio",timeout=15000); pg.wait_for_timeout(1500)
     pg.screenshot(path="/tmp/s5_full.png")
     print("tracks",pg.evaluate("()=>EdUI.S.p.tracks.map(t=>t.kind+':'+t.clips.length).join(',')"))

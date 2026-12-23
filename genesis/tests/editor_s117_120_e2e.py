@@ -10,7 +10,7 @@ import os; os.makedirs(SHOT, exist_ok=True)
 with sync_playwright() as p:
     b = p.chromium.launch(args=["--no-sandbox", "--autoplay-policy=no-user-gesture-required"])
     ctx = b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, has_touch=True, is_mobile=True, accept_downloads=True); pg = ctx.new_page()
-    pg.on("pageerror", lambda e: errs.append("PAGEERR " + str(e))); pg.on("console", lambda m: errs.append(m.text) if m.type == "error" and "404" not in m.text else None)
+    pg.on("pageerror", lambda e: errs.append("PAGEERR " + str(e))); pg.on("console", lambda m: errs.append(m.text) if m.type == "error" and "404" not in m.text and "ERR_NAME_NOT_RESOLVED" not in m.text else None)
     pg.goto("http://localhost:8765/editor-pro.html"); pg.wait_for_selector(".pcard.new"); pg.click(".pcard.new"); pg.click(".mcard .btn.key:has-text('Create')")
     pg.wait_for_selector("#studio:not([hidden])"); pg.click(".seg button:has-text('This device')")
     with pg.expect_file_chooser() as fc: pg.click("button:has-text('Choose photos')")

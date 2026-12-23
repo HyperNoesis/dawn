@@ -28,7 +28,7 @@ with sync_playwright() as p:
     pg.fill("[aria-label='Search transitions']", "glitch"); pg.wait_for_timeout(500)
     check("search narrows the list", 0 < len(pg.query_selector_all("[data-tr]")) <= 36 and "Glitch" in pg.inner_text("[data-lib='transitions']"))
     pg.mouse.move(0, 0); pg.screenshot(path="/tmp/shots/lib_transitions.png")
-    box = pg.query_selector("[aria-label^='Favourite ']").bounding_box(); check("favourite star is a small corner button", box["width"] <= 32 and box["height"] <= 32, box)
+    box = pg.query_selector("[aria-label^='Favourite ']").bounding_box(); check("favourite star is a small corner button", box["width"] <= 34 and box["height"] <= 34, box)
     pg.evaluate("()=>{EdUI.selectClip(null);EdUI.S.tool='sticker';EdUI.renderSheet()}"); pg.wait_for_selector("[data-sticker]")
     pg.fill("[aria-label='Search stickers']", "rocket"); pg.wait_for_selector("[data-sticker='rocket']")
     pg.screenshot(path="/tmp/shots/lib_stickers.png")

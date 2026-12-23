@@ -39,7 +39,7 @@ async def main():
             assert await pg.evaluate("(async()=>(await EdStore.listProjects()).map(p=>p.name).join())()") == 'Sync me'
             # 4 deleting here through the real delete path reaches the cloud
             await pg.evaluate("async()=>{const l=await EdStore.listProjects();await EdUI.hooks&&0;}")
-            await pg.locator('.dots').first.click(); await pg.click('.mitem:has-text("Delete")')
+            await pg.locator('.dots').first.click(); await pg.click('.mitem:has-text("Move to Trash")')
             await pg.locator('.btn:has-text("Delete"), .btn:has-text("OK"), .btn:has-text("Yes")').last.click(); await pg.wait_for_timeout(500)
             await pg.click('[data-act=sync-now]'); await pg.wait_for_function("document.querySelector('[data-ctl=sync-status]').textContent.includes('removed from the cloud')")
             assert await pg.evaluate("window.__fakeRows[0].deleted") is True

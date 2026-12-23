@@ -9,7 +9,9 @@ def check(n, ok, i=""):
 CL = "EdUI.S.p.tracks.find(t=>t.kind==='main').clips[0]"
 with sync_playwright() as p:
     b = p.chromium.launch(args=["--no-sandbox", "--autoplay-policy=no-user-gesture-required", "--enable-unsafe-swiftshader", "--use-gl=angle", "--use-angle=swiftshader"])
-    pg = b.new_context(viewport={"width": 390, "height": 844}).new_page()
+    ctx = b.new_context(viewport={"width": 390, "height": 844})
+    ctx.add_init_script("localStorage.setItem('vs_guest','1');localStorage.setItem('g_onboarded','1');localStorage.setItem('ged_tour_v1','1')")
+    pg = ctx.new_page()
     pg.on("pageerror", lambda e: errs.append("PAGEERR " + str(e))); pg.on("console", lambda m: errs.append(m.text) if m.type == "error" and "404" not in m.text else None)
     pg.goto("http://localhost:8765/editor-pro.html"); pg.wait_for_selector(".pcard.new"); pg.click(".pcard.new"); pg.click(".mcard .btn.key:has-text('Create')")
     pg.wait_for_selector("#studio:not([hidden])"); pg.click(".seg button:has-text('This device')")
