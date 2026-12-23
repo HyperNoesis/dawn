@@ -1,0 +1,13 @@
+/* Home: every major section has its own colour, so the eye finds it without reading. */
+:root{--sec-create:#2448e8;--sec-work:#c2431f;--sec-rooms:#08745a;--sec-tools:#6a2fd6;--sec-play:#8a5a00}
+:root[data-theme="dark"]{--sec-create:#8fa2ff;--sec-work:#ff9a7a;--sec-rooms:#4fd6ae;--sec-tools:#c0a0ff;--sec-play:#ffc861}
+body.hx2 .hx #hx-launch-title{color:var(--sec-create)}
+body.hx2 .hx :is(#hx-projects,#hx-takes){color:var(--sec-work)}
+body.hx2 .hx .dy h2{color:var(--sec-rooms)}
+body.hx2 .hx #hx-tools-title{color:var(--sec-tools)}
+body.hx2 .hx .hg h2{color:var(--sec-play)}
+body.hx2 .hx :is(.hx-section-head,.hx-head,.dy-head) h2::before{content:"";display:inline-block;width:5px;height:.9em;margin-right:9px;border-radius:3px;background:currentColor;vertical-align:-.08em}
+/* The editor is the main workspace: it gets its own colour, not the page's dark. */
+body.hx2 .hx a.hx-big--editor{background:#3a2fb8;color:#fff}
+body.hx2 .hx .hx-big--editor :is(small,.hx-arrow){color:#dcd8ff}
+body.hx2 .hx .hx-big--editor .hx-art{background:#1d1766}
