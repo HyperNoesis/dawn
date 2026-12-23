@@ -2204,7 +2204,10 @@
     const custom = envProvider.customImages.get(id) || null;
     const meta = (window.VS.BUILT_IN_ENVIRONMENTS || []).find((e) => e.id === id);
     const o = { id, custom, colors: meta && meta.colors, vw: videoNativeW, vh: videoNativeH, crop };
-    return { key: [id, o.vw, o.vh, crop.sx, crop.sy, crop.sw, crop.sh].map((v) => typeof v === 'number' ? Math.round(v) : v).join('|'), build: () => window.VS.LongpipeDirect.buildBackground(o) };
+    // A video room changes every tick: hand over its current frame, up to about 12 a second.
+    const moving = window.VS.VideoRooms && window.VS.VideoRooms.has(id);
+    if (moving) o.custom = window.VS.VideoRooms.frame(id);
+    return { gap: moving ? 80 : 250, key: [id, o.vw, o.vh, crop.sx, crop.sy, crop.sw, crop.sh, moving ? Math.floor(performance.now() / 80) : 0].map((v) => typeof v === 'number' ? Math.round(v) : v).join('|'), build: () => window.VS.LongpipeDirect.buildBackground(o) };
   }
   function sendLiveOverlays() {
     liveOverlays.forEach((live, id) => {
@@ -3635,6 +3638,22 @@
   // Environment upload / generate
   // ============================================================
   els.uploadCardTrigger.addEventListener('click', () => els.uploadBg.click());
+
+  if (window.VS.VideoRooms) {
+    window.VS.VideoRooms.init({
+      add(id, img, name) { envProvider.addCustomImage(id, img, name); populateEnvironments(); },
+      select(id) { els.envSelect.value = id; renderEnvMiniGrid(); pushEnvironment(id); },
+    }, els.uploadCardTrigger);
+    // The other render path takes frames as bitmaps. Also pauses videos that are not selected.
+    let sending = false;
+    setInterval(() => {
+      const id = els.envSelect.value, canvas = window.VS.VideoRooms.frame(id);
+      if (!canvas || sending || !running || !(renderWorker || localCore) || longpipeDirect.active(stream)) return;
+      sending = true;
+      createImageBitmap(canvas).then((bitmap) => rendererSend({ type: 'customEnvironmentBitmap', id, bitmap }, [bitmap]))
+        .catch(() => {}).finally(() => { sending = false; });
+    }, 80);
+  }
 
   els.uploadBg.addEventListener('change', (e) => {
     const file = e.target.files[0];

@@ -217,7 +217,7 @@
     cover(hidden) { if (this.video) this.video.style.opacity = hidden ? '0' : '1'; }
     /** Changes the background without blocking the frame loop; at most 4 changes a second. */
     setBackground(bg) {
-      if (!this.pipe || !this.info || this._bgBusy || bg.key === this.bgKey || Date.now() - this._bgAt < 250) return;
+      if (!this.pipe || !this.info || this._bgBusy || bg.key === this.bgKey || Date.now() - this._bgAt < (bg.gap || 250)) return;
       this._bgBusy = true; this._bgAt = Date.now();
       const pipe = this.pipe, gen = this._gen;
       bg.build().then((image) => (gen === this._gen ? pipe.setBackground({ image }) : null))

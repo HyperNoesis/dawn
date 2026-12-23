@@ -1,0 +1,80 @@
+/* Video rooms: a short muted loop behind the person. Videos stay on this device (IndexedDB).
+   app.js gives a host: add(id, posterImage, name), select(id), selected(). */
+(function (root) {
+  'use strict';
+  const V = root.VS = root.VS || {}, DB = 'genesis-video-rooms', MAX = 60 * 1024 * 1024;
+  const players = new Map();
+  let host = null;
+
+  const open = () => new Promise((res, rej) => {
+    const q = indexedDB.open(DB, 1);
+    q.onupgradeneeded = () => q.result.createObjectStore('v', { keyPath: 'id' });
+    q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error);
+  });
+  const tx = async (mode, fn) => {
+    const db = await open();
+    return new Promise((res, rej) => {
+      const t = db.transaction('v', mode), q = fn(t.objectStore('v'));
+      t.oncomplete = () => { db.close(); res(q.result); }; t.onerror = () => { db.close(); rej(t.error); };
+    });
+  };
+
+  /* Load one video and take its first frame as the card picture. */
+  function prepare(row) {
+    return new Promise((res, rej) => {
+      const v = document.createElement('video'), url = URL.createObjectURL(row.blob);
+      v.muted = true; v.loop = true; v.playsInline = true; v.preload = 'auto';
+      const fail = () => { URL.revokeObjectURL(url); rej(new Error('This phone cannot play that video. Use an MP4 (H.264).')); };
+      v.onerror = fail;
+      v.onloadeddata = () => {
+        v.onloadeddata = null;
+        const c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight;
+        c.getContext('2d').drawImage(v, 0, 0);
+        const img = new Image();
+        img.onload = () => { players.set(row.id, { video: v, canvas: c }); host.add(row.id, img, row.name); res(row.id); };
+        img.onerror = fail; img.src = c.toDataURL('image/jpeg', 0.85);
+      };
+      v.src = url;
+    });
+  }
+
+  /* The current frame of the selected room, or null when it is a still picture. Pauses the others. */
+  function frame(id) {
+    players.forEach((p, k) => { if (k !== id) p.video.pause(); });
+    const p = players.get(id);
+    if (!p) return null;
+    if (p.video.paused && !document.hidden) p.video.play().catch(() => {});
+    if (p.video.readyState >= 2) p.canvas.getContext('2d').drawImage(p.video, 0, 0);
+    return p.canvas;
+  }
+
+  async function addFile(file) {
+    if (!/^video\//.test(file.type) && !/\.(mp4|webm|mov|m4v)$/i.test(file.name)) throw new Error('Choose a video file.');
+    if (file.size > MAX) throw new Error('Choose a video under 60 MB. A 5 to 10 second loop is enough.');
+    const row = { id: 'video:' + Date.now().toString(36), name: file.name.replace(/\.[^.]+$/, '').slice(0, 40), blob: file };
+    await prepare(row);
+    try { await tx('readwrite', (s) => s.put(row)); } catch (e) { alert('Added for now, but there is not enough storage to keep it.'); }
+    host.select(row.id);
+  }
+
+  function addButton(after) {
+    const input = document.createElement('input'), btn = document.createElement('button');
+    input.type = 'file'; input.accept = 'video/*'; input.hidden = true;
+    btn.type = 'button'; btn.className = 'btn'; btn.textContent = 'Add a video room'; btn.style.cssText = 'width:100%;margin-top:8px';
+    btn.onclick = () => input.click();
+    input.onchange = () => { const f = input.files[0]; input.value = ''; if (f) addFile(f).catch((e) => alert(e.message)); };
+    after.insertAdjacentElement('afterend', btn); btn.after(input);
+  }
+
+  async function init(h, anchor) {
+    host = h;
+    if (anchor) addButton(anchor);
+    let rows = [];
+    try { rows = await tx('readonly', (s) => s.getAll()); } catch (e) { return; }
+    for (const row of rows) await prepare(row).catch(() => {});
+    let last = null; try { last = localStorage.getItem('vs_last_env'); } catch (e) {}
+    if (last && players.has(last)) host.select(last);
+  }
+
+  V.VideoRooms = { init, frame, has: (id) => players.has(id) };
+})(window);
