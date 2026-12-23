@@ -473,3 +473,8 @@ All `[~]`: headless Chromium only, not a phone.
 - **Screen record** (`js/ed/screenrec.js`): desktop browsers only; the recording itself is not covered by a test.
 - **Relight** effect (`gx.relight`): a movable soft light and darker surroundings. Flat, not depth-aware. Shell cache v400.
 - Test: `tests/editor_velocity_e2e.py` (headless Chromium, not a phone).
+
+## 2026-12-23: Library pack
+- `js/ed/library-pack.js` (original data): 21 filters, 18 text styles, 20 text templates, 9 project templates. `js/ed/glfx.js`: 10 new effects. Shell cache v401.
+- Stickers and sound effects were already large and were not changed. No music added (needs licensed tracks).
+- Test: `tests/editor_library_pack_e2e.py` (headless Chromium, not a phone).
