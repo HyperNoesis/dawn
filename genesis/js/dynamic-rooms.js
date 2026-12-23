@@ -5,7 +5,11 @@
   const onlyMoving = mount.dataset.dynamicRooms === 'moving';
   const moving = [['abyss-throne', 'Abyss Throne'], ['world-atrium', 'World Atrium'], ['living-wave', 'Living Wave'], ['golden-shore', 'Golden Shore'], ['sunset-beach', 'Sunset Beach'], ['starlit-meadow', 'Starlit Meadow'], ['forest-suite', 'Forest Suite'], ['glowing-tide', 'Glowing Tide'], ['neon-grove', 'Neon Grove'], ['dream-arch', 'Dream Arch']]
     .map(([slug, name]) => ({ slug, name, id: 'video:' + slug, file: 'video-' + slug, live: true }));
-  const stills = ((window.VS && window.VS.BUILT_IN_ENVIRONMENTS) || []).map((e) => ({ name: e.name, id: e.id, file: e.id }));
+  // These four files are only a still picture zooming in and out. Shown as still rooms until real footage replaces them: then delete the name here.
+  const FAKE = ['abyss-throne', 'golden-shore', 'living-wave', 'world-atrium'];
+  const zooming = moving.filter((r) => FAKE.includes(r.slug)).map((r) => Object.assign(r, { live: false }));
+  zooming.forEach((r) => moving.splice(moving.indexOf(r), 1));
+  const stills = ((window.VS && window.VS.BUILT_IN_ENVIRONMENTS) || []).map((e) => ({ name: e.name, id: e.id, file: e.id })).concat(zooming);
   // Alternate moving and still so the first screen shows both.
   const mixed = []; for (let i = 0; i < Math.max(moving.length, stills.length); i++) { if (moving[i]) mixed.push(moving[i]); if (stills[i]) mixed.push(stills[i]); }
   const thumb = (r) => 'assets/environments/thumbs/' + r.file + '.jpg', full = (r) => 'assets/environments/' + r.file + '.jpg';
