@@ -1049,7 +1049,7 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 *Build with:* On-device where the phone can; export job or GPU server otherwise
 
 - [ ] F512 Deblur
-- [ ] F513 Upscale 2x and 4x
+- [~] F513 Upscale 2x and 4x
 - [~] F518 Lens distortion and rolling-shutter correction
 - [~] F519 Red-eye and dust spot fix
 
@@ -1059,7 +1059,7 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 *Build with:* Face landmarks and pose (MediaPipe); warps and masks in compositor. Off by default
 
-- [ ] F524 Face shape sliders
+- [~] F524 Face shape sliders
 - [~] F525 Eye, nose, mouth sliders
 - [~] F526 Makeup: lips, blush, brows
 - [ ] F527 Hair colour

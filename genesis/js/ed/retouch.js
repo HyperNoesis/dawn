@@ -46,9 +46,9 @@
   }
 
   /* F525: eye and mouth size. A round patch is enlarged over itself with a soft edge. */
-  function grow(Lr, cx, cy, r, k) {
+  function grow(Lr, cx, cy, r, k, ky = k) {
     const d = Math.ceil(r * 2); if (d < 6) return;
-    const T = cvs('G', d, d); T.x.drawImage(Lr.cv, cx - r, cy - r, d, d, d / 2 * (1 - k), d / 2 * (1 - k), d * k, d * k);
+    const T = cvs('G', d, d); T.x.drawImage(Lr.cv, cx - r, cy - r, d, d, d / 2 * (1 - k), d / 2 * (1 - ky), d * k, d * ky);
     const g = T.x.createRadialGradient(d / 2, d / 2, r * 0.45, d / 2, d / 2, r); g.addColorStop(0, '#000'); g.addColorStop(1, 'rgba(0,0,0,0)');
     T.x.globalCompositeOperation = 'destination-in'; T.x.fillStyle = g; T.x.fillRect(0, 0, d, d);
     Lr.x.save(); Lr.x.setTransform(1, 0, 0, 1, 0, 0); Lr.x.globalAlpha = 1; Lr.x.filter = 'none'; Lr.x.globalCompositeOperation = 'source-over'; Lr.x.drawImage(T.cv, cx - r, cy - r); Lr.x.restore();
@@ -59,6 +59,8 @@
     const e = regs.eyes.map(mid).sort((a, b) => a[0] - b[0]); if (e.length < 2) return;
     if (R.eyeSize > 0) e.forEach((p) => grow(Lr, p[0], p[1], fw * 0.15, 1 + 0.3 * R.eyeSize));
     if (R.mouthSize > 0) { const m = mid(regs.lips); grow(Lr, m[0], m[1], fw * 0.27, 1 + 0.25 * R.mouthSize); }
+    if (R.nose) { const l = mid(regs.lips), n = [((e[0][0] + e[1][0]) / 2 + l[0]) / 2, ((e[0][1] + e[1][1]) / 2 + l[1]) / 2]; grow(Lr, n[0], n[1] + fw * 0.04, fw * 0.2, 1 - 0.18 * R.nose, 1); }
+    if (R.slim > 0) { const l = mid(regs.lips); grow(Lr, l[0], l[1] - fw * 0.1, fw * 0.8, 1 - 0.09 * R.slim, 1); }
     if (!R.lens) return;
     const d = Math.hypot(e[1][0] - e[0][0], e[1][1] - e[0][1]), x = Lr.x;
     x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.filter = 'none'; x.globalCompositeOperation = 'source-over';
@@ -160,13 +162,14 @@
         sect('Skin'), slider('Smoothing', 0, 1, 0.01, () => R.skin, (v) => { R.skin = v; }, pct, 'skin'), slider('Even skin tone', 0, 1, 0.01, () => R.tone, (v) => { R.tone = v; }, pct, 'tone'), slider('Under-eye softening', 0, 1, 0.01, () => R.under, (v) => { R.under = v; }, pct, 'under'),
         sect('Eyes and teeth'), slider('Eye brighten', 0, 1, 0.01, () => R.eyes, (v) => { R.eyes = v; }, pct, 'eyes'), slider('Teeth whitening', 0, 1, 0.01, () => R.teeth, (v) => { R.teeth = v; }, pct, 'teeth'),
         sect('Shape'), slider('Eye size', 0, 1, 0.01, () => R.eyeSize || 0, (v) => { R.eyeSize = v; }, pct, 'eyesize'), slider('Mouth size', 0, 1, 0.01, () => R.mouthSize || 0, (v) => { R.mouthSize = v; }, pct, 'mouthsize'),
+        slider('Narrow nose', 0, 1, 0.01, () => R.nose || 0, (v) => { R.nose = v; }, pct, 'nose'), slider('Slim face', 0, 1, 0.01, () => R.slim || 0, (v) => { R.slim = v; }, pct, 'slim'),
         sect('Lenses'), h('div', { class: 'chips' }, [['', 'None'], ['glasses', 'Glasses'], ['shades', 'Shades'], ['crown', 'Crown']].map((p) => chip(p[1], (R.lens || '') === p[0], () => { edit(() => { R.lens = p[0]; }); again(); }, { 'data-lens': p[0] || 'none' }))),
         sect('Makeup'), slider('Lips', 0, 1, 0.01, () => R.lip || 0, (v) => { R.lip = v; }, pct, 'lip'),
         h('div', { class: 'chips' }, [['#b3263e', 'Red'], ['#c2506e', 'Rose'], ['#8e3b46', 'Berry'], ['#b86a50', 'Nude']].map((p) => chip(p[1], (R.lipColor || '#b3263e') === p[0], () => { edit(() => { R.lipColor = p[0]; }); again(); }, { 'data-lip': p[0] }))),
         slider('Blush', 0, 1, 0.01, () => R.blush || 0, (v) => { R.blush = v; }, pct, 'blush'), slider('Brows', 0, 1, 0.01, () => R.brow || 0, (v) => { R.brow = v; }, pct, 'brow'),
         L.middle(R.track) == null ? null : h('div', null, sect('Who to retouch'), note('Choose by where the person sits. It assumes they do not swap sides.'),
           h('div', { class: 'chips' }, [['all', 'Everyone'], ['left', 'Left person'], ['right', 'Right person']].map((p) => chip(p[1], (R.who || 'all') === p[0], () => { edit(() => { R.who = p[0]; }); again(); }, { 'data-who': p[0] })))),
-        h('div', { class: 'chips' }, chip('Reset', false, () => { edit(() => { Object.assign(R, { skin: L.DEFAULT.skin, tone: L.DEFAULT.tone, under: L.DEFAULT.under, eyes: L.DEFAULT.eyes, teeth: L.DEFAULT.teeth, lip: 0, blush: 0, brow: 0, eyeSize: 0, mouthSize: 0, lens: '', who: 'all' }); }); again(); }), chip('Remove retouch', false, () => { edit(() => { delete c.retouch; }); again(); }, { 'data-act': 'rt-remove' })),
+        h('div', { class: 'chips' }, chip('Reset', false, () => { edit(() => { Object.assign(R, { skin: L.DEFAULT.skin, tone: L.DEFAULT.tone, under: L.DEFAULT.under, eyes: L.DEFAULT.eyes, teeth: L.DEFAULT.teeth, lip: 0, blush: 0, brow: 0, eyeSize: 0, mouthSize: 0, nose: 0, slim: 0, lens: '', who: 'all' }); }); again(); }), chip('Remove retouch', false, () => { edit(() => { delete c.retouch; }); again(); }, { 'data-act': 'rt-remove' })),
         sect('Disclosure label'), note('Optional. Adds a small label to the picture, in every export, so viewers know the face was retouched.'),
         h('div', { class: 'chips' }, chip(R.label.on ? 'Label on' : 'Add label', !!R.label.on, () => { edit(() => { R.label.on = !R.label.on; }); again(); }, { 'data-act': 'rt-label' })));
       if (R.label.on) body.append(h('div', { class: 'chips' }, L.LABELS.map((t) => chip(t, R.label.text === t, () => { edit(() => { R.label.text = t; }); again(); }))), h('div', { class: 'chips' }, [['tl', 'Top left'], ['tr', 'Top right'], ['bl', 'Bottom left'], ['br', 'Bottom right']].map((p) => chip(p[1], R.label.pos === p[0], () => { edit(() => { R.label.pos = p[0]; }); again(); }, { 'data-pos': p[0] }))));

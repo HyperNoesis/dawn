@@ -508,3 +508,7 @@ All `[~]`: headless Chromium only, not a phone.
 - Face retouch: eye size, mouth size; lenses glasses, shades, crown. No nose slider yet; F524 face shape not started.
 - Track object > Pin text to scene: follows sideways and up-down camera movement only, not zoom or rotation; fast pans may drift.
 - Not tried on a phone or with real handheld footage.
+
+## 2026-12-24: F513 (photos, 2x), F524 (slim face only), F525 nose
+- Upscale 2x: ESRGAN-slim (MIT) on TensorFlow.js (Apache-2.0), both vendored from npm. Photos up to 1280 px. Video upscale not built.
+- Narrow nose and slim face are soft-edged local warps; strong settings can bend the background. Not tried on a phone.
