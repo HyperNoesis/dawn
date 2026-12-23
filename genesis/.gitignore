@@ -21,3 +21,6 @@ models/sam21*
 models/*.part
 
 # (v0.97 repo keeps the weights in git: models/ppmatting*.onnx)
+
+# Shipped moving rooms must be committed
+!assets/videorooms/*.mp4

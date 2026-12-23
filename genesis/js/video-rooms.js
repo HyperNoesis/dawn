@@ -5,7 +5,7 @@
   const V = root.VS = root.VS || {}, DB = 'genesis-video-rooms', MAX = 60 * 1024 * 1024;
   const players = new Map();
   let host = null;
-  const BUILTIN = [['abyss-throne', 'Abyss Throne (moving)'], ['golden-shore', 'Golden Shore (moving)'], ['living-wave', 'Living Wave (moving)'], ['world-atrium', 'World Atrium (moving)']];
+  const BUILTIN = [['abyss-throne', 'Abyss Throne (moving)'], ['golden-shore', 'Golden Shore (moving)'], ['living-wave', 'Living Wave (moving)'], ['world-atrium', 'World Atrium (moving)'], ['sunset-beach', 'Sunset Beach (moving)']];
 
   /* Shipped rooms show their picture at once; the video is fetched only when the room is chosen. */
   function builtin(slug, name) {

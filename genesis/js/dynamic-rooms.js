@@ -3,7 +3,7 @@
   'use strict';
   const mount = document.querySelector('[data-dynamic-rooms]'); if (!mount) return;
   const onlyMoving = mount.dataset.dynamicRooms === 'moving';
-  const moving = [['abyss-throne', 'Abyss Throne'], ['world-atrium', 'World Atrium'], ['living-wave', 'Living Wave'], ['golden-shore', 'Golden Shore']]
+  const moving = [['abyss-throne', 'Abyss Throne'], ['world-atrium', 'World Atrium'], ['living-wave', 'Living Wave'], ['golden-shore', 'Golden Shore'], ['sunset-beach', 'Sunset Beach']]
     .map(([slug, name]) => ({ slug, name, id: 'video:' + slug, file: 'video-' + slug, live: true }));
   const stills = ((window.VS && window.VS.BUILT_IN_ENVIRONMENTS) || []).map((e) => ({ name: e.name, id: e.id, file: e.id }));
   // Alternate moving and still so the first screen shows both.
@@ -49,7 +49,7 @@
 
   function render(tab) {
     list = onlyMoving || tab === 'moving' ? moving : tab === 'still' ? stills : mixed;
-    grid.replaceChildren(...list.slice(0, onlyMoving ? 4 : 5).map((r, i) => {
+    grid.replaceChildren(...list.slice(0, 5).map((r, i) => {
       const b = document.createElement('button'), img = new Image(), s = document.createElement('span');
       b.type = 'button'; b.className = 'dy-card'; img.loading = 'lazy'; img.alt = ''; img.src = thumb(r); s.textContent = r.name; b.append(img, s);
       if (r.live) { const t = document.createElement('i'); t.textContent = 'Moving'; b.append(t); }
