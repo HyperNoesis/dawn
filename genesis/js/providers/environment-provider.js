@@ -19,6 +19,7 @@ const BUILT_IN_ENVIRONMENTS = [
   { id: 'broadcast-wall', name: 'Ancient Forest', category: 'Broadcast', colors: ['#2c3c1c', '#060912'], image: 'assets/environments/broadcast-wall.jpg' },
   { id: 'color-backdrop-studio', name: 'Desert Night', category: 'Studio', colors: ['#12284a', '#e7e7ea'], image: 'assets/environments/color-backdrop-studio.jpg' },
   { id: 'gear-room', name: 'Beach House', category: 'Studio', colors: ['#8a6038', '#0c0c0e'], image: 'assets/environments/gear-room.jpg' },
+  { id: 'starliner-deck', name: 'Starliner Deck', category: 'Studio', colors: ['#10163a', '#d6ad70'], image: 'assets/environments/starliner-deck.jpg' },
 ];
 
 

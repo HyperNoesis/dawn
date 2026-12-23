@@ -6,12 +6,12 @@
 
 // Bump on every deploy that touches js/*, css/*, or SHELL_ASSETS — this is
 // what forces an already-installed client to drop stale cached files.
-const SHELL_CACHE = 'genesis-shell-v414';
+const SHELL_CACHE = 'genesis-shell-v415';
 const RUNTIME_CACHE = 'genesis-runtime-v16';
 
 const SHELL_ASSETS = [
   'js/project-cover.js', 'css/project-cover.css', 'assets/covers/genesis-studio.jpg', 'assets/home/first-take.webp', 'assets/landing/home-sunset.webp', 'assets/landing/av-shades.webp',
-  'js/audio-safe.js', 'js/flow.js', 'css/flow.css', 'js/studio-atelier.js', 'js/studio-drawers.js', 'js/video-rooms.js', 'css/studio-atelier.css', 'css/studio-stage.css', 'js/studio-stage.js',
+  'js/audio-safe.js', 'js/flow.js', 'css/flow.css', 'js/studio-atelier.js', 'js/studio-drawers.js', 'js/video-rooms.js', 'js/dynamic-rooms.js', 'css/studio-atelier.css', 'css/studio-stage.css', 'js/studio-stage.js',
   'css/creator-workflow.css', 'css/home-craft.css', 'js/model/creator-project.js', 'js/services/creator-projects.js', 'js/studio-flow.js', 'js/home-projects.js',
   'assets/home/camera.webp', 'assets/home/mic.webp', 'assets/home/prompter.webp', 'assets/home/clapper.webp',
   'js/providers/longpipe-direct.js',

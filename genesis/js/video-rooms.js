@@ -5,7 +5,7 @@
   const V = root.VS = root.VS || {}, DB = 'genesis-video-rooms', MAX = 60 * 1024 * 1024;
   const players = new Map();
   let host = null;
-  const BUILTIN = [['golden-shore', 'Golden Shore (moving)'], ['living-wave', 'Living Wave (moving)'], ['world-atrium', 'World Atrium (moving)']];
+  const BUILTIN = [['abyss-throne', 'Abyss Throne (moving)'], ['golden-shore', 'Golden Shore (moving)'], ['living-wave', 'Living Wave (moving)'], ['world-atrium', 'World Atrium (moving)']];
 
   /* Shipped rooms show their picture at once; the video is fetched only when the room is chosen. */
   function builtin(slug, name) {
@@ -88,7 +88,8 @@
     let rows = [];
     try { rows = await tx('readonly', (s) => s.getAll()); } catch (e) { rows = []; }
     for (const row of rows) await prepare(row).catch(() => {});
-    let last = null; try { last = localStorage.getItem('vs_last_env'); } catch (e) {}
+    let last = new URLSearchParams(location.search).get('env');
+    if (!last) try { last = localStorage.getItem('vs_last_env'); } catch (e) {}
     if (last && players.has(last)) host.select(last);
   }
 
