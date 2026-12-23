@@ -4,6 +4,12 @@
 (function () {
   'use strict';
   window.__gsAuthReturn = /[#&?](access_token|code)=/.test(location.href);
+  /* "Keep me signed in" unticked: the sign-in ends when the browser is closed (the cookie disappears with it). */
+  try {
+    if (localStorage.getItem('g_keep') === '0' && !/(^|; )g_live=1/.test(document.cookie)) {
+      Object.keys(localStorage).forEach(function (k) { if (/^sb-.+-auth-token$/.test(k)) localStorage.removeItem(k); });
+    }
+  } catch (e) {}
   var token = '', widget = null, waiting = [];
   function give(t) { token = t; if (t && waiting.length) { var w = waiting.shift(); token = ''; w(t); renew(); } }
   function renew() { setTimeout(function () { try { window.turnstile.reset(widget); } catch (e) {} }, 0); }

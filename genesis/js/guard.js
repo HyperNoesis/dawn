@@ -6,6 +6,12 @@
 (function () {
   'use strict';
   try { localStorage.removeItem('vs_guest'); } catch (e) {}
+  /* "Keep me signed in" unticked: the sign-in ends when the browser is closed (the cookie disappears with it). */
+  try {
+    if (localStorage.getItem('g_keep') === '0' && !/(^|; )g_live=1/.test(document.cookie)) {
+      Object.keys(localStorage).forEach(function (k) { if (/^sb-.+-auth-token$/.test(k)) localStorage.removeItem(k); });
+    }
+  } catch (e) {}
   /* The browser tests drive these pages from a local server without accounts. Both conditions are required, so a real visitor never matches. */
   if (navigator.webdriver === true && /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && !window.__gsStrict) return;
 

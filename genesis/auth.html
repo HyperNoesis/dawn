@@ -387,7 +387,7 @@ var m='in';try{m=new URLSearchParams(location.search).get('mode')==='signup'?'up
     err.textContent = '';
     if (firstBad([[em, !em.value.trim() ? 'Enter your email.' : !EMAIL_RE.test(em.value.trim()) ? 'That email does not look right.' : ''], [pw, pw.value ? '' : 'Enter your password.']])) return;
     busy(btn, true);
-    try { await auth.signIn(em.value.trim(), pw.value); celebrate(btn, 'Welcome back', nextUrl()); }
+    try { await auth.signIn(em.value.trim(), pw.value); window.__gsRemember && window.__gsRemember(em.value.trim(), pw.value); celebrate(btn, 'Welcome back', nextUrl()); }
     catch (ex) { err.textContent = friendly(ex.message); busy(btn, false); }
   });
   [$('siEmail'), $('siPassword'), fpEmail].forEach(function (i) { i.addEventListener('input', function () { fieldOf(i).classList.remove('bad'); fieldOf(i).dataset.s = ''; var h = helpOf(i); if (h) { h.textContent = ''; h.className = 'd-help'; } }); });
@@ -420,6 +420,7 @@ var m='in';try{m=new URLSearchParams(location.search).get('mode')==='signup'?'up
     busy(btn, true);
     try {
       var result = await auth.signUp(name, email, pw, username);
+      window.__gsRemember && window.__gsRemember(email, pw);
       if (result && result.needsConfirmation) {
         /* If Supabase still has "Confirm email" on, try signing in right away (works the moment confirmation is off / auto-confirmed). */
         try { await auth.signIn(email, pw); celebrate(btn, 'You are in', nextUrl()); return; } catch (e2) { /* really needs the email */ }
@@ -500,5 +501,6 @@ var raf=0,tx=0,ty=0;document.addEventListener('pointermove',function(e){tx=(e.cl
 if(!raf)raf=requestAnimationFrame(function(){raf=0;st.style.setProperty('--px',tx.toFixed(1)+'px');st.style.setProperty('--py',ty.toFixed(1)+'px')})},{passive:true})})();
 </script>
 <script src="js/room-stage.js"></script>
+<script src="js/keep.js"></script>
 </body>
 </html>
