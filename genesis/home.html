@@ -7,6 +7,7 @@
 <link rel="icon" href="assets/genesis-logo-atelier.png">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#D2A862">
+<link rel="preload" as="image" href="assets/environments/moody-blue-backdrop.jpg" fetchpriority="high">
 <link rel="stylesheet" href="css/genesis-system.css">
 <link rel="stylesheet" href="css/atelier-tokens.css">
 <link rel="stylesheet" href="css/flat-v3.css">
@@ -38,11 +39,11 @@
           </div>
           <div class="hx-card">
             <div class="hx-stage">
-              <div id="hxScenes" aria-hidden="true"></div>
+              <div id="hxScenes" aria-hidden="true"><span class="hx-scene on" data-room="moody-blue-backdrop"><span><img src="assets/environments/moody-blue-backdrop.jpg" alt="" fetchpriority="high"></span></span></div>
               <span class="hx-live">Preview</span>
               <div class="hx-bar">
-                <div class="hx-selected"><small>Your room</small><b id="hxRoom" aria-live="polite">Walnut Studio</b></div>
-                <a class="hx-rec" id="ctaStudio" href="studio.html?env=podcast-studio&amp;action=start"><i></i>Record</a>
+                <div class="hx-selected"><small>Your room</small><b id="hxRoom" aria-live="polite">Ocean Lounge</b></div>
+                <a class="hx-rec" id="ctaStudio" href="studio.html?env=moody-blue-backdrop&amp;action=start"><i></i>Record</a>
               </div>
             </div>
             <div class="hx-picks" id="hxPicks" role="group" aria-label="Choose a room"></div>
@@ -119,13 +120,6 @@
     }
 
     (async () => {
-      const user = await window.VS.renderNav('home');
-      if (!user) return;
-      document.querySelectorAll('.hx [data-ic]').forEach(el => { el.innerHTML = window.VS.icon(el.dataset.ic, 22); });
-      const first = user.name.split(' ')[0];
-      const h = new Date().getHours();
-      document.getElementById('greeting').textContent = `${h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'}${first && first !== 'Guest' ? ', ' + first : ''}`;
-
       // Hero scenes come from js/room-stage.js, shared with the landing page and sign-in.
       const ROOMS = window.GenesisRooms.list;
       const scene = (r) => window.GenesisRooms.scene(r, 'hx');
@@ -140,6 +134,14 @@
       };
       pickBar.addEventListener('click', e => { const b = e.target.closest('.hx-pick'); if (b) show(b.dataset.room); });
       show(ROOMS[0][0]);
+
+      const user = await window.VS.renderNav('home');
+      if (!user) return;
+      document.querySelectorAll('.hx [data-ic]').forEach(el => { el.innerHTML = window.VS.icon(el.dataset.ic, 22); });
+      const first = user.name.split(' ')[0];
+      const h = new Date().getHours();
+      document.getElementById('greeting').textContent = `${h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'}${first && first !== 'Guest' ? ', ' + first : ''}`;
+
 
       const recContainer = document.getElementById('recentRecordings');
       const homeUrls = [];
@@ -175,7 +177,7 @@
       envProvider.hydrateFromStorage().then(() => {
         const container = document.getElementById('envGallery');
         container.innerHTML = '';
-        envProvider.list().filter(e => /premium/.test(e.id) && !/-(podcast|talkshow|terrace|minimal)$/.test(e.id)).slice(0, 6).forEach(env => {
+        envProvider.list().filter(e => !window.GenesisRooms.list.some(r => r[0] === e.id)).forEach(env => {
           const card = document.createElement('a');
           card.className = 'hx-room'; card.href = `studio.html?env=${env.id}&new=1`;
           card.setAttribute('aria-label', `Use ${env.name} in Studio`);
@@ -187,7 +189,6 @@
     })();
   </script>
 <script src="js/net-status.js"></script>
-<script src="js/first-run.js"></script>
 <script src="js/genesis-design.js"></script>
 <script src="js/system-ui.js"></script><script src="js/home-projects.js"></script></body>
 </html>

@@ -7,6 +7,7 @@
  */
 
 const BUILT_IN_ENVIRONMENTS = [
+  { id: 'moody-blue-backdrop', name: 'Ocean Lounge', category: 'Studio', colors: ['#0c4a6e', '#050a0f'], image: 'assets/environments/moody-blue-backdrop.jpg' },
   { id: 'brick-podcast-room', name: 'Spaceship Deck', category: 'Podcast', colors: ['#0a1a3a', '#1c120d'], image: 'assets/environments/brick-podcast-room.jpg' },
   { id: 'podcast-studio', name: 'Walnut Studio', category: 'Podcast', colors: ['#4a2c1c', '#0d0715'], image: 'assets/environments/podcast-studio.jpg' },
   { id: 'corporate-office', name: 'City Penthouse', category: 'Work', colors: ['#1c2a48', '#aab8c2'], image: 'assets/environments/corporate-office.jpg' },
@@ -14,7 +15,6 @@ const BUILT_IN_ENVIRONMENTS = [
   { id: 'classroom', name: 'Grand Library', category: 'Work', colors: ['#3a2618', '#ebedee'], image: 'assets/environments/classroom.jpg' },
   { id: 'outdoor', name: 'Island Beach', category: 'Lifestyle', colors: ['#4fb8c0', '#e0f7fa'], image: 'assets/environments/outdoor.jpg' },
   { id: 'interview-studio', name: 'Summit Lounge', category: 'Broadcast', colors: ['#8a5a48', '#150a0a'], image: 'assets/environments/interview-studio.jpg' },
-  { id: 'moody-blue-backdrop', name: 'Ocean Lounge', category: 'Studio', colors: ['#0c4a6e', '#050a0f'], image: 'assets/environments/moody-blue-backdrop.jpg' },
   { id: 'concrete-studio', name: 'Star Cockpit', category: 'Studio', colors: ['#2a2018', '#22262b'], image: 'assets/environments/concrete-studio.jpg' },
   { id: 'broadcast-wall', name: 'Ancient Forest', category: 'Broadcast', colors: ['#2c3c1c', '#060912'], image: 'assets/environments/broadcast-wall.jpg' },
   { id: 'color-backdrop-studio', name: 'Desert Night', category: 'Studio', colors: ['#12284a', '#e7e7ea'], image: 'assets/environments/color-backdrop-studio.jpg' },
@@ -24,7 +24,7 @@ const BUILT_IN_ENVIRONMENTS = [
 
 // Rooms saved or linked under a retired desk-scene id open the matching current room.
 const RETIRED_ROOMS = { 'scene-premium-podcast': 'podcast-studio', 'scene-premium-talkshow': 'interview-studio', 'scene-premium-terrace': 'gear-room', 'scene-premium-minimal': 'podcast-studio', 'scene-premium-living': 'interview-studio', 'scene-premium-library': 'classroom', 'scene-premium-classroom': 'classroom', 'scene-premium-tech': 'concrete-studio', 'scene-premium-stage': 'concrete-studio', 'scene-premium-sports': 'brick-podcast-room' };
-const roomId = (id) => RETIRED_ROOMS[id] || (/^scene-/.test(id || '') ? 'podcast-studio' : id);
+const roomId = (id) => RETIRED_ROOMS[id] || (/^scene-/.test(id || '') ? 'moody-blue-backdrop' : id);
 
 const CUSTOM_ENV_KEY = 'vs_custom_environments';
 
