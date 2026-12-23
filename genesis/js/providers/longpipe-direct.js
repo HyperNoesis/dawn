@@ -178,10 +178,15 @@
         if (this.fatal) return reject(this.fatal);
         if (!v) return resolve(false);
         let done = false;
+        if (v.paused) v.play().catch(() => {});
         const from = v.currentTime;
         const finish = (fn, a) => { if (done) return; done = true; clearTimeout(t); clearInterval(poll); fn(a); };
         const got = () => { if (gen !== this._gen) return finish(resolve, false); if (this.fatal) return finish(reject, this.fatal); this.frames++; finish(resolve, true); };
-        const t = setTimeout(() => { if (gen !== this._gen) return finish(resolve, false); finish(reject, this.fatal || new Error('Longpipe produced no new picture (camera paused or GPU stalled).' + (this.errors.length ? ' Last error: ' + this.errors[this.errors.length - 1] : ''))); }, timeoutMs || 3000);
+        const limit = timeoutMs || (this.frames ? 8000 : 30000);
+        const stalled = () => {
+          if (gen === this._gen && root.document && root.document.hidden) { t = setTimeout(stalled, limit); return; }
+          if (gen !== this._gen) return finish(resolve, false); finish(reject, this.fatal || new Error('Longpipe produced no new picture (camera paused or GPU stalled).' + (this.errors.length ? ' Last error: ' + this.errors[this.errors.length - 1] : ''))); };
+        let t = setTimeout(stalled, limit);
         let poll = null;
         if (v.requestVideoFrameCallback) { v.requestVideoFrameCallback(got); poll = setInterval(() => { if (gen !== this._gen) finish(resolve, false); }, 100); }
         else poll = setInterval(() => { if (v.currentTime !== from) got(); }, 15);
