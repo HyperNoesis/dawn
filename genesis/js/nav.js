@@ -68,10 +68,11 @@
       <div class="u-sheet" id="aiSheet" role="dialog" aria-modal="true" aria-labelledby="aiTitle">
         <div class="u-sheet__box">
           <div class="u-sheet__grip"></div>
-          <div class="u-ai-head"><span class="u-ai u-ai--lg" aria-hidden="true"><img src="${AI_MARK}" alt="" width="26" height="26" draggable="false"></span><div><h2 class="u-sheet__title" id="aiTitle">Genesis AI</h2><p class="u-sheet__sub">Say what to do with your video. It shows a plan first.</p></div></div>
+          <div class="u-ai-head"><span class="u-ai u-ai--lg" aria-hidden="true"><img src="${AI_MARK}" alt="" width="26" height="26" draggable="false"></span><div><h2 class="u-sheet__title" id="aiTitle">Genesis AI</h2><p class="u-sheet__sub">Ask anything about Genesis, or tell me what to make.</p></div></div>
           <form id="aiForm" class="u-ai-form" autocomplete="off"><input id="aiInput" type="text" maxlength="400" placeholder="Tell Genesis what to do" aria-label="Ask Genesis AI" enterkeyhint="go"><button type="submit" class="u-ai-send" aria-label="Send">&#8593;</button></form>
+          <div id="aiOut" role="status" aria-live="polite" style="white-space:pre-wrap;max-height:34vh;overflow:auto"></div>
           <div class="u-ai-chips">${AI_CHIPS.map((c) => `<button type="button" class="u-chip" data-ask="${esc(c)}">${esc(c)}</button>`).join('')}</div>
-          <p class="u-ai-note">Opens the Editor on your video. Most things run on your device.</p>
+          <p class="u-ai-note">Your question is sent to an AI service. Do not include private details.</p>
         </div>
       </div>`;
   }
@@ -81,10 +82,28 @@
     const openers = Array.from(document.querySelectorAll('[data-open-ai]'));
     let last = null;
     const close = () => { sheet.classList.remove('open'); if (last) last.focus(); };
-    const go = (t) => {
+    const out = sheet.querySelector('#aiOut');
+    const PAGES = { studio: 'studio.html', editor: 'editor-pro.html', image: 'image.html', library: 'library.html', call: 'call.html', rooms: 'environments.html', audio: 'audio.html', plans: 'subscription.html', settings: 'settings.html' };
+    const link = (label, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'u-chip'; b.textContent = label; b.addEventListener('click', fn); out.append(document.createElement('br'), b); };
+    const ai = () => window.GenesisAI ? Promise.resolve(window.GenesisAI) : new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'js/services/genesis-ai.js'; s.onload = () => ok(window.GenesisAI); s.onerror = no; document.head.append(s); });
+    const edit = (t) => {
       t = String(t || '').trim(); if (!t) { input.focus(); return; }
       try { localStorage.setItem('genesis.agent.pending.v1', JSON.stringify({ t: t.slice(0, 400), at: Date.now() })); } catch (e) { /* private mode: the editor opens without the request */ }
       window.location.href = 'editor-pro.html';
+    };
+    let busy = false;
+    const go = async (t) => {
+      t = String(t || '').trim().slice(0, 400); if (!t) { input.focus(); return; }
+      if (AI_CHIPS.includes(t)) { edit(t); return; }
+      if (busy) return; busy = true; out.textContent = 'Thinking…';
+      try {
+        const r = await (await ai()).complete({ task: 'app-assist', json: true, prompt: t, system: 'You are Genesis AI inside the whole Genesis app. Areas: studio (record with backgrounds and teleprompter), editor (cut, captions, colour, speed), image (AI pictures), library (recordings), call (live calls), rooms (backgrounds), audio, plans, settings. Help with scripts, ideas, captions and how to use the app. Do not invent features. Reply as {"reply":"under 120 words","go":"area id or empty","edit":true only if they want their video changed}.' });
+        const a = r.json || { reply: r.text };
+        out.textContent = String(a.reply || 'No answer. Try again.');
+        if (a.edit === true) link('Do it in the Editor', () => edit(t));
+        else if (Object.prototype.hasOwnProperty.call(PAGES, a.go)) link('Open ' + a.go, () => { window.location.href = PAGES[a.go]; });
+      } catch (e) { out.textContent = (e && e.message) || 'AI is not available right now.'; link('Try it in the Editor', () => edit(t)); }
+      busy = false;
     };
     openers.forEach((b) => b.addEventListener('click', () => { last = b; sheet.classList.add('open'); setTimeout(() => input.focus(), 60); }));
     sheet.addEventListener('click', (e) => { if (e.target === sheet) close(); });

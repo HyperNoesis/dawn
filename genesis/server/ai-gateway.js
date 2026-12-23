@@ -27,6 +27,7 @@ const https = require('https');
 const crypto = require('crypto');
 const fs = require('fs');
 
+const { callFree, providers } = require('./ai-free');
 const API_URL = 'https://api.anthropic.com/v1/messages';
 const API_VERSION = '2023-06-01';
 const MAX_BODY = 200 * 1024;
@@ -42,6 +43,7 @@ const TASKS = {
   'roughcut-judge':  { tier: 'smart', maxTokens: 900,  maxInput: 30000, note: 'Pick the best take of repeated lines' },
   'headline':        { tier: 'fast',  maxTokens: 250,  maxInput: 4000,  note: 'Short thumbnail headline options' },
   'backdrop-prompt': { tier: 'fast',  maxTokens: 350,  maxInput: 2000,  note: 'Turn a plain description into a backdrop prompt' },
+  'app-assist':      { tier: 'fast',  maxTokens: 900,  maxInput: 6000,  note: 'App-wide assistant' },
   'assist':          { tier: 'smart', maxTokens: 1000, maxInput: 12000, note: 'General in-app assistant' }
 };
 
@@ -94,12 +96,14 @@ function createAiHandler(cfg) {
   const key = () => String(cfg.apiKey != null ? cfg.apiKey : env.ANTHROPIC_API_KEY || '').trim();
   const origins = new Set(String(cfg.allowedOrigins ? cfg.allowedOrigins.join(',') : env.AI_ALLOWED_ORIGINS || env.ALLOWED_ORIGINS || 'https://hypernoesis.github.io,https://localhost,capacitor://localhost,http://localhost:8765').split(',').map((s) => s.trim()).filter(Boolean));
   const budget = Number(cfg.budgetUsd != null ? cfg.budgetUsd : env.AI_BUDGET_USD || 150);
-  const perUser = Number(cfg.dailyPerUser != null ? cfg.dailyPerUser : env.AI_DAILY_PER_USER || 40);
+  const perUser = Number(cfg.dailyPerUser != null ? cfg.dailyPerUser : env.AI_DAILY_PER_USER || 10);
   const models = { fast: env.AI_MODEL_FAST || 'claude-haiku-5-5', smart: env.AI_MODEL_SMART || 'claude-sonnet-5-5' };
   let prices = {}; try { prices = cfg.prices || JSON.parse(env.AI_PRICES || '{}'); } catch (_) { prices = {}; }
   const requireAuth = cfg.requireAuth != null ? cfg.requireAuth : env.AI_REQUIRE_AUTH !== '0';
   const usageFile = cfg.usageFile === undefined ? (env.AI_USAGE_FILE || '/tmp/genesis-ai-usage.json') : cfg.usageFile;
-  const upstream = cfg.upstream || callAnthropic;
+  const free = providers(env).length > 0;   // free chain wins; Claude is used only when no free key is set
+  const upstream = cfg.upstream || (free ? (o) => callFree(o, env, cfg.fetch) : callAnthropic);
+  const cache = new Map();   // identical requests within a day cost nothing
   const verify = cfg.verify || verifySupabase;
 
   let ledger = { spent: 0, calls: 0, users: {} };
@@ -153,7 +157,7 @@ function createAiHandler(cfg) {
   function prune() { const d = day(now()); const ks = Object.keys(ledger.users); if (ks.length > 5000) ks.forEach((k) => { if (ledger.users[k].day !== d) delete ledger.users[k]; }); }
 
   async function complete(req, res) {
-    if (!key()) return fail(req, res, 503, 'AI is not switched on for this app yet.', { code: 'not_ready' });
+    if (!key() && !free) return fail(req, res, 503, 'AI is not switched on for this app yet.', { code: 'not_ready' });
     let uid;
     try { uid = await who(req); } catch (e) { return fail(req, res, e.notConfigured ? 503 : 502, e.notConfigured ? 'AI sign-in check is not set up.' : 'Could not check your sign-in. Try again.', { code: 'auth_unavailable' }); }
     if (!uid) return fail(req, res, 401, 'Sign in to use AI tools.', { code: 'sign_in' });
@@ -172,6 +176,8 @@ function createAiHandler(cfg) {
     const model = models[tier];
     const system = BASE_SYSTEM + (body.json ? ' Reply with one JSON value and nothing else.' : '') + (body.system ? '\n\n' + clean(body.system, 2000) : '');
     let out;
+    const ck = crypto.createHash('sha256').update(JSON.stringify([model, task.note, system, parsed.messages])).digest('hex'), hit = cache.get(ck);
+    if (hit && hit.until > now()) { bump(uid); save(); return send(req, res, 200, Object.assign({}, hit.body, { cached: true, remainingToday: Math.max(0, perUser - userToday(uid)) })); }
     try { out = await upstream({ key: key(), model, system, messages: parsed.messages, max_tokens: task.maxTokens, fetch: cfg.fetch }); }
     catch (e) {
       const st = e && e.status;
@@ -181,9 +187,11 @@ function createAiHandler(cfg) {
       return fail(req, res, 503, 'AI did not answer. Nothing was used. Try again.', { code: 'upstream' });
     }
     const usage = { in: out.usage.input_tokens || 0, out: out.usage.output_tokens || 0 };
-    const cost = costOf(prices, model, usage);
+    const cost = out.free ? 0 : costOf(prices, model, usage);
     ledger.spent += cost; ledger.calls++; bump(uid); prune(); save();
-    send(req, res, 200, { ok: true, task: body.task, model, text: out.text, json: body.json ? extractJson(out.text) : undefined, usage, remainingToday: Math.max(0, perUser - userToday(uid)), truncated: out.stop === 'max_tokens' });
+    const reply = { ok: true, task: body.task, model: out.model || model, text: out.text, json: body.json ? extractJson(out.text) : undefined, usage, remainingToday: Math.max(0, perUser - userToday(uid)), truncated: out.stop === 'max_tokens' };
+    if (out.free && !reply.truncated) { if (cache.size >= 500) cache.delete(cache.keys().next().value); cache.set(ck, { until: now() + 864e5, body: reply }); }
+    send(req, res, 200, reply);
   }
 
   return function handle(req, res) {
@@ -192,7 +200,7 @@ function createAiHandler(cfg) {
     if (req.method === 'OPTIONS') { cors(req, res); res.writeHead(204); res.end(); return true; }
     if (req.headers.origin && !origins.has(req.headers.origin)) { fail(req, res, 403, 'Origin not allowed.'); return true; }
     if (path === '/api/ai/health' && req.method === 'GET') {
-      send(req, res, 200, { ok: true, ready: !!key(), auth: requireAuth, tasks: Object.keys(TASKS), budgetLeft: key() ? Math.max(0, budget - ledger.spent) > 0 : false });
+      send(req, res, 200, { ok: true, ready: !!key() || free, auth: requireAuth, tasks: Object.keys(TASKS), budgetLeft: key() || free ? Math.max(0, budget - ledger.spent) > 0 : false });
       return true;
     }
     if (path === '/api/ai/usage' && req.method === 'GET') {
