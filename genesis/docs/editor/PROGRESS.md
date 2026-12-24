@@ -512,3 +512,10 @@ All `[~]`: headless Chromium only, not a phone.
 ## 2026-12-24: F513 (photos, 2x), F524 (slim face only), F525 nose
 - Upscale 2x: ESRGAN-slim (MIT) on TensorFlow.js (Apache-2.0), both vendored from npm. Photos up to 1280 px. Video upscale not built.
 - Narrow nose and slim face are soft-edged local warps; strong settings can bend the background. Not tried on a phone.
+
+## 2026-12-24: Phase 4: stem split, deblur, status corrections
+- F383 Stem split: **Split voice and music** on a stereo audio clip makes two clips. Centre-channel signal processing, not a neural model.
+- F512 Deblur: photos only, two strengths (Richardson-Lucy, Gaussian blur assumed). Helps slight softness, not shake.
+- F546, F549 and F609 boxes corrected to `[~]`: the assistant, image generation and accounts already exist in the app (image generation and live accounts were not exercised in this pass).
+- Tests: `tools/unit/s65.test.js`, `tests/editor_s65_e2e.py` (headless Chromium, not a phone).
+- Still open in Phase 4: F043 cloud-drive import, F380/F390/F392/F393/F395 voice models, F437/F438 HDR and P3, F527 hair colour (no hair model in the app), F545 script to video with stock, F604/F605 publishing (platform approval), F612-F614/F617 teams and review links, F637 iOS, B34 pricing, gate 4.20 (real phone).

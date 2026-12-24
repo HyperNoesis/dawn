@@ -58,6 +58,23 @@
   const stereo = (a) => { if (a.ch.length < 2) { toast('This audio is mono, so the voice cannot be separated from the music'); return null; } if (A.stereoDepth(a.ch[0], a.ch[1]) < 0.003) { toast('Left and right are almost identical, so the voice cannot be separated'); return null; } return a.ch; };
   const vocals = (c, mode) => process(c, mode === 'isolate' ? 'Vocal isolation' : 'Vocal removal', async (a) => { const ch = stereo(a); if (!ch) return null; await tick(); return (mode === 'isolate' ? A.isolateVocals : A.removeVocals)(ch[0], ch[1], 0.7); });
 
+  /* ---- F383: two stems from one stereo song: the voice stays in place, the music is added underneath on its own audio clip. ---- */
+  async function split(c) {
+    if (M.hasCurve(c) || c.rev) { toast('This works on audio without a speed curve or reverse'); return; }
+    const blob = S.blobs[c.assetId]; if (!blob) { toast('Could not read this audio'); return; }
+    const done = busy('Splitting voice and music\u2026'), keep = M.clone(c);
+    try {
+      const a = await decode(blob), ch = stereo(a); if (!ch) return; await tick();
+      const name = (S.p.assets[c.assetId] && S.p.assets[c.assetId].name) || 'Audio';
+      const voice = A.isolateVocals(ch[0], ch[1], 0.7); await tick(); const music = A.removeVocals(ch[0], ch[1], 0.7);
+      await replaceWith(c, voice, a.sr, name + ' voice');
+      const n = await U.importBlobs([{ blob: new Blob([A.wavBytes(music, a.sr)], { type: 'audio/wav' }), name: name + ' music' }], { audio: true, at: keep.start });
+      const f = n && S.sel && M.findClip(S.p, S.sel); if (!f) throw new Error('the music part could not be added');
+      edit(() => { const m = f.c, id = m.id, assetId = m.assetId; Object.assign(m, M.clone(keep), { id, assetId }); });
+      toast('Voice and music are now two clips. Undo steps back');
+    } catch (e) { toast('Split failed: ' + (e && e.message || e)); } finally { done(); }
+  }
+
   /* ---- F360: fit music to the picture ---- */
   function fitMusic(c) {
     if (M.hasCurve(c) || c.rev) { toast('Fit works on music without a speed curve'); return; }
@@ -94,8 +111,8 @@
     body.append(sect ? sect('Music and picture') : null, h('div', { class: 'chips' }, btn('Fit to video length', () => fitMusic(c), 's49-fit'), btn('Auto montage to this music', () => montage(c), 's49-montage')),
       sect ? sect('Clean up and vocals') : null,
       slider ? slider('Echo reduction', 0, 1, 0.05, () => st.amount, (v) => { st.amount = v; }, (v) => Math.round(v * 100) + '%') : null,
-      h('div', { class: 'chips' }, btn('Reduce echo', () => reduceEcho(c, st.amount), 's49-echo'), btn('Isolate vocals', () => vocals(c, 'isolate'), 's49-iso'), btn('Remove vocals', () => vocals(c, 'remove'), 's49-rem')),
+      h('div', { class: 'chips' }, btn('Reduce echo', () => reduceEcho(c, st.amount), 's49-echo'), btn('Isolate vocals', () => vocals(c, 'isolate'), 's49-iso'), btn('Remove vocals', () => vocals(c, 'remove'), 's49-rem'), btn('Split voice and music', () => split(c), 's65-stems')),
       h('p', { class: 'mut small' }, 'Echo reduction and vocal tools use signal processing, not AI. They work best on clear speech and on stereo songs with a centred voice, and leave some traces. Undo restores the original.'));
   };
-  root.EdAudioAi = { fitMusic, montage, reduceEcho, vocals };
+  root.EdAudioAi = { fitMusic, montage, reduceEcho, vocals, split };
 })(typeof window !== 'undefined' ? window : globalThis);

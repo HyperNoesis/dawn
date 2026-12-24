@@ -1,0 +1,11 @@
+const assert = require('assert'), D = require('../../js/ed/s65-logic.js');
+const w = 64, h = 48, sharp = new Float32Array(w * h);
+for (let i = 0; i < w * h; i++) sharp[i] = ((i % w) >> 3) % 2 ? 200 : 50;
+const soft = D.blur(sharp, w, h, D.kernel(1.5)), px = new Uint8ClampedArray(w * h * 4);
+for (let i = 0; i < w * h; i++) px.set([soft[i], soft[i], soft[i], 255], i * 4);
+D.deblur(px, w, h, 1.5, 12);
+const err = (f) => sharp.reduce((t, v, i) => t + Math.abs(v - f(i)), 0) / (w * h);
+const before = err((i) => soft[i]), after = err((i) => px[i * 4]);
+assert(after < before * 0.8, 'deblur cuts the error: ' + before.toFixed(1) + ' -> ' + after.toFixed(1));
+assert.strictEqual(px[3], 255, 'alpha is untouched');
+console.log('s65 deblur tests passed', before.toFixed(1), '->', after.toFixed(1));

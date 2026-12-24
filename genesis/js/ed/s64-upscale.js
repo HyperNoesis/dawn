@@ -31,13 +31,29 @@
       await U.importBlobs([{ blob, name: 'upscaled-2x.png' }]); toast('Upscaled copy added. The original is unchanged.');
     } catch (e) { toast(e.message || 'Could not upscale'); } finally { busy = false; label.textContent = 'Upscale 2x'; }
   }
-  U.hooks.clipActions.push((c, out) => { if (c.type === 'image') out.push(['upscale', 'Upscale', 'sparkles']); });
+  async function sharpen(c, sigma, button) {
+    const a = S.eng.assets[c.assetId], img = a && a.img; if (!img || !img.naturalWidth) { toast('The photo is not ready yet'); return; }
+    if (Math.max(img.naturalWidth, img.naturalHeight) > MAX * 2) { toast('This photo is too large to deblur on this device.'); return; }
+    busy = true; const name = button.textContent; button.textContent = 'Deblurring\u2026';
+    try {
+      await new Promise((r) => setTimeout(r, 30));
+      const cv = document.createElement('canvas'); cv.width = img.naturalWidth; cv.height = img.naturalHeight;
+      const x = cv.getContext('2d'); x.drawImage(img, 0, 0); const d = x.getImageData(0, 0, cv.width, cv.height);
+      root.EdDeblur.deblur(d.data, cv.width, cv.height, sigma, 12); x.putImageData(d, 0, 0);
+      const blob = await new Promise((r) => cv.toBlob(r, 'image/png'));
+      await U.importBlobs([{ blob, name: 'deblurred.png' }]); toast('Deblurred copy added. The original is unchanged.');
+    } catch (e) { toast(e.message || 'Could not deblur'); } finally { busy = false; button.textContent = name; }
+  }
+  U.hooks.clipActions.push((c, out) => { if (c.type === 'image') out.push(['upscale', 'Sharpen', 'sparkles']); });
   U.PANELS.upscale = {
-    title: 'Upscale', needsSel: true,
+    title: 'Upscale and deblur', needsSel: true,
     build(body) {
       const f = U.selClip(); if (!f || f.c.type !== 'image') { body.append(h('p', { class: 'empty' }, 'Select a photo clip.')); return; }
       const b = h('button', { class: 'btn key big', 'data-act': 'upscale', onclick: () => { if (!busy) run(f.c, b); } }, 'Upscale 2x');
       body.append(h('p', { class: 'mut small' }, 'Doubles the width and height on this device. It adds a new copy. Large photos take longer.'), b);
+      const soft = (label, sigma, id) => { const btn = h('button', { class: 'btn', type: 'button', 'data-act': id, onclick: () => { if (!busy) sharpen(f.c, sigma, btn); } }, label); return btn; };
+      body.append(h('p', { class: 'mut small' }, 'Deblur helps a slightly soft photo. It cannot recover one that is badly shaken or out of focus.'),
+        h('div', { class: 'chips' }, soft('Deblur: slight', 1, 'deblur-1'), soft('Deblur: strong', 1.8, 'deblur-2')));
     }
   };
   root.EdUpscale = { upscale };

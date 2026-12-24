@@ -991,12 +991,12 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 **Done when:** all 1 items meet the definition of done in Part 1
 
-### [ ] Step 4.5: Audio
+### [~] Step 4.5: Audio
 
 *Build with:* AudioWorklet graph shared by preview and offline render (`audio/chain.js`)
 
 - [ ] F380 AI voice conversion (consented voices)
-- [ ] F383 Stem split
+- [~] F383 Stem split
 
 **Done when:** all 2 items meet the definition of done in Part 1
 
@@ -1048,7 +1048,7 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 *Build with:* On-device where the phone can; export job or GPU server otherwise
 
-- [ ] F512 Deblur
+- [~] F512 Deblur
 - [~] F513 Upscale 2x and 4x
 - [~] F518 Lens distortion and rolling-shutter correction
 - [~] F519 Red-eye and dust spot fix
@@ -1076,13 +1076,13 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 **Done when:** all 2 items meet the definition of done in Part 1
 
-### [ ] Step 4.14: AI creation and assistants
+### [~] Step 4.14: AI creation and assistants
 
 *Build with:* Assistant emits ordinary editor commands; generation via metered providers
 
 - [ ] F545 Script to video with stock
-- [ ] F546 Prompt-based editing assistant
-- [ ] F549 🟡 AI image generation
+- [~] F546 Prompt-based editing assistant
+- [~] F549 🟡 AI image generation
 
 **Done when:** all 3 items meet the definition of done in Part 1
 
@@ -1109,7 +1109,7 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 *Build with:* Optional backend (Supabase is already wired for accounts)
 
-- [ ] F609 🟡 Accounts
+- [~] F609 🟡 Accounts
 - [~] F610 Cloud backup (opt-in media backup; not tried live or on a phone; see PROGRESS.md)
 - [~] F611 Sync across devices (manual Sync button; see PROGRESS.md)
 - [ ] F612 Shared team space
