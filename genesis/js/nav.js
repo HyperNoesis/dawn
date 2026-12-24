@@ -71,6 +71,9 @@
           <div class="u-ai-head"><span class="u-ai u-ai--lg" aria-hidden="true"><img src="${AI_MARK}" alt="" width="26" height="26" draggable="false"></span><div><h2 class="u-sheet__title" id="aiTitle">Genesis AI</h2><p class="u-sheet__sub">Say what to do with your video. It shows a plan first.</p></div></div>
           <form id="aiForm" class="u-ai-form" autocomplete="off"><input id="aiInput" type="text" maxlength="400" placeholder="Tell Genesis what to do" aria-label="Ask Genesis AI" enterkeyhint="go"><button type="submit" class="u-ai-send" aria-label="Send">&#8593;</button></form>
           <div class="u-ai-chips">${AI_CHIPS.map((c) => `<button type="button" class="u-chip" data-ask="${esc(c)}">${esc(c)}</button>`).join('')}</div>
+          <details class="u-ai-opts"><summary aria-label="AI settings">&#8942; Settings</summary><label><input type="checkbox" id="aiVoice"> Voice input</label></details>
+          <div id="aiAsk" hidden><p>Talk to Genesis AI instead of typing?</p><button type="button" class="u-chip" data-voice="1">Turn on</button> <button type="button" class="u-chip" data-voice="0">Not now</button></div>
+          <button type="button" class="u-chip" id="aiMic" hidden>Tap to speak</button>
           <p class="u-ai-note">Opens the Editor on your video. Most things run on your device.</p>
         </div>
       </div>`;
@@ -86,6 +89,20 @@
       try { localStorage.setItem('genesis.agent.pending.v1', JSON.stringify({ t: t.slice(0, 400), at: Date.now() })); } catch (e) { /* private mode: the editor opens without the request */ }
       window.location.href = 'editor-pro.html';
     };
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const box = sheet.querySelector('#aiVoice'), ask = sheet.querySelector('#aiAsk'), mic = sheet.querySelector('#aiMic');
+    let pref = null; try { pref = localStorage.getItem('genesis.ai.voice'); } catch (e) {}
+    const setVoice = (on) => { pref = on ? '1' : '0'; try { localStorage.setItem('genesis.ai.voice', pref); } catch (e) {} box.checked = on; mic.hidden = !on; ask.hidden = true; };
+    if (!SR) sheet.querySelector('.u-ai-opts').hidden = true;
+    else { box.checked = pref === '1'; mic.hidden = pref !== '1'; ask.hidden = pref !== null; }
+    box.addEventListener('change', () => setVoice(box.checked));
+    ask.querySelectorAll('[data-voice]').forEach((b) => b.addEventListener('click', () => setVoice(b.dataset.voice === '1')));
+    mic.addEventListener('click', () => {
+      const r = new SR(); mic.textContent = 'Listening…';
+      r.onresult = (e) => { input.value = e.results[0][0].transcript; input.focus(); };
+      r.onend = r.onerror = () => { mic.textContent = 'Tap to speak'; };
+      r.start();
+    });
     openers.forEach((b) => b.addEventListener('click', () => { last = b; sheet.classList.add('open'); setTimeout(() => input.focus(), 60); }));
     sheet.addEventListener('click', (e) => { if (e.target === sheet) close(); });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && sheet.classList.contains('open')) close(); });

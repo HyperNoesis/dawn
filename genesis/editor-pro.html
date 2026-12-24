@@ -12,7 +12,7 @@
 <script src="js/audio-safe.js"></script>
 <script>(function(){try{var d=document.documentElement,s={};try{s=JSON.parse(localStorage.getItem('genesis.appearance.v1')||'{}')}catch(e){}
 /* Workspaces default to charcoal so footage reads true; an explicit user choice wins. */
-var k=true;
+var o=(s.screens||{})['editor-pro'],k=o?(o==='system'?matchMedia('(prefers-color-scheme: dark)').matches:o==='dark'):true;
 d.dataset.theme=k?'dark':'light';d.dataset.density=s.density||'creator';d.style.colorScheme=k?'dark':'light';
 var c=document.createElement('meta');c.name='theme-color';c.content='#0C0C0D';var o=document.querySelector('meta[name=theme-color]');o&&o.remove();document.head.appendChild(c);
 }catch(e){}})()</script>
