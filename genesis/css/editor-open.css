@@ -2,10 +2,16 @@
 #studio .top{flex-wrap:wrap;height:auto;row-gap:0}
 #studio .top .top-strip{order:20;flex:0 0 100%;min-width:0;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 4px 6px}
 .top-strip::-webkit-scrollbar,#studio .trans .tr::-webkit-scrollbar{display:none}
-#studio .top .top-strip>*:not([hidden]){display:inline-flex!important;flex:0 0 auto;align-items:center;gap:6px;width:auto;min-width:44px;min-height:36px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);white-space:nowrap}
-#studio .top .top-strip>*::after{content:attr(data-label);font:600 12px/1 system-ui,sans-serif}
-#studio .top .top-strip>#saverTag::after{content:none}
+html[data-surface] body #studio .top #topStrip>*[id]:not([hidden]){display:inline-flex!important;flex:0 0 auto;flex-direction:row!important;align-items:center;gap:6px;width:auto!important;height:38px!important;min-width:44px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);white-space:nowrap;position:static}
+html[data-surface] body #studio .top #topStrip>*::after{content:attr(data-label);position:static!important;inset:auto!important;font:600 12px/1 system-ui,sans-serif}
+html[data-surface] body #studio .top #topStrip>#saverTag::after{content:none}
 #studio .trans{flex-wrap:wrap;height:auto}
 #studio .trans #btnFull{order:4}
-#studio .trans .tr{display:flex!important;position:static;order:10;flex:0 0 100%;min-width:0;justify-content:safe center;gap:6px;overflow-x:auto;scrollbar-width:none;background:none;border:0;padding:2px 4px}
-#studio .trans .tr>.ibtn{flex:0 0 auto;border-radius:12px;background:rgba(255,255,255,.04)}
+html[data-surface] body #studio .trans .tr{display:flex!important;width:100%!important;max-width:none!important;position:static;order:10;flex:0 0 100%;min-width:0;justify-content:safe center;gap:6px;overflow-x:auto;scrollbar-width:none;background:none;border:0;padding:2px 4px}
+html[data-surface] body #studio .trans .tr>.ibtn[id]{display:inline-flex!important;width:44px;height:44px;flex:0 0 auto;border-radius:12px;background:rgba(255,255,255,.04)}
+/* The older sheets fix the header and play-bar rows; let both grow to fit their second row. */
+@media (max-width:979px){
+  html[data-surface] body #studio.studio{grid-template-rows:auto minmax(0,1fr) auto var(--tlh,176px) auto!important}
+  html[data-surface] body #studio .top,html[data-surface] body #studio .trans{height:auto!important;max-height:none!important;min-height:0}
+}
+html[data-surface] body #studio .trans .tr{grid-column:1/-1!important;grid-row:auto!important;justify-self:stretch}
