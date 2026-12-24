@@ -18,6 +18,7 @@
 <link rel="stylesheet" href="css/targets-v3.css"><link rel="stylesheet" href="css/settings-v3.css"><link rel="stylesheet" href="css/states.css">
 <style>.set-layout{visibility:hidden}body.set-ready .set-layout{visibility:visible}</style>
 <link rel="stylesheet" href="css/pages-stage.css">
+<link rel="stylesheet" href="css/screen-settings.css">
 </head>
 <body>
   <div class="app-shell">
@@ -43,9 +44,11 @@
           </section>
 
           <section class="settings-section" id="set-appearance" aria-labelledby="h-appearance">
-            <h2 id="h-appearance">Appearance</h2>
+            <h2 id="h-appearance"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" style="vertical-align:-4px;margin-right:8px"><circle cx="12" cy="12" r="10" fill="none" stroke="#e8a93a" stroke-width="2"/><path d="M12 2a10 10 0 0 1 0 20Z" fill="#e8a93a"/></svg>Appearance</h2>
+            <svg class="th-cover" viewBox="0 0 360 120" aria-hidden="true"><rect width="360" height="120" fill="#141a24"/><path d="M210 0H360V120H150Z" fill="#f6f2ea"/><circle cx="92" cy="54" r="24" fill="#f6f2ea"/><circle cx="103" cy="45" r="22" fill="#141a24"/><circle cx="270" cy="60" r="22" fill="#e8a93a"/><path d="M270 24v8M270 88v8M234 60h8M298 60h8M245 35l5 5M290 80l5 5M295 35l-5 5M250 80l-5 5" stroke="#e8a93a" stroke-width="4" stroke-linecap="round"/></svg>
+            <div id="screenThemes"></div>
             <div class="settings-row">
-              <div><div class="set-t">Theme and workspace density</div><div class="set-d">Light, dark or follow your device. Stays on this device and never changes your recordings.</div></div>
+              <div><div class="set-t">Accent, style and density</div><div class="set-d">Stays on this device and never changes your recordings.</div></div>
               <button type="button" class="btn ghost" id="openAppearanceBtn">Choose appearance</button><svg class="set-chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
             </div>
           </section>
@@ -291,6 +294,7 @@
     })();
   </script>
 <script src="js/genesis-design.js"></script>
+<script src="js/screen-settings.js"></script>
 <script>document.getElementById("openAppearanceBtn").addEventListener("click",function(){if(window.VS&&VS.openAppearance)VS.openAppearance();});</script>
 <script src="js/system-ui.js"></script><script src="js/one-ai.js" defer></script>
 </body>
