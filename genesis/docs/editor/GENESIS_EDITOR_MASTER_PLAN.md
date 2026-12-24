@@ -1188,7 +1188,7 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 *Build with:* Assistant emits ordinary editor commands; generation via metered providers
 
-- [ ] F550 AI video generation
+- [~] F550 AI video generation
 - [ ] F551 Image to video
 - [~] F553 AI music generation
 - [~] F554 AI sound effect generation
@@ -2378,7 +2378,7 @@ Supabase for accounts (already present), object storage for sync with resumable 
 | F547 | Title, description and hashtag writer | ⬜ Build | 3 |
 | F548 | Script writer and teleprompter link | 🟡 Partial | 2 |
 | F549 | AI image generation | 🟡 Partial | 4 |
-| F550 | AI video generation | ⬜ Build | 5 |
+| F550 | AI video generation | 🟡 Partial | 5 |
 | F551 | Image to video | ⬜ Build | 5 |
 | F552 | AI background generation | 🟡 Partial | 3 |
 | F553 | AI music generation | 🟡 Partial | 5 |

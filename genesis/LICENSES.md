@@ -95,3 +95,6 @@ Genesis AI's writing rules (clarity first, specific over vague, no invented fact
 
 ## lipsync-2d (talking photo mouth shapes)
 lipsync-2d-web 0.1.0 (vendor/lipsync-2d, Apache-2.0; changed to use the vendored onnxruntime-web). Weights: huggingface.co/Lumonopolis/lipsync-2d (Apache-2.0), fetched on first use. Trained on CC0 and CC BY 4.0 speech (LibriSpeech, FLEURS, Common Voice, Zeroth-Korean).
+
+## AI video
+@huggingface/diffusers 0.0.1-preview.2 (vendor/diffusers, Apache-2.0, early preview). Model Wan-AI/Wan2.1-T2V-1.3B-Diffusers (Apache-2.0), fetched from Hugging Face on the person's device after they confirm. The CausVid LoRA is non-commercial and is not used.

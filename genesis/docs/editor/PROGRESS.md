@@ -541,7 +541,11 @@ All `[~]`: headless Chromium only, not a phone.
 
 ## 2026-12-24: Phase 5: talking photo (F556, F555, F394) and template submissions (F567), all `[~]`
 - Talking photo tool: the jaw of a front-facing photo moves with the loudness of a voice clip (up to 60 s). Presenter = the same with Text to speech. Not lip-shape matching; F394 is not applied to video footage.
-- Community tool: submit a saved template, browse approved ones; owner approves in admin.html. Run `supabase/migrations/20261224_template_submissions.sql` first (not applied to the live project; rules checked on local Postgres with stand-ins).
+- Community tool: submit a saved template, browse approved ones; owner approves in admin.html. Run `supabase/migrations/20261224_template_submissions.sql` first (applied to the live project on 2026-12-24; rules checked on local Postgres with stand-ins).
 - Checked: `tools/unit/s71.test.js`, `tests/editor_s71_talk_e2e.py` (headless Chromium; one real face photo). Supabase was unreachable, so submit, list and approve are untested. Not tried on a phone. Shell cache v468.
 - Still not built: F550, F551 (paid generation), F580 (server), F616 (live co-editing).
 - Lip-sync model: talking photo now uses lipsync-2d for mouth shapes, loudness as fallback. Tested with a stand-in model only (the real weights could not be fetched here). Shell cache v469.
+
+## 2026-12-24: F550 AI video (first version, untested with the real model)
+- AI video tool: Wan 2.1 1.3B on the person's WebGPU, 6.7 GB download, 480x832, 33 frames, 20 steps. Text to video only, so F551 (image to video) is not built.
+- Tested with a stand-in library only: no WebGPU message, confirm, progress, clip added. Real download and generation never run. Shell cache v470.
