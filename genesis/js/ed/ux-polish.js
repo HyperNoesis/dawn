@@ -1,6 +1,6 @@
 /* Editor UX pass: small behaviours that CSS cannot do. No new features, nothing is removed.
    1) project list: action buttons sit in one scrolling row, New first
-   2) top bar on phones: History, Project file, Commands, Mix, Room and Saver move into one menu; each item presses the original button
+   2) top bar: History, Project file, Commands, Mix, Room and Saver sit in one open, labelled row
    3) tool row: the "more this way" fade goes away at the far end */
 (function () {
   'use strict';
@@ -14,29 +14,16 @@
     const pick = $('autoPick'); if (pick && pick.parentNode === top) row.appendChild(pick);
   }
 
-  const MENU = [['btnHist', 'history', 'History and templates'], ['btnBundle', 'file', 'Project file'], ['btnCmd', 'cmd', 'Search commands'], ['btnMix', 'mix', 'Open in Mix'], ['btnRoom', 'room', 'Change room'], ['saverTag', 'saver', 'Saver mode']];
-  function topMenu() {
-    const top = document.querySelector('#studio .top'), exp = $('btnExport'); if (!top || !exp || $('btnTopMore')) return;
-    const more = document.createElement('button'); more.id = 'btnTopMore'; more.className = 'ibtn'; more.type = 'button'; more.setAttribute('aria-label', 'More'); more.setAttribute('aria-haspopup', 'menu'); more.setAttribute('aria-expanded', 'false');
-    more.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>';
-    top.insertBefore(more, exp);
-    const menu = document.createElement('div'); menu.className = 'top-menu'; menu.hidden = true; menu.setAttribute('role', 'menu'); document.body.appendChild(menu);
-    const close = () => { menu.hidden = true; more.setAttribute('aria-expanded', 'false'); };
-    const open = () => {
-      menu.textContent = '';
-      MENU.forEach(([id, , fallback]) => {
-        const src = $(id); if (!src || src.hidden) return;
-        const label = (src.getAttribute('title') || src.getAttribute('aria-label') || fallback).replace(/^Open in /, 'Open in '), b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'menuitem'); b.textContent = label;
-        b.addEventListener('click', () => { close(); src.click(); }); menu.appendChild(b);
-      });
-      if (!menu.children.length) return;
-      const r = more.getBoundingClientRect(); menu.hidden = false; menu.style.top = Math.round(r.bottom + 6) + 'px'; menu.style.right = Math.max(12, Math.round(window.innerWidth - r.right)) + 'px';
-      more.setAttribute('aria-expanded', 'true'); const f = menu.querySelector('button'); if (f) f.focus();
-    };
-    more.addEventListener('click', (e) => { e.stopPropagation(); if (menu.hidden) open(); else close(); });
-    document.addEventListener('click', (e) => { if (!menu.hidden && !menu.contains(e.target)) close(); });
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !menu.hidden) { close(); more.focus(); } });
-    window.addEventListener('resize', close);
+  const MENU = [['btnHist', 'History'], ['btnBundle', 'Project file'], ['btnCmd', 'Commands'], ['btnMix', 'Mix'], ['btnRoom', 'Room'], ['saverTag', 'Saver']];
+  /* The project buttons sit in their own open row, each with its name under or beside it. */
+  function topStrip() {
+    const top = document.querySelector('#studio .top'); if (!top || top.querySelector('.top-strip')) return;
+    const strip = document.createElement('div'); strip.className = 'top-strip'; strip.setAttribute('role', 'toolbar'); strip.setAttribute('aria-label', 'Project');
+    top.appendChild(strip);
+    const place = () => MENU.forEach(([id, label]) => { const b = $(id); if (b && b.parentNode !== strip) { if (b.textContent.trim() === '⌘') b.textContent = '⌘ '; const t = b.textContent.replace('⌘', '').trim(); if (!t) b.dataset.label = label; strip.appendChild(b); } });
+    place();
+    /* some of these buttons are created after the page loads */
+    if (window.MutationObserver) new MutationObserver(place).observe(top, { childList: true });
   }
 
   function toolFade() {
@@ -46,6 +33,6 @@
     if (window.MutationObserver) new MutationObserver(upd).observe(bar, { childList: true }); upd();
   }
 
-  function run() { homeRow(); topMenu(); toolFade(); }
+  function run() { homeRow(); topStrip(); toolFade(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run); else run();
 })();

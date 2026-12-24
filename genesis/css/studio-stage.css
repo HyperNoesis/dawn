@@ -1,5 +1,5 @@
 /* Studio "stage" layer: the picture stays neutral, the controls carry the colour. Gold = go, red = recording only. */
-#studioShell,body>.at-more{--s-gold:#d2a862;--s-gold-hi:#eec878;--c-room:#a78bfa;--c-look:#ff7a50;--c-script:#5b8cff;--c-sound:#3ddc97}
+#studioShell{--s-gold:#d2a862;--s-gold-hi:#eec878;--c-room:#a78bfa;--c-look:#ff7a50;--c-script:#5b8cff;--c-sound:#3ddc97}
 #studioShell .studio-topbar{background:var(--s-bg)}
 #studioShell .preview-frame{border-color:color-mix(in srgb,var(--s-gold) 34%,transparent)!important;border-radius:24px!important;box-shadow:0 24px 60px -34px rgba(210,168,98,.55)}
 #studioShell .preview-overlay{background:linear-gradient(transparent 68%,rgba(0,0,0,.6))!important}
@@ -47,8 +47,6 @@ html body #studioShell .preview-frame{border:2px solid color-mix(in srgb,var(--s
 @media (min-width:901px){html body #studioShell .transport button#startBtn{background:linear-gradient(160deg,#eec878,#d2a862)!important;color:#17120a!important;border:0!important}
   #studioShell .preview-overlay .flow-start{background:#d2a862!important;color:#17120a!important;border:0!important;font-weight:750}}
 @media (max-width:900px){
-  html body #studioShell #atDock{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 92px minmax(0,1fr) minmax(0,1fr)}
-  #studioShell #atDock .at-tool{min-width:0;padding-inline:0}
   #studioShell #atDock .at-tool svg{padding:7px 10px}
 }
 html body #studioShell #previewOverlay::after{background:linear-gradient(rgba(7,6,11,.08) 40%,rgba(7,6,11,.62))!important}

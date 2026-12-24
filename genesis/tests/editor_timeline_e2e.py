@@ -68,7 +68,7 @@ with sync_playwright() as p:
     check("drag selects several", J(pg, "return !!S.multi&&S.multi.length===2"), J(pg, "return JSON.stringify(S.multi)"))
     pg.screenshot(path=(sys.argv[1] if len(sys.argv) > 1 else "/tmp") + "/tl_desk.png"); b.close()
     b, pg = run(p, {"width": 390, "height": 844}, True)
-    pg.click("#btnMore"); pg.click("#btnTl"); pg.click(".mitem:has-text('Split all tracks here')"); pg.wait_for_timeout(300)
+    pg.click("#btnTl"); pg.click(".mitem:has-text('Split all tracks here')"); pg.wait_for_timeout(300)
     check("phone: timeline menu works", pg.locator(".modal").count() == 0)
     pg.click(".clip.t-video >> nth=0"); check("phone: tools shown", pg.locator("#tools .tool:has-text('Ripple delete')").count() == 1)
     pg.screenshot(path=(sys.argv[1] if len(sys.argv) > 1 else "/tmp") + "/tl_phone.png"); b.close()

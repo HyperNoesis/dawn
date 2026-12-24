@@ -56,7 +56,7 @@
     /* B12: tools other modules add to the toolbar are commands too. Found again by name when run, because the bar is redrawn. */
     const nameOf = (b) => { const sp = b.querySelectorAll('span'); return sp.length ? sp[sp.length - 1].textContent.trim() : ''; };
     const have = out.map((c) => c.label.toLowerCase());
-    document.querySelectorAll('#tools .tool:not(.ew-more-trigger)').forEach((b) => {
+    document.querySelectorAll('#tools .tool').forEach((b) => {
       const label = nameOf(b), l = label.toLowerCase();
       if (!l || l === 'back' || have.some((n) => n === l || n === 'open ' + l || n.startsWith(l + ' '))) return;
       add('bar:' + l, label, () => { const x = Array.from(document.querySelectorAll('#tools .tool')).find((y) => nameOf(y) === label); if (x) x.click(); }, 'toolbar');

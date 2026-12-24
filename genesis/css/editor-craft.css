@@ -884,7 +884,7 @@
   #studio .top{gap:4px;padding-inline:6px 8px}
   #studio .top .pwrap:before{display:none}
   #studio .top .pname{font-size:12px}
-  #studio .top #btnHist{display:none}
+  
   #studio .top #btnExport{min-width:76px;padding-inline:10px}
   #studio .trans{
     grid-template-columns:minmax(54px,1fr) auto minmax(76px,1fr);

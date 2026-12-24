@@ -30,13 +30,14 @@
   html body #studioShell .studio-body{display:flex!important;flex-direction:column;min-height:0;overflow:hidden}
   html body #studioShell .preview-area{flex:1 1 0!important;min-height:0;padding:4px 8px!important}
   html body #studioShell .tool-rail, html body #studioShell .transport{display:none!important}
-  #studioShell .studio-topbar>:not(#backHomeLink):not(.at-title):not(.at-show):not(.at-menu){display:none!important}
+  #studioShell .studio-topbar>:not(#backHomeLink):not(.at-title):not(.at-show){display:none!important}
   #studioShell .studio-topbar{display:flex;gap:8px;align-items:center}
   .at-title{font:700 17px/1 Inter,system-ui,sans-serif;color:var(--s-text)}
   .at-show{margin-left:auto;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--s-line);background:var(--s-raised);color:var(--s-text);font:600 14px Inter,system-ui,sans-serif;white-space:nowrap}
-  .at-menu{width:48px;height:48px;border:0;background:none;color:var(--s-text);font-size:22px}
-  #atDock{display:grid;grid-template-columns:1fr 1fr 96px 1fr 1fr;align-items:center;padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:var(--s-bg);flex:0 0 auto}
-  #atDock .at-tool{display:flex;flex-direction:column;align-items:center;gap:4px;min-height:56px;justify-content:center;background:none;border:0;color:var(--s-dim);font:600 12px Inter,system-ui,sans-serif}
+  #atDock{display:flex;flex-direction:column;gap:8px;padding:8px 0 calc(8px + env(safe-area-inset-bottom));background:var(--s-bg);flex:0 0 auto}
+  #atDock .at-row{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding:0 10px}
+  #atDock .at-tool[hidden]{display:none}
+  #atDock .at-tool{flex:0 0 66px;display:flex;flex-direction:column;align-items:center;gap:4px;min-height:56px;justify-content:center;background:none;border:0;color:var(--s-dim);font:600 12px Inter,system-ui,sans-serif}
   #atDock .at-tool[aria-pressed=true]{color:var(--s-gold)}
   #atDock svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
   .at-center{display:flex;justify-content:center}
@@ -55,9 +56,7 @@
   .at-sub button{flex:0 0 auto;min-height:44px;padding:0 16px;border:0;border-radius:999px!important;background:var(--s-raised);color:var(--s-dim);font:600 14px Inter,system-ui,sans-serif}
   .at-sub button[aria-pressed=true]{background:var(--s-gold);color:#141009}
 }
-@media (min-width:901px){ .at-title,.at-show,.at-menu,.at-sub{display:none!important} }
-body>.at-more .flow-card{background:var(--s-surface);border-color:var(--s-line)}
-body>.at-more .at-list button{display:block;width:100%;min-height:52px;text-align:left;border:0;background:none;color:var(--s-text);font:500 15px Inter,system-ui,sans-serif;border-bottom:1px solid var(--s-line);cursor:pointer}
+@media (min-width:901px){ .at-title,.at-show,.at-sub{display:none!important} }
 #studioShell .control-panel .control-section :is(h3)+:is(.divider,.rule){display:none}
 #studioShell .control-panel .at-sub button[aria-pressed=true]{background:var(--s-gold)!important;color:#141009!important}
 #studioShell .ux-chip em{display:none}

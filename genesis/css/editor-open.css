@@ -1,0 +1,67 @@
+/* Open editor: every tool visible on the bar, nothing folded under a "More". Loaded last. */
+
+/* project row */
+#studio .top{flex-wrap:wrap;row-gap:4px;height:auto}
+#studio .top #btnExport{margin-left:auto}
+#studio .top .top-strip{order:9;flex:1 0 100%;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:0 2px 2px}
+html[data-surface] #studio .top .top-strip>*:not([hidden]){display:inline-flex!important;flex:0 0 auto;align-items:center;gap:6px;width:auto!important;min-width:0;height:36px!important;min-height:36px;padding:0 12px!important;border-radius:999px!important;border:1px solid rgba(255,255,255,.09);background:rgba(255,255,255,.035);color:#d9dee0;font:600 12px/1 system-ui,sans-serif;white-space:nowrap}
+html[data-surface] #studio .top .top-strip>[data-label]:not([hidden])::after{content:attr(data-label)}
+#studio .top .top-strip svg{width:17px;height:17px;flex:none}
+
+/* timeline tools: their own open row under Play */
+#studio .trans{flex-wrap:wrap;height:auto}
+#studio .trans #btnFull{margin-left:auto}
+#studio .trans .tr{order:9;display:flex!important;position:static;flex:1 0 100%;justify-content:flex-start;gap:6px;overflow-x:auto;scrollbar-width:none;background:none;border:0;padding:0 8px 4px}
+html[data-surface] #studio .trans .tr .ibtn{display:inline-flex!important;flex:0 0 auto;align-items:center;gap:6px;width:auto!important;height:36px!important;padding:0 11px!important;border-radius:10px;background:rgba(255,255,255,.035)}
+html[data-surface] #studio .trans .tr .ibtn.on{background:rgba(238,200,120,.14);color:#eec878}
+#studio .trans .tr .ibtn::after{font:600 12px/1 system-ui,sans-serif}
+#studio #btnTl::after{content:"Tools"}
+#studio #btnMagnet::after{content:"Magnet"}
+#studio #btnMark::after{content:"Marker"}
+#studio #btnFit::after{content:"Fit"}
+#studio #btnSnap::after{content:"Snap"}
+#studio #btnZoomOut::after{content:"Zoom out"}
+#studio #btnZoomIn::after{content:"Zoom in"}
+
+/* phone: two long rows of tools, swipe sideways to see them all */
+@media (max-width:640px){
+  html[data-surface] #studio .tools{display:grid!important;grid-auto-flow:column;grid-template-rows:repeat(2,58px);grid-auto-columns:max-content;align-content:center;justify-content:start;gap:2px 2px;height:auto!important;min-height:0;overflow-x:auto;overflow-y:hidden;padding:6px 8px calc(6px + env(safe-area-inset-bottom));}
+  html[data-surface] #studio .tools .tool{width:68px!important;min-width:68px!important;height:58px;min-height:0;white-space:normal;text-align:center;line-height:1.1;font-size:11px}
+  html[data-surface] #studio .tools .tool span{max-width:66px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  html[data-surface] #studio.sheet-open .tools{display:none!important}
+}
+.tools .tool-sep{display:none}
+@media (max-width:640px){
+  #studio .tools .tool-sep{display:flex;grid-row:1 / span 2;align-items:center;justify-content:center;writing-mode:vertical-rl;transform:rotate(180deg);width:20px;margin:6px 2px;border-radius:6px;background:rgba(238,200,120,.09);color:#d2a862;font:700 10px/1 system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase}
+}
+
+/* rows grow to fit the open button rows (older sheets fixed them to one line) */
+@media (max-width:979px) and (orientation:portrait){
+  html[data-surface] #studio.studio{grid-template-rows:auto minmax(150px,1fr) auto var(--tlh) auto}
+}
+@media (min-width:980px),(orientation:landscape){
+  html[data-surface] #studio.studio{grid-template-rows:auto minmax(0,1fr) auto var(--tlh)}
+}
+/* with a clip picked, Back comes first */
+#studio .tools:not(.tray) .tool.back{order:-1}
+/* icon and name side by side, inside the button */
+html[data-surface] #studio .top .top-strip>*[class],html[data-surface] #studio .top .top-strip>[id],html[data-surface] #studio .trans .tr .ibtn[id]{flex-direction:row!important;justify-content:center;white-space:nowrap}
+html[data-surface] #studio .top .top-strip>[data-label]::after,html[data-surface] #studio .trans .tr .ibtn[id]::after{position:static!important;transform:none!important;inset:auto!important}
+/* a panel is open: it gets the room */
+body.sheet-open #studio .trans .tr{display:none!important}
+/* the timeline row spans the whole width of the transport */
+html[data-surface] #studio .trans .tr{grid-column:1 / -1;grid-row:2;width:100%;min-width:0;box-sizing:border-box}
+
+/* tray finish: icon and name never touch, each group has its own colour, a gold hairline on top */
+@media (max-width:640px){
+  html[data-surface] #studio .tools .tool[class]{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;padding:0!important}
+  html[data-surface] #studio .tools .tool[class] svg[viewBox]{height:30px!important;min-height:30px}
+  html[data-surface] #studio .tools .tool[class] span{line-height:13px;flex:none}
+  html[data-surface] #studio .tools{grid-template-rows:repeat(2,60px);box-shadow:inset 0 1px 0 rgba(238,200,120,.28)}
+  html[data-surface] #studio .tools .tool[class]{height:60px}
+  #studio .tools .tool-sep{--g:#d2a862;color:var(--g);background:color-mix(in srgb,var(--g) 13%,transparent)}
+  #studio .tools .tool-sep[data-g="AI"]{--g:#7fb2ff}
+  #studio .tools .tool-sep[data-g="Look"]{--g:#ff8a63}
+  #studio .tools .tool-sep[data-g="Motion"]{--g:#3ddc97}
+  #studio .tools .tool-sep[data-g="Create"]{--g:#b9a0ff}
+}

@@ -23,14 +23,8 @@
 #studio .top .pname { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 1rem; font-weight: 700; }
 #btnTopMore { display: none; }
 @media (max-width: 640px) {
-  #studio .top #btnHist, #studio .top #btnBundle, #studio .top #btnCmd, #studio .top #btnMix, #studio .top #btnRoom, #studio .top #saverTag { display: none !important; }
   #btnTopMore { display: inline-flex; }
 }
-.top-menu { position: fixed; z-index: 60; min-width: 220px; max-width: calc(100vw - 24px); padding: 6px; border-radius: 16px; background: var(--raised); border: 1px solid var(--line); box-shadow: 0 12px 32px rgba(0, 0, 0, .5); }
-.top-menu[hidden] { display: none; }
-.top-menu button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 0 12px; border: 0; border-radius: 10px; background: none; color: var(--text); font: inherit; font-size: .9375rem; text-align: left; cursor: pointer; }
-.top-menu button:active, .top-menu button:focus-visible { background: rgba(255, 255, 255, .08); outline: none; }
-.top-menu .ic { display: inline-grid; place-items: center; width: 24px; color: var(--mut); }
 
 /* ---------- the video stays clear: small quiet controls, big invisible tap areas ---------- */
 #stage .view-btn, #stage .zoom-pill, #stage .cmp-btn, #stage .loop-pill { min-height: 30px; min-width: 30px; padding: 0 10px; font-size: .6875rem; font-weight: 600; letter-spacing: .02em; border-radius: 15px; background: rgba(12, 12, 13, .55); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); border: 1px solid rgba(255, 255, 255, .14); opacity: .88; }
@@ -61,4 +55,4 @@
 #studio button:focus-visible, #home button:focus-visible, #home select:focus-visible, .sheet button:focus-visible, .tools .tool:focus-visible { outline: 2px solid var(--key); outline-offset: 2px; }
 #studio .top .ibtn, #studio .top #btnClose, #btnTopMore { min-width: 44px; min-height: 44px; }
 .pwrap small, #saveState, .hbrand small, .pcard small, .hbody > .empty { color: #A9A59B; }
-@media (prefers-reduced-motion: reduce) { .sheet, .top-menu, #stage * { transition: none !important; animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .sheet, #stage * { transition: none !important; animation: none !important; } }

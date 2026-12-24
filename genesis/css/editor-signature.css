@@ -161,7 +161,7 @@
 }
 @media (max-width:640px){
   #studio .top .pwrap:before{letter-spacing:.08em}
-  #studio .top #btnHist{display:none}
+  
   #studio .top #btnExport{min-width:76px;min-height:44px;padding-inline:10px}
   #studio .trans .tc{min-width:70px;font-size:12px}
   #studio .tools{overflow-x:auto;justify-content:flex-start}
