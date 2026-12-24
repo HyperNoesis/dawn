@@ -1,0 +1,11 @@
+# AI Continuation Prompt — The District v2.1
+
+Continue from this complete standalone project. Do not rebuild it from scratch and do not remove working gameplay. First inspect the code, tests and `docs/INCOMPLETE_AND_EXTERNAL.md`.
+
+Your highest-priority remaining work is the authored visual-asset pipeline: integrate original or properly licensed, coherent GLB characters, vehicles, foliage, architectural modules and environment props; add PBR material sets and production animation clips; preserve low/balanced/high rendering tiers; and profile on real Android and desktop hardware. Then complete the external production tasks: complete room-owner fencing and cross-node WebSocket routing on top of the included Redis client/pub-sub room directory, verify the new Supabase email/password Auth flow, migrations/RLS/Storage against a staging project, add a course-moderation review workflow, and run realistic 8–12 player network tests.
+
+Do not report an asset as high quality merely because it loads. Inspect it in-scene, verify scale/origin/materials/animation, keep licensing records, provide procedural fallbacks, and test performance. Do not simulate real multiplayer, fake player counts, invent test results or claim infrastructure has been deployed without evidence. Finish by running `npm test`, `npm run lint`, `npm run build`, testing mobile and desktop, updating the honest incomplete-work document, and packaging the complete runnable project ZIP.
+
+## v2.2 asset integration notes
+
+The original GLB asset kit is now in `public/assets/district/` and Plaza loads the astrolabe, pavilion and six garden-tree instances asynchronously. Preserve the procedural fallback. `@babylonjs/loaders` is now required by the client for glTF import. Do not claim the coupe GLB is live: it is a source asset awaiting integration into the animated vehicle rig. Do not claim the procedural runner is a skinned AAA character. Prioritise rigged character GLB + authored animation clips, then integrate the coupe with preserved server-authoritative vehicle state. Redis room-directory and presence transport is implemented, but the system still lacks cross-node room-owner fencing and WebSocket session routing. Do not claim multi-node production readiness until those pieces and shared durable persistence are implemented and tested.

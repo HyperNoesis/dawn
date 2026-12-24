@@ -1,0 +1,35 @@
+# Single-instance closed-test deployment. Do not add replicas until room-owner routing exists.
+services:
+  - type: web
+    name: genesis-the-district
+    runtime: node
+    plan: starter
+    region: frankfurt
+    buildCommand: npm install --include=dev --no-audit --no-fund && npm run build
+    startCommand: npm run start
+    healthCheckPath: /health/live
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: GAME_REGION
+        value: eu-central
+      - key: GAME_SESSION_SECRET
+        generateValue: true
+      - key: GAME_ALLOWED_ORIGINS
+        sync: false
+      - key: GAME_DATA_DIR
+        value: /var/data/district
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_ANON_KEY
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: VITE_SUPABASE_URL
+        sync: false
+      - key: VITE_SUPABASE_ANON_KEY
+        sync: false
+    disk:
+      name: district-data
+      mountPath: /var/data
+      sizeGB: 1

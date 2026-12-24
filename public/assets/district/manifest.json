@@ -1,0 +1,30 @@
+{
+  "version": "1.0.0",
+  "license": "Original procedural meshes generated for Genesis: The District; project-owned source assets.",
+  "assets": [
+    {
+      "id": "plaza_astrolabe",
+      "file": "plaza_astrolabe.glb",
+      "role": "central-landmark",
+      "scale": 1.0
+    },
+    {
+      "id": "garden_tree",
+      "file": "garden_tree.glb",
+      "role": "hero-foliage",
+      "scale": 1.0
+    },
+    {
+      "id": "plaza_pavilion",
+      "file": "plaza_pavilion.glb",
+      "role": "social-pavilion",
+      "scale": 1.0
+    },
+    {
+      "id": "hover_coupe_asset",
+      "file": "hover_coupe_asset.glb",
+      "role": "vehicle-art-reference",
+      "scale": 1.0
+    }
+  ]
+}
