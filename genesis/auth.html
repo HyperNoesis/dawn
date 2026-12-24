@@ -501,6 +501,7 @@ try{if(matchMedia('(prefers-reduced-motion:reduce)').matches||!matchMedia('(poin
 var raf=0,tx=0,ty=0;document.addEventListener('pointermove',function(e){tx=(e.clientX/innerWidth-.5)*-14;ty=(e.clientY/innerHeight-.5)*-10;
 if(!raf)raf=requestAnimationFrame(function(){raf=0;st.style.setProperty('--px',tx.toFixed(1)+'px');st.style.setProperty('--py',ty.toFixed(1)+'px')})},{passive:true})})();
 </script>
+<script src="js/room-media.js"></script>
 <script src="js/room-stage.js"></script>
 <script src="js/keep.js"></script>
 </body>

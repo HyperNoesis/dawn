@@ -43,11 +43,11 @@
           </div>
           <div class="hx-card">
             <div class="hx-stage">
-              <div id="hxScenes" aria-hidden="true"><span class="hx-scene on" data-room="moody-blue-backdrop"><span><img src="assets/environments/moody-blue-backdrop.jpg" alt="" fetchpriority="high"></span></span></div>
+              <div id="hxScenes" aria-hidden="true"><span class="hx-scene on" data-room="video:golden-shore"><span><img src="assets/environments/video-golden-shore.jpg" alt="" fetchpriority="high"></span></span></div>
               <span class="hx-live">Preview</span>
               <div class="hx-bar">
-                <div class="hx-selected"><small>Your room</small><b id="hxRoom" aria-live="polite">Ocean Lounge</b></div>
-                <a class="hx-rec" id="ctaStudio" href="studio.html?env=moody-blue-backdrop&amp;action=start"><i></i>Record</a>
+                <div class="hx-selected"><small>Your room</small><b id="hxRoom" aria-live="polite">Golden Shore</b></div>
+                <a class="hx-rec" id="ctaStudio" href="studio.html?env=video%3Agolden-shore&amp;action=start"><i></i>Record</a>
               </div>
             </div>
             <div class="hx-picks" id="hxPicks" role="group" aria-label="Choose a room"></div>
@@ -112,6 +112,7 @@
   <script src="js/providers/storage-provider.js"></script>
   <script src="js/storage.js"></script>
   <script src="js/icons.js"></script>
+  <script src="js/room-media.js"></script>
   <script src="js/room-stage.js"></script>
   <script src="js/nav.js"></script>
   <script src="js/iris.js"></script>
@@ -137,7 +138,8 @@
         document.querySelectorAll('#hxScenes .hx-scene').forEach(s => s.classList.toggle('on', s.dataset.room === id));
         pickBar.querySelectorAll('.hx-pick').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.room === id)));
         document.getElementById('hxRoom').textContent = ROOMS.find(r => r[0] === id)[1];
-        document.getElementById('ctaStudio').href = 'studio.html?env=' + id + '&action=start';
+        document.getElementById('ctaStudio').href = 'studio.html?env=' + encodeURIComponent(id) + '&action=start';
+        window.GenesisRooms.sync();
       };
       pickBar.addEventListener('click', e => { const b = e.target.closest('.hx-pick'); if (b) show(b.dataset.room); });
       show(ROOMS[0][0]);
@@ -198,7 +200,7 @@
   </script>
 <script src="js/net-status.js"></script>
 <script src="js/genesis-design.js"></script>
-<script src="js/system-ui.js"></script><script src="js/project-cover.js"></script><script src="js/home-projects.js"></script><script src="js/room-media.js"></script><script src="js/dynamic-rooms.js"></script><script src="js/pro.js"></script>
+<script src="js/system-ui.js"></script><script src="js/project-cover.js"></script><script src="js/home-projects.js"></script><script src="js/dynamic-rooms.js"></script><script src="js/pro.js"></script>
 <script src="js/home-games.js"></script>
 <script src="js/song.js"></script>
 <script src="js/one-ai.js" defer></script>
