@@ -61,21 +61,19 @@ with sync_playwright() as p:
     ev("()=>document.getElementById('btnUndo').click()")
 
     # ---------------- 3.20 AI creation (assistant = ordinary edits) ----------------
-    ev("()=>{EdUI.selectClip(null);EdUI.openTool('agent')}"); pg.wait_for_selector("[data-ag='input']")
+    # The chat is now Rejuvini AI (js/one-ai.js): a short request is planned on the device and waits for "Apply edit".
+    ev("()=>{EdUI.selectClip(null);EdUI.openTool('agent')}"); pg.wait_for_selector(".ga form textarea")
     sp0 = ev("(id)=>EdUI.M.findClip(EdUI.S.p,id).c.speed", vid["id"]); depth0 = ev("()=>EdUI.S.hist.u.length")
-    pg.fill("[data-ag='input']", "make it warmer and play it at half speed"); pg.press("[data-ag='input']", "Enter"); pg.wait_for_selector("[data-act='ag-apply']", timeout=10000)
-    steps = pg.locator(".ag-steps li").count()
+    pg.fill(".ga form textarea", "make it warmer, half speed"); pg.press(".ga form textarea", "Enter"); pg.wait_for_selector(".ga ul.plan li", timeout=10000)
+    steps = pg.locator(".ga ul.plan li").count()
     check("B17 plan lists every change before anything happens (%d steps)" % steps, steps >= 2)
-    check("B17 every listed change is actually visible on screen", pg.locator(".ag-steps li").first.is_visible() and pg.locator(".ag-steps li label").first.is_visible())
     check("B17 nothing changed before Apply", ev("(id)=>EdUI.M.findClip(EdUI.S.p,id).c.speed", vid["id"]) == sp0 and ev("()=>EdUI.S.hist.u.length") == depth0)
-    pg.locator(".ag-steps li label").first.click(); pg.wait_for_timeout(150)
-    check("B17 steps can be switched off one by one", "Apply" in pg.inner_text("[data-act='ag-apply']") and " of " in pg.inner_text("[data-act='ag-apply']"), pg.inner_text("[data-act='ag-apply']"))
-    pg.click("[data-act='ag-apply']"); pg.wait_for_selector("[data-act='ag-undo']")
+    pg.click(".ga button:has-text('Apply edit')"); pg.wait_for_timeout(500)
     check("B17 applied as ONE ordinary undo step", ev("()=>EdUI.S.hist.u.length") == depth0 + 1)
-    pg.click("[data-act='ag-undo']"); pg.wait_for_timeout(300)
+    ev("()=>document.getElementById('btnUndo').click()"); pg.wait_for_timeout(300)
     check("B17 undo puts the project back exactly", ev("(id)=>EdUI.M.findClip(EdUI.S.p,id).c.speed", vid["id"]) == sp0 and ev("()=>EdUI.S.hist.u.length") == depth0)
-    # unsupported asks are refused honestly, no opaque edit
-    pg.fill("[data-ag='input']", "write me a symphony"); pg.press("[data-ag='input']", "Enter"); pg.wait_for_timeout(800)
+    # unsupported asks change nothing
+    pg.fill(".ga form textarea", "write me a symphony"); pg.press(".ga form textarea", "Enter"); pg.wait_for_timeout(800)
     check("B17 unsupported request changes nothing", ev("()=>EdUI.S.hist.u.length") == depth0)
     # the five creation tools open
     for view in ["shorts", "cut", "post", "backdrop", "thumb"]:

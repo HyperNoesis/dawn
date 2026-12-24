@@ -56,7 +56,7 @@ with sync_playwright() as p:
     pg.click("[data-act=rt-label]"); pg.wait_for_timeout(300); check("label button works and undo reverts it", pg.evaluate("()=>%s.retouch.label.on" % C)); pg.evaluate("()=>EdUI.kit.undo()"); check("undo", pg.evaluate("()=>!%s.retouch.label.on" % C))
     rt = pg.evaluate("async()=>{const u=await EdBundle.unpack(EdBundle.pack(EdUI.S.p,[]));const c=u.project.tracks[0].clips[0];return [c.retouch.track.faces[0][0].length>100,c.retouch.skin]}"); check("project file keeps the retouch and landmarks", rt[0] and rt[1] == 0.5, rt)
     # real face finder on the portrait
-    b64 = base64.b64encode(open("assets/landing/auth-portrait.webp", "rb").read()).decode()
+    b64 = base64.b64encode(open("assets/landing/av-shades.webp", "rb").read()).decode()
     pg.evaluate("""async(b)=>{const bin=atob(b),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
       await EdUI.importBlobs([{blob:new Blob([u],{type:'image/webp'}),name:'portrait.webp'}],{at:5});}""", b64)
     pg.wait_for_function("()=>EdUI.S.p.tracks.flatMap(t=>t.clips).length>=2", timeout=30000); pg.wait_for_timeout(800)
