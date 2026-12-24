@@ -309,7 +309,7 @@
     updProCount();
     const bar = $('#tools'); bar.innerHTML = ''; const acts = actions();
     const btn = (id, label, icon, fn) => h('button', { class: 'tool' + (S.tool === id ? ' on' : ''), 'data-tool': id, onclick: () => { if (fn) fn(); else if (id === 'overlay') openTool('media', { overlay: true }); else openTool(id); } }, I(icon, 22), h('span', null, label));
-    if (acts) { bar.append(h('button', { class: 'tool', onclick: () => selectClip(null) }, I('back', 22), h('span', null, 'Back'))); acts.forEach((a) => bar.append(btn(a[0], a[1], a[2], a[3]))); }
+    if (acts) { bar.append(h('button', { class: 'tool back', onclick: () => selectClip(null) }, I('back', 22), h('span', null, 'Back'))); acts.forEach((a) => bar.append(btn(a[0], a[1], a[2], a[3]))); }
     else { ROOT.forEach((r) => bar.append(btn(r[0], r[1], r[2]))); if (clipboard()) bar.append(btn('paste', 'Paste', 'paste', pasteClip)); }
   }
   function renderSheet() {

@@ -19,3 +19,33 @@ html[data-surface] body #studio .trans .tr{grid-column:1/-1!important;grid-row:a
 html[data-surface] body #studio .tools .tool-group{flex:0 0 auto;align-self:stretch;display:flex;align-items:center;justify-content:center;writing-mode:vertical-rl;transform:rotate(180deg);margin:10px 2px;padding:0 0 0 6px;border-right:1px solid rgba(214,178,110,.35);font:700 9px/1 system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#d6b26e}
 html[data-surface] body #studio .tools .tool[class]{gap:6px;min-width:64px}
 html[data-surface] body #studio .tools .tool[class]>span{font-size:11px;font-weight:600;letter-spacing:.01em;color:#dbe2e5}
+
+/* Phones: two rows of tools, so twice as many are in view. Group titles span both rows, each in its own colour. */
+@media (max-width:640px){
+  html[data-surface] body #studio .tools{display:grid!important;grid-auto-flow:column;grid-template-rows:repeat(2,60px);grid-auto-columns:max-content;align-content:center;justify-content:start;gap:2px;height:auto!important;min-height:0;overflow-x:auto;overflow-y:hidden;padding:6px 8px calc(6px + env(safe-area-inset-bottom));box-shadow:inset 0 1px 0 rgba(238,200,120,.28)}
+  html[data-surface] body #studio .tools .tool[class]{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;width:80px!important;min-width:80px;height:60px;min-height:0;padding:0!important}
+  html[data-surface] body #studio .tools .tool[class] svg[viewBox]{height:30px!important;min-height:30px}
+  html[data-surface] body #studio .tools .tool[class]>span{max-width:80px;line-height:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  html[data-surface] body #studio .tools .tool-group{--g:#d6b26e;grid-row:1 / span 2;width:20px;margin:6px 2px;padding:0;border:0;border-radius:6px;color:var(--g);background:color-mix(in srgb,var(--g) 13%,transparent)}
+  html[data-surface] body #studio .tools .tool-group[data-g="AI"]{--g:#7fb2ff}
+  html[data-surface] body #studio .tools .tool-group[data-g="Sound"]{--g:#3ddc97}
+  html[data-surface] body #studio .tools .tool-group[data-g="Look"]{--g:#ff8a63}
+  html[data-surface] body #studio .tools .tool-group[data-g="Frame"]{--g:#b9a0ff}
+  html[data-surface] body #studio.sheet-open .tools,body.sheet-open #studio .tools{display:none!important}
+}
+
+/* Timeline buttons carry their names */
+html[data-surface] body #studio .trans .tr>.ibtn[id]{width:auto!important;flex-direction:row;align-items:center;gap:6px;padding:0 12px!important;white-space:nowrap}
+#studio .trans .tr>.ibtn[id]::after{position:static!important;inset:auto!important;transform:none!important;font:600 12px/1 system-ui,sans-serif}
+#studio #btnTl::after{content:"Tools"}
+#studio #btnMagnet::after{content:"Magnet"}
+#studio #btnMark::after{content:"Marker"}
+#studio #btnFit::after{content:"Fit"}
+#studio #btnSnap::after{content:"Snap"}
+#studio #btnZoomOut::after{content:"Zoom out"}
+#studio #btnZoomIn::after{content:"Zoom in"}
+
+/* a panel is open: it gets the room, no rows on top of each other */
+html[data-surface] body.sheet-open #studio .trans .tr{display:none!important}
+/* with a clip picked, Back comes first */
+#studio .tools .tool.back{order:-1}

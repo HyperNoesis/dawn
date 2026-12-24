@@ -129,7 +129,7 @@
     JOBS.forEach(([title, names]) => {
       const found = names.map((n) => left.find((b) => label(b) === n)).filter(Boolean);
       if (!found.length) return;
-      bar.append(h('span', { class: 'tool-group', 'aria-hidden': 'true' }, title));
+      bar.append(h('span', { class: 'tool-group', 'data-g': title, 'aria-hidden': 'true' }, title));
       found.forEach((b) => { bar.append(b); left.splice(left.indexOf(b), 1); });
     });
     left.forEach((b) => bar.append(b)); // anything not listed stays visible at the end
