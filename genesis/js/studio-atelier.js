@@ -1,4 +1,4 @@
-/* One bottom bar for the Studio on phones: Room, Frame, Record, Script, More. It only presses existing controls. */
+/* One bottom bar for the Studio on phones: Room, Frame, Script and every other tool in one scrolling row, with Record below. It only presses existing controls. */
 (function () {
   'use strict';
   const $ = (id) => document.getElementById(id), shell = $('studioShell'), body = $('studioBody'), rec = $('recordBtn'), start = $('startBtn');
@@ -21,34 +21,24 @@
     b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + path + '"/></svg>'; b.append(el('span', '', label)); b.addEventListener('click', onClick); return b;
   }
   const center = el('div', 'at-center'), go = el('button', 'at-start', 'Start camera'); go.type = 'button'; go.addEventListener('click', () => start.click()); center.append(go);
+  const strip = el('div', 'at-strip'); strip.setAttribute('role', 'toolbar'); strip.setAttribute('aria-label', 'All studio tools');
   const group = (k) => toolButton(k, GROUPS[k][0], GROUPS[k][1], () => open(GROUPS[k][2][0][0]));
-  dock.append(group('room'), group('look'), center, group('script'), toolButton('more', 'More', 'M5 12h.01M12 12h.01M19 12h.01', more));
+  strip.append(group('room'), group('look'), group('script'));
+  const ICONS = { 'panel-camera': 'M3 7h4l2-3h6l2 3h4v13H3zM12 10a3.5 3.5 0 100 7 3.5 3.5 0 000-7z', 'panel-audio': 'M4 9v6h4l5 4V5L8 9zM17 9a4 4 0 010 6', 'panel-quality': 'M4 7h16M4 12h16M4 17h16M9 5v4M15 10v4M8 15v4', 'panel-templates': 'M12 3l3 6 6 1-4.5 4 1 6-5.5-3-5.5 3 1-6L3 10l6-1z', 'panel-recordings': 'M4 5h16v14H4zM10 9l5 3-5 3z', 'panel-live': 'M12 10a2 2 0 100 4 2 2 0 000-4zM7 7a7 7 0 000 10M17 7a7 7 0 010 10', 'panel-advanced': 'M4 12h4l2-6 4 12 2-6h4' };
+  MORE.forEach(([id, label]) => { if (tab(id)) strip.append(toolButton(id, label, ICONS[id], () => open(id))); });
+  const press = (sel, label, path) => { if (document.querySelector(sel)) strip.append(toolButton(label, label, path, () => { const n = document.querySelector(sel); if (n && !n.disabled) n.click(); })); };
+  press('.studio-topbar [aria-label="Saved setups"]', 'Setups', 'M5 4h14v16l-7-4-7 4z');
+  press('.studio-topbar .g-theme-launch', 'Theme', 'M12 3a9 9 0 100 18V3z');
+  press('#settingsIconLink', 'Settings', 'M12 9a3 3 0 100 6 3 3 0 000-6zM12 2v4M12 18v4M2 12h4M18 12h4');
+  press('#studioAccount', 'Account', 'M12 4a4 4 0 100 8 4 4 0 000-8zM4 21c1-5 15-5 16 0');
+  press('#stopBtn', 'Camera off', 'M7 7h10v10H7z');
+  dock.append(strip, center);
   body.append(dock);
-
-  function more() {
-    const sheet = el('div', 'flow-sheet at-more'); sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-modal', 'true'); sheet.setAttribute('aria-label', 'More');
-    const card = el('div', 'flow-card'), head = el('header'), x = el('button', 'flow-x', '✕'), list = el('div', 'flow-body at-list');
-    const close = () => sheet.remove();
-    x.type = 'button'; x.setAttribute('aria-label', 'Close'); x.addEventListener('click', close);
-    head.append(el('h2', '', 'More'), x); card.append(head, list); sheet.append(card);
-    const row = (label, fn) => { const b = el('button', '', label); b.type = 'button'; b.addEventListener('click', () => { close(); fn(); }); list.append(b); };
-    MORE.forEach(([id, label]) => { if (tab(id)) row(label, () => open(id)); });
-    const press = (sel, label) => { const n = document.querySelector(sel); if (n) row(label, () => n.click()); };
-    press('.studio-topbar [aria-label="Saved setups"]', 'Saved setups');
-    press('.studio-topbar .g-theme-launch', 'Appearance');
-    press('#settingsIconLink', 'Settings');
-    press('#studioAccount', 'Account');
-    const stop = $('stopBtn'); if (stop && !stop.disabled) row('Turn camera off', () => stop.click());
-    sheet.addEventListener('click', (e) => { if (e.target === sheet) close(); });
-    sheet.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
-    document.body.append(sheet); x.focus();
-  }
 
   /* top bar: back, title, the show you are making, menu */
   const bar = document.querySelector('.studio-topbar');
   const showBtn = el('button', 'at-show', 'Set up a show'); showBtn.type = 'button'; showBtn.addEventListener('click', () => { const f = $('flowStart'); if (f) f.click(); });
-  const menu = el('button', 'at-menu', '⋯'); menu.type = 'button'; menu.setAttribute('aria-label', 'More'); menu.addEventListener('click', more);
-  if (bar) bar.append(el('span', 'at-title', 'Studio'), showBtn, menu);
+  if (bar) bar.append(el('span', 'at-title', 'Studio'), showBtn);
 
   /* sibling tools as chips inside the drawer */
   const sub = el('div', 'at-sub');
@@ -64,7 +54,7 @@
     }
     const title = $('inspTitle'), want = key ? GROUPS[key][0] : NAMES[id];
     if (phone.matches && title && want && title.textContent !== want) title.textContent = want;
-    dock.querySelectorAll('.at-tool').forEach((b) => b.setAttribute('aria-pressed', String(sheetOpen && b.dataset.at === key)));
+    dock.querySelectorAll('.at-tool').forEach((b) => b.setAttribute('aria-pressed', String(sheetOpen && (b.dataset.at === key || b.dataset.at === id))));
     const ready = !rec.disabled || rec.classList.contains('recording');
     if (phone.matches) {
       if (ready && rec.parentNode !== center) center.append(rec);

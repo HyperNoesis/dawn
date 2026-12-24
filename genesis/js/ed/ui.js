@@ -714,7 +714,6 @@
   function boot() {
     $('#btnFull').innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>';
     $('#btnFull').onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); else if ($('#stage').requestFullscreen) $('#stage').requestFullscreen().catch(() => toast('Full screen is not available here')); else toast('Full screen is not available here'); };
-    $('#btnMore').onclick = () => { const o = $('.trans').classList.toggle('more'); $('#btnMore').setAttribute('aria-expanded', String(o)); };
     $('#btnPlay').onclick = togglePlay; $('#btnUndo').onclick = undo; $('#btnRedo').onclick = redo; $('#btnMark').onclick = addMarker;
     $('#btnSnap').onclick = () => { S.snapOff = !S.snapOff; const b = $('#btnSnap'); b.classList.toggle('on', !S.snapOff); b.setAttribute('aria-pressed', String(!S.snapOff)); b.setAttribute('aria-label', S.snapOff ? 'Snapping off' : 'Snapping on'); toast(S.snapOff ? 'Snapping off' : 'Snapping on'); };
     $('#btnFit').onclick = zoomFit; $('#btnZoomIn').onclick = () => setZoom(S.pps * 1.35); $('#btnZoomOut').onclick = () => setZoom(S.pps / 1.35);

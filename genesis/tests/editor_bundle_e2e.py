@@ -43,7 +43,7 @@ with sync_playwright() as p:
     lab = pg.get_attribute(".clip.t-video", "aria-label") or ""
     check("timeline clip has a name for screen readers", lab.startswith("Video") and "starts at" in lab, lab)
     check("clip is keyboard reachable", pg.get_attribute(".clip.t-video", "tabindex") == "0" and pg.get_attribute("#tools", "role") == "toolbar")
-    with pg.expect_download() as dl: pg.click('#btnTopMore'); pg.click(".top-menu button:has-text('Project file')")
+    with pg.expect_download() as dl: pg.click('#btnBundle')
     d = dl.value; d.save_as("/tmp/b.genp"); size = os.path.getsize("/tmp/b.genp"); src = os.path.getsize("/tmp/media/a.webm")
     check("bundle download carries the media", d.suggested_filename.endswith(".genp") and size > src, "%d bytes (clip is %d)" % (size, src))
     open("/tmp/bad.genp", "wb").write(b"this is not a bundle at all")

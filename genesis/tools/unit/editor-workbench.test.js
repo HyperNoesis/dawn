@@ -7,8 +7,8 @@ const W = global.GenesisEditorWorkbench;
 assert.ok(W, 'workbench helpers are exported for deterministic tests');
 assert.deepStrictEqual(W.PRIMARY, ['Media', 'Image', 'Text', 'Audio', 'Effects', 'Captions', 'Ratio']);
 assert.deepStrictEqual(W.SECONDARY, ['Stickers', 'Overlay', 'Filters', 'Adjust', 'Brand']);
-assert.strictEqual(W.shouldCompactTools(640, false), true);
-assert.strictEqual(W.shouldCompactTools(641, false), true);
+assert.strictEqual(W.shouldCompactTools(640, false), false);
+assert.strictEqual(W.shouldCompactTools(641, false), false);
 assert.strictEqual(W.shouldCompactTools(390, true), false);
 const summary = W.summarizeProject({
   tracks: [{ clips: [{}, {}] }, { clips: [{}] }],

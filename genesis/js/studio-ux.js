@@ -38,21 +38,6 @@
       Object.keys(by).forEach((k) => { if (!used.has(by[k])) frag.appendChild(by[k]); });   // anything new stays reachable
       rail.appendChild(frag);
       rail.classList.add('is-grouped');
-      /* progressive disclosure: six core tools first, everything else under "More tools" */
-      const CORE = ['panel-env', 'panel-camera', 'panel-prompter', 'panel-graphics', 'panel-quality'];
-      rail.querySelectorAll('.tool-tab').forEach((t) => { if (CORE.indexOf(t.dataset.target) < 0) t.classList.add('tool-more'); });
-      const more = document.createElement('button'); more.type = 'button'; more.className = 'rail-more'; more.id = 'railMoreBtn';
-      const setMore = (open, remember) => {
-        rail.classList.toggle('is-collapsed', !open); more.setAttribute('aria-expanded', String(open));
-        more.innerHTML = '<span class="rail-more-ico" aria-hidden="true">' + (open ? '\u2212' : '+') + '</span><span class="tab-label">' + (open ? 'Fewer' : 'More') + '</span>';
-        more.title = open ? 'Show fewer tools' : 'Show all tools';
-        if (remember) LS.set('vs_ux_rail_more', open ? '1' : '0');
-      };
-      more.addEventListener('click', (e) => { e.stopPropagation(); setMore(rail.classList.contains('is-collapsed'), true); });
-      rail.appendChild(more);
-      setMore(LS.get('vs_ux_rail_more') !== '0', false);
-      const ensureVisible = () => { const a = rail.querySelector('.tool-tab.active'); if (a && a.classList.contains('tool-more') && rail.classList.contains('is-collapsed')) setMore(true, false); };
-      new MutationObserver(ensureVisible).observe(rail, { subtree: true, attributes: true, attributeFilter: ['class'] }); ensureVisible();
       const act = rail.querySelector('.tool-tab.active'); if (act && act.scrollIntoView) act.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     } catch (e) { /* keep the original rail */ }
   })();

@@ -102,3 +102,11 @@ body>.at-more .at-list button{display:block;width:100%;min-height:52px;text-alig
 #studioShell .control-panel .at-sub button{padding:0 12px!important}
 /* desktop rail: labels never wrap or clip */
 @media (min-width:901px){#toolRail .tool-tab .tab-label{font-size:11px;white-space:nowrap;letter-spacing:0}}
+
+/* Every tool on the dock, in one long row. */
+@media (max-width:900px){
+  html body #studioShell:not(.sheet-open) #atDock{display:flex;flex-direction:column;gap:6px;min-width:0}
+  #studioShell #atDock .at-strip{display:flex;gap:2px;width:100%;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x proximity}
+  #studioShell #atDock .at-strip::-webkit-scrollbar{display:none}
+  #studioShell #atDock .at-strip .at-tool{flex:0 0 68px;scroll-snap-align:start;white-space:nowrap}
+}
