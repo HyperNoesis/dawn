@@ -1,0 +1,10 @@
+const assert = require('assert');
+const { mouthTrack } = require('../../js/ed/s71-logic.js');
+const rate = 8000, pcm = new Float32Array(rate * 2);
+for (let i = rate; i < rate * 2; i++) pcm[i] = Math.sin(i / 3) * 0.5;
+const t = mouthTrack(pcm, rate, 25, 0, 2);
+assert.strictEqual(t.length, 50);
+assert.ok(t.slice(0, 24).every((v) => v === 0), 'silence keeps the mouth shut');
+assert.ok(t[45] > 0.8 && t.every((v) => v <= 1), 'voice opens it');
+assert.ok(mouthTrack(new Float32Array(rate), rate, 25, 0, 1).every((v) => v === 0));
+console.log('s71 ok');

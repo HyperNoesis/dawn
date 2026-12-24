@@ -27,6 +27,7 @@
     <p class="stats" id="stats" aria-live="polite"></p>
     <div class="wrap" tabindex="0"><table id="users"><thead></thead><tbody></tbody></table></div>
   </div>
+  <section id="subs" hidden><h2>Templates waiting for review</h2><div id="subList"></div></section>
 </main>
 <script src="js/error-boundary.js"></script>
 <script src="js/config.js"></script>
@@ -59,13 +60,22 @@
     document.getElementById('stats').textContent = rows.length + ' of ' + all.length + ' users shown';
     return rows;
   }
+  async function review(client) {
+    var box = document.getElementById('subList'), r = await client.from('template_submissions').select('id, name, created_at').eq('status', 'pending').order('created_at');
+    if (r.error) return; document.getElementById('subs').hidden = false; box.textContent = r.data.length ? '' : 'Nothing waiting.';
+    r.data.forEach(function (t) {
+      var row = el('p', '', t.name + ' (' + when(t.created_at) + ') ');
+      [['Approve', 'approved'], ['Reject', 'rejected']].forEach(function (a) { var b = el('button', 'btn', a[0]); b.type = 'button'; b.onclick = async function () { b.disabled = true; var u = await client.from('template_submissions').update({ status: a[1] }).eq('id', t.id); if (u.error) { b.disabled = false; return; } row.remove(); }; row.appendChild(b); });
+      box.appendChild(row);
+    });
+  }
   async function load() {
     say('Loading');
     if (!cfg.supabaseUrl || !cfg.supabaseAnonKey || !window.supabase) { say(A.NOT_AVAILABLE + '. Real accounts are not switched on.'); return; }
     var user = await VS.auth.getCurrentUser(); if (!user || user.guest) { location.href = 'auth.html'; return; }
     var client = window.__gsSb || window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey), r = await client.rpc('admin_list_users');
     if (r.error) { say(r.error.code === '42501' || /not allowed/i.test(r.error.message || '') ? A.NOT_AVAILABLE + '.' : 'Could not load users: ' + r.error.message); return; }
-    all = r.data || []; msg.hidden = true; tools.hidden = false; if (!all.length) { say('No users yet.'); return; } draw();
+    all = r.data || []; review(client); msg.hidden = true; tools.hidden = false; if (!all.length) { say('No users yet.'); return; } draw();
   }
   ['q', 'plan', 'active'].forEach(function (id) { document.getElementById(id).addEventListener('input', draw); });
   document.getElementById('refresh').onclick = load;

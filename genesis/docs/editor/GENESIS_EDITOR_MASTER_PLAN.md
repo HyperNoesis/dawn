@@ -1155,7 +1155,7 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 *Build with:* Provider interface; open models on device, premium voices on server
 
-- [ ] F394 Lip sync to dubbed audio
+- [~] F394 Lip sync to dubbed audio
 
 **Done when:** all 1 items meet the definition of done in Part 1
 
@@ -1192,8 +1192,8 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 - [ ] F551 Image to video
 - [~] F553 AI music generation
 - [~] F554 AI sound effect generation
-- [ ] F555 AI avatar presenter
-- [ ] F556 Talking photo
+- [~] F555 AI avatar presenter
+- [~] F556 Talking photo
 - [~] F557 Style transfer video
 - [x] F559 Product photo to ad
 - [~] F560 Extend or outpaint frame
@@ -1204,7 +1204,7 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 *Build with:* Template = project with replaceable slots
 
-- [ ] F567 Creator submissions with moderation
+- [~] F567 Creator submissions with moderation
 
 **Done when:** all 1 items meet the definition of done in Part 1
 
@@ -2166,7 +2166,7 @@ Supabase for accounts (already present), object storage for sync with resumable 
 | F391 | Turn all captions into speech | ⬜ Build | 3 |
 | F392 | Clone your own voice with recorded consent | ⬜ Build | 4 |
 | F393 | Dubbing into another language | ⬜ Build | 4 |
-| F394 | Lip sync to dubbed audio | ⬜ Build | 5 |
+| F394 | Lip sync to dubbed audio | 🟡 Partial | 5 |
 | F395 | Speech-to-speech voice change | ⬜ Build | 4 |
 
 ## 13. Filters and colour
@@ -2383,8 +2383,8 @@ Supabase for accounts (already present), object storage for sync with resumable 
 | F552 | AI background generation | 🟡 Partial | 3 |
 | F553 | AI music generation | 🟡 Partial | 5 |
 | F554 | AI sound effect generation | 🟡 Partial | 5 |
-| F555 | AI avatar presenter | ⬜ Build | 5 |
-| F556 | Talking photo | ⬜ Build | 5 |
+| F555 | AI avatar presenter | 🟡 Partial | 5 |
+| F556 | Talking photo | 🟡 Partial | 5 |
 | F557 | Style transfer video | 🟡 Partial | 5 |
 | F558 | AI thumbnail maker | ⬜ Build | 3 |
 | F559 | Product photo to ad | ✅ Have | 5 |
@@ -2402,7 +2402,7 @@ Supabase for accounts (already present), object storage for sync with resumable 
 | F564 | Lock parts of a template | ⬜ Build | 3 |
 | F565 | Template gallery | ⬜ Build | 3 |
 | F566 | Search and categories | ⬜ Build | 3 |
-| F567 | Creator submissions with moderation | ⬜ Build | 5 |
+| F567 | Creator submissions with moderation | 🟡 Partial | 5 |
 | F568 | Share template by link | ⬜ Build | 4 |
 | F569 | Brand kit logo and colour | 🟡 Partial | 2 |
 | F570 | Brand fonts | ⬜ Build | 2 |

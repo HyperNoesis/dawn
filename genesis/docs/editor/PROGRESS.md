@@ -538,3 +538,9 @@ All `[~]`: headless Chromium only, not a phone.
 ## 2026-12-24: F393 dub, F395/F380 re-voice (own voice only), F545 script to pictures
 - Dub uses the existing online translation and on-device voices; languages without a voice are refused. Re-voice is English, own recorded voice only. Script to video adds still pictures from Openverse with credits.
 - Tested with stand-ins only; no real model, translation or Openverse call has been run.
+
+## 2026-12-24: Phase 5: talking photo (F556, F555, F394) and template submissions (F567), all `[~]`
+- Talking photo tool: the jaw of a front-facing photo moves with the loudness of a voice clip (up to 60 s). Presenter = the same with Text to speech. Not lip-shape matching; F394 is not applied to video footage.
+- Community tool: submit a saved template, browse approved ones; owner approves in admin.html. Run `supabase/migrations/20261224_template_submissions.sql` first (not applied to the live project; rules checked on local Postgres with stand-ins).
+- Checked: `tools/unit/s71.test.js`, `tests/editor_s71_talk_e2e.py` (headless Chromium; one real face photo). Supabase was unreachable, so submit, list and approve are untested. Not tried on a phone. Shell cache v468.
+- Still not built: F550, F551 (paid generation), F580 (server), F616 (live co-editing).
