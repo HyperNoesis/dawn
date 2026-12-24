@@ -7,123 +7,86 @@
 <title>Genesis — Me</title>
 <link rel="icon" href="assets/genesis-logo-atelier.png">
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#0C0C0D">
+<meta name="theme-color" content="#0B0D12">
 <link rel="stylesheet" href="css/genesis-system.css">
 <link rel="stylesheet" href="css/atelier-tokens.css">
 <link rel="stylesheet" href="css/flat-v3.css">
 <link rel="stylesheet" href="css/ui.css">
-<script>(function(){try{var d=document.documentElement,s={};try{s=JSON.parse(localStorage.getItem('genesis.appearance.v1')||'{}')}catch(e){}var m=s.mode||'dark',k=m==='system'?(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches):m==='dark',a=s.accent;if(!a||(a==='violet'&&!localStorage.getItem('genesis.atelier.v2')))a='amber';d.dataset.theme=k?'dark':'light';d.dataset.style=s.style||'atelier';d.dataset.accent=a;d.dataset.density=s.density||'creator';d.style.colorScheme=k?'dark':'light'}catch(e){}})()</script>
 <link rel="stylesheet" href="css/system-v3.css">
 <link rel="stylesheet" href="css/targets-v3.css">
-<link rel="stylesheet" href="css/me.css">
-<link rel="stylesheet" href="css/me-grand.css">
+<link rel="stylesheet" href="css/hub.css">
 </head>
 <body>
 <div class="app-shell">
   <a class="skip-link" href="#mainContent">Skip to main content</a>
   <div id="nav-root"></div>
-  <div class="main-content me" id="mainContent" role="main">
-    <h1 class="me-sr">Me</h1>
-
-    <section class="me-mirror" aria-label="Your profile">
-      <label class="me-vanity" for="meFile">
-        <span class="me-bulbs" id="meBulbs" aria-hidden="true"></span>
-        <span class="me-av" id="meAv" aria-hidden="true"></span>
-        <span class="me-sr">Change photo</span>
-      </label>
-      <input type="file" id="meFile" accept="image/*" class="me-sr">
-      <h2 id="meName">&nbsp;</h2>
-      <p class="me-handle" id="meHandle"></p>
-      <p class="me-line" id="meLine"></p>
-      <p class="me-lit" id="meLit"></p>
-      <button type="button" class="me-btn" id="meEdit">Edit profile</button>
-      <form class="me-form" id="meForm" hidden novalidate>
-        <label>Name<input id="meNameIn" maxlength="60" autocomplete="name"></label>
-        <label id="meUserRow" hidden>Username<input id="meUserIn" maxlength="20" autocapitalize="none" spellcheck="false" autocomplete="username"></label>
-        <label>What you make<input id="meLineIn" maxlength="80" placeholder="Cooking videos, sermons, skits"></label>
-        <p class="me-note">Your photo and “What you make” stay on this device.</p>
-        <div class="me-row">
-          <button type="submit" class="me-btn me-btn--key" id="meSave">Save</button>
-          <button type="button" class="me-btn" id="meCancel">Cancel</button>
-          <button type="button" class="me-btn" id="meNoPhoto" hidden>Remove photo</button>
+  <main class="main-content" id="mainContent">
+  <div class="hub">
+    <section class="hub-card hub-me" aria-label="Your profile">
+      <label class="hub-photo"><input type="file" id="meFile" accept="image/*" class="vh" aria-label="Change your photo"><span id="meAv"></span><b>Edit</b></label>
+      <h1 id="meName">&nbsp;</h1>
+      <p class="mut" id="meHandle"></p>
+      <p id="meLine"></p>
+      <p class="mut" id="mePhotoNote"></p>
+      <div class="hub-acts">
+        <button type="button" class="hub-btn" id="meEdit">Edit profile</button>
+        <button type="button" class="hub-btn key" id="mePublish" hidden>Show my photo to others</button>
+      </div>
+      <form class="hub-pad" id="meForm" hidden novalidate style="width:100%;padding:8px 0 0">
+        <label class="f">Name<input id="meNameIn" maxlength="60" autocomplete="name"></label>
+        <label class="f" id="meUserRow" hidden>Username<input id="meUserIn" maxlength="20" autocapitalize="none" spellcheck="false" autocomplete="username"></label>
+        <label class="f">What you make (stays on this phone)<input id="meLineIn" maxlength="80" placeholder="Cooking videos, sermons, skits"></label>
+        <div class="hub-acts">
+          <button type="submit" class="hub-btn key" id="meSave">Save</button>
+          <button type="button" class="hub-btn" id="meCancel">Cancel</button>
+          <button type="button" class="hub-btn bad" id="meNoPhoto" hidden>Remove photo</button>
         </div>
       </form>
-      <p class="me-msg" id="meMsg" role="status"></p>
+      <p class="msg" id="meMsg" role="status"></p>
     </section>
 
-    <div class="me-stage">
-      <div class="me-tabs" role="tablist" aria-label="Green room">
-        <button type="button" role="tab" id="t-you" aria-controls="p-you" aria-selected="true">You</button>
-        <button type="button" role="tab" id="t-friends" aria-controls="p-friends" aria-selected="false" tabindex="-1">Friends <span class="me-badge" id="friendBadge" hidden></span></button>
-        <button type="button" role="tab" id="t-chat" aria-controls="p-chat" aria-selected="false" tabindex="-1">Chat</button>
-        <button type="button" role="tab" id="t-play" aria-controls="p-play" aria-selected="false" tabindex="-1">Play</button>
+    <div class="hub-seg" role="tablist" aria-label="Me sections">
+      <button type="button" role="tab" id="t-you" aria-controls="p-you">You</button>
+      <button type="button" role="tab" id="t-friends" aria-controls="p-friends">Friends <span class="hub-badge" id="friendBadge" hidden></span></button>
+      <button type="button" role="tab" id="t-chat" aria-controls="p-chat">Community</button>
+    </div>
+
+    <div id="p-you" role="tabpanel" aria-labelledby="t-you" class="hub" style="padding:0">
+      <h2>Your work</h2><div class="hub-card" id="meWork"></div>
+      <h2>Appearance</h2><div class="hub-card hub-pad"><div data-appearance></div></div>
+      <h2>Account</h2><div class="hub-card" id="meAccount"></div>
+      <p class="msg" id="meInviteMsg" role="status"></p>
+    </div>
+
+    <div id="p-friends" role="tabpanel" aria-labelledby="t-friends" class="hub" style="padding:0" hidden>
+      <div id="friendHome" class="hub" style="padding:0">
+        <form class="hub-card hub-send" id="friendForm" hidden style="border-top:1px solid var(--hb-line)">
+          <input id="friendIn" maxlength="21" placeholder="Friend's username" aria-label="Friend's username" autocapitalize="none" spellcheck="false" enterkeyhint="send">
+          <button type="submit" class="hub-btn key" id="friendSend">Add</button>
+        </form>
+        <p class="msg" id="friendMsg" role="status"></p>
+        <div id="friendList" class="hub" style="padding:0"></div>
+        <button type="button" class="hub-btn" id="friendShare" hidden>Share my username</button>
       </div>
-
-      <section id="p-you" role="tabpanel" aria-labelledby="t-you" class="me-panel">
-        <a class="me-btn me-btn--key me-record" href="studio.html?action=start">Record a take</a>
-        <h3>Your takes</h3>
-        <p class="me-note" id="meStats"></p>
-        <div class="me-takes" id="meTakes"></div>
-        <h3>Make</h3>
-        <ul class="me-list" id="meTools"></ul>
-        <h3>Account</h3>
-        <ul class="me-list" id="meAccount"></ul>
-        <p class="me-msg" id="meInviteMsg" role="status"></p>
-      </section>
-
-      <section id="p-friends" role="tabpanel" aria-labelledby="t-friends" class="me-panel" hidden>
-        <form class="me-compose me-add" id="friendForm" hidden>
-          <input id="friendIn" maxlength="21" placeholder="Their username" aria-label="Friend's username" autocapitalize="none" spellcheck="false" autocomplete="off" enterkeyhint="send">
-          <button type="submit" class="me-btn me-btn--key" id="friendSend">Add friend</button>
-        </form>
-        <p class="me-msg" id="friendMsg" role="status"></p>
-        <button type="button" class="me-btn me-share" id="friendShare" hidden>Share my username</button>
-        <div id="friendList"></div>
-      </section>
-
-      <section id="p-chat" role="tabpanel" aria-labelledby="t-chat" class="me-panel me-chat" hidden>
-        <p class="me-note" id="chatAbout">One room for signed-in creators. Everyone in it can read what you send.</p>
-        <div class="me-log" id="chatLog" role="log" aria-live="polite" aria-label="Messages" tabindex="0"></div>
-        <form class="me-compose" id="chatForm" hidden>
-          <input id="chatIn" maxlength="500" placeholder="Say something" aria-label="Message" enterkeyhint="send" autocomplete="off">
-          <button type="submit" class="me-btn me-btn--key" id="chatSend">Send</button>
-        </form>
-        <p class="me-msg" id="chatMsg" role="status"></p>
-      </section>
-
-      <section id="p-play" role="tabpanel" aria-labelledby="t-play" class="me-panel me-play" hidden>
-        <div class="gd" id="districtHub">
-          <div class="gd-sky">
-            <svg viewBox="0 0 800 340" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-              <circle cx="400" cy="250" r="86" fill="#ffe3a3"/>
-              <g class="gd-ring" fill="none" stroke="#fff1c9" stroke-width="3"><ellipse cx="400" cy="170" rx="150" ry="46"/><ellipse cx="400" cy="170" rx="46" ry="150" opacity=".55"/></g>
-              <path fill="#3b2163" d="M0 340V230h50v-60h36v90h44v-120l26-30 26 30v130h60v-70h40v140zM520 340V210h40v-80h48v110h36v-70l30-24 30 24v100h46v-50h50v120z"/>
-              <path fill="#17123a" d="M0 340V290h130v-40q35-55 70 0v40h60v-30q30-48 60 0v30h160v-30q30-48 60 0v30h60v-40q35-55 70 0v40h130v50z"/>
-            </svg>
-            <h2>The District<small>A Genesis world to run, race and build in</small></h2>
-          </div>
-          <div class="gd-body">
-            <div class="gd-modes" role="group" aria-label="Game modes"></div>
-            <div class="gd-mode" aria-live="polite"><b class="gd-mode-name"></b><span class="gd-mode-who"></span><p class="gd-mode-text"></p></div>
-            <a class="gd-enter">Enter the District</a>
-            <p class="gd-status"></p>
-          </div>
-        </div>
-        <h3>Light Hop</h3>
-        <div class="me-score"><span>Score <b id="gScore">0</b></span><span id="gCombo" class="me-combo"></span><span>Best <b id="gBest">0</b></span></div>
-        <div class="me-board">
-          <canvas id="gCanvas" tabindex="0" aria-label="Light Hop. Tap or press Space when the spark points at the next lamp."></canvas>
-          <div class="me-over" id="gOver">
-            <b id="gTitle">Light Hop</b>
-            <p id="gText">Tap when the spark points at the next lamp. Hit the centre to build a streak.</p>
-            <button type="button" class="me-btn me-btn--key" id="gStart">Play</button>
-          </div>
-        </div>
+      <section class="hub-card" id="dm" hidden aria-label="Private chat">
+        <div class="hub-row"><button type="button" class="hub-btn" id="dmBack">Back</button><span id="dmWho"></span></div>
+        <div class="hub-log" id="dmLog" role="log" aria-live="polite" tabindex="0" style="border-top:1px solid var(--hb-line)"></div>
+        <form class="hub-send" id="dmForm"><input id="dmIn" maxlength="1000" placeholder="Message" aria-label="Message" enterkeyhint="send" autocomplete="off"><button type="submit" class="hub-btn key" id="dmSend">Send</button></form>
+        <p class="msg" id="dmMsg" role="status" style="padding:0 16px 8px"></p>
       </section>
     </div>
+
+    <section id="p-chat" role="tabpanel" aria-labelledby="t-chat" hidden>
+      <div class="hub-card">
+        <p class="mut" style="padding:12px 16px;border-bottom:1px solid var(--hb-line)">One room for signed-in creators. Everyone in it can read what you send.</p>
+        <div class="hub-log" id="chatLog" role="log" aria-live="polite" aria-label="Messages" tabindex="0"></div>
+        <form class="hub-send" id="chatForm" hidden><input id="chatIn" maxlength="500" placeholder="Say something" aria-label="Message" enterkeyhint="send" autocomplete="off"><button type="submit" class="hub-btn key" id="chatSend">Send</button></form>
+      </div>
+      <p class="msg" id="chatMsg" role="status"></p>
+    </section>
   </div>
+  </main>
 </div>
-<p style="text-align:center;padding:12px"><a href="team.html">Teams</a> · <a href="review.html">Review links</a></p>
 <script src="js/error-boundary.js"></script>
 <script src="js/config.js"></script>
 <script src="js/supabase-loader.js"></script>
@@ -132,11 +95,11 @@
 <script src="js/providers/storage-provider.js"></script>
 <script src="js/storage.js"></script>
 <script src="js/icons.js"></script>
+<script src="js/face.js"></script>
 <script src="js/nav.js"></script>
 <script src="js/net-status.js"></script>
-<script src="js/me-game.js"></script>
+<script src="js/appearance.js"></script>
 <script src="js/me.js"></script>
-<script src="js/me-district.js"></script>
 <script src="js/genesis-design.js"></script>
 <script src="js/system-ui.js"></script>
 <script src="js/one-ai.js" defer></script>

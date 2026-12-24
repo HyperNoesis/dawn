@@ -65,7 +65,14 @@ div.ga{height:calc(76dvh - 104px);border-radius:20px}html body #sheet#sheet:has(
 .ga-call .sub{max-height:30%;overflow:auto;color:var(--mut);font-size:15px}.ga-call .now{font-weight:600}
 .ga-fab[hidden]{display:none}.ga-fab{position:fixed;right:14px;bottom:calc(88px + env(safe-area-inset-bottom,0px));z-index:40;width:56px;height:56px;border-radius:50%;border:1px solid #B9A8FF;background:#120F26;cursor:pointer}.ga-fab img{width:28px;height:28px}
 :is(.ga,#_) button:focus-visible,.ga-fab:focus-visible{outline:3px solid #8FB0FF;outline-offset:2px}
-@media(prefers-reduced-motion:reduce){:is(.ga,#_) *{animation:none!important}}` }));
+@media(prefers-reduced-motion:reduce){:is(.ga,#_) *{animation:none!important}}
+:is(.ga,#_) form textarea:focus,:is(.ga,#_) form textarea:focus-visible{outline:0!important}
+:is(.ga,#_) form textarea{color:var(--ink)!important;-webkit-text-fill-color:var(--ink);caret-color:var(--ink)}:is(.ga,#_) form textarea::placeholder{color:var(--mut);-webkit-text-fill-color:var(--mut)}
+:root[data-theme="light"] :is(.ga,#_){--gold:#5A45C8;--ink:#171A26;--mut:#525C78;--line:#10142a26;--card:#10142a0a;color-scheme:light;background:radial-gradient(90% 45% at 50% -5%,#CFC5FF80,transparent 70%),#F7F6FC}
+:root[data-theme="light"] :is(.ga,#_) form{background:#fff}:root[data-theme="light"] :is(.ga,#_) .me{background:#E4DEFF;color:#171A26}
+:root[data-theme="light"] :is(.ga,#_) .ai pre{background:#10142a0d}:root[data-theme="light"] :is(.ga,#_) .ai code{background:#10142a12}
+:root[data-theme="light"] .ga-over{background:#F7F6FC}
+:root[data-theme="light"] :is(.ga,#_) button.gold,:root[data-theme="light"] :is(.ga,#_) form .go{color:#fff}:root[data-theme="light"] :is(.ga,#_) form .go:hover{background:#4936B0}` }));
 
   const ICONS = { screen: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z', history: 'M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2', plus: 'M12 5v14M5 12h14', close: 'M6 6l12 12M18 6L6 18', photo: 'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15.5 9h.01', mic: 'M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5 11a7 7 0 0 0 14 0M12 18v3', wave: 'M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4', send: 'M12 19V5M6 11l6-6 6 6', sound: 'M4 9h4l5-4v14l-5-4H4zM17 9a4 4 0 0 1 0 6', copy: 'M9 9h11v11H9zM5 15H4V4h11v1', retry: 'M20 11a8 8 0 1 0-2 6M20 4v7h-7', trash: 'M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13' };
   const svg = (name) => { const ns = 'http://www.w3.org/2000/svg', s = d.createElementNS(ns, 'svg'), p = d.createElementNS(ns, 'path'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); p.setAttribute('d', ICONS[name]); s.append(p); return s; };

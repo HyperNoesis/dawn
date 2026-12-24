@@ -1,12 +1,9 @@
-/* Screen appearance: the default mode (genesis.appearance.v1) plus a per-screen choice (genesis.screens.v1). Games are left alone. */
+/* Screen appearance: the default mode (genesis.appearance.v1), one choice for every screen. Games are left alone. */
 (function () {
-  var MAP = { home: 'home', studio: 'studio', take: 'studio', 'editor-pro': 'editor', 'editor-classic': 'editor', mix: 'mix', library: 'library', projects: 'library', image: 'create', video: 'create', me: 'account', profile: 'account', settings: 'account' };
-  var screen = MAP[(location.pathname.split('/').pop() || '').replace(/\.html$/, '')];
   if (/game|arcade|play/i.test(location.pathname.split('/').pop())) return;
-  screen = screen || 'other';
   var root = document.documentElement, mq = window.matchMedia('(prefers-color-scheme: dark)');
   function read(k) { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch (e) { return {}; } }
-  function mode() { var m = read('genesis.screens.v1')[screen] || read('genesis.appearance.v1').mode || 'dark'; return m === 'system' ? (mq.matches ? 'dark' : 'light') : m; }
+  function mode() { var m = read('genesis.appearance.v1').mode || 'dark'; return m === 'system' ? (mq.matches ? 'dark' : 'light') : m; }
   var turned = false, done = new WeakSet();
   /* These screens were drawn dark only: for light, turn their greys over and keep accent colours and the picture itself. */
   function flip(all, hex, fn) {
@@ -22,7 +19,7 @@
     Array.prototype.forEach.call(rules, function (r) {
       if (r.styleSheet) return walk(r.styleSheet.cssRules);
       if (r.cssRules && !r.selectorText) return walk(r.cssRules);
-      if (!r.style || /video|canvas|preview|viewer|monitor/i.test(r.selectorText || '')) return;
+      if (!r.style || /video|canvas|preview|viewer|monitor|\.ga\b|\.ga-|\.orb|\.hub|\.face|\.gx-|\.mc\b/i.test(r.selectorText || '')) return;
       var css = r.style.cssText.replace(/#([0-9a-f]{3,8})\b|rgba?\(([\d.,%\/ ]+)\)/gi, flip);
       if (css === r.style.cssText) return;
       /* dark text in a dark design sits on a bright button: leave it dark */
@@ -60,6 +57,13 @@
       if (turned || isDark !== (m === 'dark')) { turned = true; recolour(); readable(); }
     }
   }
+  /* light-mode fixes for places where text was unreadable */
+  var fix = document.createElement('style');
+  fix.textContent = 'html body .gx-tools button{color:#fff!important;background:rgba(10,12,18,.72)!important}' +
+    'html[data-theme="light"] body :is(.btn.key,.btn.primary,.d-btn-p){color:#17130b!important}' +
+    'html[data-theme="light"] body .u-orb span{color:#5a45c8!important}' +
+    '@media(max-width:700px){html[data-theme="light"] body #envGrid .env-card .env-name{color:#171a22!important}}';
+  document.head.appendChild(fix);
   apply();
   new MutationObserver(apply).observe(root, { attributes: true, attributeFilter: ['data-theme', 'style'] });
   document.addEventListener('DOMContentLoaded', apply);

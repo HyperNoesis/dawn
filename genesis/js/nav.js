@@ -52,6 +52,7 @@
     { label: 'Open Me', icon: 'user', href: 'me.html' },
     { label: 'Open Plans', icon: 'sparkles', href: 'subscription.html' },
     { label: 'Open Settings', icon: 'settings', href: 'settings.html' },
+    { label: 'Friends and messages', icon: 'users', href: 'me.html#friends' },
     { label: 'Enter Focus mode', icon: 'maximize', href: 'studio.html?action=focus' },
     { label: 'Go home', icon: 'home', href: 'home.html' },
   ];
@@ -198,6 +199,9 @@
     const shell = root.closest('.app-shell');
     if (activePage === 'studio') document.body.classList.add('u-bare'); else if (shell) shell.classList.add('u-shell');
     wireCmdk(user);
+    // Your own face on the Me tab.
+    let photo = ''; try { photo = localStorage.getItem('genesis.avatar.v1:' + (user.email || 'guest')) || ''; } catch (e) {}
+    if (photo.startsWith('data:image/')) root.querySelectorAll('a[href="me.html"] svg').forEach((s) => { const i = new Image(); i.alt = ''; i.src = photo; i.style.cssText = 'width:24px;height:24px;border-radius:50%;object-fit:cover'; s.replaceWith(i); });
     return user;
   }
 

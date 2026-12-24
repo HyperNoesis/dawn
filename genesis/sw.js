@@ -6,14 +6,14 @@
 
 // Bump on every deploy that touches js/*, css/*, or SHELL_ASSETS — this is
 // what forces an already-installed client to drop stale cached files.
-const SHELL_CACHE = 'genesis-shell-v484';
+const SHELL_CACHE = 'genesis-shell-v485';
 const RUNTIME_CACHE = 'genesis-runtime-v17';
 
 const SHELL_ASSETS = [
   'js/pro-gate.js', 'css/editor-open.css', 'js/studio-comfort.js',
-  'js/guard.js', 'js/screen-theme.js', 'js/screen-settings.js', 'css/screen-settings.css', 'js/human.js', 'js/keep.js', 'js/song.js',
+  'js/guard.js', 'js/face.js', 'js/appearance.js', 'css/hub.css', 'js/screen-theme.js', 'js/human.js', 'js/keep.js', 'js/song.js',
   'assets/fonts/BricolageGrotesque-Variable.woff2', 'assets/landing/vr-cut.webp',
-  'js/home-games.js', 'css/home-games.css', 'css/home-sections.css', 'assets/games/district.svg', 'assets/games/light-hop.svg',
+  'js/home-games.js', 'css/home-games.css', 'css/home-sections.css', 'assets/games/district.svg',
   'js/pro.js', 'js/pro-plans.js',
   'js/project-cover.js', 'css/project-cover.css', 'assets/covers/genesis-studio.jpg', 'assets/home/first-take.webp', 'assets/landing/home-sunset.webp', 'assets/landing/av-shades.webp',
   'js/audio-safe.js', 'js/flow.js', 'css/flow.css', 'js/studio-atelier.js', 'js/studio-drawers.js', 'js/video-rooms.js', 'js/dynamic-rooms.js', 'js/room-media.js', 'css/studio-atelier.css', 'css/studio-stage.css', 'js/studio-stage.js',
@@ -77,7 +77,7 @@ const SHELL_ASSETS = [
   'js/studio-shell.js', 'js/studio-ux.js', 'js/supabase-loader.js', 'js/teleprompter.js',
   'js/templates.js', 'js/trim.js', 'js/worklets/lufs-worklet.js', 'js/worklets/rnnoise-worklet.js',
   'landing.html', 'manifest.json', 'privacy.html', 'projects.html',
-  'remote.html', 'reset-password.html', 'settings.html', 'studio.html', 'subscription.html', 'profile.html', 'me.html', 'css/me.css', 'js/me.js', 'js/me-game.js',
+  'remote.html', 'reset-password.html', 'settings.html', 'studio.html', 'subscription.html', 'profile.html', 'me.html', 'js/me.js',
   'terms.html', 'vendor/webm-muxer/webm-muxer.js', 'vendor/supabase/supabase.js',
 ];
 

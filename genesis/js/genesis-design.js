@@ -8,8 +8,8 @@
  if(!['system','dark','light'].includes(state.mode))state.mode=defaults.mode;
  state.accent='amber';   // spec 5.3 / screen 11: the accent is fixed gold; there is no accent picker
  try{if(!localStorage.getItem('genesis.atelier.v2')){localStorage.setItem('genesis.atelier.v2','1');if(state.accent==='violet'){state.accent='amber';localStorage.setItem(KEY,JSON.stringify(state))}}}catch{}   // Atelier is warm: the old default violet is moved to amber once; choosing violet again afterwards sticks
- if(!['atelier','obsidian','graphite','daylight'].includes(state.style))state.style=defaults.style;
- if(!['beginner','creator','professional'].includes(state.density))state.density=defaults.density;
+ state.style=defaults.style;   // one look; only light and dark differ
+ state.density=defaults.density;
  const systemDark=()=>window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches;
  function apply(){
    const dark=root.dataset.surface==='workbench'||(state.mode==='system'?systemDark():state.mode==='dark');
@@ -31,11 +31,8 @@
  const panel=document.createElement('section');panel.className='g-theme-panel';panel.id='genesisAppearancePanel';panel.hidden=true;
  panel.setAttribute('aria-label','Appearance settings');
  panel.innerHTML=`<button class="g-theme-close" type="button" aria-label="Close appearance settings">✕</button>
- <h2>Make Genesis yours</h2><p>Choose the atmosphere that feels right. Your choice stays on this device.</p>
- <strong style="font-size:12px">Studio atmosphere</strong><div class="g-theme-row" role="group" aria-label="Studio atmosphere"><button class="g-theme-choice" data-g-style="atelier">Atelier</button><button class="g-theme-choice" data-g-style="obsidian">Obsidian</button><button class="g-theme-choice" data-g-style="graphite">Graphite</button><button class="g-theme-choice" data-g-style="daylight">Daylight</button></div>
- <strong style="font-size:12px">Appearance</strong><div class="g-theme-row" role="group" aria-label="Appearance">
- <button class="g-theme-choice" data-g-mode="system" aria-pressed="false">System</button><button class="g-theme-choice" data-g-mode="dark" aria-pressed="false">Dark</button><button class="g-theme-choice" data-g-mode="light" aria-pressed="false">Light</button></div>
- <strong style="font-size:12px">Workspace density</strong><div class="g-theme-row" role="group" aria-label="Workspace density"><button class="g-theme-choice" data-g-density="beginner" title="Larger controls and more guidance">Beginner</button><button class="g-theme-choice" data-g-density="creator" title="Balanced tools and spacing">Creator</button><button class="g-theme-choice" data-g-density="professional" title="Compact controls and expanded advanced options">Professional</button></div>`;
+ <h2>Appearance</h2><p>Applies to every screen. Auto follows your phone.</p>
+ <div class="g-theme-row" role="group" aria-label="Appearance"><button class="g-theme-choice" data-g-mode="light">Light</button><button class="g-theme-choice" data-g-mode="dark">Dark</button><button class="g-theme-choice" data-g-mode="system">Auto</button></div>`;
  const launch=document.createElement('button');launch.className='g-theme-launch';launch.type='button';launch.innerHTML=window.VS&&window.VS.icon?window.VS.icon('palette',18):'◐';launch.setAttribute('aria-label','Open appearance settings');launch.setAttribute('aria-expanded','false');launch.setAttribute('aria-controls',panel.id);
  document.body.append(panel);
  const studioTopbar=document.querySelector('#studioShell .studio-topbar');
@@ -45,7 +42,7 @@
  window.VS.openAppearance=function(){panel.hidden=false;launch.setAttribute('aria-expanded','true');const f=panel.querySelector('.g-theme-choice,button');if(f)f.focus()};
  launch.addEventListener('click',()=>{panel.hidden=!panel.hidden;launch.setAttribute('aria-expanded',String(!panel.hidden));if(!panel.hidden)panel.querySelector('button').focus()});
  panel.querySelector('.g-theme-close').addEventListener('click',()=>{panel.hidden=true;launch.setAttribute('aria-expanded','false');launch.focus()});
- panel.addEventListener('click',e=>{const m=e.target.closest('[data-g-mode]'),a=e.target.closest('[data-g-accent]'),st=e.target.closest('[data-g-style]'),d=e.target.closest('[data-g-density]');if(m){state.mode=m.dataset.gMode;save()}if(a){state.accent=a.dataset.gAccent;save()}if(st){state.style=st.dataset.gStyle;save()}if(d){state.density=d.dataset.gDensity;save()}});
+ panel.addEventListener('click',e=>{const m=e.target.closest('[data-g-mode]'),a=e.target.closest('[data-g-accent]'),st=e.target.closest('[data-g-style]'),d=e.target.closest('[data-g-density]');if(m){state.mode=m.dataset.gMode;save();try{localStorage.removeItem('genesis.screens.v1')}catch{}location.reload()}if(a){state.accent=a.dataset.gAccent;save()}if(st){state.style=st.dataset.gStyle;save()}if(d){state.density=d.dataset.gDensity;save()}});
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.hidden){panel.hidden=true;launch.setAttribute('aria-expanded','false');launch.focus()}});
  document.addEventListener('click',e=>{if(!panel.hidden&&!panel.contains(e.target)&&!launch.contains(e.target)){panel.hidden=true;launch.setAttribute('aria-expanded','false')}});
  if(window.matchMedia){const mq=window.matchMedia('(prefers-color-scheme: dark)');mq.addEventListener?.('change',()=>{if(state.mode==='system')apply()})}
