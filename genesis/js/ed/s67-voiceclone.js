@@ -41,7 +41,8 @@
       rec.onstop = () => { stream.getTracks().forEach((t) => t.stop()); recBtn.textContent = 'Record again'; run(async () => { await learn(new Blob(chunks, { type: rec.mimeType }), say); say('Your voice is ready.'); toast('Your voice is ready'); }); };
       rec.start(); recBtn.textContent = 'Stop'; say('Recording. Read the sentence aloud.');
     }) }, voice ? 'Record again' : 'Record my voice');
-    body.append(h('h4', null, 'My voice (English, beta)'), h('p', { class: 'mut small' }, 'Read this aloud, only in your own voice: \u201c' + SCRIPT + '\u201d The first use downloads about 170 MB. Voice model: Kyutai Pocket TTS (CC BY 4.0).'), recBtn, ta,
+    body.append(h('p', { class: 'mut small' }, 'Voice model: Pocket TTS by Kyutai, CC BY 4.0.'));
+      body.append(h('h4', null, 'My voice (English, beta)'), h('p', { class: 'mut small' }, 'Read this aloud, only in your own voice: \u201c' + SCRIPT + '\u201d The first use downloads about 170 MB. Voice model: Kyutai Pocket TTS (CC BY 4.0).'), recBtn, ta,
       h('button', { class: 'btn key', 'data-act': 'vc-speak', onclick: () => run(async () => { if (!voice) throw new Error('Record your voice first.'); await speak(say); say('Added at the playhead.'); }) }, 'Say it in my voice'), msg);
   };
 })(window);
