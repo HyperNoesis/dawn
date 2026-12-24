@@ -20,6 +20,41 @@
     } finally { v.removeAttribute('src'); v.load(); URL.revokeObjectURL(url); }
     return out;
   }
+  /* A good moment, not just the first one: the well-lit, detailed frame (black, blank and flat ones score low). */
+  async function score(url) {
+    const im = new Image(); im.src = url; await im.decode();
+    const w = 64, h = 36, c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0, w, h);
+    const p = g.getImageData(0, 0, w, h).data, l = []; for (let i = 0; i < p.length; i += 4) l.push(0.3 * p[i] + 0.6 * p[i + 1] + 0.1 * p[i + 2]);
+    const mean = l.reduce((a, b) => a + b, 0) / l.length; let edge = 0; for (let i = 1; i < l.length; i++) edge += Math.abs(l[i] - l[i - 1]);
+    return (edge / l.length) * (1 - Math.min(1, Math.abs(mean - 125) / 125));
+  }
+  async function best(blob) {
+    const all = await frames(blob, [0.12, 0.3, 0.5, 0.7, 0.88]); let top = '', high = -1;
+    for (const u of all) { const s = await score(u); if (s > high) { high = s; top = u; } }
+    return top;
+  }
+  let queue = Promise.resolve();   // one video decodes at a time, so phones stay responsive
+  function takeThumb(id, storage) {
+    const job = queue.then(async () => {
+      const r = await storage.getRecording(id); if (!r) return '';
+      if (r.meta && r.meta.thumb) return r.meta.thumb;
+      const thumb = await best(r.blob); if (thumb) await storage.updateRecordingMeta(id, { thumb }); return thumb;
+    }).catch(() => '');
+    queue = job; return job;
+  }
+  async function editTake(id, storage, done) {
+    const el = (tag, props, ...kids) => { const n = Object.assign(document.createElement(tag), props || {}); n.append(...kids); return n; };
+    const r = await storage.getRecording(id); if (!r) return;
+    let cover = (r.meta && r.meta.thumb) || '';
+    const dlg = el('dialog', { className: 'pc-dlg' }), row = el('div', { className: 'pc-row' }), file = el('input', { type: 'file', accept: 'image/*', ariaLabel: 'Choose a picture from your phone' });
+    const add = (url) => { const b = el('button', { type: 'button', ariaLabel: 'Use this picture' }, el('img', { src: url, alt: '' })); b.onclick = () => { cover = url; row.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); }; b.setAttribute('aria-pressed', String(url === cover)); row.append(b); return b; };
+    file.onchange = async () => { const f = file.files[0]; if (f) add(await fromImage(f)).click(); };
+    const close = () => { dlg.close(); dlg.remove(); };
+    const save = el('button', { type: 'button', className: 'pc-save', textContent: 'Save', onclick: async () => { if (cover) await storage.updateRecordingMeta(id, { thumb: cover }); close(); if (done) done(cover); } });
+    dlg.append(el('h3', { textContent: 'Cover' }), row, file, el('div', { className: 'pc-btns' }, el('button', { type: 'button', textContent: 'Cancel', onclick: close }), save));
+    document.body.append(dlg); dlg.showModal(); if (cover) add(cover);
+    (await frames(r.blob, [0.1, 0.35, 0.6, 0.85]).catch(() => [])).forEach(add);
+  }
   function mediaIds(p) {
     const c = p.creator || {}, takes = (c.takes || []).slice().sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).map((t) => t.id);
     return [...new Set([c.activeTakeId, ...takes, ...Object.keys(p.assets || {})].filter(Boolean))];
@@ -32,7 +67,7 @@
   }
   async function auto(p, store) {
     for (const id of mediaIds(p)) {
-      try { const a = await store.getAsset(id), f = await frames(a && a.blob, [0.25]); if (f[0]) return f[0]; } catch (_) { /* try the next file */ }
+      try { const a = await store.getAsset(id), f = await best(a && a.blob); if (f) return f; } catch (_) { /* try the next file */ }
     }
     return p.thumb || DEFAULT;
   }
@@ -60,5 +95,5 @@
     for (const id of mediaIds(p).slice(0, 3)) { try { const a = await store.getAsset(id); (await frames(a && a.blob, [0.1, 0.35, 0.6, 0.85])).forEach(add); } catch (_) { /* skip */ } }
     if (!row.children.length) add(DEFAULT);
   }
-  root.GenesisCover = { of, edit, frames, DEFAULT };
+  root.GenesisCover = { of, edit, frames, best, takeThumb, editTake, DEFAULT };
 })(window);

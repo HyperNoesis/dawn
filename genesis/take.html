@@ -5,7 +5,7 @@
 <link rel="stylesheet" href="css/atelier-workspace.css"><link rel="stylesheet" href="css/atelier-screens.css"><link rel="stylesheet" href="css/creator-workflow.css"><script>(function(d){d.dataset.theme="dark";d.style.colorScheme="dark"})(document.documentElement)</script>
 <link rel="stylesheet" href="css/system-v3.css"><link rel="stylesheet" href="css/pass-v3.css">
 <link rel="stylesheet" href="css/flow-stage.css">
-</head>
+<link rel="stylesheet" href="css/project-cover.css"></head>
 <body><a class="skip-link" href="#main">Skip to the take</a>
 <header class="bar"><a class="ibtn" id="backLink" href="library.html" aria-label="Back to Library">‹</a><h1 id="title">Take Review</h1><span class="pill ok" id="saved" hidden>Saved on this device</span></header>
 <main id="main" class="take-wrap" tabindex="-1"><div class="player" id="player" hidden><video id="v" playsinline controls autoplay muted loop></video></div>
@@ -16,6 +16,7 @@
 <script src="js/config.js"></script><script src="js/supabase-loader.js"></script><script src="js/providers/auth-provider.js"></script><script src="js/auth.js"></script>
 <script src="js/providers/storage-provider.js"></script><script src="js/storage.js"></script>
 <script src="js/model/project-v3.js"></script><script src="js/services/store.js"></script>
+<script src="js/project-cover.js"></script>
 <script>(async function(){
 var $=function(i){return document.getElementById(i)},q=new URLSearchParams(location.search),st=window.VS.storage,all=[],take=null;
 try{all=await st.listRecordings();var want=q.get('id')||(all[0]&&all[0].id);if(want)take=await st.getRecording(want)}catch(e){}
@@ -29,6 +30,8 @@ else {$('edit').href='editor-pro.html?rec='+encodeURIComponent(want);}
 take.mime=take.blob.type;
 var url=URL.createObjectURL(take.blob),v=$('v');v.src=url;$('player').hidden=false;$('actions').hidden=false;$('saved').hidden=false;
 v.play().catch(function(){});
+var C=window.GenesisCover;if(C){if(meta.thumb)v.poster=meta.thumb;else C.takeThumb(take.id,st).then(function(u){if(u)v.poster=u});
+var cb=document.createElement('button');cb.type='button';cb.textContent='Change cover';cb.className='g-btn g-btn--secondary';cb.onclick=function(){C.editTake(take.id,st,function(u){v.poster=u})};$('actions').appendChild(cb)}
 var mb=take.blob.size/1048576,sizeTxt=(mb>=10?Math.round(mb):mb.toFixed(1))+' MB';
 function clock(s){s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
 function paintSave(d){var sl=$('saveline');sl.textContent=(projectId?'Saved to this project':'Saved to your Library')+(isFinite(d)&&d>0?' \u00b7 '+clock(d):'')+' \u00b7 '+sizeTxt;sl.hidden=false}

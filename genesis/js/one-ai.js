@@ -374,7 +374,7 @@ div.ga{height:calc(76dvh - 104px);border-radius:20px}html body #sheet#sheet:has(
 
   function leave() { if (ear) ear.abort(); endCall(); closeOver(); if (root.GenesisVoice) root.GenesisVoice.hush(); }
   function open() {
-    if (!dlg) { dlg = box = el('dialog', { className: 'ga' }); dlg.append(shell(icon('close', 'Close', () => dlg.close())), thread, form); dlg.addEventListener('close', leave); dlg.setAttribute('aria-label', 'Rejuvini AI'); d.body.append(dlg); }
+    if (!dlg) { dlg = box = el('dialog', { className: 'ga' }); dlg.append(shell(icon('close', 'Close', () => dlg.close())), thread, form); dlg.addEventListener('close', () => { if (!d.querySelector('.gv')) leave(); }); dlg.setAttribute('aria-label', 'Rejuvini AI'); d.body.append(dlg); }
     box = dlg;
     if (!thread.childElementCount) show();
     callButton(); askVoiceOnce();
@@ -388,7 +388,7 @@ div.ga{height:calc(76dvh - 104px);border-radius:20px}html body #sheet#sheet:has(
   ['pointerup', 'pointercancel'].forEach((n) => d.addEventListener(n, () => root.clearTimeout(hold), true));
   d.addEventListener('click', (e) => { if (held && e.target.closest && e.target.closest('[data-open-ai], .ga-fab')) { held = false; e.preventDefault(); e.stopImmediatePropagation(); } }, true);
   d.addEventListener('contextmenu', (e) => { if (e.target.closest && e.target.closest('[data-open-ai], .ga-fab')) e.preventDefault(); });
-  d.addEventListener('visibilitychange', () => { if (d.hidden) { const x = d.querySelector('.gv'); if (x) x.remove(); } });
+  d.addEventListener('visibilitychange', () => { if (d.hidden) { const x = d.querySelector('.gv'); if (x) { endCall(); x.remove(); } } });
 
   /* every older "Rejuvini AI" button on the page now opens this one */
   d.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('[data-open-ai]')) { e.preventDefault(); e.stopImmediatePropagation(); open(); } }, true);
