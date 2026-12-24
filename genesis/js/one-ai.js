@@ -32,6 +32,7 @@ div.ga{height:calc(76dvh - 104px);border-radius:22px;overflow:hidden}div.ga .ga-
 .ga-hello{margin:auto 0 12px;font:400 30px/1.2 Georgia,serif}
 .ga button{font:500 14px system-ui;min-height:44px;cursor:pointer;color:inherit;background:none;border:0}
 .ga .idea{align-self:flex-start;padding:0 16px;border-radius:22px;background:#ffffff0f}
+.ga form .mic{background:#ffffff14;color:inherit}.ga form .mic.on{background:#C0392B}
 .ga .me{align-self:flex-end;max-width:85%;padding:10px 15px;border-radius:20px 20px 4px 20px;background:#2A4BC0}
 .ga .ai{white-space:pre-wrap;user-select:text}.ga .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;white-space:normal}
 .ga .acts button{padding:0 14px;border-radius:12px;background:#ffffff12}
@@ -49,10 +50,32 @@ div.ga{height:calc(76dvh - 104px);border-radius:22px;overflow:hidden}div.ga .ga-
 
   const thread = el('div', { className: 'ga-thread' });
   thread.setAttribute('role', 'log'); thread.setAttribute('aria-live', 'polite');
-  const input = el('textarea', { rows: 1, maxLength: 2500, placeholder: inEditor ? 'Tell me how to edit it' : 'Ask for anything' });
+  const hint = inEditor ? 'Tell me how to edit it' : 'Ask for anything';
+  const input = el('textarea', { rows: 1, maxLength: 2500, placeholder: hint });
   input.setAttribute('aria-label', 'Message Genesis AI');
   const send = el('button', { type: 'submit', textContent: '↑' }); send.setAttribute('aria-label', 'Send');
-  const form = el('form', { onsubmit: (e) => { e.preventDefault(); ask(input.value); } }, input, send);
+  /* voice: tap the mic, speak, it sends; a spoken question gets a spoken answer */
+  const Speech = root.SpeechRecognition || root.webkitSpeechRecognition, voice = root.speechSynthesis;
+  let ear = null, spoken = false;
+  const hush = () => { if (voice) voice.cancel(); };
+  const mic = Speech && el('button', { type: 'button', className: 'mic', textContent: '🎙', onclick: () => {
+    if (ear) { ear.stop(); return; }
+    if (busy) return;
+    hush(); ear = new Speech(); ear.lang = root.navigator.language || 'en-NG'; ear.interimResults = true;
+    let heard = '', failed = '';
+    ear.onresult = (e) => { heard = Array.from(e.results, (r) => r[0].transcript).join(''); input.value = heard; };
+    ear.onerror = (e) => { failed = e.error; };
+    ear.onend = () => {
+      ear = null; mic.classList.remove('on'); input.placeholder = hint;
+      if (failed && failed !== 'aborted') add('ai', failed === 'not-allowed' ? 'Allow the microphone for Genesis, then tap it again.' : 'I did not catch that. Tap the mic and try again, or type it.');
+      else if (heard.trim()) { spoken = true; ask(heard); }
+    };
+    mic.classList.add('on'); input.value = ''; input.placeholder = 'Listening…';
+    try { ear.start(); } catch (_) { ear = null; mic.classList.remove('on'); input.placeholder = hint; }
+  } });
+  if (mic) mic.setAttribute('aria-label', 'Speak to Genesis AI');
+  const say = (text) => { if (!voice || !text) return; hush(); const u = new root.SpeechSynthesisUtterance(text.slice(0, 600)); u.lang = root.navigator.language || 'en-NG'; voice.speak(u); };
+  const form = el('form', { onsubmit: (e) => { e.preventDefault(); spoken = false; hush(); ask(input.value); } }, input, mic, send);
   input.onkeydown = (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); form.requestSubmit(); } };
   const scroll = () => { thread.scrollTop = thread.scrollHeight; };
   const add = (cls, text) => { const m = el('div', { className: cls, textContent: text }); thread.append(m); scroll(); return m; };
@@ -120,10 +143,11 @@ div.ga{height:calc(76dvh - 104px);border-radius:22px;overflow:hidden}div.ga .ga-
       }
     } catch (e) { m.textContent = (e && e.message) || 'That did not work. Check your connection and try again.'; }
     busy = false; send.disabled = false; scroll();
+    if (spoken) { spoken = false; say(m.firstChild && m.firstChild.textContent); }
   }
 
   function open() {
-    if (!dlg) { dlg = el('dialog', { className: 'ga' }, head(btn('Close', () => dlg.close())), thread, form); dlg.setAttribute('aria-label', 'Genesis AI'); d.body.append(dlg); }
+    if (!dlg) { dlg = el('dialog', { className: 'ga' }, head(btn('Close', () => dlg.close())), thread, form); dlg.addEventListener('close', () => { if (ear) ear.abort(); hush(); }); dlg.setAttribute('aria-label', 'Genesis AI'); d.body.append(dlg); }
     if (!thread.childElementCount) welcome();
     if (!dlg.open) { dlg.showModal(); dlg.tabIndex = -1; dlg.focus(); }
   }
