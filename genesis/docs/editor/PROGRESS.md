@@ -529,3 +529,8 @@ All `[~]`: headless Chromium only, not a phone.
 - Delivery chips are speed and pitch presets, not emotional voices.
 - P3: opt-in, shown only on P3 screens; not checked on a real P3 display or exported file.
 - F437 HDR not built: the editor draws through ordinary 8-bit canvases, so it needs a new pipeline.
+
+## 2026-12-24: F527 hair colour, F392 own-voice cloning
+- Hair: MediaPipe hair_segmenter (Apache-2.0) fetched from Google storage on first use.
+- Voice: pocket-tts-fast 0.2.0-alpha.0 (MIT, alpha) with Kyutai Pocket TTS (CC BY 4.0, attribution needed in the app's credits). English only; recorded in-app with a spoken consent sentence (the words are not machine-checked).
+- Neither real model has been run yet (sandbox cannot reach the model hosts). Tested with stand-ins only.

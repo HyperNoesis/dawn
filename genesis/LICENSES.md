@@ -83,3 +83,6 @@ models/modnet.onnx (Apache-2.0) and models/rvm_mobilenetv3_fp32.onnx (GPL-3.0) a
 
 ## Writing guidance
 Genesis AI's writing rules (clarity first, specific over vague, no invented facts) were informed by the copywriting skill in coreyhaines31/marketingskills. No files from it are bundled.
+
+- Kyutai Pocket TTS model, © Kyutai, CC BY 4.0; ONNX export by KevinAHM; pocket-tts-fast (MIT), vendor/pocket-tts.
+- MediaPipe Hair Segmenter, Google, Apache-2.0.

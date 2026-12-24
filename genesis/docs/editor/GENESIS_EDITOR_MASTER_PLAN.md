@@ -1005,7 +1005,7 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 *Build with:* Provider interface; open models on device, premium voices on server
 
 - [~] F390 Emotion styles
-- [ ] F392 Clone your own voice with recorded consent
+- [~] F392 Clone your own voice with recorded consent
 - [ ] F393 Dubbing into another language
 - [ ] F395 Speech-to-speech voice change
 
@@ -1062,7 +1062,7 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 - [~] F524 Face shape sliders
 - [~] F525 Eye, nose, mouth sliders
 - [~] F526 Makeup: lips, blush, brows
-- [ ] F527 Hair colour
+- [~] F527 Hair colour
 - [~] F529 Retouch one chosen person (left or right of two)
 
 **Done when:** all 5 items meet the definition of done in Part 1
