@@ -29,9 +29,9 @@ jobs:
 
       - name: Create Modal secret and deploy
         env:
-          MODAL_TOKEN_ID: \${{ secrets.MODAL_TOKEN_ID }}
-          MODAL_TOKEN_SECRET: \${{ secrets.MODAL_TOKEN_SECRET }}
-          SUPABASE_SERVICE_ROLE_KEY: \${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
+          MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         shell: bash
         run: |
           set -euo pipefail
