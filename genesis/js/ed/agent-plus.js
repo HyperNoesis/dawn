@@ -55,3 +55,5 @@
   };
   L.HELP += ' I can also do a one-tap "edit it for me", and add a title (say "add a title saying My day").';
 })(typeof window !== 'undefined' ? window : globalThis);
+/* the new Genesis AI face */
+if (typeof document !== 'undefined' && window.EdUI) { const s = document.createElement('script'); s.src = 'js/ed/agent-ui.js'; document.head.append(s); }
