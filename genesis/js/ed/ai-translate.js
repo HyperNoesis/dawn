@@ -1,6 +1,8 @@
 /* Translate captions with Genesis AI. Text only is sent; timing and style stay; one Undo restores the originals. */
 (function (root) {
   'use strict';
+  /* loads the Genesis AI chat extras (auto edit, titles, Pidgin) */
+  if (root.document && root.EdAgentLogic) { const s = root.document.createElement('script'); s.src = 'js/ed/agent-plus.js'; root.document.head.append(s); }
   const U = root.EdUI; if (!U || !U.PANELS || !U.PANELS.captions) return;
   const S = U.S, M = U.M, h = U.h, toast = U.toast;
   const LANGS = ['English', 'French', 'Spanish', 'Portuguese', 'Arabic', 'Hausa', 'Yoruba', 'Igbo', 'Nigerian Pidgin', 'Swahili', 'Chinese', 'Hindi'];

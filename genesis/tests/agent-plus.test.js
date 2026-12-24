@@ -1,0 +1,16 @@
+const assert = require('assert');
+require('../js/ed/s55-agent-logic.js'); require('../js/ed/agent-plus.js');
+const M = require('../js/ed/model.js') || globalThis.EdModel, L = globalThis.EdAgentLogic;
+const acts = (t) => L.parse(t).steps.map((s) => s.act);
+assert(['ratio', 'filter', 'adjust', 'fade'].every((a) => acts('edit it for me').includes(a)));
+assert(acts('abeg sweet am').includes('filter'));
+assert(acts('comot the sound').includes('mute'));
+assert.deepStrictEqual(L.parse('add a title saying Slow motion king').steps, [{ act: 'title', text: 'Slow motion king' }]);
+assert.deepStrictEqual(acts('make it vertical and add a title: My day'), ['ratio', 'title']);
+assert.deepStrictEqual(acts('add a title to my video'), []);
+assert.strictEqual(L.parseAiReply({ steps: [{ act: 'title', text: 'Hello' }] }).steps.length, 1);
+const added = []; const fake = { textClip: () => ({ tf: {} }), addClip: (p, c) => added.push(c) };
+assert.strictEqual(L.applySteps({ M: fake, t: 0 }, { tracks: [] }, [{ act: 'title', text: 'Hi' }], []).changed, 1);
+const p = { ratio: '16:9', tracks: [] };
+assert.strictEqual(L.applySteps({ M: M && M.textClip ? M : globalThis.EdModel, t: 0 }, p, [{ act: 'title', text: 'Hi' }], []).changed, 1);
+console.log('agent-plus: all checks passed');
