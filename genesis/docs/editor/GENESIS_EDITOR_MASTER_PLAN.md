@@ -995,7 +995,7 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 *Build with:* AudioWorklet graph shared by preview and offline render (`audio/chain.js`)
 
-- [ ] F380 AI voice conversion (consented voices)
+- [~] F380 AI voice conversion (consented voices)
 - [~] F383 Stem split
 
 **Done when:** all 2 items meet the definition of done in Part 1
@@ -1006,8 +1006,8 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 - [~] F390 Emotion styles
 - [~] F392 Clone your own voice with recorded consent
-- [ ] F393 Dubbing into another language
-- [ ] F395 Speech-to-speech voice change
+- [~] F393 Dubbing into another language
+- [~] F395 Speech-to-speech voice change
 
 **Done when:** all 4 items meet the definition of done in Part 1
 
@@ -1080,7 +1080,7 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 *Build with:* Assistant emits ordinary editor commands; generation via metered providers
 
-- [ ] F545 Script to video with stock
+- [~] F545 Script to video with stock
 - [~] F546 Prompt-based editing assistant
 - [~] F549 🟡 AI image generation
 

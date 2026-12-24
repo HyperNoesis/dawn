@@ -534,3 +534,7 @@ All `[~]`: headless Chromium only, not a phone.
 - Hair: MediaPipe hair_segmenter (Apache-2.0) fetched from Google storage on first use.
 - Voice: pocket-tts-fast 0.2.0-alpha.0 (MIT, alpha) with Kyutai Pocket TTS (CC BY 4.0, attribution needed in the app's credits). English only; recorded in-app with a spoken consent sentence (the words are not machine-checked).
 - Neither real model has been run yet (sandbox cannot reach the model hosts). Tested with stand-ins only.
+
+## 2026-12-24: F393 dub, F395/F380 re-voice (own voice only), F545 script to pictures
+- Dub uses the existing online translation and on-device voices; languages without a voice are refused. Re-voice is English, own recorded voice only. Script to video adds still pictures from Openverse with credits.
+- Tested with stand-ins only; no real model, translation or Openverse call has been run.

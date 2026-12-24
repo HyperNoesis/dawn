@@ -26,6 +26,8 @@
     const L = root.EdTtsLogic, n = parts.reduce((s, p) => s + p.length, 0), all = new Float32Array(n); let o = 0; parts.forEach((p) => { all.set(p, o); o += p.length; });
     await U.importBlobs([{ blob: new Blob([L.wavBytes(all, 24000)], { type: 'audio/wav' }), name: 'My voice.wav' }], { at: S.eng.t });
   }
+  root.EdMyVoice = { ready: () => !!voice, async say(words, say) { const t = await engine(say), parts = []; await t.generate(words, { voice, onChunk: (p) => parts.push(p.slice()) });
+    const a = new Float32Array(parts.reduce((s, p) => s + p.length, 0)); let o = 0; parts.forEach((p) => { a.set(p, o); o += p.length; }); return a; } };
   const build = U.PANELS.speech.build;
   U.PANELS.speech.build = function (body) {
     build.apply(this, arguments);
