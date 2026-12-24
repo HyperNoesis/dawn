@@ -30,6 +30,9 @@ with sync_playwright() as p:
     stub = """()=>{const C=EdCutout; C.run=async(o)=>{C.put(o.assetId,{w:2,h:2,frames:[{t:0,a:new Uint8Array(4).fill(255)},{t:9,a:new Uint8Array(4).fill(255)}]});};}"""
     pg.goto("http://localhost:8765/editor-pro.html?rec=" + ids["fin"])
     pg.wait_for_selector("#studio:not([hidden])", timeout=20000); pg.evaluate(stub); pg.wait_for_timeout(1500); decline()
+    if pg.locator(".modal").count():
+        pg.keyboard.press("Escape")
+        pg.wait_for_timeout(300)
     st = pg.evaluate("""()=>{const p=EdUI.S.p, cl=p.tracks.flatMap(t=>t.clips), room=cl.find(c=>c.room), per=cl.find(c=>c.person);
       return {n:cl.length, room:!!room, roomType:room&&room.type, person:!!per, cut:!!(per&&per.cutout&&per.cutout.on), env:GenesisSceneRecipe.currentEnvironment(p), cleanAsset:per&&per.assetId, tracks:p.tracks.map(t=>t.kind)};}""")
     ok(st["n"] == 2 and st["room"] and st["person"], "take opens as room + person " + json.dumps(st))

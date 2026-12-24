@@ -10,6 +10,7 @@ const JS = ['js/ed/ui.js', 'js/ed/panels.js', 'js/ed/previews.js', 'js/ed/extras
 // Q-01: pages deliberately NOT linted, each with a written reason.
 const OUT_OF_SCOPE = { 'team.html': 'standalone team page, plain system styling', 'review.html': 'standalone guest review page, plain system styling',
   'landing.html': 'public landing: hero art and 3D gradients are allowed by screen 2', 'index.html': 'same file as landing.html', 'editor-classic.html': 'being retired (L-03); redirect after one release with no hits',
+  'video.html': 'video generation route: provider workflow, separate from hub lint coverage',
   'css/door.css': 'auth scene art (decorative, not a control)', 'css/landing-atelier.css': 'public landing hero (3D art allowed by screen 2)', 'css/genesis-system.css': 'legacy, unlinking is C-02', 'css/ui.css': 'legacy', 'css/gx.css': 'legacy', 'css/home-v2.css': 'Home keeps its layout (rule H)' };
 const RAD = /^(var\([^)]*\)|0|6px|10px|16px|50%|999px|100%|inherit|unset|initial)(\s+(var\([^)]*\)|0|6px|10px|16px|50%))*$/;
 // Q-03: only these named components may carry a shadow, because only they float over other content.

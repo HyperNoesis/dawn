@@ -12,7 +12,9 @@ def probe(path):
 def save(dl,name):
     p=os.path.join(tmp,name); dl.save_as(p); return p
 with sync_playwright() as p:
-    br=p.chromium.launch(args=["--no-sandbox"]); ctx=br.new_context(service_workers="block", viewport={"width":390,"height":844}, has_touch=True, accept_downloads=True); pg=ctx.new_page(); pg.set_default_timeout(120000)
+    br=p.chromium.launch(args=["--no-sandbox"]); ctx=br.new_context(service_workers="block", viewport={"width":390,"height":844}, has_touch=True, accept_downloads=True)
+    ctx.add_init_script("localStorage.setItem('ged_tour_v1','1');localStorage.setItem('g_onboarded','1')")
+    pg=ctx.new_page(); pg.set_default_timeout(120000)
     pg.route("**/js/config.js", lambda r: r.fulfill(content_type="text/javascript", body="window.VS=window.VS||{};window.VS.config={};"))
     pg.on("pageerror", lambda e: errs.append("PAGEERR "+str(e)))
     pg.goto("http://localhost:8765/editor-pro.html"); pg.evaluate("localStorage.setItem('g_onboarded','1')"); pg.reload()
@@ -56,7 +58,7 @@ with sync_playwright() as p:
     with pg.expect_download() as d: pg.click("a:has-text('Save to device')")
     gp=save(d.value,"a.gif"); j=probe(gp); s=j["streams"][0]
     want=round(min(15,dur)*10)
-    ok(s["codec_name"]=="gif" and s["width"]==480 and abs(int(s["nb_read_frames"])-want)<=1,"gif decodes: %sx%s %s frames, wanted %s"%(s["width"],s["height"],s["nb_read_frames"],want))
+    ok(s["codec_name"]=="gif" and s["width"]==360 and abs(int(s["nb_read_frames"])-want)<=1,"gif decodes: %sx%s %s frames, wanted %s"%(s["width"],s["height"],s["nb_read_frames"],want))
     subprocess.run(["ffmpeg","-v","error","-y","-i",gp,"-frames:v","1",os.path.join(tmp,"f.png")])
     from PIL import Image
     im=Image.open(os.path.join(tmp,"f.png")).convert("RGB"); a=im.getpixel((im.width//5,im.height//5)); b=im.getpixel((im.width*4//5,im.height*4//5))

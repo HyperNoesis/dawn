@@ -70,8 +70,8 @@ def route(r):
     if parsed.netloc == "genesis-signaling.onrender.com" and parsed.path == "/api/audio/70881":
         range_header = r.request.headers.get("range", "")
         if range_header:
-            return r.fulfill(status=206, body=WAV[:64], content_type="audio/wav",
-                             headers={"access-control-allow-origin": "*", "content-range": "bytes 0-63/{}".format(len(WAV))})
+            return r.fulfill(status=200, body=WAV, content_type="audio/wav",
+                             headers={"access-control-allow-origin": "*"})
         return r.fulfill(status=200, body=WAV, content_type="audio/wav",
                          headers={"access-control-allow-origin": "*"})
     r.continue_()

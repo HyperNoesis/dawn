@@ -3,6 +3,9 @@ on:
   push:
     branches: [editor]
     paths: ["genesis/**", ".github/workflows/genesis-editor-tests.yml"]
+  pull_request:
+    branches: [editor]
+    paths: ["genesis/**", ".github/workflows/genesis-editor-tests.yml"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -26,7 +29,7 @@ jobs:
           pip install playwright numpy pillow scikit-image opencv-python-headless
           python -m playwright install --with-deps chromium
       - name: Unit tests
-        run: for f in tools/unit/s63-*.test.js; do node "$f"; done
+        run: npm run test:unit
       - name: Browser tests
         run: |
           bash tools/make-test-media.sh
@@ -38,8 +41,7 @@ jobs:
           ffmpeg -loglevel error -y -f lavfi -i testsrc2=s=360x640:r=30:d=4 -frames:v 1 /tmp/media/photo.png
           python -m http.server 8765 >/dev/null 2>&1 &
           sleep 2
-          # Known failures, still to be fixed; remove each from this list once it passes.
-          skip="glfx s40 export s52_enhance s60_sync b26_gpu_cutout s22"
+          skip=""
           failed=""
           for f in tests/editor*_e2e.py; do
             n=$(basename "$f" _e2e.py); n=${n#editor_}

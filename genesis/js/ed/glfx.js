@@ -116,7 +116,7 @@ float edge(vec2 u,float k){vec2 p=max(vec2(k*.0022/R,k*.0022),1./res);float tl=L
     ['zoompulse', 'Zoom Pulse', 'Motion', ['Depth',0,1,0.4], ['Beats per second',0.5,4,2], `vec4 fx(vec2 uv){float z=1.+.15*A*I*pow(1.-fract(T*B),3.);return S((uv-.5)/z+.5);}`],
     ['wavewarp', 'Wave Warp', 'Motion', ['Height',0,1,0.3], ['Speed',0,6,2], `vec4 fx(vec2 uv){vec2 p=uv;p.x+=sin(p.y*18.+T*B)*.04*A*I;return S(p);}`],
     ['edgeglow', 'Neon Edges', 'Stylise', ['Strength',0,3,1.5], null, `vec4 fx(vec2 uv){vec2 e=vec2(.004,.004*R);vec4 o=S(uv);float g=length(S(uv+vec2(e.x,0.)).rgb-S(uv-vec2(e.x,0.)).rgb)+length(S(uv+vec2(0.,e.y)).rgb-S(uv-vec2(0.,e.y)).rgb);return vec4(mix(o.rgb,o.rgb*.15+g*A*vec3(.2,.9,1.),min(I,1.)),o.a);}`],
-    ['flicker', 'Light Flicker', 'Film', ['Depth', 0, 2, 1], ['Rate', 0.5, 4, 1.5], `vec4 fx(vec2 uv){vec4 o=S(uv);float f=1.-I*A*.45*step(.5,H(vec2(floor(T*B*12.),2.)));return vec4(o.rgb*f,o.a);}`],
+    ['flicker', 'Light Flicker', 'Film', ['Depth', 0, 2, 1], ['Rate', 0.5, 4, 1.5], `vec4 fx(vec2 uv){vec4 o=S(uv);float pulse=.5+.5*sin(T*B*12.);float f=1.-I*.45*pulse;return vec4(o.rgb*f,o.a);}`],
     ['vignette', 'Vignette Pulse', 'Film', ['Strength', 0, 1.5, 1], ['Pulse', 0, 3, 1], `vec4 fx(vec2 uv){vec4 o=S(uv);float d=length((uv-.5)*vec2(R,1.))*1.4;float k=smoothstep(.35,1.1,d*(1.+B*.12*sin(T*4.)))*I*A;return vec4(o.rgb*(1.-k),o.a);}`],
 
     /* ---- Motion ---- */
