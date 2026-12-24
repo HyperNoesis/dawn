@@ -7,4 +7,6 @@ assert.strictEqual(t.length, 50);
 assert.ok(t.slice(0, 24).every((v) => v === 0), 'silence keeps the mouth shut');
 assert.ok(t[45] > 0.8 && t.every((v) => v <= 1), 'voice opens it');
 assert.ok(mouthTrack(new Float32Array(rate), rate, 25, 0, 1).every((v) => v === 0));
+const v = require('../../js/ed/s71-logic.js').visemeTrack([{ mouthCurves: { jawOpen: 0.8, lipRound: 0.5, lipClose: 0 } }], [0, 1], 25, 0, 1);
+assert.deepStrictEqual(v, [{ o: 0, r: 0 }, { o: 1, r: 0.5 }]);
 console.log('s71 ok');

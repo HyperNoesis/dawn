@@ -91,3 +91,7 @@ Genesis AI's writing rules (clarity first, specific over vague, no invented fact
 - English phonemes: CMU Pronouncing Dictionary (BSD), vendor/cmudict. phonemizer (eSpeak NG, GPL-3.0) is no longer loaded for English.
 - Other-language Piper voices need eSpeak NG (GPL-3.0) and have unverified voice licences: the switch is removed, so they are not offered.
 - Keep credit for CC BY 4.0 items: Kyutai Pocket TTS model, KevinAHM ONNX export, Alba voice.
+
+
+## lipsync-2d (talking photo mouth shapes)
+lipsync-2d-web 0.1.0 (vendor/lipsync-2d, Apache-2.0; changed to use the vendored onnxruntime-web). Weights: huggingface.co/Lumonopolis/lipsync-2d (Apache-2.0), fetched on first use. Trained on CC0 and CC BY 4.0 speech (LibriSpeech, FLEURS, Common Voice, Zeroth-Korean).

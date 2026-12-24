@@ -544,3 +544,4 @@ All `[~]`: headless Chromium only, not a phone.
 - Community tool: submit a saved template, browse approved ones; owner approves in admin.html. Run `supabase/migrations/20261224_template_submissions.sql` first (not applied to the live project; rules checked on local Postgres with stand-ins).
 - Checked: `tools/unit/s71.test.js`, `tests/editor_s71_talk_e2e.py` (headless Chromium; one real face photo). Supabase was unreachable, so submit, list and approve are untested. Not tried on a phone. Shell cache v468.
 - Still not built: F550, F551 (paid generation), F580 (server), F616 (live co-editing).
+- Lip-sync model: talking photo now uses lipsync-2d for mouth shapes, loudness as fallback. Tested with a stand-in model only (the real weights could not be fetched here). Shell cache v469.

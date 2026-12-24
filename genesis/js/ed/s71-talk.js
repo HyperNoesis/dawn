@@ -1,5 +1,5 @@
-/* F556 talking photo and F555 presenter (basic): the jaw of a photo moves with the loudness of a voice clip. It is not lip-shape
-   matching. F567: submit a template for review and browse approved ones. A submission is untrusted: it is decoded by EdS61 before use. */
+/* F556 talking photo and F555 presenter (basic): the jaw of a photo moves with the loudness of a voice clip. Mouth shapes come from the lipsync-2d model (Apache-2.0, 6.5 MB, fetched on first
+   use); if it cannot load, loudness alone is used. F567: submit a template for review and browse approved ones. A submission is untrusted: it is decoded by EdS61 before use. */
 (function (root) {
   'use strict';
   const U = root.EdUI, L = root.EdTalkLogic; if (!U || !L || !U.PANELS) return;
@@ -9,7 +9,7 @@
   let busy = false;
 
   /* draw the photo with the mouth open by o (0..1). m = mouth {x0,x1,y,chin} in canvas pixels. */
-  function frame(x, src, m, o) {
+  function frame(x, src, m, o, r) {
     x.drawImage(src, 0, 0); if (!o) return;
     const mw = m.x1 - m.x0, cx = (m.x0 + m.x1) / 2, half = mw * 0.85, open = o * mw * 0.28, end = m.chin + (m.chin - m.y) * 0.45;
     for (let px = Math.floor(cx - half); px < cx + half; px += 2) {
@@ -18,7 +18,7 @@
       x.drawImage(src, px, m.y - 1, 2, 1, px, m.y, 2, d + 0.5);
     }
     /* a soft, rounded opening instead of a hard-edged gap */
-    x.save(); x.translate(cx, m.y + open * 0.5); x.scale(mw * 0.4, Math.max(0.5, open * 0.55));
+    x.save(); x.translate(cx, m.y + open * 0.5); x.scale(mw * 0.4 * (1 - 0.4 * (r || 0)), Math.max(0.5, open * 0.55));
     const g = x.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, 'rgba(45,12,14,.95)'); g.addColorStop(0.7, 'rgba(55,18,20,.85)'); g.addColorStop(1, 'rgba(70,28,28,0)');
     x.fillStyle = g; x.beginPath(); x.arc(0, 0, 1, 0, Math.PI * 2); x.fill(); x.restore();
   }
@@ -36,6 +36,16 @@
     catch (_) { throw new Error('Could not read the sound in that clip.'); } finally { ac.close(); }
   }
 
+  const MODEL = 'https://huggingface.co/Lumonopolis/lipsync-2d/resolve/main/onnx/lipsync_student_offline_fp16.onnx';
+  let engine = null;
+  async function lipEngine() {
+    if (engine) return engine;
+    if (!root.ort) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'vendor/ort/ort.min.js'; s.onload = ok; s.onerror = no; document.head.append(s); });
+    const base = new URL('vendor/ort/', location.href).href, lib = await import(new URL('vendor/lipsync-2d/runtime.js', location.href).href);
+    const e = new lib.LipSyncEngine({ wasmPaths: { mjs: base + 'ort-wasm-simd-threaded.js', wasm: base + 'ort-wasm-simd-threaded.wasm' }, numThreads: 1, preferWebGpu: false });
+    await e.loadModel(MODEL); return (engine = e);
+  }
+
   async function encode(src, m, track) {
     if (!root.VideoEncoder || !root.Mp4Muxer) throw new Error('This browser cannot make video. Try the latest Chrome.');
     const w = src.width, ht = src.height; let pick = null;
@@ -48,7 +58,7 @@
     let fail = null; const enc = new root.VideoEncoder({ output: (c, meta) => mux.addVideoChunk(c, meta), error: (e) => { fail = e; } }); enc.configure(pick.cfg);
     const cv = document.createElement('canvas'); cv.width = w; cv.height = ht; const x = cv.getContext('2d');
     for (let i = 0; i < track.length && !fail; i++) {
-      frame(x, src, m, track[i]); const vf = new root.VideoFrame(cv, { timestamp: Math.round(i * 1e6 / FPS), duration: Math.round(1e6 / FPS) });
+      frame(x, src, m, track[i].o, track[i].r); const vf = new root.VideoFrame(cv, { timestamp: Math.round(i * 1e6 / FPS), duration: Math.round(1e6 / FPS) });
       enc.encode(vf, { keyFrame: i % (FPS * 2) === 0 }); vf.close();
       while (enc.encodeQueueSize > 8 && !fail) await new Promise((r) => setTimeout(r, 4));
     }
@@ -61,9 +71,14 @@
     const k = Math.min(1, 1280 / Math.max(img.naturalWidth, img.naturalHeight)), src = document.createElement('canvas');
     src.width = Math.round(img.naturalWidth * k / 2) * 2; src.height = Math.round(img.naturalHeight * k / 2) * 2; src.getContext('2d').drawImage(img, 0, 0, src.width, src.height);
     const m = await findMouth(photo, src.width, src.height), buf = await voice(sound), dur = Math.min(MAX, sound.dur);
-    const track = L.mouthTrack(buf.getChannelData(0), buf.sampleRate, FPS, sound.in || 0, dur * (sound.speed || 1));
-    const sp = sound.speed || 1, timed = sp === 1 ? track : Array.from({ length: Math.round(dur * FPS) }, (_, i) => track[Math.min(track.length - 1, Math.floor(i * sp))]);
-    await U.importBlobs([{ blob: await encode(src, m, timed), name: 'Talking photo.mp4' }], { at: sound.start });
+    const sp = sound.speed || 1, from = sound.in || 0, track = L.mouthTrack(buf.getChannelData(0), buf.sampleRate, FPS, from, dur * sp);
+    const loud = sp === 1 ? track : Array.from({ length: Math.round(dur * FPS) }, (_, i) => track[Math.min(track.length - 1, Math.floor(i * sp))]);
+    let mouths = null;
+    try { const out = await (await lipEngine()).analyzeAudio(buf); if (out.frames.length) mouths = L.visemeTrack(out.frames, loud, FPS, from, sp); }
+    catch (e) { console.warn('lip-sync model unavailable', e); }
+    const shaped = !!mouths; if (!mouths) mouths = loud.map((o) => ({ o, r: 0 }));
+    await U.importBlobs([{ blob: await encode(src, m, mouths), name: 'Talking photo.mp4' }], { at: sound.start });
+    return shaped;
   }
 
   U.PANELS.talk = {
@@ -71,12 +86,12 @@
     build(body) {
       const sel = U.selClip(), photo = sel && sel.c.type === 'image' ? sel.c : null;
       const sounds = S.p.tracks.reduce((a, t) => a.concat(t.clips.filter((c) => c.type === 'audio')), []);
-      body.append(note('Makes a photo of a face move its mouth with a voice. The mouth follows loudness, not the exact shape of each word. Only use faces you have permission to use.'));
+      body.append(note('Makes a photo of a face move its mouth with a voice. Mouth shapes are estimated from the sound (first use downloads 6.5 MB). Only use faces you have permission to use.'));
       if (!photo) { body.append(note('1. Tap a front-facing photo clip on the timeline.')); return; }
       if (!sounds.length) { body.append(note('2. Add a voice first: record one, or use Text to speech. Then come back.')); return; }
       body.append(note('Choose the voice (up to ' + MAX + ' seconds):'), h('div', { class: 'chips' }, sounds.map((s, i) => h('button', { class: 'chip', type: 'button', 'data-voice': String(i), onclick: async (e) => {
         if (busy) return; busy = true; const b = e.currentTarget, was = b.textContent; b.textContent = 'Working\u2026';
-        try { await make(photo, s); toast('Talking photo added above its voice.'); } catch (err) { toast(err.message || 'Could not make it'); } finally { busy = false; b.textContent = was; }
+        try { const shaped = await make(photo, s); toast(shaped ? 'Talking photo added.' : 'Added, using loudness only. The lip-sync model did not load: check your connection and try again.'); } catch (err) { toast(err.message || 'Could not make it'); } finally { busy = false; b.textContent = was; }
       } }, (S.p.assets[s.assetId] || {}).name || 'Voice ' + (i + 1)))));
     }
   };

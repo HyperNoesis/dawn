@@ -13,6 +13,11 @@ INIT = "localStorage.setItem('vs_guest','1');localStorage.setItem('g_onboarded',
 with sync_playwright() as p:
     br = p.chromium.launch(args=["--no-sandbox", "--use-gl=swiftshader", "--enable-unsafe-swiftshader"]); errs = []
     c = br.new_context(service_workers="block", viewport={"width": 390, "height": 844}); c.add_init_script(INIT)
+    used = []; stand = os.environ.get("LIP_STANDIN")
+    def model(route):
+        used.append(1)
+        route.fulfill(path=stand, content_type="application/octet-stream", headers={"Access-Control-Allow-Origin": "*"}) if stand else route.abort()
+    c.route("**/huggingface.co/**", model)
     pg = c.new_page(); pg.on("pageerror", lambda e: errs.append(str(e)))
     pg.goto("http://localhost:8765/editor-pro.html"); pg.wait_for_selector(".pcard.new"); pg.click(".pcard.new"); pg.click(".mcard .btn.key:has-text('Create')")
     pg.click(".seg button:has-text('This device')")
@@ -25,6 +30,8 @@ with sync_playwright() as p:
     vids = "()=>EdUI.S.p.tracks.flatMap(t=>t.clips).filter(c=>c.type==='video').length"
     if os.environ.get("FACE"):
         pg.wait_for_function(vids + ">0", timeout=120000); check("talking video added", pg.evaluate(vids) == 1)
+        check("lip model requested", len(used) > 0)
+        if stand: pg.wait_for_selector("text=Talking photo added.", timeout=5000); check("model path used", True)
     else:
         pg.wait_for_selector("text=No face found", timeout=90000); check("no-face message", True)
     pg.evaluate("()=>EdUI.openTool('community')"); pg.wait_for_timeout(3000); check("community panel opens", pg.locator("text=Approved").count() >= 1)
