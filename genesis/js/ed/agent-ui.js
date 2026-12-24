@@ -72,7 +72,8 @@
     const grid = !A.ST.msgs.length || error ? h('div', { class: 'gx-grid' }, go('Edit it for me', 'edit it for me'), go('Add captions', 'add captions'), go('Make it vertical', 'make it vertical'), go('Warmer colour', 'make it warmer'), go('Cut ums and pauses', 'remove ums and dead air'), go('Make shorts', 'make shorts from this video')) : null;
     const old = body.querySelector('.ag-empty'); if (old) { const chips = old.parentNode.querySelector('.ag-chips'); if (chips) chips.remove(); old.remove(); }
     const write = root.GenesisAssistant ? h('button', { class: 'gx-engine', type: 'button', onclick: () => root.GenesisAssistant.open() }, 'Write titles, scripts, captions and more') : null;
-    body.prepend(...[hero, write, engine, list, warn, grid].filter(Boolean));
+    const direct = root.EdDirector ? h('button', { class: 'gx-engine', type: 'button', onclick: () => root.EdDirector.open() }, 'Director: describe your edit') : null;
+    body.prepend(...[hero, direct, write, engine, list, warn, grid].filter(Boolean));
   };
 
   const fab = h('button', { class: 'gx-fab', type: 'button', 'aria-label': 'Open Genesis AI', onclick: () => U.openTool('agent') }, logo(), 'Ask AI');

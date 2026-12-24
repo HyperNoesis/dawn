@@ -1,0 +1,13 @@
+const assert = require('assert');
+require('../js/ed/model.js'); require('../js/ed/s55-agent-logic.js'); require('../js/ed/ai-director.js');
+const M = globalThis.EdModel, L = globalThis.EdAgentLogic, D = globalThis.EdDirectorLogic;
+const p = M.newProject('t'); M.addClip(p, M.baseClip({ dur: 20, assetId: 'a' }), p.tracks[0].id);
+const plan = D.clean({ look: [{ act: 'filter', id: 'vivid', k: 60 }, { act: 'rm' }], cuts: [[5, 8], [0, 19]], moments: [{ at: 10, motion: 'zoomIn', transition: 'white', title: 'Wow' }, { at: 99, title: 'x' }] }, 20, L);
+assert.deepStrictEqual(plan.cuts, [[5, 8]]); assert.strictEqual(plan.moments.length, 1);
+D.apply({ M, L, t: 0 }, p, plan);
+const main = p.tracks.find((t) => t.kind === 'main').clips;
+assert(Math.abs(main.reduce((n, c) => n + c.dur, 0) - 17) < 0.01, 'three seconds cut');
+const hit = main.find((c) => Math.abs(c.start - 7) < 0.15);
+assert(hit && hit.tr.type === 'white' && hit.kf.s, 'move and transition on the moment');
+assert(p.tracks.some((t) => t.clips.some((c) => c.type === 'text' && c.text.str === 'Wow')));
+console.log('ai-director: all assertions passed');
