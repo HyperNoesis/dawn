@@ -158,8 +158,8 @@ def api():
         try:
             slot = httpx.post(
                 f"{supabase_url}/rest/v1/rpc/claim_video_job",
-                json={},
-                headers={"apikey": anon_key, "Authorization": authorization},
+                json={"p_user_id": user_id},
+                headers=service_headers(),
                 timeout=15,
             )
         except httpx.HTTPError:
