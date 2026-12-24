@@ -39,7 +39,7 @@
     { id: 'library', href: 'library.html', label: 'Library', icon: 'projects' },
     { id: 'me', href: 'me.html', label: 'Me', icon: 'user' },
   ];
-  const TAB_OF = { home: 'home', studio: 'studio', editor: 'editor', image: 'create', create: 'create', projects: 'library', library: 'library', take: 'library', environments: 'library', me: 'me', call: 'me', audio: 'me', profile: 'me', subscription: 'me', settings: 'me' };
+  const TAB_OF = { home: 'home', studio: 'studio', editor: 'editor', image: 'create', video: 'create', create: 'create', projects: 'library', library: 'library', take: 'library', environments: 'library', me: 'me', call: 'me', audio: 'me', profile: 'me', subscription: 'me', settings: 'me' };
   const CMDK_ACTIONS = [
     { label: 'Open Studio', icon: 'video', href: 'studio.html' },
     { label: 'Start camera in Studio', icon: 'video', href: 'studio.html?action=start' },
