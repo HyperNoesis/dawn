@@ -37,4 +37,5 @@ if(meta.cleanId||(all.some(function(x){return x.meta&&x.meta.cleanOf===take.id})
 $('mixl').href='mix.html?id='+encodeURIComponent(take.id);var ext=(take.mime||'').indexOf('mp4')>=0?'mp4':'webm',file=new File([take.blob],$('title').textContent.replace(/\s+/g,'-')+'.'+ext,{type:take.mime||'video/webm'});
 $('share').onclick=async function(){try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:$('title').textContent});return}}catch(e){if(e&&e.name==='AbortError')return}
 var a=document.createElement('a');a.href=url;a.download=file.name;document.body.appendChild(a);a.click();a.remove()};
-})()</script><script src="js/system-ui.js"></script></body></html>
+})()</script><script src="js/system-ui.js"></script><script src="js/one-ai.js" defer></script>
+</body></html>

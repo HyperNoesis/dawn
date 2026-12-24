@@ -92,4 +92,5 @@ window.GenesisMix={lanes:function(){return lanes},at:function(){return at()},mea
 (async function(){try{var q=new URLSearchParams(location.search),store=GenesisStore.createStore();try{await store.migrate()}catch(e){}
   if(q.get('project')&&await loadProject(store,q.get('project'),q.get('t')))return;var all=(await store.listAssets()).filter(function(a){return a.source==='studio'}).sort(function(a,b){return b.created-a.created}),t=(q.get('id')&&await store.getAsset(q.get('id')))||all[0];
   if(t){$('back').href='take.html?id='+encodeURIComponent(t.id);await addBuf((t.meta&&t.meta.name)||'Voice',await t.blob.arrayBuffer(),true)}else render()}catch(e){render()}})();
-})()</script><script src="js/system-ui.js"></script></body></html>
+})()</script><script src="js/system-ui.js"></script><script src="js/one-ai.js" defer></script>
+</body></html>

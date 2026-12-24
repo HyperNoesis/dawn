@@ -80,3 +80,6 @@ models/modnet.onnx (Apache-2.0) and models/rvm_mobilenetv3_fp32.onnx (GPL-3.0) a
 
 ## lamejs (MP3 export)
 @breezystack/lamejs 1.2.7, LGPL-3.0. Shipped unmodified as its own file in `vendor/lamejs/` with its licence, loaded only when someone exports MP3. It encodes with LAME (https://lame.sourceforge.io).
+
+## Writing guidance
+Genesis AI's writing rules (clarity first, specific over vague, no invented facts) were informed by the copywriting skill in coreyhaines31/marketingskills. No files from it are bundled.
