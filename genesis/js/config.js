@@ -24,6 +24,8 @@ window.VS.config = {
   payLinks: { pro: '' },
   // Set to true once the Flutterwave edge function is deployed (docs/PAYMENTS.md). Until then Plans shows prices and says payments open soon.
   paymentsOpen: false,
+  // The paywall switch. true = Pro and Studio features need an active pass. Turn on only after payments work.
+  paywall: false,
   // Call relay (TURN). Without it, live calls fail on many mobile networks. Paste the values from your TURN provider.
   // These reach every visitor's browser: use a provider's limited or expiring credentials, never an account secret.
   turn: { urls: '', username: '', credential: '' },

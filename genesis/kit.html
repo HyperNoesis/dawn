@@ -58,5 +58,6 @@ tbody th{position:sticky;left:0;background:var(--a-panel);z-index:2;min-width:88
   fetch('docs/design/contrast.md').then((r) => r.text()).then((t) => t.split('\n').filter((l) => l.startsWith('|') && !l.startsWith('| ---')).forEach((l) => { const tr = document.getElementById('allpairs').insertRow(); l.split('|').slice(1, -1).forEach((c) => tr.insertCell().textContent = c.trim()); })).catch(() => {});
 })();
 </script>
+<script src="js/pro-gate.js"></script>
 </body>
 </html>

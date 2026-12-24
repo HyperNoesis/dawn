@@ -1,6 +1,6 @@
 # Payments (Flutterwave)
 
-Plans are one-off passes (week, month, year). Nothing renews by itself. No feature is locked yet.
+Plans are one-off passes (week, month, year). Nothing renews by itself. Nothing is locked while `paywall` is false.
 
 ## To open payments
 1. Create a Flutterwave business account and finish verification. Enable the currencies you want.
@@ -12,6 +12,9 @@ Plans are one-off passes (week, month, year). Nothing renews by itself. No featu
 
 Never put the secret key in `js/` or commit it.
 
+## Turning the paywall on
+Set `paywall: true` in `js/config.js` after a real test payment has worked. Locking is in the browser only (`js/pro-gate.js`).
+
 ## Before locking features
-Locking is not built. When you add it, read the plan from `public.subscriptions` and enforce server-side for anything that costs you money.
+When you harden it, read the plan from `public.subscriptions` and enforce server-side for anything that costs you money.
 Decide then what "Studio" adds over "Pro" in code.
