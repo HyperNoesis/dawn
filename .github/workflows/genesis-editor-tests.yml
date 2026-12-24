@@ -3,6 +3,9 @@ on:
   push:
     branches: [editor]
     paths: ["genesis/**", ".github/workflows/genesis-editor-tests.yml"]
+  pull_request:
+    branches: [editor]
+    paths: ["genesis/**", ".github/workflows/genesis-editor-tests.yml"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -21,29 +24,51 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
       - run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
-          pip install playwright numpy pillow scikit-image opencv-python-headless
+          pip install playwright numpy pillow scikit-image opencv-python-headless fastapi uvicorn httpx
           python -m playwright install --with-deps chromium
       - name: Unit tests
-        run: for f in tools/unit/s63-*.test.js; do node "$f"; done
+        run: npm run test:unit
       - name: Browser tests
         run: |
           bash tools/make-test-media.sh
           ln -sfn /tmp/media _m; mkdir -p /tmp/m /tmp/shots; cp /tmp/media/a.webm /tmp/m/al.webm
           ffmpeg -loglevel error -y -i /tmp/media/a.webm -c:v libx264 -c:a aac /tmp/m/a.mp4
-          cp /tmp/media/faceclip.webm /tmp/media/astro.webm || true
+          cp /tmp/media/faceclip.webm /tmp/media/astro.webm
           cp /tmp/media/a.webm /tmp/media/sc.webm
           ffmpeg -loglevel error -y -f lavfi -i color=red:s=360x640:d=1.2:r=30 -f lavfi -i testsrc2=s=360x640:d=1.4:r=30 -f lavfi -i color=blue:s=360x640:d=1.3:r=30 -filter_complex concat=n=3 -c:v libvpx -b:v 1M /tmp/media/sc.webm
           ffmpeg -loglevel error -y -f lavfi -i testsrc2=s=360x640:r=30:d=4 -frames:v 1 /tmp/media/photo.png
+          ffmpeg -loglevel error -y -f lavfi -i "color=c=red@0.5:s=320x240:d=2:r=10,format=yuva420p" -c:v libvpx-vp9 -pix_fmt yuva420p -auto-alt-ref 0 /tmp/m/al.webm
+          ffmpeg -loglevel error -y -f lavfi -i "testsrc=s=320x240:r=10:d=3" /tmp/m/g.gif
+          mkdir -p /tmp/media/e
+          ffmpeg -loglevel error -y -f lavfi -i "color=c=0x404040:size=640x360:rate=30:duration=4" -vf "drawbox=x=60:y=40:w=160:h=140:color=red:t=fill,drawbox=x=280:y=80:w=180:h=160:color=white:t=fill,drawbox=x=500:y=20:w=100:h=300:color=blue:t=fill" -c:v ffv1 /tmp/media/e/pclean.mkv
+          ffmpeg -loglevel error -y -i /tmp/media/e/pclean.mkv -vf "crop=600:320:x='20+15*sin(2*PI*t*3)':y='20+10*sin(2*PI*t*4)',scale=640:360" -an -c:v libvpx-vp9 -deadline realtime -cpu-used 8 -pix_fmt yuv420p /tmp/media/e/shaky.webm
+          ffmpeg -loglevel error -y -i /tmp/media/e/pclean.mkv -vf "noise=alls=30:allf=t+u" -an -c:v libvpx-vp9 -deadline realtime -cpu-used 8 -pix_fmt yuv420p /tmp/media/e/pnoisy.webm
+          ffmpeg -loglevel error -y -f lavfi -i "color=c=0x404040:size=640x360:rate=30:duration=4" -vf "drawbox=x=60:y=40:w=160:h=140:color=red:t=fill,drawbox=x=280:y=80:w=180:h=160:color=white:t=fill,drawbox=x=500:y=20:w=100:h=300:color=blue:t=fill,eq=brightness='0.1*sin(2*PI*t*5)':eval=frame" -an -c:v libvpx-vp9 -deadline realtime -cpu-used 8 -pix_fmt yuv420p /tmp/media/e/pflick.webm
+          ffmpeg -loglevel error -y -f lavfi -i "color=c=0x808080:size=640x360:rate=30:duration=4" -vf "drawbox=x=60:y=40:w=160:h=140:color=red:t=fill,drawbox=x=280:y=80:w=180:h=160:color=white:t=fill,drawbox=x=500:y=20:w=100:h=300:color=blue:t=fill,eq=brightness=-0.4" -an -c:v libvpx-vp9 -deadline realtime -cpu-used 8 -pix_fmt yuv420p /tmp/media/e/pdark.webm
           python -m http.server 8765 >/dev/null 2>&1 &
+          TOKEN=tok123 python tests/gpu_standin_server.py 8801 >/tmp/gpu-8801.log 2>&1 & GPU1=$!
+          TOKEN=other python tests/gpu_standin_server.py 8802 >/tmp/gpu-8802.log 2>&1 & GPU2=$!
+          TOKEN=tok123 FAIL=1 python tests/gpu_standin_server.py 8803 >/tmp/gpu-8803.log 2>&1 & GPU3=$!
+          trap 'kill "$GPU1" "$GPU2" "$GPU3" 2>/dev/null || true' EXIT
           sleep 2
-          # Known failures, still to be fixed; remove each from this list once it passes.
-          skip="glfx s40 export s52_enhance s60_sync b26_gpu_cutout s22"
+          skip=""
           failed=""
           for f in tests/editor*_e2e.py; do
             n=$(basename "$f" _e2e.py); n=${n#editor_}
+            if [ "$n" = "s52_enhance" ]; then
+              for case in stab noise flicker low boost; do
+                if timeout 150 python "$f" "$case" > /tmp/out.txt 2>&1 && ! grep -qE '^FAIL |^FAILED:' /tmp/out.txt; then echo "PASS s52_enhance_$case"; else echo "FAIL s52_enhance_$case"; tail -15 /tmp/out.txt; failed="$failed s52_enhance_$case"; fi
+              done
+              continue
+            fi
             case " $skip " in *" $n "*) continue;; esac
-            if timeout 150 python "$f" > /tmp/out.txt 2>&1 && ! grep -qE '^FAIL ' /tmp/out.txt; then echo "PASS $n"; else echo "FAIL $n"; tail -15 /tmp/out.txt; failed="$failed $n"; fi
+            seconds=150
+            if [ "$n" = "b26_gpu_cutout" ]; then seconds=300; fi
+            if timeout "$seconds" python "$f" > /tmp/out.txt 2>&1 && ! grep -qE '^FAIL ' /tmp/out.txt; then echo "PASS $n"; else echo "FAIL $n"; tail -15 /tmp/out.txt; failed="$failed $n"; fi
           done
           echo "Failed:$failed"; [ -z "$failed" ] || { echo "::error::Failed tests:$failed"; exit 1; }

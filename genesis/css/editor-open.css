@@ -1,6 +1,13 @@
 /* Everything visible: long scrolling rows, no "More". Loaded last on editor-pro.html. */
 #studio .top{flex-wrap:wrap;height:auto;row-gap:0}
 #studio .top .top-strip{order:20;flex:0 0 100%;min-width:0;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 4px 6px}
+#studio .top .top-strip>button:not([hidden]){display:inline-flex!important;visibility:visible!important}
+#studio .top .top-strip>#btnHist,
+#studio .top .top-strip>#btnBundle,
+#studio .top .top-strip>#btnCmd,
+#studio .top .top-strip>#btnMix,
+#studio .top .top-strip>#btnRoom,
+#studio .top .top-strip>#saverTag{display:inline-flex!important;visibility:visible!important}
 .top-strip::-webkit-scrollbar,#studio .trans .tr::-webkit-scrollbar{display:none}
 html[data-surface] body #studio .top #topStrip>*[id]:not([hidden]){display:inline-flex!important;flex:0 0 auto;flex-direction:row!important;align-items:center;gap:6px;width:auto!important;height:38px!important;min-width:44px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);white-space:nowrap;position:static}
 html[data-surface] body #studio .top #topStrip>*::after{content:attr(data-label);position:static!important;inset:auto!important;font:600 12px/1 system-ui,sans-serif}

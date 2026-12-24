@@ -31,9 +31,10 @@ ff -f lavfi -i "nullsrc=s=640x360:d=1,geq=random(1)*255:128:128,gblur=sigma=3,eq
 ff -loop 1 -framerate 30 -t 4 -i bgnoise.png -f lavfi -i testsrc2=size=80x80:rate=30 -filter_complex "[0][1]overlay=x='100+120*t':y='140+40*sin(t*3)':shortest=1,format=yuv420p" $V subj.webm
 
 # Step 3.19: a public-domain astronaut photo (scikit-image) sliding right at 120 px/s on a 640x480 frame, for the face and tracking tests
-python3 - <<'PY' && ffmpeg -v error -y -f lavfi -i "color=c=0x606870:s=640x480:r=30:d=4" -loop 1 -i astro_head.png -filter_complex "[1:v]scale=420:420[a];[0:v][a]overlay=x='20+120*t':y='30+20*sin(2*t)':shortest=1" -c:v libvpx -b:v 2M -pix_fmt yuv420p faceclip.webm || true
+python3 - <<'PY'
 import os
 from skimage import data
 from PIL import Image
 Image.fromarray(data.astronaut()).crop((90, 0, 360, 270)).save("astro_head.png")
 PY
+ffmpeg -v error -y -f lavfi -i "color=c=0x606870:s=640x480:r=30:d=4" -loop 1 -i astro_head.png -filter_complex "[1:v]scale=420:420[a];[0:v][a]overlay=x='20+120*t':y='30+20*sin(2*t)':shortest=1" -c:v libvpx -b:v 2M -pix_fmt yuv420p faceclip.webm

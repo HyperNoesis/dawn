@@ -1,5 +1,6 @@
 """Step 2.20 in the page: language, low data, saver, heat, diagnostics report. Serve genesis/ on :8765."""
 from playwright.sync_api import sync_playwright
+import tempfile
 errs=[]
 def ok(c,m):
     print(("PASS " if c else "FAIL ")+m)
@@ -28,7 +29,7 @@ with sync_playwright() as p:
     pg.fill(".mcard input.txt","Text"); pg.click(".mcard .btn.key"); pg.wait_for_selector("#studio:not([hidden])"); pg.wait_for_timeout(800)
     tools=pg.inner_text("#tools"); ok("Sous-titres" in tools and "Format" in tools,"toolbar is in French")
     ok(pg.inner_text("#pname")=="Text","a project named like a label is not translated")
-    pg.screenshot(path="/tmp/claude-0/fr.png")
+    pg.screenshot(path=tempfile.gettempdir() + "/genesis-s41-fr.png")
     ok(ev("()=>{Ed121UI.setHot(true);const a=[EdUI.S.eng.long,EdUI.S.eng.maxFps];Ed121UI.setHot(false);return a[0]===640&&a[1]===24&&EdUI.S.eng.long===1280}"),"a hot device lowers the preview, then restores it")
     br.close()
 print("ERRORS",errs) if errs else print("all passed")
