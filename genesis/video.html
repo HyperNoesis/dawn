@@ -32,7 +32,7 @@
         <div>
           <p class="is-eyebrow">Create</p>
           <h1>Describe it. <em>Watch it move.</em></h1>
-          <p>Make a short video to use as your room in Studio. It is made on this device, with no daily limit.</p>
+          <p>Make a short video to use as your room in Studio. Make it online with a daily limit, or on this device.</p>
         </div>
         <span class="is-beta"><i></i><span>Beta</span></span>
       </header>
@@ -44,8 +44,12 @@
             <textarea class="is-prompt" id="vcPrompt" maxlength="600" placeholder="A calm beach at sunset, gentle waves, camera holding still" autocomplete="off"></textarea>
             <div class="is-chips" id="vcIdeas" aria-label="Ideas"></div>
           </div>
+          <div class="is-section" id="vcWhereRow"><div class="is-section-head"><b>Where to make it</b></div><div class="vc-seg" id="vcWhere" role="group" aria-label="Where to make it"><button type="button" data-v="online" aria-pressed="true">Online</button><button type="button" data-v="device" aria-pressed="false">This device</button></div></div>
           <div class="is-section"><div class="is-section-head"><b>Shape</b></div><div class="vc-seg" id="vcShape" role="group" aria-label="Shape"><button type="button" data-v="wide" aria-pressed="true">Wide<small>Studio, YouTube</small></button><button type="button" data-v="tall" aria-pressed="false">Tall<small>Shorts, Reels</small></button></div></div>
-          <div class="is-section"><div class="is-section-head"><b>Quality</b></div><div class="vc-seg" id="vcQuality" role="group" aria-label="Quality"><button type="button" data-v="test" aria-pressed="true">Quick test<small>2 sec, small</small></button><button type="button" data-v="standard" aria-pressed="false">Standard<small>2 sec, sharp</small></button><button type="button" data-v="full" aria-pressed="false">Long<small>5 sec, slowest</small></button></div></div>
+          <div class="is-section" id="vcSecondsRow"><div class="is-section-head"><b>Length</b></div><div class="vc-seg" id="vcSeconds" role="group" aria-label="Length"><button type="button" data-v="2" aria-pressed="false">2 sec</button><button type="button" data-v="3" aria-pressed="true">3 sec</button><button type="button" data-v="4" aria-pressed="false">4 sec</button><button type="button" data-v="5" aria-pressed="false">5 sec</button></div></div>
+          <div class="is-section" id="vcDetailRow"><div class="is-section-head"><b>Online quality</b></div><div class="vc-seg" id="vcDetail" role="group" aria-label="Online quality"><button type="button" data-v="fast" aria-pressed="true">Fast</button><button type="button" data-v="better" aria-pressed="false">Better</button></div></div>
+          <div class="is-section" id="vcQualityRow"><div class="is-section-head"><b>Quality</b></div><div class="vc-seg" id="vcQuality" role="group" aria-label="Quality"><button type="button" data-v="test" aria-pressed="true">Quick test<small>2 sec, small</small></button><button type="button" data-v="standard" aria-pressed="false">Standard<small>2 sec, sharp</small></button><button type="button" data-v="full" aria-pressed="false">Long<small>5 sec, slowest</small></button></div></div>
+          <p class="is-footnote" id="vcOnlineNote">Online sends your description to an outside AI service. Don’t include private details.</p>
           <label class="vc-consent" id="vcConsentRow"><input type="checkbox" id="vcConsent"><span>Download about 6.7 GB to this device the first time. Use Wi-Fi and keep this page open.</span></label>
           <div class="is-footer"><button class="is-make" id="vcMake" type="button" disabled>✦ Make video</button></div>
           <p class="vc-error" id="vcError" role="alert" hidden></p>

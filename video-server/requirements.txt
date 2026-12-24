@@ -1,0 +1,7 @@
+diffusers
+transformers
+accelerate
+ftfy
+sentencepiece
+imageio
+imageio-ffmpeg

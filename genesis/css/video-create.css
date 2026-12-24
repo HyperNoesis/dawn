@@ -26,3 +26,4 @@
 .vc-time{font-variant-numeric:tabular-nums;color:rgba(255,255,255,.65);font-size:12px}
 .video-page .is-stage{width:100%;min-width:0;min-height:240px;aspect-ratio:16/9}
 .video-page .is-stage[data-shape=tall]{aspect-ratio:3/4}
+.video-page .is-panel [hidden]{display:none}

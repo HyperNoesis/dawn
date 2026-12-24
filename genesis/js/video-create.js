@@ -1,4 +1,5 @@
 import { check, generate, cancel } from './services/video-engine.js';
+import { generateOnline } from './services/video-online.js';
 
 const $ = (id) => document.getElementById(id);
 const IDEAS = [
@@ -13,7 +14,7 @@ const QUALITY = {
   full: { long: 832, short: 480, frames: 81, steps: 30 },
 };
 const STAGES = { text_encoder: 'Reading your words', transformer: 'Getting ready', denoise: 'Painting the video', vae: 'Finishing the frames' };
-const state = { shape: 'wide', quality: 'test', busy: false, supported: false, blob: null, url: '', name: '', timer: 0 };
+const state = { where: 'online', seconds: '3', detail: 'fast', abort: null, shape: 'wide', quality: 'test', busy: false, supported: false, blob: null, url: '', name: '', timer: 0 };
 
 function pick(group, key, value) {
   state[key] = value;
@@ -28,11 +29,17 @@ for (const [label, text] of IDEAS) {
 $('vcShape').onclick = (e) => { const b = e.target.closest('button'); if (b && !state.busy) { pick($('vcShape'), 'shape', b.dataset.v); $('vcStage').dataset.shape = state.shape; } };
 $('vcQuality').onclick = (e) => { const b = e.target.closest('button'); if (b && !state.busy) pick($('vcQuality'), 'quality', b.dataset.v); };
 
+for (const [id, key] of [['vcWhere', 'where'], ['vcSeconds', 'seconds'], ['vcDetail', 'detail']]) {
+  $(id).onclick = (e) => { const b = e.target.closest('button'); if (b && !state.busy) { pick($(id), key, b.dataset.v); refresh(); } };
+}
 const downloaded = () => { try { return localStorage.getItem('genesis.video.model') === '1'; } catch (e) { return false; } };
 function refresh() {
   $('vcCount').textContent = $('vcPrompt').value.length + ' / 600';
-  $('vcConsentRow').hidden = downloaded();
-  $('vcMake').disabled = state.busy || !state.supported || !$('vcPrompt').value.trim() || !(downloaded() || $('vcConsent').checked);
+  const online = state.where === 'online';
+  $('vcSecondsRow').hidden = $('vcDetailRow').hidden = $('vcOnlineNote').hidden = !online;
+  $('vcQualityRow').hidden = $('vcDevice').hidden = online;
+  $('vcConsentRow').hidden = online || downloaded();
+  $('vcMake').disabled = state.busy || !$('vcPrompt').value.trim() || !(online || (state.supported && (downloaded() || $('vcConsent').checked)));
 }
 $('vcPrompt').oninput = refresh;
 $('vcConsent').onchange = refresh;
@@ -73,10 +80,14 @@ window.addEventListener('beforeunload', (e) => { if (state.busy) { e.preventDefa
 
 $('vcMake').onclick = async () => {
   const q = QUALITY[state.quality], wide = state.shape === 'wide', prompt = $('vcPrompt').value.trim();
+  const online = state.where === 'online';
+  state.abort = online ? new AbortController() : null;
   busy(true); status('Working'); progress('Starting', null);
   try {
-    const blob = await generate({ prompt, width: wide ? q.long : q.short, height: wide ? q.short : q.long, frames: q.frames, steps: q.steps, onDownload, onStage });
-    try { localStorage.setItem('genesis.video.model', '1'); } catch (e) {}
+    const blob = online
+      ? await generateOnline({ prompt, seconds: +state.seconds, shape: state.shape, detail: state.detail, signal: state.abort.signal })
+      : await generate({ prompt, width: wide ? q.long : q.short, height: wide ? q.short : q.long, frames: q.frames, steps: q.steps, onDownload, onStage });
+    if (!online) { try { localStorage.setItem('genesis.video.model', '1'); } catch (e) {} }
     if (state.url) URL.revokeObjectURL(state.url);
     state.blob = blob; state.url = URL.createObjectURL(blob); state.name = prompt.slice(0, 40);
     $('vcResult').src = state.url;
@@ -85,11 +96,11 @@ $('vcMake').onclick = async () => {
     const stopped = e && e.name === 'AbortError';
     status(stopped ? 'Cancelled' : 'Did not work');
     $('vcError').hidden = stopped;
-    $('vcError').textContent = stopped ? '' : 'This device could not finish it. Try Quick test, close other tabs, then try again. (' + String((e && e.message) || e).slice(0, 180) + ')';
+    $('vcError').textContent = stopped ? '' : online ? String((e && e.message) || e).slice(0, 180) : 'This device could not finish it. Try Quick test, close other tabs, then try again. (' + String((e && e.message) || e).slice(0, 180) + ')';
   } finally { busy(false); }
 };
 $('vcMake').addEventListener('click', () => { $('vcError').hidden = true; });
-$('vcCancel').onclick = () => { status('Stopping'); cancel(); };
+$('vcCancel').onclick = () => { status('Stopping'); if (state.abort) state.abort.abort(); else cancel(); };
 
 $('vcDownload').onclick = () => {
   const a = document.createElement('a'); a.href = state.url; a.download = 'genesis-video.mp4'; a.click();
