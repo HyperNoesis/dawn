@@ -2,7 +2,9 @@
 (function (root) {
   'use strict';
   const M = root.EdModel, clamp = M.clamp, TAU = Math.PI * 2;
-  const mk = (w, h) => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; return { cv, x: cv.getContext('2d'), has: false }; };
+  // F438: wide colour, opt-in. Every picture canvas must agree, or colours are clipped on the way through.
+  const C2D = (() => { try { return localStorage.getItem('genesis.ed.p3') === '1' && window.matchMedia('(color-gamut: p3)').matches ? { colorSpace: 'display-p3' } : {}; } catch (e) { return {}; } })();
+  const mk = (w, h) => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; return { cv, x: cv.getContext('2d', C2D), has: false }; };
   /* mask outlines, drawn around (0,0) with half-width hw and half-height hh */
   function maskPath(x, shape, hw, hh) {
     const m = Math.min(hw, hh); x.beginPath();
@@ -18,7 +20,7 @@
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
   function Engine(canvas) {
-    this.cv = canvas; this.x = canvas.getContext('2d'); this.p = null; this.assets = {}; this.pool = new Map();
+    this.cv = canvas; this.x = canvas.getContext('2d', C2D); this.p = null; this.assets = {}; this.pool = new Map();
     this.t = 0; this.dur = 0; this.playing = false; this.tok = 0; this.w = 720; this.h = 1280; this.long = 1280; this.boxes = {};
     this.onTick = null; this.onEnd = null; this.onDrew = null; this.ac = null; this.L = []; this.T = null; this.S = null; this.G = null; this.grainTile = null;
   }
@@ -295,7 +297,7 @@
     }
     if (!ck && !mt && !hq) return { s, sw, sh };
     const k = Math.min(1, (ck ? 640 : 1280) / Math.max(sw, sh)), w = Math.max(2, Math.round(sw * k)), h = Math.max(2, Math.round(sh * k));
-    if (!this._W) { const cv = document.createElement('canvas'); this._W = { cv, x: cv.getContext('2d', { willReadFrequently: true }) }; }
+    if (!this._W) { const cv = document.createElement('canvas'); this._W = { cv, x: cv.getContext('2d', Object.assign({ willReadFrequently: true }, C2D)) }; }
     const W = this._W; if (W.cv.width !== w || W.cv.height !== h) { W.cv.width = w; W.cv.height = h; }
     const x = W.x; x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; x.filter = 'none'; x.clearRect(0, 0, w, h); x.drawImage(s, 0, 0, w, h);
     if (ck && !(root.EdGpu && root.EdGpu.keyToContext(x, w, h, ck))) C.applyKey(x, w, h, ck);

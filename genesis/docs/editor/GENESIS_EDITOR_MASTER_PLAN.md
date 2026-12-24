@@ -1004,7 +1004,7 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 *Build with:* Provider interface; open models on device, premium voices on server
 
-- [ ] F390 Emotion styles
+- [~] F390 Emotion styles
 - [ ] F392 Clone your own voice with recorded consent
 - [ ] F393 Dubbing into another language
 - [ ] F395 Speech-to-speech voice change
@@ -1016,7 +1016,7 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 *Build with:* 16-bit float colour pipeline; 3D LUT and grade shaders
 
 - [ ] F437 HDR (HLG, PQ) pipeline
-- [ ] F438 Wide-gamut P3 preview and export
+- [~] F438 Wide-gamut P3 preview and export
 
 **Done when:** all 2 items meet the definition of done in Part 1
 

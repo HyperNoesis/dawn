@@ -524,3 +524,8 @@ All `[~]`: headless Chromium only, not a phone.
 
 ## 2026-12-24: F612, F613, F617 teams; review links live
 - Migrations review_links and teams applied to the Supabase project; role rules checked with rolled-back SQL. team.html: invite link, owner/editor/viewer, shared brand files (20 MB each). Projects are not shared yet. Not tried with real accounts in a browser.
+
+## 2026-12-24: F390 (basic), F438 (first version), review/team sharing from the editor
+- Delivery chips are speed and pitch presets, not emotional voices.
+- P3: opt-in, shown only on P3 screens; not checked on a real P3 display or exported file.
+- F437 HDR not built: the editor draws through ordinary 8-bit canvases, so it needs a new pipeline.

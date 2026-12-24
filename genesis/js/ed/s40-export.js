@@ -261,6 +261,8 @@
       }
       const codecRow = h('div', { class: 'chips', 'data-ctl': 'codec' });
       const rate = h('input', { type: 'number', class: 'numfld', min: MBPS.min, max: MBPS.max, step: 0.5, placeholder: 'Auto', value: o.mbps || '', 'aria-label': 'Bitrate in Mbps', onchange: () => { o.mbps = cleanMbps(rate.value); redraw(); } });
+      const p3On = () => { try { return localStorage.getItem('genesis.ed.p3') === '1'; } catch (e) { return false; } };
+      if (window.matchMedia && window.matchMedia('(color-gamut: p3)').matches) box.append(sect('Colour'), h('div', { class: 'chips' }, chip(p3On() ? 'Wide colour (P3): on' : 'Wide colour (P3): off', p3On(), () => { try { localStorage.setItem('genesis.ed.p3', p3On() ? '0' : '1'); } catch (e) { return; } U.toast('Reload the editor to apply.'); redraw(); })));
       box.append(sect('Codec'), codecRow, sect('Bitrate (Mbps)'), h('div', { class: 'chips' }, rate, o.mbps ? chip('Auto', () => { o.mbps = null; redraw(); }) : ''));
       codecsFor(S.p.ratio).then((s) => {
         if (o.codec && !(s[o.codec] >= o.res)) o.codec = '';

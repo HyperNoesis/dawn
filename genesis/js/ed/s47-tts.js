@@ -166,6 +166,8 @@
       fill();
 
       /* F389 */
+      // F390, basic: a delivery style is a speed and pitch preset, not real emotion.
+      body.append(sect('Delivery'), h('div', { class: 'chips' }, [['Normal', 1, 0], ['Calm', 0.9, -1], ['Cheerful', 1.08, 1], ['Excited', 1.18, 2], ['Serious', 0.92, -3]].map((d) => h('button', { class: 'chip' + (st.speed === d[1] && st.pitch === d[2] ? ' on' : ''), 'data-act': 'voice-style', onclick: () => { st.speed = L.clampSpeed(d[1]); st.pitch = L.clampPitch(d[2]); save(); U.renderSheet(); } }, d[0]))));
       body.append(sect('Speed and pitch'),
         slider('Speed', L.SPEED.min, L.SPEED.max, 0.05, () => st.speed, (v) => { st.speed = L.clampSpeed(v); upd(); }, (v) => v.toFixed(2) + 'x', 'speed'),
         slider('Pitch', L.PITCH.min, L.PITCH.max, 1, () => st.pitch, (v) => { st.pitch = L.clampPitch(v); }, (v) => (v > 0 ? '+' : '') + v + ' st', 'pitch'),
