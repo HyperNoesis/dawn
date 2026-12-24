@@ -18,4 +18,9 @@ jobs:
         run: |
           export SUPABASE_URL=$(grep -oP "supabaseUrl: '\K[^']+" genesis/js/config.js)
           export SUPABASE_ANON_KEY=$(grep -oP "supabaseAnonKey: '\K[^']+" genesis/js/config.js)
-          modal deploy genesis/server/video/app.py
+          set -o pipefail
+          if ! modal deploy genesis/server/video/app.py 2>&1 | tee deploy.log; then
+            echo "::error title=modal deploy::$(tail -n 40 deploy.log | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
+            exit 1
+          fi
+          echo "::notice title=modal url::$(grep -o 'https://[^ ]*modal\.run' deploy.log | head -1)"
