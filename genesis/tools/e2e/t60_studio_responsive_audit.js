@@ -7,6 +7,7 @@ const out = path.join(root, 'reports'), shots = path.join(out, 'screenshots'); f
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.wasm': 'application/wasm', '.onnx': 'application/octet-stream', '.svg': 'image/svg+xml', '.png': 'image/png', '.mjs': 'text/javascript' };
 const server = http.createServer((q, r) => {
   let p = decodeURIComponent(q.url.split('?')[0]); if (p === '/') p = '/index.html';
+  if (p === '/js/config.js') { r.writeHead(200, { 'Content-Type': 'text/javascript' }); return r.end('window.VS = window.VS || {}; window.VS.config = {};'); }   // tests use local accounts, never the real cloud
   const f = path.join(root, p); if (!f.startsWith(root) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); }
   r.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream', 'Cross-Origin-Opener-Policy': 'same-origin', 'Cross-Origin-Embedder-Policy': 'require-corp' }); fs.createReadStream(f).pipe(r);
 });
@@ -17,7 +18,7 @@ const VIEWS = [['phone', 390, 844], ['tablet', 820, 1180], ['desktop', 1440, 900
   const report = { label, views: {} }; let fail = 0;
   for (const [name, w, h] of VIEWS) {
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, serviceWorkers: 'block', permissions: ['camera', 'microphone'], hasTouch: name !== 'desktop', isMobile: name === 'phone', reducedMotion: 'reduce' });
-    await ctx.addInitScript(() => { localStorage.setItem('vs_guest', '1'); localStorage.setItem('vs_autostart', '0'); localStorage.setItem('vs_try_modnet', '0'); });
+    await ctx.addInitScript(() => { localStorage.setItem('vs_users', JSON.stringify({ 't@t.com': { name: 'Tester', password: 'x' } })); localStorage.setItem('vs_session', JSON.stringify({ email: 't@t.com' })); localStorage.setItem('vs_autostart', '0'); localStorage.setItem('g_dev', '1'); });
     const page = await ctx.newPage(); const errs = [];
     page.on('pageerror', (e) => errs.push(e.message)); page.on('console', (m) => { if (m.type() === 'error') errs.push('console: ' + m.text()); });
     await page.goto(base + '/studio.html'); await page.waitForSelector('#startBtn', { state: 'attached' }); await page.waitForTimeout(1500);
