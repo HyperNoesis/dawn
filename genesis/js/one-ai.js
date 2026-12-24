@@ -221,16 +221,16 @@ div.ga{height:calc(76dvh - 104px);border-radius:20px}html body #sheet#sheet:has(
     const list = el('div', { className: 'ga-list' }); list.style.cssText = 'display:grid;gap:8px;align-content:start';
     const toggle = (name, get, set) => { const b = btn('', () => { set(!get()); paint(); }, 'mode'); const paint = () => { b.textContent = name + ': ' + (get() ? 'on' : 'off'); }; paint(); list.append(b); };
     toggle('Voice calls', callsOn, (on) => { store(CALLS, on ? '1' : '0'); callButton(); });
-    if (Speech) toggle('Answer to “Rejuvini”', wakeOn, (on) => { store(WAKE, on ? '1' : '0'); wake(); });
+    if (Speech) toggle('Hands-free “Rejuvini” (your phone may chime)', wakeOn, (on) => { store(WAKE, on ? '1' : '0'); wake(); });
     if (callsOn()) list.append(btn('Call Rejuvini now', () => { closeOver(); startCall(); }, 'mode'));
     list.append(btn('Past chats', historyView, 'mode'));
     over('Settings', closeOver, list);
   }
   function askVoiceOnce() {
-    if (!Speech || store(ASKED) || store(WAKE) !== null) return;
+    if (store(ASKED)) return;
     const card = el('div', { className: 'ga-list' });
-    const pick = (on) => { store(ASKED, '1'); store(WAKE, on ? '1' : '0'); store(CALLS, on ? '1' : '0'); callButton(); wake(); card.remove(); };
-    card.append(el('p', { textContent: 'Would you like to call Rejuvini and hear it answer? You can change this any time under \u22ee.' }), btn('Turn on', () => pick(true), 'mode'), btn('Not now', () => pick(false), 'mode'));
+    const pick = (on) => { store(ASKED, '1'); store(CALLS, on ? '1' : '0'); callButton(); card.remove(); };
+    card.append(el('p', { textContent: 'Call Rejuvini by holding its button, and hear it answer. Change this any time under \u22ee.' }), btn('Turn on', () => pick(true), 'mode'), btn('Not now', () => pick(false), 'mode'));
     thread.prepend(card);
   }
 
@@ -263,14 +263,28 @@ div.ga{height:calc(76dvh - 104px);border-radius:20px}html body #sheet#sheet:has(
   }
 
   function endCall() { if (call) call.stop(); call = null; }
+  function voiceStyle() {
+    if (d.getElementById('gv-style')) return;
+    const st = el('style', { id: 'gv-style' });
+    st.textContent = '.gv{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(92px + env(safe-area-inset-bottom,0px));z-index:2147481500;width:min(92vw,320px);display:grid;grid-template-columns:1fr auto 1fr;align-items:center;justify-items:center;gap:4px;pointer-events:none;color:#fff;text-align:center;font:600 13px system-ui,sans-serif}'
+      + '.gv button{-webkit-user-select:none;user-select:none;pointer-events:auto;border:0;cursor:pointer}.gv-chat,.gv-x{min-width:44px;min-height:44px;border-radius:99px;background:#171332;color:#fff;font-weight:650;padding:0 14px;box-shadow:0 4px 18px #0008}'
+      + '.gv-orb{position:relative;width:112px;height:112px;border-radius:50%;background:none;transition:transform .45s cubic-bezier(.3,1.5,.5,1)}.gv-orb i{position:absolute;inset:8px;border-radius:44% 56% 52% 48%;background:conic-gradient(from 0deg,#8F7BFF,#5EEAD4,#F5B86B,#C084FC,#8F7BFF);filter:blur(7px);opacity:.8;mix-blend-mode:screen;animation:gvspin 7s linear infinite}.gv-orb i:nth-child(2){inset:16px;animation-duration:4.5s;animation-direction:reverse}.gv-orb i:nth-child(3){inset:28px;filter:blur(3px);background:radial-gradient(circle at 35% 30%,#fff,#b9a8ff 45%,#4c32b8);animation:none;border-radius:50%}'
+      + '.gv-orb[data-mode=listen]{transform:scale(.72)}.gv-orb[data-mode=speak]{transform:scale(1.18)}.gv-orb[data-mode=speak] i{animation-duration:1.6s;opacity:1}.gv-orb[data-mode=speak] i:nth-child(3){animation:gvbeat .55s ease-in-out infinite alternate}.gv-orb[data-mode=think] i{animation-duration:1.1s}'
+      + '.gv-now,.gv-sub{grid-column:1/-1;max-width:100%;background:#120F26e6;border-radius:12px;padding:4px 10px}.gv-sub{font-weight:450;max-height:3.6em;overflow:hidden}.gv-sub:empty{display:none}'
+      + '@keyframes gvspin{to{transform:rotate(360deg)}}@keyframes gvbeat{to{transform:scale(1.22)}}@media(prefers-reduced-motion:reduce){.gv-orb i{animation:none!important}}';
+    d.head.append(st);
+  }
   async function startCall() {
     if (busy || call) return;
     await voiceReady; await ready(); if (!root.GenesisVoice) { add('ai', 'Voice did not load. Check your connection.'); return; }
     if (ear) ear.abort(); root.GenesisVoice.hush();
-    const orb = el('button', { type: 'button', className: 'orb', onclick: () => { if (call) call.tap(); } }); orb.setAttribute('aria-label', 'Interrupt or talk');
-    const now = el('div', { className: 'now' }), sub = el('div', { className: 'sub' }); now.setAttribute('aria-live', 'polite');
-    const done = () => { endCall(); closeOver(); show(); };
-    over('Live voice', done, el('div', { className: 'ga-call' }, orb, now, sub, btn('Show my screen', async () => { try { const data = (await snap()).split(',')[1]; if (call && call.see) { call.see(data); now.textContent = 'I can see your screen. Ask me.'; } } catch (_) { now.textContent = 'I could not capture the screen.'; } }), btn('End call', done, 'gold')));
+    if (d.querySelector('.gv')) return;
+    if (dlg && dlg.open) dlg.close();   // closing the chat first: its close handler ends calls
+    const orb = el('button', { type: 'button', className: 'gv-orb', onclick: () => { if (call) call.tap(); } }, el('i'), el('i'), el('i')); orb.setAttribute('aria-label', 'Interrupt or talk');
+    const now = el('div', { className: 'gv-now' }), sub = el('div', { className: 'gv-sub' }); now.setAttribute('aria-live', 'polite'); now.textContent = 'Connecting';
+    const done = () => { endCall(); dock.remove(); };
+    const dock = el('div', { className: 'gv' }, el('button', { type: 'button', className: 'gv-chat', textContent: 'Chat', onclick: () => { done(); open(); show(); } }), orb, el('button', { type: 'button', className: 'gv-x', textContent: '\u2715', title: 'End call', onclick: done }), now, sub);
+    voiceStyle(); d.body.append(dock);
     await root.GenesisVoice.start({
       started: (h) => { call = h; },
       state: (t, mode) => { now.textContent = t; orb.dataset.mode = mode; },
@@ -368,7 +382,13 @@ div.ga{height:calc(76dvh - 104px);border-radius:20px}html body #sheet#sheet:has(
     ready().then(() => powersReady).then(() => P() && P().sync()).catch(() => {});
   }
   d.addEventListener('visibilitychange', () => { if (d.hidden) leave(); });
-  root.GenesisAssistant = { open, ask };
+  root.GenesisAssistant = { open, ask, call: () => startCall() };
+  let hold = 0, held = false;
+  d.addEventListener('pointerdown', (e) => { held = false; if (!e.target.closest || !e.target.closest('[data-open-ai], .ga-fab') || !callsOn()) return; hold = root.setTimeout(() => { held = true; startCall(); }, 450); }, true);
+  ['pointerup', 'pointercancel'].forEach((n) => d.addEventListener(n, () => root.clearTimeout(hold), true));
+  d.addEventListener('click', (e) => { if (held && e.target.closest && e.target.closest('[data-open-ai], .ga-fab')) { held = false; e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+  d.addEventListener('contextmenu', (e) => { if (e.target.closest && e.target.closest('[data-open-ai], .ga-fab')) e.preventDefault(); });
+  d.addEventListener('visibilitychange', () => { if (d.hidden) { const x = d.querySelector('.gv'); if (x) x.remove(); } });
 
   /* every older "Rejuvini AI" button on the page now opens this one */
   d.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('[data-open-ai]')) { e.preventDefault(); e.stopImmediatePropagation(); open(); } }, true);
@@ -381,18 +401,19 @@ div.ga{height:calc(76dvh - 104px);border-radius:20px}html body #sheet#sheet:has(
     if (wish) { const t = setInterval(() => { if (root.EdUI.S.p) { clearInterval(t); root.EdUI.openTool('agent'); ask(wish); } }, 700); }
   }
   /* "Rejuvini": once switched on, listens on every screen of the open app (the phone's speech service). */
-  const WAKE = 'genesis.ai.wake';
+  const WAKE = 'genesis.ai.handsfree';
   /* speech services spell an unusual name many ways: "reju vini", "rejuvenate", "the juvenile"... */
   const NAME = /(re|ri|ray|le|li|de)?(ju|joo|jo|du|dju)(v|b|w)(i|e|a|ee)+n(i|y|ee|e|ate|ile)?/;
   const heard = (t) => NAME.test(String(t).toLowerCase().replace(/[^a-z]/g, ''));
   let wakeEar = null, answering = false, asked = false;
   const wakeGet = () => { try { return root.localStorage.getItem(WAKE); } catch (_) { return null; } };
   const wakeSet = (v) => { try { root.localStorage.setItem(WAKE, v); } catch (_) { /* private mode */ } };
-  const wakeOn = () => wakeGet() !== '0';   // on unless the person switched it off
+  const wakeOn = () => wakeGet() === '1';   // off unless chosen: many phones chime every time listening starts
   let blocked = false;
-  const busyMic = () => answering || d.hidden || !!ear || !!d.querySelector('.recording, .ga-call');
+  const busyMic = () => answering || d.hidden || !!ear || !!d.querySelector('.recording, .gv');
   /* Say hello, then take the request by voice and send it. */
   function answer(rest) {
+    if (callsOn() && rest.split(' ').length <= 2) { startCall(); return; }
     answering = true; open();
     const done = () => { answering = false; };
     if (rest.split(' ').length > 2) { done(); ask(rest); return; }
