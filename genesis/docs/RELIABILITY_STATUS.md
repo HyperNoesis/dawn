@@ -9,6 +9,10 @@
 - Music catalogue mock, local download, Blob URL, credits, mixer, and preview passed.
 - GLFX suite passed after fixing the Flicker shader.
 - S60 sync integration browser suite passed.
+- Phase B browser suite passed, including version save/restore, templates, captions, and a resumed MP4 with all 168 frames.
+- S40 batch export passed with the preview canvas sized according to the adaptive saver policy.
+- S22 alpha/GIF fixture checks and all five S52 enhancement cases passed.
+- Export output/cancel checks passed; measured 540p performance was 2.46× the 5-second project duration, within the 8× regression budget.
 
 ## Fixed and retested
 
@@ -32,8 +36,5 @@
 
 ## Remaining browser verification
 
-- Phase B version/restore needs a final clean rerun.
-- S40 and export reruns have only host-dependent assertions removed and GIF/S40 contract corrected.
-- S52 enhancement needs each of its explicit fixture cases rerun.
-- B26 needs GPU stand-in ports `8801`-`8803`.
-- S22 needs an alpha and animation fixture matching its assertions.
+- GitHub CI has not yet run on the updated PR head.
+- B26 and S51 were not run locally because FastAPI/scikit-image are absent; CI installs them, generates fixtures, and starts GPU stand-ins on ports `8801`-`8803`.

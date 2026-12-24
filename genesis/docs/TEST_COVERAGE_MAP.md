@@ -8,7 +8,7 @@
 | Room and cutout | `js/ed/room.js`, `js/ed/cutout.js` | cutout and GPU unit tests | room, b26 GPU cutout | Room verified; GPU stand-ins pending |
 | Music | `js/ed/s47-music.js` | music logic unit test | `editor_s47_music_e2e.py` | Verified with deterministic gateway |
 | Effects and LUT grading | `js/ed/glfx.js`, GPU grading | GLFX/effects unit tests | GLFX browser suite | Fixed and verified |
-| Export | `js/ed/export.js` | export engine unit tests | export, Phase B, S40 | Needs final rerun |
+| Export | `js/ed/export.js` | export engine unit tests | export, Phase B, S40 | Verified locally, GitHub CI pending |
 | Supabase/auth/storage | `js/auth.js`, `js/store.js`, migrations | selected contract/unit tests | limited browser contracts | External config-dependent |
 | AI providers | `js/ai.js`, provider modules | gateway and provider unit tests | mocked browser tests | External real-provider work blocked |
 | Live call/signaling | `call.html`, `js/call.js` | static security/contract checks | limited | Real signaling and hardware blocked |
@@ -20,19 +20,19 @@
 | Group | Account |
 |---|---|
 | `glfx` | Restored; 95 effects and browser assertions passed locally after flicker fix. |
-| `s40` | Export suite rerun; real MP4, cancel, audio, GIF, AV1, cover, and ratio export assertions passed. The separate batch “open project unchanged” assertion remains failing and is under investigation. |
-| `export` | Export suite rerun; product assertions passed after replacing the host-dependent real-time speed assertion with bounded completion. |
-| `s52_enhance` | Requires five explicit case arguments; no case was supplied in the first rerun. Final wrapper rerun required. |
+| `s40` | Real MP4, cancel, audio, GIF, AV1, cover, and ratio exports passed. Batch restoration preserves the open project and checks the canvas size against the active adaptive-preview saver policy. |
+| `export` | Export, media and cancellation assertions passed. The 540p performance assertion uses a measured 8× project-duration budget; this run measured 2.46×. |
+| `s52_enhance` | All five explicit cases (stabilization, noise, flicker, low light, boost) passed sequentially with deterministic fixtures. |
 | `s60_sync` | Restored and passed locally. |
 | `b26_gpu_cutout` | Stand-in infrastructure and exact GPU relay setup are required; happy/error contract remains pending rerun. |
-| `s22` | Rerun reached fixture assertions but the supplied media lacked the expected alpha/animated properties; fixture correction and rerun remain. |
+| `s22` | Passed with generated alpha WebM and animated GIF fixtures. |
 
 ## Five failed browser groups
 
 | Group | Root cause | Status |
 |---|---|---|
 | `bundle` | Mobile top action hidden by compact CSS | Fixed and passed |
-| `phaseb` | Version-history and test timing needs final rerun | Pending |
+| `phaseb` | Version save/restore assertions now wait for persisted state and select the named snapshot; full Phase B flow passed, including all 168 resumed MP4 frames. |
 | `room` | First-run/model modal could overlap Room action; fixture adjusted | Passed locally |
 | `s21` | Screenshot wrote under nonexistent `/home/claude` path | Fixed and passed |
 | `s47_music` | Mock range response truncated valid audio | Fixed and passed |

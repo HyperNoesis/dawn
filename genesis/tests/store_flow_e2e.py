@@ -1,6 +1,6 @@
 """W1 + W2: a Studio take lives once in the Genesis store; Library, After record and the Editor use it by id.
 Needs `python3 -m http.server 8765` in genesis/ and /tmp/media/a.webm (tools/make-test-media.sh)."""
-import base64, sys
+import base64, sys, tempfile
 from playwright.sync_api import sync_playwright
 errs = []
 def ok(c, m):
@@ -20,7 +20,7 @@ with sync_playwright() as p:
     # a new take saved the way Studio saves it
     nid = pg.evaluate("(b64)=>VS.storage.saveRecording(new Blob([Uint8Array.from(atob(b64),c=>c.charCodeAt(0))],{type:'video/webm'}),{aspect:'16:9',environment:'newsroom'})", clip)
     pg.reload(); pg.wait_for_function("()=>document.querySelectorAll('.card .kind.take').length==2"); ok(True, "new take listed")
-    pg.screenshot(path="/tmp/claude-0/shots/library.png")
+    pg.screenshot(path=tempfile.gettempdir() + "/genesis-store-flow-library.png")
     pg.goto(B + "take.html?id=" + nid); pg.wait_for_selector("#actions:not([hidden])")
     ok(pg.get_attribute("#edit", "href").endswith("rec=" + nid), "after-record Edit points at the take")
     pg.click("#edit"); pg.wait_for_selector("#studio:not([hidden]) .clip.t-video", timeout=30000)

@@ -2,8 +2,8 @@
 import base64, json, subprocess, tempfile, os
 from playwright.sync_api import sync_playwright
 errs=[]
-def ok(c,m):
-    print(("PASS " if c else "FAIL ")+m)
+def ok(c,m,detail=""):
+    print(("PASS " if c else "FAIL ")+m, "" if c else detail)
     if not c: errs.append(m)
 tmp=tempfile.mkdtemp()
 def probe(path):
@@ -66,7 +66,7 @@ with sync_playwright() as p:
     # several ratios
     close(); sheet()
     for r in ["16:9","1:1"]: pg.click("[data-ctl='ratios'] button:has-text('%s')"%r)
-    before=ev("[EdUI.S.p.ratio,EdUI.S.eng.w,EdUI.S.eng.h]")
+    before=ev("()=>({ratio:EdUI.S.p.ratio,snapshot:EdUI.M.snap(EdUI.S.p),w:EdUI.S.eng.w,h:EdUI.S.eng.h})")
     pg.click("[data-act='batch']"); pg.wait_for_selector("[data-ctl='queue'] a:has-text('Save') >> nth=1",timeout=300000)
     shapes=[]
     for i in range(2):
@@ -74,14 +74,17 @@ with sync_playwright() as p:
         j=probe(save(d.value,"q%d.mp4"%i)); v=[x for x in j["streams"] if x["codec_type"]=="video"][0]; au=[x for x in j["streams"] if x["codec_type"]=="audio"]
         shapes.append((v["width"],v["height"],len(au),round(float(j["format"]["duration"]),1),v["codec_name"]))
     ok(shapes[0][0]>shapes[0][1] and shapes[1][0]==shapes[1][1] and all(x[2]==1 and abs(x[3]-dur)<0.3 for x in shapes),"two shapes exported with sound "+str(shapes))
-    ok(ev("[EdUI.S.p.ratio,EdUI.S.eng.w,EdUI.S.eng.h]")==before and ev("EdUI.S.eng.p===EdUI.S.p"),"open project is unchanged after the batch")
+    pg.wait_for_function("""()=>{const e=EdUI.S.eng,mode=localStorage.getItem('genesis.saver')||'auto',scale={half:.5,quarter:.25}[localStorage.getItem('genesis.previewq')||'full']||1,long=Math.max(160,Math.round((Ed121.saverActive(mode,Ed121UI.state)?Ed121.SAVER_LONG:Ed121.FULL_LONG)*scale));return e.long===long}""",timeout=5000)
+    after=ev("""()=>{const e=EdUI.S.eng,p=EdUI.S.p,mode=localStorage.getItem('genesis.saver')||'auto',scale={half:.5,quarter:.25}[localStorage.getItem('genesis.previewq')||'full']||1,long=Math.max(160,Math.round((Ed121.saverActive(mode,Ed121UI.state)?Ed121.SAVER_LONG:Ed121.FULL_LONG)*scale)),r=EdUI.M.ratioOf(p.ratio),w=Math.max(2,(r.w>=r.h?long:Math.round(long*r.w/r.h))&~1),h=Math.max(2,(r.w>=r.h?Math.round(long*r.h/r.w):long)&~1);return {ratio:p.ratio,snapshot:EdUI.M.snap(p),w:e.w,h:e.h,long:e.long,expectedW:w,expectedH:h,engineUsesOpenProject:e.p===p}}""")
+    ok(after["ratio"]==before["ratio"] and after["snapshot"]==before["snapshot"] and (after["w"],after["h"])==(after["expectedW"],after["expectedH"]) and after["engineUsesOpenProject"],"open project is unchanged and preview size follows the active saver policy",
+       {"before":before,"after":after})
     # cover
     close(); sheet(); pg.click("[data-act='cover']"); pg.wait_for_selector("[data-ctl='cover']"); pg.wait_for_timeout(1200)
     pg.fill("input[aria-label='Cover title']","My first video"); pg.wait_for_timeout(300)
     with pg.expect_download() as d: pg.click(".mbtns button:has-text('PNG')")
     im=Image.open(save(d.value,"c.png")); ok(im.size==(720,1280),"cover PNG is 9:16 %s"%(im.size,))
-    pg.screenshot(path=os.path.join("/tmp/claude-0","cover.png"))
+    pg.screenshot(path=os.path.join(tmp,"cover.png"))
     pg.click("[data-act='cover-use']"); pg.wait_for_timeout(600); ok(ev("(EdUI.S.p.cover||'').startsWith('data:image/jpeg')"),"cover saved on the project")
-    close(); sheet(); pg.screenshot(path="/tmp/claude-0/sheet.png")
+    close(); sheet(); pg.screenshot(path=os.path.join(tmp,"sheet.png"))
     br.close()
 print("ERRORS",errs) if errs else print("all passed")

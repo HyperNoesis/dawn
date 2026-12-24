@@ -17,7 +17,7 @@
 6. **Medium - Static lint inventory omitted `video.html`.** The lint test required every HTML page to be linted or explicitly exempted. Added `video.html` to the documented out-of-scope list.
 7. **Medium - Light Flicker shader did not produce an observable frame change.** Replaced the hash/step implementation with a time and rate dependent pulse.
 8. **Medium - Browser tests used first-run tour state inconsistently.** Export and S40 fixtures now explicitly establish the onboarded/tour-complete state.
-9. **Low - Export test assumed faster-than-real-time wall clock behavior.** Replaced the host-dependent assertion with a bounded completion check.
+9. **Low - Export performance check assumed faster-than-real-time wall clock behavior.** Replaced it with a measured 8× project-duration budget at 540p; local runs measured 2.4× and 5.5×, leaving room for software-rendered CI variance while still catching large regressions.
 
 ## Technical inventory
 
@@ -27,7 +27,9 @@ Major routes include landing, authentication, home, studio/camera, environments,
 
 ## Verification status
 
-- **Verified working:** unit suite; bundle import/export; room lifecycle; music library; S21; GLFX; S60 sync.
-- **Fixed and retested locally:** lint inventory, mobile top actions, s21 screenshot path, music mock, flicker effect.
-- **Partially verified:** S40, s52 enhancement, b26 GPU cutout, Phase B, export, and S22 require their remaining fixture or service reruns.
+- **Verified working locally:** full unit suite; bundle import/export; room lifecycle; music library; S21; GLFX; S60 sync; Phase B version save/restore, templates, LUT, captions and 168-frame resumed export; S40 batch/ratio export; S22 alpha/GIF fixtures; all five S52 enhancement cases; export correctness and the measured performance budget.
+- **Fixed and retested locally:** lint inventory, mobile top actions, runner-independent screenshot paths, music mock, flicker effect, adaptive-preview-aware S40 state assertion, and asynchronous Phase B history assertions.
+- **Still pending:** GitHub checks for the current PR head. B26 and S51 browser tests were not run locally because their FastAPI/scikit-image fixture dependencies are absent; CI installs those dependencies and starts the GPU stand-ins.
 - **Requires external configuration:** live Supabase, payment verification, real AI/image/video providers, real GPU relay, real camera devices.
+
+PR #40 remains open and has not been merged or deployed. The latest local checks do not substitute for GitHub CI on the pushed PR head.

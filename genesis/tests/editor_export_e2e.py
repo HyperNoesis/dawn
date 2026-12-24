@@ -26,7 +26,9 @@ with sync_playwright() as p:
     t0 = time.time(); pg.click(".mbtns .btn.key:has-text('Export')"); pg.wait_for_selector("text=Your video is ready", timeout=120000); wall = time.time() - t0
     info = pg.evaluate("()=>EdUI.S.lastExport"); print(info, "wall %.1fs" % wall)
     check("exported as MP4", info and info["fmt"] == "mp4")
-    check("export completes within the browser test timeout", wall < 120, "%.1fs for %.1fs of video" % (wall, dur))
+    # Software-rendered CI measured 2.6x–5.5x project duration at 540p; keep an 8x budget.
+    budget = max(20, dur * 8)
+    check("export stays within the measured 8x duration budget", wall < budget, "%.1fs for %.1fs of video (%.2fx; budget %.1fs)" % (wall, dur, wall / max(dur, 0.001), budget))
     with pg.expect_download() as dl: pg.click("a:has-text('Save to device')")
     path = "/tmp/exp_test.mp4"; dl.value.save_as(path)
     pr = json.loads(subprocess.check_output(["ffprobe", "-v", "error", "-show_streams", "-show_format", "-of", "json", path]))

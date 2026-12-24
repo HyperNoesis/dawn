@@ -1,5 +1,6 @@
 """Step 2.6 in the page: pen mask, brush mask and cutout edge brush, checked by pixels, then an export. Serve genesis/ on :8765."""
 from playwright.sync_api import sync_playwright
+import tempfile
 errs=[]
 def ok(c,m):
     print(("PASS " if c else "FAIL ")+m)
@@ -48,6 +49,6 @@ with sync_playwright() as p:
     n=ev("async()=>{const r=await EdExport.exportMp4(EdUI.S.eng,{long:640,fps:24,persist:false});const b=r&&(r.blob||r);return b&&b.size||-1}")
     print("export bytes",n)
     tap("[data-act=refine-clear]"); ok(abs(lit()-half)<0.01,"clear fixes")
-    pg.screenshot(path="/tmp/claude-0/-home-claude/0b76e709-741d-5db3-86f9-5d5668e3c7fc/scratchpad/s31.png")
+    pg.screenshot(path=tempfile.gettempdir() + "/genesis-s31.png")
     br.close()
 print(errs); raise SystemExit(1 if errs else 0)
