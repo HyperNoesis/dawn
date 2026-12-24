@@ -24,6 +24,9 @@ window.VS.config = {
   payLinks: { pro: '' },
   // Set to true once the Flutterwave edge function is deployed (docs/PAYMENTS.md). Until then Plans shows prices and says payments open soon.
   paymentsOpen: false,
+  // Call relay (TURN). Without it, live calls fail on many mobile networks. Paste the values from your TURN provider.
+  // These reach every visitor's browser: use a provider's limited or expiring credentials, never an account secret.
+  turn: { urls: '', username: '', credential: '' },
   // Bank transfer details shown on Plans (subscription.html). accountName is what the customer sees in their bank app: make it match the account exactly.
   bank: { bankName: 'Moniepoint', accountName: 'Jrock12', accountNumber: '8262363207' },
   // Free key from klipy.com/developers switches on GIF search in the video editor for everyone.
