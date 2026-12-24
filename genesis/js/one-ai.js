@@ -213,6 +213,27 @@ div.ga{height:calc(76dvh - 104px);border-radius:20px}html body #sheet#sheet:has(
     over('Past chats', closeOver, list);
   }
 
+  const CALLS = 'genesis.ai.calls', ASKED = 'genesis.ai.asked';
+  const callsOn = () => store(CALLS) !== '0';
+  const callButton = () => { const b = form.querySelector('[aria-label="Live voice chat"]'); if (b) b.hidden = !callsOn(); };
+  function settingsView() {
+    if (busy || call) return;
+    const list = el('div', { className: 'ga-list' }); list.style.cssText = 'display:grid;gap:8px;align-content:start';
+    const toggle = (name, get, set) => { const b = btn('', () => { set(!get()); paint(); }, 'mode'); const paint = () => { b.textContent = name + ': ' + (get() ? 'on' : 'off'); }; paint(); list.append(b); };
+    toggle('Voice calls', callsOn, (on) => { store(CALLS, on ? '1' : '0'); callButton(); });
+    if (Speech) toggle('Answer to “Rejuvini”', wakeOn, (on) => { store(WAKE, on ? '1' : '0'); wake(); });
+    if (callsOn()) list.append(btn('Call Rejuvini now', () => { closeOver(); startCall(); }, 'mode'));
+    list.append(btn('Past chats', historyView, 'mode'));
+    over('Settings', closeOver, list);
+  }
+  function askVoiceOnce() {
+    if (!Speech || store(ASKED) || store(WAKE) !== null) return;
+    const card = el('div', { className: 'ga-list' });
+    const pick = (on) => { store(ASKED, '1'); store(WAKE, on ? '1' : '0'); store(CALLS, on ? '1' : '0'); callButton(); wake(); card.remove(); };
+    card.append(el('p', { textContent: 'Would you like to call Rejuvini and hear it answer? You can change this any time under \u22ee.' }), btn('Turn on', () => pick(true), 'mode'), btn('Not now', () => pick(false), 'mode'));
+    thread.prepend(card);
+  }
+
   /* what the model is sent: the recent turns, newest kept, within the size limit */
   function context() {
     const out = []; let n = 0;
@@ -265,7 +286,7 @@ div.ga{height:calc(76dvh - 104px);border-radius:20px}html body #sheet#sheet:has(
     const mode = btn('', () => { store(MODE, store(MODE) === 'fast' ? 'smart' : 'fast'); paint(); }, 'mode');
     const paint = () => { const fast = store(MODE) === 'fast'; mode.textContent = fast ? 'Fast' : 'Smart'; mode.setAttribute('aria-label', 'Answer style: ' + mode.textContent + '. Tap to change.'); };
     paint();
-    return el('div', { className: 'ga-top' }, icon('history', 'Past chats', historyView), el('div', { className: 'ga-title' }, el('img', { src: LOGO, alt: '' }), el('b', { textContent: 'Rejuvini' }), mode), icon('plus', 'New chat', newChat), close);
+    return el('div', { className: 'ga-top' }, icon('history', 'Past chats', historyView), el('div', { className: 'ga-title' }, el('img', { src: LOGO, alt: '' }), el('b', { textContent: 'Rejuvini' }), mode), icon('plus', 'New chat', newChat), el('button', { type: 'button', textContent: '\u22ee', title: 'Rejuvini settings', onclick: settingsView }), close);
   }
 
   /* ---- editor requests: instant ones run on the phone, everything creative goes to the Director ---- */
@@ -342,6 +363,7 @@ div.ga{height:calc(76dvh - 104px);border-radius:20px}html body #sheet#sheet:has(
     if (!dlg) { dlg = box = el('dialog', { className: 'ga' }); dlg.append(shell(icon('close', 'Close', () => dlg.close())), thread, form); dlg.addEventListener('close', leave); dlg.setAttribute('aria-label', 'Rejuvini AI'); d.body.append(dlg); }
     box = dlg;
     if (!thread.childElementCount) show();
+    callButton(); askVoiceOnce();
     if (!dlg.open) { dlg.showModal(); dlg.tabIndex = -1; dlg.focus(); }
     ready().then(() => powersReady).then(() => P() && P().sync()).catch(() => {});
   }

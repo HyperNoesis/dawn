@@ -49,3 +49,5 @@ html body .hub .hub-m button{border:0!important;background:none!important;min-wi
 .hub-dots{background:none;border:0;color:inherit;font-size:18px;padding:0 10px;cursor:pointer}
 .hub-menu{display:flex;flex-wrap:wrap;gap:6px}
 .hub-menu[hidden]{display:none}
+.hub-row{flex-wrap:wrap}
+.hub-row>.hub-menu{flex-basis:100%;justify-content:flex-end}

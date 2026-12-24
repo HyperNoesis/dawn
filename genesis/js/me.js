@@ -120,6 +120,12 @@
     if (link) { const a = el(typeof link === 'string' ? 'a' : 'button', 'hub-btn', label); if (typeof link === 'string') a.href = link; else { a.type = 'button'; a.addEventListener('click', link); } d.appendChild(a); }
     log.appendChild(d);
   }
+  // Hidden here at once; saved to the account too, so it follows the person, once the blocks table exists.
+  async function block(id) {
+    set(HIDE, JSON.stringify(hidden().filter((x) => x !== id).concat(id)));
+    const r = await rest('blocks', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ blocked: id }) }).catch(() => null);
+    return r && (r.ok || r.status === 409) ? 'Blocked.' : 'Blocked on this device only.';
+  }
   function draw(list) {
     const off = hidden(), shown = list.filter((m) => !off.includes(m.user_id));
     const key = shown.map((m) => m.id).join() + '|' + off.length; if (key === last) return;
@@ -140,7 +146,7 @@
       else {
         act('Add friend', async () => say('chatMsg', ...await ask('friend_request', { p_other: m.user_id })));
         act('Report', async () => { const r = await rest('greenroom_reports', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ message_id: m.id }) }).catch(() => null); const ok = r && (r.ok || r.status === 409); say('chatMsg', ok ? 'Reported. Thank you.' : 'Could not report. Try again.', !ok); });
-        act('Block', () => { set(HIDE, JSON.stringify(hidden().concat(m.user_id))); say('chatMsg', 'Blocked on this device.'); load(); });
+        act('Block', async () => { say('chatMsg', await block(m.user_id)); load(); });
       }
       log.appendChild(line);
     });
@@ -207,10 +213,12 @@
     else if (f.state === 'outgoing') act('Cancel', 'friend_remove');
     else {
       btn('Message', () => openDm(f), 'key');
-      const b = btn('Remove', async () => {   // removing a friend takes two taps
-        if (b.textContent === 'Remove') { b.textContent = 'Tap to confirm'; return; }
-        const r = await rpc('friend_remove', { p_other: f.other_id }).catch(() => null); if (r && r.ok) friends(); else say('friendMsg', 'That did not work. Try again.', true);
-      });
+      const menu = el('div', 'hub-menu'); menu.hidden = true;
+      btn('\u22ee', () => { menu.hidden = !menu.hidden; }).setAttribute('aria-label', 'More options');
+      const item = (label, fn) => { const b = el('button', 'hub-btn', label); b.type = 'button'; b.addEventListener('click', () => { if (b.textContent === label) { b.textContent = 'Tap to confirm'; return; } fn(); }); menu.appendChild(b); };
+      item('Remove friend', async () => { const r = await rpc('friend_remove', { p_other: f.other_id }).catch(() => null); if (r && r.ok) friends(); else say('friendMsg', 'That did not work. Try again.', true); });
+      item('Block', async () => { const said = await block(f.other_id); await rpc('friend_remove', { p_other: f.other_id }).catch(() => null); say('friendMsg', said); friends(); });
+      li.appendChild(menu);
     }
     return li;
   }
