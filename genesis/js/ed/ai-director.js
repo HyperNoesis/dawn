@@ -57,7 +57,7 @@
   const wait = (el, ev) => new Promise((ok) => { const done = () => { clearTimeout(t); ok(); }, t = setTimeout(done, 4000); el.addEventListener(ev, done, { once: true }); });
 
   /* Up to 12 frames across the main track, described as numbers. */
-  async function look() {
+  async function look(shots) {
     const out = [], total = end(S.p), n = Math.min(12, Math.max(1, Math.ceil(total / 2))), cv = d.createElement('canvas'), videos = {};
     cv.width = 48; cv.height = 48; const g = cv.getContext('2d', { willReadFrequently: true }); let prev = null;
     for (let i = 0; i < n; i++) {
@@ -71,6 +71,7 @@
         }
         if (c.type === 'video') { const seeked = wait(src, 'seeked'); src.currentTime = (c.in || 0) + (t - c.start) * (c.speed || 1); await seeked; }
         g.drawImage(src, 0, 0, 48, 48);
+        if (shots && shots.length < 8) { const big = d.createElement('canvas'), w = src.videoWidth || src.naturalWidth || 1, hh = src.videoHeight || src.naturalHeight || 1, k = 320 / Math.max(w, hh); big.width = Math.round(w * k); big.height = Math.round(hh * k); big.getContext('2d').drawImage(src, 0, 0, big.width, big.height); shots.push({ t: Math.round(t * 10) / 10, data: big.toDataURL('image/jpeg', 0.6).split(',')[1] }); }
         const px = g.getImageData(0, 0, 48, 48).data, lum = []; let sat = 0, warm = 0;
         for (let k = 0; k < px.length; k += 4) { const r = px[k], gr = px[k + 1], b = px[k + 2]; lum.push(0.21 * r + 0.72 * gr + 0.07 * b); sat += Math.max(r, gr, b) - Math.min(r, gr, b); warm += r - b; }
         const mean = lum.reduce((a, b) => a + b, 0) / lum.length, dev = Math.sqrt(lum.reduce((a, v) => a + (v - mean) ** 2, 0) / lum.length);
@@ -84,35 +85,31 @@
   const captions = () => S.p.tracks.flatMap((t) => t.clips.filter((c) => c.cap && c.text)).sort((a, b) => a.start - b.start).map((c) => c.start.toFixed(1) + ' ' + c.text.str).join('\n').slice(0, 5000);
   const sign = () => S.p.id + JSON.stringify(main(S.p).clips.map((c) => [c.id, c.start, c.dur]));
 
-  function open() {
-    const G = root.EdCreate; if (!S.p || !end(S.p)) { U.toast('Add a video to the timeline first.'); return; }
-    const brief = h('textarea', { rows: 4, maxlength: 600, placeholder: 'Make it a fast, hype TikTok. Cut the slow parts and punch in on big moments.', 'aria-label': 'How should I edit it?', style: 'width:100%;box-sizing:border-box;font:16px system-ui;padding:12px;border-radius:12px' });
-    const out = h('div', { role: 'status', style: 'white-space:pre-wrap;margin:12px 0;max-height:36vh;overflow:auto' });
-    const style = 'min-height:48px;padding:0 16px;margin:8px 8px 0 0;border-radius:12px;border:1px solid #E2B86B;background:none;color:inherit;font:600 14px system-ui';
-    const go = h('button', { type: 'button', style: style + ';background:#E2B86B;color:#15120B' }, 'Plan my edit');
-    const yes = h('button', { type: 'button', style, hidden: true }, 'Apply edit');
-    const dlg = h('dialog', { 'aria-label': 'Director', style: 'width:min(92vw,460px);border:0;border-radius:20px;padding:18px;background:#0B1224;color:#F4F6FC;font:15px/1.45 system-ui' },
-      h('h2', { style: 'margin:0 0 10px' }, 'How should I edit it?'), brief, out, go, yes, h('button', { type: 'button', style, onclick: () => dlg.close() }, 'Close'));
-    let plan = null, seen = '';
-    go.onclick = async () => {
-      const ask = brief.value.trim(); if (!ask) { brief.focus(); return; }
-      go.disabled = true; yes.hidden = true; out.textContent = 'Looking at your frames…';
-      seen = sign(); const total = end(S.p), frames = await look(), words = captions();
-      const prompt = '<data>Video length ' + total.toFixed(1) + ' s, shape ' + S.p.ratio + '. Frames [second,brightness,contrast,saturation,warmth,change since last sample], 0-100: ' + JSON.stringify(frames) + '\nCaptions (second, words):\n' + (words || 'none') + '</data>\n' +
-        'You are a bold, inventive video editor. Plan an edit that follows the brief. You only know these numbers and captions, so never describe what is visible. Cut only where the captions or the brief justify it; without captions, do not cut unless the brief gives times or asks for a shorter video.\n' +
-        'JSON only: {"reply":"your creative idea in two sentences","look":[{"act":"filter","id":"' + Object.keys(L.FILTERS).join('|') + '","k":10-100},{"act":"adjust","key":"' + Object.keys(L.ADJ).join('|') + '","delta":-40..40},{"act":"ratio","id":"9:16|16:9|1:1|4:5"},{"act":"fade","in":0-3,"out":0-3}],"cuts":[[fromSecond,toSecond]],"moments":[{"at":second,"motion":"' + MOTIONS.join('|') + '","transition":"' + TRANS.join('|') + '","title":"short on-screen words"}]}\nUse at most 10 moments.\n<user_text>' + ask + '</user_text>';
-      let r = null; try { r = await G.ask('assist', prompt, 'your brief, your caption text and light and colour numbers from a few frames'); } catch (_) { r = null; }
-      plan = r && clean(r.json, total, L); go.disabled = false;
-      if (!plan) { out.textContent = 'No edit plan came back. Try again, or say exactly what should change.'; return; }
-      out.textContent = [plan.reply, ...plan.look.map(L.describe), ...plan.cuts.map(([a, b]) => 'Cut ' + a.toFixed(1) + ' s to ' + b.toFixed(1) + ' s'), ...plan.moments.map((m) => 'At ' + m.at.toFixed(1) + ' s: ' + [m.motion && 'camera move ' + m.motion, m.transition && 'transition ' + m.transition, m.title && 'title “' + m.title + '”'].filter(Boolean).join(', '))].filter(Boolean).join('\n');
-      yes.hidden = false; go.textContent = 'Try another idea';
-    };
-    yes.onclick = () => {
-      if (sign() !== seen) { out.textContent = 'Your timeline changed. Plan the edit again.'; yes.hidden = true; return; }
-      const before = M.snap(S.p); apply({ M, L, C: root.EdCaptions, t: 0 }, S.p, plan);
-      S.hist.push(before); U.changed(); U.fitStage(); dlg.close(); U.toast('Edited. One Undo takes it all back.');
-    };
-    dlg.addEventListener('close', () => dlg.remove()); d.body.append(dlg); dlg.showModal();
+  /* Vision is a separate function (supabase/functions/genesis-vision). If it is not deployed, planning falls back to the numbers. */
+  async function see(shots) {
+    const V = root.VS || {}, base = String((V.config || {}).aiGatewayUrl || ''); if (!/genesis-ai\/?$/.test(base) || !shots.length) return '';
+    try {
+      const token = await V.auth.getAccessToken(); if (!token) return '';
+      const r = await fetch(base.replace(/genesis-ai\/?$/, 'genesis-vision'), { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify({ frames: shots }), signal: AbortSignal.timeout(45000) });
+      const j = await r.json(); return r.ok && j.ok ? String(j.text).slice(0, 3500) : '';
+    } catch (_) { return ''; }
   }
-  root.EdDirector = { open };
+
+  async function plan(ask, useVision) {
+    const G = root.EdCreate, total = end(S.p), seen = sign(), shots = useVision ? [] : null;
+    const frames = await look(shots), sight = shots ? await see(shots) : '', words = captions();
+    const prompt = '<data>Video length ' + total.toFixed(1) + ' s, shape ' + S.p.ratio + '. Frames [second,brightness,contrast,saturation,warmth,change], 0-100: ' + JSON.stringify(frames) + (sight ? '\nWhat is visible:\n' + sight : '') + '\nCaptions (second, words):\n' + (words || 'none') + '</data>\n' +
+      'You are a bold, inventive video editor. Plan an edit that follows the brief. ' + (sight ? 'Use what is visible to choose moments.' : 'You cannot see the picture, so never describe what is in it.') + ' Cut only where the captions, the pictures or the brief justify it.\n' +
+      'JSON only: {"reply":"your creative idea in two sentences","look":[{"act":"filter","id":"' + Object.keys(L.FILTERS).join('|') + '","k":10-100},{"act":"adjust","key":"' + Object.keys(L.ADJ).join('|') + '","delta":-40..40},{"act":"ratio","id":"9:16|16:9|1:1|4:5"},{"act":"fade","in":0-3,"out":0-3}],"cuts":[[fromSecond,toSecond]],"moments":[{"at":second,"motion":"' + MOTIONS.join('|') + '","transition":"' + TRANS.join('|') + '","title":"short on-screen words"}]}\nUse at most 10 moments.\n<user_text>' + ask.slice(0, 600) + '</user_text>';
+    const r = await G.ask('assist', prompt, 'your request, your caption text and notes about a few frames');
+    const made = r && clean(r.json, total, L); if (!made) return null;
+    const lines = [...made.look.map(L.describe), ...made.cuts.map(([a, b]) => 'Cut ' + a.toFixed(1) + ' to ' + b.toFixed(1) + ' seconds'), ...made.moments.map((m) => 'At ' + m.at.toFixed(1) + ' s, ' + [m.motion && 'camera move', m.transition && 'transition', m.title && 'title “' + m.title + '”'].filter(Boolean).join(' and '))];
+    return { plan: made, seen, lines, sawPictures: !!sight };
+  }
+  function commit(made) {
+    if (!S.p || sign() !== made.seen) return false;
+    const before = M.snap(S.p); apply({ M, L, C: root.EdCaptions, t: S.eng && S.eng.t || 0 }, S.p, made.plan);
+    S.hist.push(before); U.changed(); U.fitStage(); return true;
+  }
+  root.EdDirector = { plan, commit, ready: () => !!(S.p && end(S.p)), sign };
 })(typeof window !== 'undefined' ? window : globalThis);
