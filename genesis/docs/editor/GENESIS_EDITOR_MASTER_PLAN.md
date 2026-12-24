@@ -1112,10 +1112,10 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 - [~] F609 🟡 Accounts
 - [~] F610 Cloud backup (opt-in media backup; not tried live or on a phone; see PROGRESS.md)
 - [~] F611 Sync across devices (manual Sync button; see PROGRESS.md)
-- [ ] F612 Shared team space
-- [ ] F613 Roles and permissions
+- [~] F612 Shared team space
+- [~] F613 Roles and permissions
 - [~] F614 Review link with timestamped comments
-- [ ] F617 Shared brand assets
+- [~] F617 Shared brand assets
 
 **Done when:** all 7 items meet the definition of done in Part 1
 

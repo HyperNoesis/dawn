@@ -521,3 +521,6 @@ All `[~]`: headless Chromium only, not a phone.
 - Still open in Phase 4: F043 cloud-drive import, F380/F390/F392/F393/F395 voice models, F437/F438 HDR and P3, F527 hair colour (no hair model in the app), F545 script to video with stock, F604/F605 publishing (platform approval), F612-F614/F617 teams and review links, F637 iOS, B34 pricing, gate 4.20 (real phone).
 ## 2026-12-24: F614 review links
 - review.html: owner uploads an exported video (50 MB limit) and shares a link; anyone with it watches and comments at a time. Run supabase/migrations/20261224_review_links.sql first. SQL not run against a database yet; page tested with a stand-in only. No link from the editor yet.
+
+## 2026-12-24: F612, F613, F617 teams; review links live
+- Migrations review_links and teams applied to the Supabase project; role rules checked with rolled-back SQL. team.html: invite link, owner/editor/viewer, shared brand files (20 MB each). Projects are not shared yet. Not tried with real accounts in a browser.

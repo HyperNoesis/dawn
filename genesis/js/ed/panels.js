@@ -769,6 +769,7 @@
     }
     btns.push(h('button', { class: 'btn', onclick: () => sendFrameToStudio() }, 'Use a frame in Studio'));
     if (navigator.canShare && navigator.canShare({ files: [new File([blob], name, { type: blob.type })] })) btns.push(h('button', { class: 'btn', onclick: () => navigator.share({ files: [new File([blob], name, { type: blob.type })], title: S.p.name }).catch(() => {}) }, I('share', 18), 'Share'));
+    btns.push(h('a', { class: 'btn', href: 'review.html', target: '_blank', rel: 'noopener' }, 'Get review link'));
     const credits = root.EdMusicLogic && root.EdMusicLogic.creditsForProject ? root.EdMusicLogic.creditsForProject(S.p) : '';
     const parts = [h('h3', null, 'Your video is ready'),
       h('p', { class: 'mut' }, (S.lastExport && S.lastExport.res ? S.lastExport.res + 'p · ' : '') + (blob.size / 1e6).toFixed(1) + ' MB'),

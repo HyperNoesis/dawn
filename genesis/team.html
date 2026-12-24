@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Teams · Genesis</title>
+<style>:root{color-scheme:light dark;font:16px/1.45 system-ui,sans-serif}body{max-width:640px;margin:0 auto;padding:16px}input,button,select{font:inherit;min-height:44px;border-radius:10px;border:1px solid #8886;padding:0 12px;margin:4px 6px 4px 0;max-width:100%;box-sizing:border-box}button{cursor:pointer;font-weight:650}section{border-top:1px solid #8884;padding:12px 0;overflow-wrap:anywhere}</style></head>
+<body><h1>Teams</h1><p id="msg" role="status">Loading…</p><main id="app"></main>
+<script src="js/config.js"></script><script src="js/supabase-loader.js"></script>
+<script>
+(async function () {
+  const $ = (id) => document.getElementById(id), say = (t) => { $('msg').textContent = t; };
+  const el = (tag, props, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids.filter(Boolean)); return n; };
+  const cfg = (window.VS && window.VS.config) || {};
+  if (!window.supabase) return say('Teams need online accounts, which are not set up here.');
+  const sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey), files = sb.storage.from('team');
+  const { data: s } = await sb.auth.getSession(), me = s && s.session && s.session.user;
+  if (!me) { say('Sign in, then open this page or your invite link again.'); $('app').append(el('a', { href: 'auth.html', textContent: 'Sign in' })); return; }
+  // Every change goes through here: show the database's own refusal, then redraw.
+  const act = async (p) => { const r = await p; if (r.error) say(r.error.message); else await draw(); };
+  const sure = (label, run) => el('button', { textContent: label, onclick: (e) => { if (e.target.textContent === label) e.target.textContent = 'Tap again to confirm'; else run(); } });
+  async function card(t, members) {
+    const mine = members.find((m) => m.user_id === me.id) || {}, owner = mine.role === 'owner', can = owner || mine.role === 'editor', link = location.origin + location.pathname + '?join=' + t.invite;
+    const box = el('section', {}, el('h2', { textContent: t.name }));
+    if (owner) box.append(el('button', { textContent: 'Copy invite link', onclick: () => navigator.clipboard.writeText(link).then(() => say('Invite copied. New people join as viewers.'), () => say(link)) }));
+    members.forEach((m) => {
+      const row = el('div', {}, el('span', { textContent: (m.label || 'Member') + ' · ' + m.role + ' ' }));
+      const where = (q) => q.eq('team_id', t.id).eq('user_id', m.user_id);
+      if (owner && m.user_id !== me.id) row.append(el('select', { ariaLabel: 'Role', onchange: (e) => act(where(sb.from('team_members').update({ role: e.target.value }))) }, ...['viewer', 'editor'].map((r) => el('option', { value: r, textContent: r, selected: r === m.role }))), sure('Remove', () => act(where(sb.from('team_members').delete()))));
+      box.append(row);
+    });
+    box.append(el('h3', { textContent: 'Brand files' }));
+    const list = await files.list(t.id);
+    (list.data || []).forEach((f) => {
+      const path = t.id + '/' + f.name;
+      box.append(el('div', {}, el('button', { textContent: f.name, onclick: async () => { const u = await files.createSignedUrl(path, 60, { download: true }); if (u.error) say(u.error.message); else location.href = u.data.signedUrl; } }), can ? sure('Delete', () => act(files.remove([path]))) : null));
+    });
+    if (can) box.append(el('input', { type: 'file', ariaLabel: 'Add a brand file', onchange: (e) => { const f = e.target.files[0]; if (!f) return; say('Uploading…'); act(files.upload(t.id + '/' + f.name.replace(/[^\w.\- ]+/g, '_'), f)); } }));
+    box.append(owner ? sure('Delete team', () => act(sb.from('teams').delete().eq('id', t.id))) : sure('Leave team', () => act(sb.from('team_members').delete().eq('team_id', t.id).eq('user_id', me.id))));
+    return box;
+  }
+  async function draw() {
+    const [t, m] = await Promise.all([sb.from('teams').select('*').order('created_at'), sb.from('team_members').select('*')]);
+    if (t.error || m.error) return say((t.error || m.error).message);
+    const name = el('input', { placeholder: 'New team name', maxLength: 60 });
+    const cards = await Promise.all(t.data.map((x) => card(x, m.data.filter((y) => y.team_id === x.id))));
+    $('app').replaceChildren(name, el('button', { textContent: 'Create team', onclick: () => name.value.trim() && act(sb.rpc('create_team', { team_name: name.value })) }), ...cards);
+    say('');
+  }
+  const code = new URLSearchParams(location.search).get('join');
+  if (code) { const r = await sb.rpc('join_team', { code }); history.replaceState(null, '', 'team.html'); await draw(); if (r.error) say(r.error.message); } else await draw();
+})().catch((e) => { document.getElementById('msg').textContent = e.message; });
+</script></body></html>
