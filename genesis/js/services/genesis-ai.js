@@ -46,12 +46,20 @@
     let r, j = null;
     try {
       r = await f(base + '/api/ai/complete', { method: 'POST', signal: ac.signal, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + t },
-        body: JSON.stringify({ task: o.task, prompt: o.prompt, messages: o.messages, system: o.system, json: !!o.json, tier: o.tier }) });
+        body: JSON.stringify({ task: o.task, prompt: o.prompt, messages: o.messages, system: o.system, json: !!o.json, tier: o.tier, prefer: o.prefer, image: o.image }) });
       try { j = await r.json(); } catch (_) { /* not json */ }
     } catch (e) { throw new AIError(o.signal && o.signal.aborted ? 'cancelled' : 'offline', o.signal && o.signal.aborted ? 'Cancelled.' : 'Could not reach AI. Check your connection.'); }
     finally { clearTimeout(timer); }
     if (!r.ok || !j || !j.ok) throw new AIError((j && j.code) || 'failed', (j && j.error) || 'AI did not answer. Try again.', { status: r.status });
     return { text: j.text, json: j.json, usage: j.usage, remainingToday: j.remainingToday, model: j.model, truncated: !!j.truncated };
+  }
+  /* One-use tokens for a live voice call. */
+  async function live(context) {
+    const base = gatewayUrl(), t = await token(); if (!t) throw new AIError('sign_in', 'Sign in to use AI tools.');
+    const r = await root.fetch(base + '/api/ai/live', { method: 'POST', signal: AbortSignal.timeout(25000), headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + t }, body: JSON.stringify({ context }) });
+    const j = await r.json().catch(() => null);
+    if (!r.ok || !j || !j.ok) throw new AIError((j && j.code) || 'failed', (j && j.error) || 'Live voice did not start.');
+    return j.sessions;
   }
 
   /* Anything typed or heard leaves the device only after a clear yes. `what` is one plain sentence naming what is sent. */
@@ -96,6 +104,6 @@
   const hasImageConsent = () => { try { return localStorage.getItem(IMG_CONSENT_KEY) === '1'; } catch (_) { return false; } };
   const setImageConsent = (on) => { try { if (on) localStorage.setItem(IMG_CONSENT_KEY, '1'); else localStorage.removeItem(IMG_CONSENT_KEY); } catch (_) { /* private mode */ } };
 
-  root.GenesisAI = { complete, available, check, gatewayUrl, imageGatewayUrl, hasConsent, setConsent, AIError, image, imageCheck, hasImageConsent, setImageConsent };
+  root.GenesisAI = { live, complete, available, check, gatewayUrl, imageGatewayUrl, hasConsent, setConsent, AIError, image, imageCheck, hasImageConsent, setImageConsent };
   if (typeof module !== 'undefined') module.exports = root.GenesisAI;
 })(typeof window !== 'undefined' ? window : globalThis);

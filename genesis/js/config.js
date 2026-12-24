@@ -37,7 +37,7 @@ window.VS.config = {
   // to deploy one (free options included). Leave empty and Live calling
   // stays visibly disabled rather than pretending to connect to nothing.
   signalingUrl: 'wss://genesis-signaling.onrender.com',
-  aiGatewayUrl: 'https://fjeutowxlscqgjcobqmd.supabase.co/functions/v1/genesis-ai',
+  aiGatewayUrl: 'https://fjeutowxlscqgjcobqmd.supabase.co/functions/v1/genesis-ai-v2',
   imageGatewayUrl: 'https://genesis-signaling.onrender.com',
   // Dedicated Genesis image service; populated after its Render web service is live.
   imageGatewayUrl: 'https://genesis-signaling.onrender.com',

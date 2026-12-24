@@ -85,12 +85,12 @@
   const captions = () => S.p.tracks.flatMap((t) => t.clips.filter((c) => c.cap && c.text)).sort((a, b) => a.start - b.start).map((c) => c.start.toFixed(1) + ' ' + c.text.str).join('\n').slice(0, 5000);
   const sign = () => S.p.id + JSON.stringify(main(S.p).clips.map((c) => [c.id, c.start, c.dur]));
 
-  /* Vision is a separate function (supabase/functions/genesis-vision). If it is not deployed, planning falls back to the numbers. */
+  /* Vision goes to the AI server's /api/ai/vision. If it fails, planning falls back to the numbers. */
   async function see(shots) {
-    const V = root.VS || {}, base = String((V.config || {}).aiGatewayUrl || ''); if (!/genesis-ai\/?$/.test(base) || !shots.length) return '';
+    const V = root.VS || {}, base = String((V.config || {}).aiGatewayUrl || ''); if (!base || !shots.length) return '';
     try {
       const token = await V.auth.getAccessToken(); if (!token) return '';
-      const r = await fetch(base.replace(/genesis-ai\/?$/, 'genesis-vision'), { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify({ frames: shots }), signal: AbortSignal.timeout(45000) });
+      const r = await fetch(base.replace(/\/+$/, '') + '/api/ai/vision', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify({ frames: shots }), signal: AbortSignal.timeout(45000) });
       const j = await r.json(); return r.ok && j.ok ? String(j.text).slice(0, 3500) : '';
     } catch (_) { return ''; }
   }

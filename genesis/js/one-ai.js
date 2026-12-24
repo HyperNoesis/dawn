@@ -1,10 +1,12 @@
-/* Genesis AI: one assistant, one conversation design, on every screen. In the editor it also edits (plan, Apply, one Undo). */
+/* Genesis AI: one assistant on every screen: chat with history, photos, spoken replies and live voice. In the editor it also edits (plan, Apply, one Undo). */
 (function (root) {
   'use strict';
   const d = root.document; if (!d || root.GenesisAssistant) return;
   const page = (root.location.pathname.split('/').pop() || 'home').replace('.html', ''), inEditor = page === 'editor-pro';
   const PENDING = 'genesis.agent.pending.v1', VISION = 'genesis.ai.vision.v1', LOGO = 'assets/genesis-logo-atelier.png';
-  const SYSTEM = 'You are Genesis AI, the one assistant inside Genesis, an app to record, edit, call and share video. Write anything asked for (scripts, hooks, titles, captions, hashtags, bios, emails, translations, agendas) and answer questions. Reply in the person’s language, including Nigerian Pidgin. Lead with the result. Plain, specific, no hype, no invented facts or app features. Keep it under 180 words unless asked. You can only edit videos inside the Editor.';
+  const SYSTEM = 'You are Genesis, the assistant in an app to record, edit, call and share video. You are good company and very capable: chat about anything, answer questions, look at photos, write scripts, captions, messages and translations. Talk like a warm, sharp person. When someone greets you or makes small talk, just answer in kind in one or two sentences: do not steer them to work, offer a task list or describe the app. Match their language, including natural Nigerian Pidgin, and their length. For real requests, give the finished result first. Plain words, no hype, no invented facts or app features; say when you are not sure. Use short paragraphs, and lists only when they help. You can only edit videos inside the Editor.';
+  const CHATS = 'genesis.ai.chats.v1', MODE = 'genesis.ai.mode.v1';
+  const store = (k, v) => { try { if (v === undefined) return root.localStorage.getItem(k); root.localStorage.setItem(k, v); } catch (_) { /* private mode or full */ } return null; };
   const IDEAS = {
     'editor-pro': ['Edit this like a viral short', 'Add captions', 'Make it warm and cinematic'],
     studio: ['Write my teleprompter script', 'Give me three opening lines', 'Plan my shots'],
@@ -21,76 +23,200 @@
     if (!vs().auth) { await load('js/supabase-loader.js'); await load('js/auth.js'); }
     if (!root.GenesisAI) await load('js/services/genesis-ai.js');
   }
+  const voiceReady = root.GenesisVoice ? Promise.resolve() : load('js/ai-voice.js').catch(() => {});
 
   d.head.append(el('style', { textContent: `
-.ga{box-sizing:border-box;display:flex;flex-direction:column;color:#EEF1FA;font:16px/1.5 system-ui;background:radial-gradient(120% 60% at 50% 0,#17295C,#0A1022 62%)}
-dialog.ga{width:min(100vw,560px);max-width:100vw;height:92dvh;max-height:92dvh;margin:auto auto 0;padding:0;border:0;border-radius:28px 28px 0 0}
-dialog.ga:not([open]){display:none}dialog.ga::backdrop{background:#050812b3;backdrop-filter:blur(6px)}
-div.ga{height:calc(76dvh - 104px);border-radius:22px;overflow:hidden}div.ga .ga-top{justify-content:flex-end;padding:2px 8px}div.ga .ga-top img,div.ga .ga-top b{display:none}div.ga .ga-hello{font-size:24px}div.ga form{margin-bottom:8px}html body #sheet#sheet:has(.ga){height:76dvh!important;max-height:76dvh!important}
-.ga-top{display:flex;align-items:center;gap:10px;padding:14px 18px}.ga-top img{width:24px;height:24px}.ga-top b{flex:1;font-size:16px}
-.ga-thread{flex:1;overflow:auto;padding:4px 18px 12px;display:flex;flex-direction:column;gap:14px}
-.ga-hello{margin:auto 0 12px;font:400 30px/1.2 Georgia,serif}
-.ga button{font:500 14px system-ui;min-height:44px;cursor:pointer;color:inherit;background:none;border:0}
-.ga .idea{align-self:flex-start;padding:0 16px;border-radius:22px;background:#ffffff0f}
-.ga form .mic{background:#ffffff14;color:inherit}.ga form .mic.on{background:#C0392B}
-.ga .me{align-self:flex-end;max-width:85%;padding:10px 15px;border-radius:20px 20px 4px 20px;background:#2A4BC0}
-.ga .ai{white-space:pre-wrap;user-select:text}.ga .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;white-space:normal}
-.ga .acts button{padding:0 14px;border-radius:12px;background:#ffffff12}
-.ga button.gold{background:#E2B86B;color:#15120B;font-weight:700}
-.ga ul{margin:10px 0;padding:12px 14px;list-style:none;border-radius:16px;background:#ffffff0d;font-size:14px}
-.ga form{display:flex;gap:8px;align-items:flex-end;margin:0 12px calc(12px + env(safe-area-inset-bottom,0px));padding:6px 6px 6px 16px;border:1px solid #ffffff26;border-radius:28px;background:#0D1530}
-.ga form:focus-within{border-color:#E2B86B}.ga form textarea{flex:1;width:auto;border:0!important;box-shadow:none;outline:0;resize:none;background:none!important;color:inherit;font:16px/1.4 system-ui;padding:11px 0;max-height:110px}
-.ga form button{width:44px;border-radius:50%;background:#E2B86B;color:#15120B;font-size:20px}
+:is(.ga,#_){--gold:#E2B86B;--ink:#EEF1FA;--mut:#98A3C2;--line:#ffffff17;--card:#ffffff0c;position:relative;box-sizing:border-box;display:flex;flex-direction:column;overflow:hidden;color:var(--ink);font:15.5px/1.6 system-ui,-apple-system,Roboto,sans-serif;background:radial-gradient(90% 45% at 50% -5%,#1B327066,transparent 70%),#080C19}
+:is(.ga,#_) *{box-sizing:border-box}dialog.ga{width:min(100vw,640px);max-width:100vw;height:100dvh;max-height:100dvh;margin:auto;padding:0;border:0}
+@media(min-width:700px){dialog.ga{height:88dvh;border:1px solid var(--line);border-radius:24px}}
+dialog.ga:not([open]){display:none}dialog.ga::backdrop{background:#04060dcc;backdrop-filter:blur(8px)}
+div.ga{height:calc(76dvh - 104px);border-radius:20px}html body #sheet#sheet:has(:is(.ga,#_)){height:82dvh!important;max-height:82dvh!important}
+:is(.ga,#_) button{font:500 14px system-ui;cursor:pointer;color:inherit;background:none;border:0;box-shadow:none;margin:0;width:auto;min-width:44px;min-height:44px;border-radius:14px;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0}
+:is(.ga,#_) button:hover{background:var(--card)}:is(.ga,#_) svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ga-top{display:flex;align-items:center;gap:4px;padding:calc(8px + env(safe-area-inset-top,0px)) 8px 8px;border-bottom:1px solid var(--line)}
+.ga-title{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;min-width:0}.ga-title img{width:22px;height:22px}.ga-title b{font-size:15px;letter-spacing:.01em}
+:is(.ga,#_) .mode{min-height:30px;min-width:0;padding:0 11px;border-radius:99px;border:1px solid var(--line);font-size:12px;color:var(--mut)}
+.ga-thread{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:18px 16px 8px;display:flex;flex-direction:column;gap:18px}
+.ga-hello{margin:auto 0 0;text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px}.ga-hello img{width:54px;height:54px;filter:drop-shadow(0 0 24px #3E63E0)}
+.ga-hello h2{margin:0;font:600 25px/1.25 system-ui;letter-spacing:-.02em}.ga-hello p{margin:0;color:var(--mut);font-size:14px}
+.ga-ideas{margin-bottom:auto;display:flex;flex-wrap:wrap;justify-content:center;gap:8px}:is(.ga,#_) .ga-ideas button{padding:0 15px;border:1px solid var(--line);border-radius:99px;background:var(--card)}
+:is(.ga,#_) .me{align-self:flex-end;max-width:84%;padding:10px 15px;border-radius:20px 20px 6px 20px;background:#223B93;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text}
+:is(.ga,#_) .me img{display:block;max-width:100%;max-height:180px;border-radius:12px;margin-bottom:6px}
+:is(.ga,#_) .ai{user-select:text;overflow-wrap:anywhere}:is(.ga,#_) .ai p,:is(.ga,#_) .ai h4{margin:0 0 10px}:is(.ga,#_) .ai h4{font-size:16px}:is(.ga,#_) .ai ul,:is(.ga,#_) .ai ol{margin:0 0 10px;padding-left:22px}
+:is(.ga,#_) .ai pre{overflow:auto;padding:12px;border-radius:12px;background:#00000055;font-size:13px}:is(.ga,#_) .ai code{background:#ffffff14;border-radius:5px;padding:1px 4px;font-size:.9em}:is(.ga,#_) .ai pre code{background:none;padding:0}
+:is(.ga,#_) .acts{display:flex;flex-wrap:wrap;gap:2px;margin:2px 0 0 -10px;color:var(--mut)}:is(.ga,#_) .acts button{padding:0 10px;font-size:13px}:is(.ga,#_) .acts svg{width:17px;height:17px}
+:is(.ga,#_) button.gold{background:var(--gold);color:#15120B;font-weight:700;padding:0 16px}
+:is(.ga,#_) ul.plan{margin:10px 0;padding:12px 14px;list-style:none;border-radius:16px;border:1px solid var(--line);background:var(--card);font-size:14px}
+:is(.ga,#_) .dots{display:inline-flex;gap:5px;padding:8px 0}:is(.ga,#_) .dots i{width:7px;height:7px;border-radius:50%;background:var(--gold);animation:gadot 1s infinite ease-in-out}:is(.ga,#_) .dots i:nth-child(2){animation-delay:.15s}:is(.ga,#_) .dots i:nth-child(3){animation-delay:.3s}@keyframes gadot{50%{opacity:.25;transform:translateY(-3px)}}
+:is(.ga,#_) form{margin:0 10px calc(10px + env(safe-area-inset-bottom,0px));padding:6px;border:1px solid var(--line);border-radius:26px;background:#111830}:is(.ga,#_) form:focus-within{border-color:#E2B86B99}
+.ga-row{display:flex;gap:2px;align-items:flex-end}:is(.ga,#_) form textarea{flex:1;min-width:0;width:auto;border:0!important;box-shadow:none;outline:0;resize:none;background:none!important;color:inherit;font:16px/22px system-ui;height:44px;min-height:44px!important;margin:0;padding:11px 6px;max-height:130px}
+:is(.ga,#_) form textarea::placeholder{white-space:nowrap}
+:is(.ga,#_) form .go{border-radius:50%!important;background:var(--gold);color:#15120B}:is(.ga,#_) form .go:hover{background:#EFCB86}:is(.ga,#_) form .go:disabled{opacity:.45}
+:is(.ga,#_) form .shot{display:flex;align-items:center;gap:8px;padding:4px 6px;font-size:13px;color:var(--mut)}:is(.ga,#_) form .shot[hidden]{display:none}:is(.ga,#_) form .shot img{width:48px;height:48px;object-fit:cover;border-radius:10px}
+.ga-over{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;background:#080C19}
+.ga-list{flex:1;overflow:auto;padding:10px 12px}.ga-list .row{display:flex;align-items:center;border-bottom:1px solid var(--line)}:is(.ga,#_) .ga-list .row button.pick{flex:1;justify-content:flex-start;text-align:left;padding:10px 6px;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;display:block}
+.ga-call{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:24px;text-align:center}
+:is(.ga,#_) button.orb{width:168px;height:168px;border-radius:50%!important;background:radial-gradient(circle at 35% 30%,#9DB6FF,#2F55D4 45%,#0C1E66 75%);box-shadow:0 0 60px #3E63E099}
+.orb[data-mode=listen]{animation:gaorb 2.4s infinite ease-in-out}.orb[data-mode=speak]{animation:gaorb .8s infinite ease-in-out;box-shadow:0 0 70px #E2B86BAA!important}.orb[data-mode=think]{animation:gaorb 1.2s infinite linear;opacity:.7}@keyframes gaorb{50%{transform:scale(1.08)}}
+.ga-call .sub{max-height:30%;overflow:auto;color:var(--mut);font-size:15px}.ga-call .now{font-weight:600}
 .ga-fab{position:fixed;right:14px;bottom:calc(88px + env(safe-area-inset-bottom,0px));z-index:40;width:56px;height:56px;border-radius:50%;border:1px solid #E2B86B;background:#0F2F87;cursor:pointer}.ga-fab img{width:28px;height:28px}
-.ga button:focus-visible,.ga-fab:focus-visible{outline:3px solid #8FB0FF;outline-offset:2px}` }));
+:is(.ga,#_) button:focus-visible,.ga-fab:focus-visible{outline:3px solid #8FB0FF;outline-offset:2px}
+@media(prefers-reduced-motion:reduce){:is(.ga,#_) *{animation:none!important}}` }));
 
-  let target = null, busy = false, dlg = null;
-  const history = [];
+  const ICONS = { history: 'M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2', plus: 'M12 5v14M5 12h14', close: 'M6 6l12 12M18 6L6 18', photo: 'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15.5 9h.01', mic: 'M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5 11a7 7 0 0 0 14 0M12 18v3', wave: 'M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4', send: 'M12 19V5M6 11l6-6 6 6', sound: 'M4 9h4l5-4v14l-5-4H4zM17 9a4 4 0 0 1 0 6', copy: 'M9 9h11v11H9zM5 15H4V4h11v1', retry: 'M20 11a8 8 0 1 0-2 6M20 4v7h-7', trash: 'M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13' };
+  const svg = (name) => { const ns = 'http://www.w3.org/2000/svg', s = d.createElementNS(ns, 'svg'), p = d.createElementNS(ns, 'path'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); p.setAttribute('d', ICONS[name]); s.append(p); return s; };
+  const icon = (name, label, fn, cls, text) => { const b = el('button', { type: 'button', className: cls || '', onclick: fn }, svg(name), text ? el('span', { textContent: text }) : null); b.setAttribute('aria-label', label); b.title = label; return b; };
+
+  /* model text to safe DOM: headings, lists, bold, code. Never innerHTML. */
+  const inline = (host, t) => { t.split(/(\*\*[^*]+\*\*|`[^`]+`)/).forEach((x) => { if (/^\*\*[^*]+\*\*$/.test(x)) host.append(el('strong', { textContent: x.slice(2, -2) })); else if (/^`[^`]+`$/.test(x)) host.append(el('code', { textContent: x.slice(1, -1) })); else if (x) host.append(x); }); return host; };
+  function rich(text) {
+    const out = d.createDocumentFragment(); let list = null, code = null;
+    String(text).split('\n').forEach((line) => {
+      if (/^\s*```/.test(line)) { if (code) code = null; else { code = el('code'); out.append(el('pre', null, code)); list = null; } return; }
+      if (code) { code.textContent += line + '\n'; return; }
+      const li = /^\s*(?:([-*•])|\d+[.)])\s+(.*)$/.exec(line), hd = /^\s*#{1,4}\s+(.*)$/.exec(line);
+      if (li) { const tag = li[1] ? 'UL' : 'OL'; if (!list || list.tagName !== tag) { list = el(tag.toLowerCase()); out.append(list); } list.append(inline(el('li'), li[2])); return; }
+      list = null; if (hd) out.append(inline(el('h4'), hd[1])); else if (line.trim()) out.append(inline(el('p'), line));
+    });
+    return out;
+  }
+
+  /* past chats live on this phone only */
+  const readChats = () => { try { const j = JSON.parse(store(CHATS) || '[]'); return Array.isArray(j) ? j : []; } catch (_) { return []; } };
+  let chat = { id: Date.now(), msgs: [] };
+  const save = () => { if (!chat.msgs.length) return; chat.msgs = chat.msgs.slice(-60); store(CHATS, JSON.stringify([chat, ...readChats().filter((c) => c.id !== chat.id)].slice(0, 30))); };
+  const remember = (role, content) => { if (content) { chat.msgs.push({ role, content: String(content).slice(0, 4000) }); save(); } };
+
+  let target = null, busy = false, dlg = null, photo = '', call = null, box = null;
   d.addEventListener('focusin', (e) => { const t = e.target; if (t.matches && !t.closest('.ga') && t.matches('textarea,input:not([type]),input[type=text]') && !t.readOnly) target = t; });
 
   const thread = el('div', { className: 'ga-thread' });
   thread.setAttribute('role', 'log'); thread.setAttribute('aria-live', 'polite');
-  const hint = inEditor ? 'Tell me how to edit it' : 'Ask for anything';
-  const input = el('textarea', { rows: 1, maxLength: 2500, placeholder: hint });
+  const hint = inEditor ? 'Ask or edit' : 'Message';
+  const input = el('textarea', { rows: 1, maxLength: 4000, placeholder: hint });
   input.setAttribute('aria-label', 'Message Genesis AI');
-  const send = el('button', { type: 'submit', textContent: '↑' }); send.setAttribute('aria-label', 'Send');
-  /* voice: tap the mic, speak, it sends; a spoken question gets a spoken answer */
-  const Speech = root.SpeechRecognition || root.webkitSpeechRecognition, voice = root.speechSynthesis;
-  let ear = null, spoken = false;
-  const hush = () => { if (voice) voice.cancel(); };
-  const mic = Speech && el('button', { type: 'button', className: 'mic', textContent: '🎙', onclick: () => {
-    if (ear) { ear.stop(); return; }
-    if (busy) return;
-    hush(); ear = new Speech(); ear.lang = root.navigator.language || 'en-NG'; ear.interimResults = true;
-    let heard = '', failed = '';
-    ear.onresult = (e) => { heard = Array.from(e.results, (r) => r[0].transcript).join(''); input.value = heard; };
-    ear.onerror = (e) => { failed = e.error; };
-    ear.onend = () => {
-      ear = null; mic.classList.remove('on'); input.placeholder = hint;
-      if (failed && failed !== 'aborted') add('ai', failed === 'not-allowed' ? 'Allow the microphone for Genesis, then tap it again.' : 'I did not catch that. Tap the mic and try again, or type it.');
-      else if (heard.trim()) { spoken = true; ask(heard); }
-    };
-    mic.classList.add('on'); input.value = ''; input.placeholder = 'Listening…';
-    try { ear.start(); } catch (_) { ear = null; mic.classList.remove('on'); input.placeholder = hint; }
+  const grow = () => { input.style.height = 'auto'; input.style.height = Math.min(130, input.scrollHeight) + 'px'; };
+  input.oninput = grow;
+
+  /* a photo to look at: shrunk on the phone to 1024 px before it is sent */
+  const shot = el('div', { className: 'shot', hidden: true });
+  const dropPhoto = () => { photo = ''; shot.hidden = true; shot.textContent = ''; file.value = ''; };
+  const file = el('input', { type: 'file', accept: 'image/*', hidden: true, onchange: async () => {
+    const f = file.files[0]; if (!f) return;
+    try {
+      const bmp = await root.createImageBitmap(f), k = Math.min(1, 1024 / Math.max(bmp.width, bmp.height)), cv = el('canvas', { width: Math.round(bmp.width * k), height: Math.round(bmp.height * k) });
+      cv.getContext('2d').drawImage(bmp, 0, 0, cv.width, cv.height); const url = cv.toDataURL('image/jpeg', 0.8); photo = url.split(',')[1];
+      shot.textContent = ''; shot.append(el('img', { src: url, alt: 'Attached photo' }), el('span', { textContent: 'Sent to Google Gemini with your message' }), icon('close', 'Remove photo', dropPhoto)); shot.hidden = false; input.focus();
+    } catch (_) { dropPhoto(); add('ai', 'I could not open that picture. Try a JPG or PNG.'); }
   } });
-  if (mic) mic.setAttribute('aria-label', 'Speak to Genesis AI');
-  const say = (text) => { if (!voice || !text) return; hush(); const u = new root.SpeechSynthesisUtterance(text.slice(0, 600)); u.lang = root.navigator.language || 'en-NG'; voice.speak(u); };
-  const form = el('form', { onsubmit: (e) => { e.preventDefault(); spoken = false; hush(); ask(input.value); } }, input, mic, send);
+
+  /* dictation: fills the box, you check it and send */
+  const Speech = root.SpeechRecognition || root.webkitSpeechRecognition;
+  let ear = null;
+  const mic = Speech && icon('mic', 'Dictate', () => {
+    if (ear) { ear.stop(); return; }
+    ear = new Speech(); ear.lang = root.navigator.language || 'en-NG'; ear.interimResults = true;
+    ear.onresult = (e) => { input.value = Array.from(e.results, (r) => r[0].transcript).join(''); grow(); };
+    ear.onerror = (e) => { if (e.error === 'not-allowed') add('ai', 'Allow the microphone for Genesis, then tap it again.'); };
+    ear.onend = () => { ear = null; input.placeholder = hint; };
+    input.placeholder = 'Listening…';
+    try { ear.start(); } catch (_) { ear = null; input.placeholder = hint; }
+  });
+  const send = icon('send', 'Send', null, 'go'); send.type = 'submit';
+  const form = el('form', { onsubmit: (e) => { e.preventDefault(); ask(input.value); } }, shot, file, el('div', { className: 'ga-row' }, icon('photo', 'Add a photo', () => file.click()), input, mic, icon('wave', 'Live voice chat', () => startCall()), send));
   input.onkeydown = (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); form.requestSubmit(); } };
   const scroll = () => { thread.scrollTop = thread.scrollHeight; };
-  const add = (cls, text) => { const m = el('div', { className: cls, textContent: text }); thread.append(m); scroll(); return m; };
-  const acts = (m, ...b) => { m.append(el('div', { className: 'acts' }, ...b)); scroll(); };
-  function welcome() {
-    thread.textContent = ''; history.length = 0;
-    thread.append(el('div', { className: 'ga-hello', textContent: inEditor ? 'How should this feel?' : 'What are we making?' }), ...IDEAS.map((t) => btn(t, () => ask(t), 'idea')));
+  const add = (cls, text) => { const m = el('div', { className: cls }); if (cls === 'ai') m.append(rich(text)); else m.textContent = text; thread.append(m); scroll(); return m; };
+  const acts = (m, ...b) => { m.append(el('div', { className: 'acts' }, ...b.filter(Boolean))); scroll(); };
+  const clearHello = () => thread.querySelectorAll('.ga-hello,.ga-ideas').forEach((x) => x.remove());
+
+  function replyActions(m, text) {
+    const copy = icon('copy', 'Copy', async () => { try { await root.navigator.clipboard.writeText(text); copy.lastChild.textContent = 'Copied'; } catch (_) { copy.lastChild.textContent = 'Hold the text to copy'; } }, '', 'Copy');
+    let talking = false;
+    const hear = icon('sound', 'Hear this reply', async () => {
+      await voiceReady; const V = root.GenesisVoice; if (!V || !V.canSpeak) { hear.lastChild.textContent = 'No voice on this phone'; return; }
+      if (talking) { talking = false; V.hush(); hear.lastChild.textContent = 'Listen'; return; }
+      talking = true; hear.lastChild.textContent = 'Stop'; V.speak(text, () => { talking = false; hear.lastChild.textContent = 'Listen'; });
+    }, '', 'Listen');
+    const put = target && target.isConnected ? target : d.getElementById('prompterScript');
+    const use = put && el('button', { type: 'button', textContent: put.id === 'prompterScript' ? 'Use in teleprompter' : 'Put in text box', onclick: () => { put.value = put.maxLength > 0 ? text.slice(0, put.maxLength) : text; put.dispatchEvent(new Event('input', { bubbles: true })); if (dlg) dlg.close(); } });
+    const again = icon('retry', 'Try again', () => { if (busy) return; const last = chat.msgs.map((x) => x.role).lastIndexOf('user'); if (last < 0) return; const q = chat.msgs[last].content; chat.msgs.length = last; show(); ask(q); }, '', 'Retry');
+    acts(m, hear, copy, again, use);
   }
-  const head = (close) => el('div', { className: 'ga-top' }, el('img', { src: LOGO, alt: '' }), el('b', { textContent: 'Genesis' }), btn('New chat', () => { if (!busy) welcome(); }), close);
+
+  function show() {
+    thread.textContent = '';
+    if (!chat.msgs.length) {
+      const h = new Date().getHours();
+      thread.append(el('div', { className: 'ga-hello' }, el('img', { src: LOGO, alt: '' }), el('h2', { textContent: h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening' }), el('p', { textContent: 'Chat, share a photo, or talk to me live.' })), el('div', { className: 'ga-ideas' }, ...IDEAS.map((t) => btn(t, () => ask(t)))));
+      return;
+    }
+    chat.msgs.forEach((x) => { const m = add(x.role === 'user' ? 'me' : 'ai', x.content); if (x.role === 'assistant') replyActions(m, x.content); });
+    scroll();
+  }
+  function newChat() { if (busy) return; endCall(); closeOver(); chat = { id: Date.now(), msgs: [] }; dropPhoto(); show(); }
+
+  const closeOver = () => d.querySelectorAll('.ga-over').forEach((x) => x.remove());
+  const over = (title, back, ...body) => { closeOver(); const o = el('div', { className: 'ga-over' }, el('div', { className: 'ga-top' }, el('div', { className: 'ga-title' }, el('b', { textContent: title })), icon('close', 'Back to chat', back)), ...body); box.append(o); return o; };
+  function historyView() {
+    if (busy) return;
+    const list = el('div', { className: 'ga-list' }), chats = readChats();
+    if (!chats.length) list.append(el('p', { textContent: 'No past chats yet.' }));
+    chats.forEach((c) => {
+      const first = (c.msgs.find((x) => x.role === 'user') || c.msgs[0] || {}).content || 'Chat';
+      const row = el('div', { className: 'row' }, btn(first.slice(0, 80), () => { chat = c; closeOver(); show(); }, 'pick'), icon('trash', 'Delete chat', () => { store(CHATS, JSON.stringify(readChats().filter((x) => x.id !== c.id))); if (chat.id === c.id) newChat(); row.remove(); }));
+      list.append(row);
+    });
+    over('Past chats', closeOver, list);
+  }
+
+  /* what the model is sent: the recent turns, newest kept, within the size limit */
+  function context() {
+    const out = []; let n = 0;
+    for (let i = chat.msgs.length - 1; i >= 0 && out.length < 14; i--) { n += chat.msgs[i].content.length; if (n > 13000 && out.length) break; out.unshift(chat.msgs[i]); }
+    while (out.length > 1 && out[0].role !== 'user') out.shift();
+    return out;
+  }
+  async function complete(extra, image) {
+    await ready();
+    const messages = context().map((x) => ({ role: x.role, content: x.content }));
+    if (extra) messages[messages.length - 1].content += extra;
+    const r = await root.GenesisAI.complete({ task: 'app-assist', system: SYSTEM, messages, image: image || undefined, prefer: store(MODE) === 'fast' ? 'fast' : 'auto' });
+    return r.text;
+  }
+
+  function endCall() { if (call) call.stop(); call = null; }
+  async function startCall() {
+    if (busy || call) return;
+    await voiceReady; await ready(); if (!root.GenesisVoice) { add('ai', 'Voice did not load. Check your connection.'); return; }
+    if (ear) ear.abort(); root.GenesisVoice.hush();
+    const orb = el('button', { type: 'button', className: 'orb', onclick: () => { if (call) call.tap(); } }); orb.setAttribute('aria-label', 'Interrupt or talk');
+    const now = el('div', { className: 'now' }), sub = el('div', { className: 'sub' }); now.setAttribute('aria-live', 'polite');
+    const done = () => { endCall(); closeOver(); show(); };
+    over('Live voice', done, el('div', { className: 'ga-call' }, orb, now, sub, btn('End call', done, 'gold')));
+    await root.GenesisVoice.start({
+      started: (h) => { call = h; },
+      state: (t, mode) => { now.textContent = t; orb.dataset.mode = mode; },
+      heard: (t) => { sub.textContent = t; }, said: (t) => { sub.textContent = t; },
+      turn: (u, a) => { remember('user', u); remember('assistant', a); },
+      end: done,
+      token: () => root.GenesisAI.live('Recent text chat, for context:\n' + context().slice(-6).map((x) => x.role + ': ' + x.content.slice(0, 300)).join('\n')),
+      reply: async (q) => { remember('user', q); const a = await complete(''); remember('assistant', a); return a; }
+    });
+  }
+
+  function shell(close) {
+    const mode = btn('', () => { store(MODE, store(MODE) === 'fast' ? 'smart' : 'fast'); paint(); }, 'mode');
+    const paint = () => { const fast = store(MODE) === 'fast'; mode.textContent = fast ? 'Fast' : 'Smart'; mode.setAttribute('aria-label', 'Answer style: ' + mode.textContent + '. Tap to change.'); };
+    paint();
+    return el('div', { className: 'ga-top' }, icon('history', 'Past chats', historyView), el('div', { className: 'ga-title' }, el('img', { src: LOGO, alt: '' }), el('b', { textContent: 'Genesis' }), mode), icon('plus', 'New chat', newChat), close);
+  }
 
   /* ---- editor requests: instant ones run on the phone, everything creative goes to the Director ---- */
   const EDIT = /\b(edit|cut|trim|viral|cinematic|transition|zoom|title|vibe|hype|trailer|montage|pace|colou?r|brighter|darker|warmer|look like|feel)\b/i;
   function offer(m, made) {
     m.textContent = (made.plan.reply || 'Here is my plan. Nothing changes until you apply it.');
-    m.append(el('ul', null, ...made.lines.map((t) => el('li', { textContent: t }))));
+    m.append(el('ul', { className: 'plan' }, ...made.lines.map((t) => el('li', { textContent: t }))));
     const yes = btn('Apply edit', () => { yes.disabled = true; if (root.EdDirector.commit(made)) { yes.textContent = 'Applied'; root.EdUI.toast('Edited. One Undo takes it back.'); } else yes.textContent = 'Timeline changed, ask me again'; }, 'gold');
     acts(m, yes);
   }
@@ -108,7 +234,7 @@ div.ga{height:calc(76dvh - 104px);border-radius:22px;overflow:hidden}div.ga .ga-
       if (p.route === 'image' && root.EdAIImage) root.EdAIImage.open({ prompt: L.imageIdea(q) }); else { root.EdCreate.ST.view = p.route; U.openTool('genai'); }
       m.textContent = 'Opened it for you.'; return true;
     }
-    if (!steps.length && !EDIT.test(q)) return false;
+    if (!steps.length && (!EDIT.test(q) || /^\s*(hi|hello|hey|yo|good (morning|afternoon|evening)|how|what|why|who|when|where|is|are|do|does|did|tell|explain|write)\b/i.test(q))) return false;
     if (!D.ready()) { m.textContent = 'Add a video to the timeline first, then tell me how it should feel.'; return true; }
     if (steps.length && q.split(/\s+/).length < 9 && !/viral|cinematic|hype|trailer|montage/i.test(q)) { offer(m, { plan: { reply: '', look: steps, cuts: [], moments: [] }, seen: D.sign(), lines: steps.map(L.describe) }); return true; }
     const vision = await visionChoice(m); m.textContent = vision ? 'Watching your frames…' : 'Planning your edit…';
@@ -120,45 +246,48 @@ div.ga{height:calc(76dvh - 104px);border-radius:22px;overflow:hidden}div.ga .ga-
   }
 
   async function ask(raw) {
-    const q = String(raw || '').trim(); if (!q || busy) return;
-    busy = true; send.disabled = true; input.value = '';
-    thread.querySelectorAll('.ga-hello,.idea').forEach((x) => x.remove());
-    add('me', q); const m = add('ai', 'Working on it…');
+    const image = photo, q = String(raw || '').trim() || (image ? 'What do you see in this photo?' : ''); if (!q || busy) return;
+    busy = true; send.disabled = true; input.value = ''; grow(); closeOver(); clearHello();
+    const mine = add('me', q); if (image) mine.prepend(el('img', { src: 'data:image/jpeg;base64,' + image, alt: 'Your photo' })); dropPhoto();
+    remember('user', q);
+    const m = add('ai', ''); m.append(el('span', { className: 'dots' }, el('i'), el('i'), el('i'))); scroll();
     try {
-      if (!inEditor && /\b(edit (my|this|the) video|cut (my|the)|add captions|make it vertical|remove (the )?ums)\b/i.test(q)) {
+      if (!image && !inEditor && /\b(edit (my|this|the) video|cut (my|the)|add captions|make it vertical|remove (the )?ums)\b/i.test(q)) {
         m.textContent = 'I do that in the Editor.';
-        acts(m, btn('Open the Editor', () => { try { root.localStorage.setItem(PENDING, JSON.stringify({ t: q.slice(0, 400), at: Date.now() })); } catch (_) { /* private mode */ } root.location.href = 'editor-pro.html'; }, 'gold'));
-      } else if (!(await editorTry(q, m))) {
-        await ready();
+        acts(m, btn('Open the Editor', () => { store(PENDING, JSON.stringify({ t: q.slice(0, 400), at: Date.now() })); root.location.href = 'editor-pro.html'; }, 'gold'));
+        remember('assistant', m.firstChild.textContent);
+      } else if (!image && (await editorTry(q, m))) {
+        remember('assistant', m.firstChild && m.firstChild.textContent);
+      } else {
         const field = target && target.isConnected && target.value && /\b(this|rewrite|fix|shorten|translate)\b/i.test(q) ? '\n\nText:\n' + target.value.slice(0, 2000) : '';
-        history.push({ role: 'user', content: q + field });
-        const messages = history.slice(-5);
-        while (messages.length > 1 && messages.reduce((n, x) => n + x.content.length, 0) > 5800) messages.splice(0, 2);
-        let r; try { r = await root.GenesisAI.complete({ task: 'app-assist', system: SYSTEM, messages }); } catch (e) { history.pop(); throw e; }
-        history.push({ role: 'assistant', content: r.text.slice(0, 2500) });
-        m.textContent = r.text;
-        const put = target && target.isConnected ? target : d.getElementById('prompterScript');
-        const copy = btn('Copy', async () => { try { await navigator.clipboard.writeText(r.text); copy.textContent = 'Copied'; } catch (_) { copy.textContent = 'Hold the text to copy'; } });
-        acts(m, put && btn(put.id === 'prompterScript' ? 'Use in teleprompter' : 'Put in text box', () => { put.value = put.maxLength > 0 ? r.text.slice(0, put.maxLength) : r.text; put.dispatchEvent(new Event('input', { bubbles: true })); if (dlg) dlg.close(); }, 'gold'), copy);
+        const text = await complete(field, image);
+        remember('assistant', text); m.textContent = ''; m.append(rich(text)); replyActions(m, text);
+        thread.scrollTop = m.offsetTop - thread.offsetTop - 60;
       }
-    } catch (e) { m.textContent = (e && e.message) || 'That did not work. Check your connection and try again.'; }
-    busy = false; send.disabled = false; scroll();
-    if (spoken) { spoken = false; say(m.firstChild && m.firstChild.textContent); }
+    } catch (e) {
+      m.textContent = (e && e.message) || 'That did not work. Check your connection and try again.';
+      if (chat.msgs.length && chat.msgs[chat.msgs.length - 1].role === 'user') chat.msgs.pop();
+      acts(m, icon('retry', 'Try again', () => { m.previousSibling.remove(); m.remove(); ask(q); }, '', 'Retry'));
+    }
+    busy = false; send.disabled = false;
   }
 
+  function leave() { if (ear) ear.abort(); endCall(); closeOver(); if (root.GenesisVoice) root.GenesisVoice.hush(); }
   function open() {
-    if (!dlg) { dlg = el('dialog', { className: 'ga' }, head(btn('Close', () => dlg.close())), thread, form); dlg.addEventListener('close', () => { if (ear) ear.abort(); hush(); }); dlg.setAttribute('aria-label', 'Genesis AI'); d.body.append(dlg); }
-    if (!thread.childElementCount) welcome();
+    if (!dlg) { dlg = box = el('dialog', { className: 'ga' }); dlg.append(shell(icon('close', 'Close', () => dlg.close())), thread, form); dlg.addEventListener('close', leave); dlg.setAttribute('aria-label', 'Genesis AI'); d.body.append(dlg); }
+    box = dlg;
+    if (!thread.childElementCount) show();
     if (!dlg.open) { dlg.showModal(); dlg.tabIndex = -1; dlg.focus(); }
   }
+  d.addEventListener('visibilitychange', () => { if (d.hidden) leave(); });
   root.GenesisAssistant = { open, ask };
 
   /* every older "Genesis AI" button on the page now opens this one */
   d.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('[data-open-ai]')) { e.preventDefault(); e.stopImmediatePropagation(); open(); } }, true);
 
   if (inEditor && root.EdUI && root.EdUI.PANELS.agent) {
-    const box = el('div', { className: 'ga' }, head(), thread, form);
-    root.EdUI.PANELS.agent.build = (body) => { if (!thread.childElementCount) welcome(); body.append(box); const fit = () => { const top = box.getBoundingClientRect().top; if (top > 0) box.style.height = Math.max(260, root.innerHeight - top - 8) + "px"; scroll(); }; root.requestAnimationFrame(fit); root.setTimeout(fit, 400); };
+    const panel = el('div', { className: 'ga' }, shell(), thread, form);
+    root.EdUI.PANELS.agent.build = (body) => { box = panel; if (!thread.childElementCount) show(); body.append(panel); const fit = () => { const top = panel.getBoundingClientRect().top; if (top > 0) panel.style.height = Math.max(260, root.innerHeight - top - 8) + "px"; scroll(); }; root.requestAnimationFrame(fit); root.setTimeout(fit, 400); };
     /* a request typed on the home screen runs once a project is open */
     let wish = ''; try { const j = JSON.parse(root.localStorage.getItem(PENDING) || 'null'); if (j && Date.now() - j.at < 1800000) wish = j.t; root.localStorage.removeItem(PENDING); } catch (_) { /* private mode */ }
     if (wish) { const t = setInterval(() => { if (root.EdUI.S.p) { clearInterval(t); root.EdUI.openTool('agent'); ask(wish); } }, 700); }
