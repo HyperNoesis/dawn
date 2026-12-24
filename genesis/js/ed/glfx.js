@@ -52,6 +52,9 @@ float edge(vec2 u,float k){vec2 p=max(vec2(k*.0022/R,k*.0022),1./res);float tl=L
     ['sepiaglow', 'Sepia Glow', 'Colour', null, null, `vec4 fx(vec2 uv){vec4 o=S(uv);float l=L(o.rgb);vec3 c=vec3(l)*vec3(1.15,.95,.72)+.04;return MX(o,vec4(c,o.a));}`],
 
     /* ---- Stylize ---- */
+    ['restore', 'Restore Old Video', 'Enhance', ['Clean', 0, 2, 1], ['Colour', 0, 1, 0.5], `vec4 fx(vec2 uv){vec4 o=S(uv);vec2 p=1./res;vec3 n=S(uv+vec2(p.x,0.)).rgb,s=S(uv-vec2(p.x,0.)).rgb,e=S(uv+vec2(0.,p.y)).rgb,w=S(uv-vec2(0.,p.y)).rgb;vec3 avg=(n+s+e+w)*.25;vec3 c=mix(o.rgb,avg,.6*A*(1.-smoothstep(.02,.16,length(o.rgb-avg))));c+=(c-avg)*.7;c=(c-.5)*1.12+.5;float l=L(c);c=mix(vec3(l),c,1.+B*.6);return MX(o,vec4(clamp(c,0.,1.),o.a));}`],
+    ['tinted', 'Tint Black and White', 'Enhance', ['Warmth', 0, 1, 0.6], null, `vec4 fx(vec2 uv){vec4 o=S(uv);float l=L(o.rgb);vec3 lo=mix(vec3(.08,.1,.18),vec3(.16,.08,.05),A),hi=mix(vec3(.9,.95,1.),vec3(1.,.9,.74),A),mid=mix(vec3(.42,.5,.55),vec3(.66,.47,.34),A);vec3 c=l<.5?mix(lo,mid,l*2.):mix(mid,hi,l*2.-1.);return MX(o,vec4(c,o.a));}`],
+    ['shape', 'Body Width', 'Enhance', ['Width', -1, 1, 0.3], ['Area', 0.15, 0.6, 0.3], `vec4 fx(vec2 uv){float d=uv.x-.5;float k=1.-smoothstep(0.,B,abs(d));return S(vec2(.5+d*(1.+A*I*.35*k),uv.y));}`],
     ['halftone', 'Halftone', 'Stylize', ['Dots', 20, 120, 60], ['Colour', 0, 1, 0.7], `vec4 fx(vec2 uv){vec4 o=S(uv);vec2 g=vec2(R,1.)*A;vec2 p=uv*g;vec2 c=floor(p)+.5;vec3 col=S(c/g).rgb;float l=L(col);float d=length(p-c);float m=smoothstep(sqrt(1.-l)*.72,sqrt(1.-l)*.72-.15,d);vec3 ink=mix(vec3(0.),col*.9,B);return MX(o,vec4(mix(vec3(.96),ink,m),1.));}`],
     ['comic', 'Comic', 'Stylize', ['Levels', 2, 8, 4], ['Outline', 0, 1.5, 1], `vec4 fx(vec2 uv){vec4 o=S(uv);vec3 c=floor(o.rgb*A+.5)/A*1.1;float e=edge(uv,1.5);c=mix(c,vec3(0.),smoothstep(.25,.7,e)*B);return MX(o,vec4(c,o.a));}`],
     ['sketch', 'Pencil Sketch', 'Stylize', ['Line weight', 0.3, 3, 1.2], ['Colour', 0, 1, 0.25], `vec4 fx(vec2 uv){vec4 o=S(uv);float e=edge(uv,A*1.4);vec3 paper=vec3(.97,.95,.9);vec3 c=paper*(1.-smoothstep(.05,.6,e));c=mix(c,c*o.rgb*1.35,B);return MX(o,vec4(c,o.a));}`],
@@ -179,6 +182,13 @@ float edge(vec2 u,float k){vec2 p=max(vec2(k*.0022/R,k*.0022),1./res);float tl=L
     M.FX_PARAMS[id] = ps;
   });
   M.FX.forEach((f) => { f.cat = f.cat || 'Classic'; });
+  /* F470: add a checked community effect (see s70-logic.checkPack). False when it does not compile. */
+  function add(e) {
+    const id = FXID(e[0]); byId.set(e[0], e); programs.delete(e[0]);
+    if (init() && !compile(e[0])) { byId.delete(e[0]); programs.delete(e[0]); failed.delete(e[0]); return false; }
+    if (!M.FX.some((f) => f.id === id)) M.FX.push({ id, n: e[1], cat: e[2] });
+    M.FX_PARAMS[id] = []; return true;
+  }
   const defs = {}; E.forEach((e) => { defs[FXID(e[0])] = e; });
-  root.EdGLFx = { draw: (x, src, id, o, w, h) => draw(x, src, String(id).slice(3), o, w, h), has: (id) => typeof id === 'string' && id.startsWith('gx.') && byId.has(id.slice(3)), ids: () => E.map((e) => FXID(e[0])), cats: () => Array.from(new Set(E.map((e) => e[2]))), compile: (id) => { if (!init()) return null; return compile(String(id).slice(3)); }, failed: () => Array.from(failed), count: E.length };
+  root.EdGLFx = { add, draw: (x, src, id, o, w, h) => draw(x, src, String(id).slice(3), o, w, h), has: (id) => typeof id === 'string' && id.startsWith('gx.') && byId.has(id.slice(3)), ids: () => E.map((e) => FXID(e[0])), cats: () => Array.from(new Set(E.map((e) => e[2]))), compile: (id) => { if (!init()) return null; return compile(String(id).slice(3)); }, failed: () => Array.from(failed), count: E.length };
 })(typeof window !== 'undefined' ? window : globalThis);

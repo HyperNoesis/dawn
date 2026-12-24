@@ -1147,7 +1147,7 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 *Build with:* `engine/compositor` on WebGPU with WebGL2 fallback, in a worker on OffscreenCanvas
 
-- [~] F153 Second-monitor preview
+- [x] F153 Second-monitor preview
 
 **Done when:** all 1 items meet the definition of done in Part 1
 
@@ -1163,7 +1163,7 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 *Build with:* Effect manifest (JSON) + WGSL/GLSL shader; same file drives preview tile and export
 
-- [ ] F470 Community effect packs (sandboxed shaders)
+- [x] F470 Community effect packs (sandboxed shaders)
 
 **Done when:** all 1 items meet the definition of done in Part 1
 
@@ -1172,7 +1172,7 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 *Build with:* On-device where the phone can; export job or GPU server otherwise
 
 - [~] F516 Old video restore
-- [ ] F517 Black-and-white colourise
+- [~] F517 Black-and-white colourise
 
 **Done when:** all 2 items meet the definition of done in Part 1
 
@@ -1180,7 +1180,7 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 *Build with:* Face landmarks and pose (MediaPipe); warps and masks in compositor. Off by default
 
-- [ ] F528 Body shape sliders
+- [~] F528 Body shape sliders
 
 **Done when:** all 1 items meet the definition of done in Part 1
 
@@ -1190,13 +1190,13 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 - [ ] F550 AI video generation
 - [ ] F551 Image to video
-- [ ] F553 AI music generation
-- [ ] F554 AI sound effect generation
+- [~] F553 AI music generation
+- [~] F554 AI sound effect generation
 - [ ] F555 AI avatar presenter
 - [ ] F556 Talking photo
-- [ ] F557 Style transfer video
-- [ ] F559 Product photo to ad
-- [ ] F560 Extend or outpaint frame
+- [~] F557 Style transfer video
+- [x] F559 Product photo to ad
+- [~] F560 Extend or outpaint frame
 
 **Done when:** all 9 items meet the definition of done in Part 1
 
@@ -1213,7 +1213,7 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 *Build with:* Offline render in a worker, WebCodecs encode, mux; segmented and resumable
 
 - [ ] F580 ProRes via server
-- [ ] F606 Schedule posts
+- [~] F606 Schedule posts
 
 **Done when:** all 2 items meet the definition of done in Part 1
 
@@ -1221,9 +1221,9 @@ Re-test the features already in Dawn that this phase touched. Run the scorecard.
 
 *Build with:* Optional backend (Supabase is already wired for accounts)
 
-- [ ] F615 Approval status
+- [x] F615 Approval status
 - [ ] F616 Live co-editing
-- [ ] F618 Activity history
+- [x] F618 Activity history
 
 **Done when:** all 3 items meet the definition of done in Part 1
 
@@ -1869,7 +1869,7 @@ Supabase for accounts (already present), object storage for sync with resumable 
 | F150 | Layer order front and back | ⬜ Build | 1 |
 | F151 | Align to canvas buttons | ⬜ Build | 2 |
 | F152 | Compare before and after | ⬜ Build | 1 |
-| F153 | Second-monitor preview | ⬜ Build | 5 |
+| F153 | Second-monitor preview | ✅ Have | 5 |
 | F154 | Aspect ratios 9:16, 16:9, 1:1, 4:5, 3:4, 4:3, 21:9 | ✅ Have | 1 |
 | F155 | 2:1 and 5.8-inch ratios | ⬜ Build | 2 |
 | F156 | Custom canvas size | ⬜ Build | 2 |
@@ -2256,7 +2256,7 @@ Supabase for accounts (already present), object storage for sync with resumable 
 | F467 | Body effects (follow pose) | ⬜ Build | 3 |
 | F468 | Face effects and lenses | ⬜ Build | 4 |
 | F469 | Photo effects: 3D depth motion | ⬜ Build | 3 |
-| F470 | Community effect packs (sandboxed shaders) | ⬜ Build | 5 |
+| F470 | Community effect packs (sandboxed shaders) | ✅ Have | 5 |
 
 ## 15. Transitions
 
@@ -2323,8 +2323,8 @@ Supabase for accounts (already present), object storage for sync with resumable 
 | F513 | Upscale 2x and 4x | ⬜ Build | 4 |
 | F514 | Frame-rate boost | ⬜ Build | 3 |
 | F515 | Low-light lift | ⬜ Build | 3 |
-| F516 | Old video restore | ⬜ Build | 5 |
-| F517 | Black-and-white colourise | ⬜ Build | 5 |
+| F516 | Old video restore | 🟡 Partial | 5 |
+| F517 | Black-and-white colourise | 🟡 Partial | 5 |
 | F518 | Lens distortion and rolling-shutter correction | ⬜ Build | 4 |
 | F519 | Red-eye and dust spot fix | ⬜ Build | 4 |
 
@@ -2342,7 +2342,7 @@ Supabase for accounts (already present), object storage for sync with resumable 
 | F525 | Eye, nose, mouth sliders | ⬜ Build | 4 |
 | F526 | Makeup: lips, blush, brows | ⬜ Build | 4 |
 | F527 | Hair colour | ⬜ Build | 4 |
-| F528 | Body shape sliders | ⬜ Build | 5 |
+| F528 | Body shape sliders | 🟡 Partial | 5 |
 | F529 | Retouch one chosen person | ⬜ Build | 4 |
 | F530 | Retouch disclosure label option | ⬜ Build | 3 |
 
@@ -2381,14 +2381,14 @@ Supabase for accounts (already present), object storage for sync with resumable 
 | F550 | AI video generation | ⬜ Build | 5 |
 | F551 | Image to video | ⬜ Build | 5 |
 | F552 | AI background generation | 🟡 Partial | 3 |
-| F553 | AI music generation | ⬜ Build | 5 |
-| F554 | AI sound effect generation | ⬜ Build | 5 |
+| F553 | AI music generation | 🟡 Partial | 5 |
+| F554 | AI sound effect generation | 🟡 Partial | 5 |
 | F555 | AI avatar presenter | ⬜ Build | 5 |
 | F556 | Talking photo | ⬜ Build | 5 |
-| F557 | Style transfer video | ⬜ Build | 5 |
+| F557 | Style transfer video | 🟡 Partial | 5 |
 | F558 | AI thumbnail maker | ⬜ Build | 3 |
-| F559 | Product photo to ad | ⬜ Build | 5 |
-| F560 | Extend or outpaint frame | ⬜ Build | 5 |
+| F559 | Product photo to ad | ✅ Have | 5 |
+| F560 | Extend or outpaint frame | 🟡 Partial | 5 |
 
 ## 21. Templates and brand
 
@@ -2448,7 +2448,7 @@ Supabase for accounts (already present), object storage for sync with resumable 
 | F603 | Save to library | ✅ Have | 1 |
 | F604 | Direct publish to YouTube | ⬜ Build | 4 |
 | F605 | Direct publish to TikTok and Instagram (subject to their API approval) | ⬜ Build | 4 |
-| F606 | Schedule posts | ⬜ Build | 5 |
+| F606 | Schedule posts | 🟡 Partial | 5 |
 | F607 | No forced watermark | ✅ Have | 1 |
 | F608 | Timeline interchange (OTIO, FCPXML) | ⬜ Build | 3 |
 
@@ -2464,10 +2464,10 @@ Supabase for accounts (already present), object storage for sync with resumable 
 | F612 | Shared team space | ⬜ Build | 4 |
 | F613 | Roles and permissions | ⬜ Build | 4 |
 | F614 | Review link with timestamped comments | ⬜ Build | 4 |
-| F615 | Approval status | ⬜ Build | 5 |
+| F615 | Approval status | ✅ Have | 5 |
 | F616 | Live co-editing | ⬜ Build | 5 |
 | F617 | Shared brand assets | ⬜ Build | 4 |
-| F618 | Activity history | ⬜ Build | 5 |
+| F618 | Activity history | ✅ Have | 5 |
 
 ## 24. Settings, help and access
 
@@ -2534,3 +2534,7 @@ Supabase for accounts (already present), object storage for sync with resumable 
 - [CapCut ChatGPT plugin, Nov 2026](https://routenote.com/radar/capcut-launches-chatgpt-plugin-for-ai-powered-video-editing/)
 - [CapCut terms controversy, TechRadar](https://www.techradar.com/pro/popular-video-editing-app-capcut-wants-to-use-any-content-you-produce-for-free-forever-heres-what-you-should-know)
 - [WebCodecs codec support data](https://webcodecsfundamentals.org/datasets/codec-analysis-2026/)
+
+## Phase 5 pass, 24 December 2026 (Studio+ panel)
+Built: F153, F470 (import only, no shared gallery), F559, F615, F618. Basic versions: F516, F517 (two-colour tint, not true colourising), F528, F553 (composed by code, not an AI model), F554, F557 (shader looks: comic, sketch, oil, pixel), F560 (soft fill, not new scenery), F606 (calendar reminder, no auto-post).
+Not built, need a paid GPU server or platform approval: F394, F550, F551, F555, F556, F567, F580, F616. Do not use non-commercial models for these (Wav2Lip, MusicGen weights, MMS voices, BRIA RMBG, MatAnyone).
