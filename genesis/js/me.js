@@ -131,12 +131,16 @@
       line.append(window.VS.face(mine ? me.name : m.author_name, m.user_id, mine ? get(AV) : ''), box);
       box.appendChild(el('small', '', (mine ? 'You' : m.author_name) + ' · ' + new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })));
       box.appendChild(el('p', '', m.body));
-      const act = (label, fn) => { const b = el('button', '', label); b.type = 'button'; b.addEventListener('click', fn); box.appendChild(b); };
+      const menu = el('div', 'hub-menu'), dots = el('button', 'hub-dots', '\u22ee');
+      menu.hidden = true; dots.type = 'button'; dots.setAttribute('aria-label', 'Message options');
+      dots.addEventListener('click', () => { menu.hidden = !menu.hidden; });
+      box.append(dots, menu);
+      const act = (label, fn) => { const b = el('button', '', label); b.type = 'button'; b.addEventListener('click', () => { menu.hidden = true; fn(); }); menu.appendChild(b); };
       if (mine) act('Delete', async () => { const r = await rest('greenroom_messages?id=eq.' + m.id, { method: 'DELETE' }).catch(() => null); if (r && r.ok) load(); else say('chatMsg', 'Could not delete. Try again.', true); });
       else {
         act('Add friend', async () => say('chatMsg', ...await ask('friend_request', { p_other: m.user_id })));
         act('Report', async () => { const r = await rest('greenroom_reports', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ message_id: m.id }) }).catch(() => null); const ok = r && (r.ok || r.status === 409); say('chatMsg', ok ? 'Reported. Thank you.' : 'Could not report. Try again.', !ok); });
-        act('Hide person', () => { set(HIDE, JSON.stringify(hidden().concat(m.user_id))); say('chatMsg', 'Hidden on this device.'); load(); });
+        act('Block', () => { set(HIDE, JSON.stringify(hidden().concat(m.user_id))); say('chatMsg', 'Blocked on this device.'); load(); });
       }
       log.appendChild(line);
     });
@@ -175,7 +179,7 @@
   });
 
   /* ---------- Friends ---------- */
-  const ANSWER = { sent: 'Request sent.', friends: 'You are now friends.', already: 'Already sent, or already friends.', not_found: 'No one has that username. Check the spelling.', self: 'That is your own username.', limit: 'Too many requests waiting. Cancel some first.' };
+  const ANSWER = { sent: 'Friend request sent.', friends: 'You are now friends.', already: 'Already sent, or already friends.', not_found: 'No one has that username. Check the spelling.', self: 'That is your own username.', limit: 'Too many requests waiting. Cancel some first.' };
   let friendsReady = cloud && !guest;
   const rpc = (fn, args) => rest('rpc/' + fn, { method: 'POST', body: JSON.stringify(args || {}) });
   async function ask(fn, args) {   // returns [message, isProblem]

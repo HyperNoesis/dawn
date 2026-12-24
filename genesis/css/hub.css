@@ -45,3 +45,7 @@ html body .hub .hub-seg button[aria-pressed="true"],html body .hub .hub-seg butt
 html body .hub .hub-seg button .hub-badge{color:#fff}
 html body .hub .hub-btn.key{background:var(--hb-key)!important;border-color:var(--hb-key)!important;color:var(--hb-onkey)!important}
 html body .hub .hub-m button{border:0!important;background:none!important;min-width:0}
+
+.hub-dots{background:none;border:0;color:inherit;font-size:18px;padding:0 10px;cursor:pointer}
+.hub-menu{display:flex;flex-wrap:wrap;gap:6px}
+.hub-menu[hidden]{display:none}

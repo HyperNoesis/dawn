@@ -9,10 +9,13 @@
     [['light', 'Light'], ['dark', 'Dark'], ['system', 'Auto']].forEach(([v, label]) => {
       const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.setAttribute('aria-pressed', String(v === mode));
       b.addEventListener('click', () => {
-        try { localStorage.setItem(KEY, JSON.stringify(Object.assign(read(), { mode: v }))); localStorage.removeItem('genesis.screens.v1'); } catch (e) {}
+        try { localStorage.setItem(KEY, JSON.stringify(Object.assign(read(), { mode: v, screens: {} }))); localStorage.removeItem('genesis.screens.v1'); } catch (e) {}
         location.reload();
       });
       box.appendChild(b);
     });
+    const more = document.createElement('a'); more.href = 'appearance.html'; more.textContent = '\u22ee';
+    more.title = 'Configure'; more.setAttribute('aria-label', 'Configure each screen'); more.style.cssText = 'padding:4px 10px;align-self:center;text-decoration:none;color:inherit';
+    box.appendChild(more);
   });
 })();
