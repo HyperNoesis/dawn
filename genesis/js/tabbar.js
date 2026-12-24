@@ -11,8 +11,10 @@
   ];
   var here = (location.pathname.split('/').pop() || '').replace(/\.html$/, '');
   var n = document.createElement('nav'); n.className = 'tabs'; n.setAttribute('aria-label', 'Primary');
-  n.innerHTML = T.map(function (t) {
+  var items = T.map(function (t) {
     return '<a href="' + t[0] + '"' + (t[0] === here + '.html' ? ' aria-current="page"' : '') + '><svg viewBox="0 0 24 24" width="24" height="24" ' + P + ' aria-hidden="true">' + t[2] + '</svg><span>' + t[1] + '</span></a>';
-  }).join('');
+  });
+  items.splice(3, 0, '<button type="button" data-open-ai aria-label="Rejuvini AI"><img src="assets/rejuvini-logo.svg" alt="" width="34" height="34"><span>Rejuvini</span></button>');
+  n.innerHTML = items.join('');
   document.body.appendChild(n); document.body.classList.add('has-tabs');
 })();

@@ -72,7 +72,7 @@
 
   const REASONS = { off: 'AI pictures are not switched on for this app yet.', budget: 'Today\'s free AI picture allowance for this app is used up. It comes back tomorrow.', down: 'The AI service is not answering right now.', offline: 'You are offline. AI pictures need a connection.', none: 'AI is not set up in this build.', missing: 'AI is not part of this build.' };
   const reasonText = (r) => REASONS[r] || 'AI pictures are not available right now.';
-  const fileName = (text, seed) => { const w = String(text || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 28); return 'Genesis AI ' + (w || 'picture') + (seed != null ? ' ' + seed : '') + '.png'; };
+  const fileName = (text, seed) => { const w = String(text || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 28); return 'Rejuvini AI ' + (w || 'picture') + (seed != null ? ' ' + seed : '') + '.png'; };
   const when = (n) => (n == null ? '' : n === 1 ? '1 picture left today' : n + ' pictures left today');
 
   root.EdAIImageLogic = { MAX_REFS, REF_SIDE, RATIOS, STYLES, IDEAS_CREATE, IDEAS_EDIT, ratioOf, sizeFor, sizeLike, tiles, neuronsFor, costWord, styleOf, buildPrompt, promptOk, fitRef, canAddRef, mode, modeName, refHint, reasonText, fileName, when, snap };

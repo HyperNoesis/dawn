@@ -28,7 +28,7 @@
   }
 
 
-  /* Six destinations. Create is the first-class image workspace; Genesis AI remains the assistant. */
+  /* Six destinations. Create is the first-class image workspace; Rejuvini AI remains the assistant. */
   const SCISSORS = '<circle cx="6" cy="6.5" r="2.6"/><circle cx="6" cy="17.5" r="2.6"/><path d="M8.2 8 20 18.5M8.2 16 20 5.5"/>';
   const IMAGE_MARK = '<path d="M20 12v5a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3h5"/><path d="m4 17 4.5-5 3.5 4 2.5-2.5L20 17"/><circle cx="8.5" cy="8.5" r="1.4"/><path d="M18 2.5l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z"/>';
   const TABS = [
@@ -59,58 +59,9 @@
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const glyph = (item, size) => item.raw ? `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${item.raw}</svg>` : window.VS.icon(item.icon, size);
 
-  /* Genesis AI: a small white badge with the dark-blue Genesis mark, sitting beside Library. Opens a short ask sheet. */
-  const AI_MARK = 'assets/genesis-logo-atelier.png';
-  const aiBadge = (where) => `<button type="button" class="u-ai u-ai--${where}" data-open-ai aria-haspopup="dialog" aria-label="Genesis AI"><img src="${AI_MARK}" alt="" width="15" height="15" draggable="false"></button>`;
-  const AI_CHIPS = ['Remove ums and dead air', 'Make shorts from this video', 'Make it vertical with bold captions', 'Make a thumbnail', 'Write my post'];
-  function buildAiSheet() {
-    return `
-      <div class="u-sheet" id="aiSheet" role="dialog" aria-modal="true" aria-labelledby="aiTitle">
-        <div class="u-sheet__box">
-          <div class="u-sheet__grip"></div>
-          <div class="u-ai-head"><span class="u-ai u-ai--lg" aria-hidden="true"><img src="${AI_MARK}" alt="" width="26" height="26" draggable="false"></span><div><h2 class="u-sheet__title" id="aiTitle">Genesis AI</h2><p class="u-sheet__sub">Ask anything about Genesis, or tell me what to make.</p></div></div>
-          <form id="aiForm" class="u-ai-form" autocomplete="off"><input id="aiInput" type="text" maxlength="400" placeholder="Tell Genesis what to do" aria-label="Ask Genesis AI" enterkeyhint="go"><button type="submit" class="u-ai-send" aria-label="Send">&#8593;</button></form>
-          <div id="aiOut" role="status" aria-live="polite" style="white-space:pre-wrap;max-height:34vh;overflow:auto"></div>
-          <div class="u-ai-chips">${AI_CHIPS.map((c) => `<button type="button" class="u-chip" data-ask="${esc(c)}">${esc(c)}</button>`).join('')}</div>
-          <p class="u-ai-note">Your question is sent to an AI service. Do not include private details.</p>
-        </div>
-      </div>`;
-  }
-  function wireAi(sheet) {
-    if (!sheet) return;
-    const form = sheet.querySelector('#aiForm'), input = sheet.querySelector('#aiInput');
-    const openers = Array.from(document.querySelectorAll('[data-open-ai]'));
-    let last = null;
-    const close = () => { sheet.classList.remove('open'); if (last) last.focus(); };
-    const out = sheet.querySelector('#aiOut');
-    const PAGES = { studio: 'studio.html', editor: 'editor-pro.html', image: 'image.html', library: 'library.html', call: 'call.html', rooms: 'environments.html', audio: 'audio.html', plans: 'subscription.html', settings: 'settings.html' };
-    const link = (label, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'u-chip'; b.textContent = label; b.addEventListener('click', fn); out.append(document.createElement('br'), b); };
-    const ai = () => window.GenesisAI ? Promise.resolve(window.GenesisAI) : new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'js/services/genesis-ai.js'; s.onload = () => ok(window.GenesisAI); s.onerror = no; document.head.append(s); });
-    const edit = (t) => {
-      t = String(t || '').trim(); if (!t) { input.focus(); return; }
-      try { localStorage.setItem('genesis.agent.pending.v1', JSON.stringify({ t: t.slice(0, 400), at: Date.now() })); } catch (e) { /* private mode: the editor opens without the request */ }
-      window.location.href = 'editor-pro.html';
-    };
-    let busy = false;
-    const go = async (t) => {
-      t = String(t || '').trim().slice(0, 400); if (!t) { input.focus(); return; }
-      if (AI_CHIPS.includes(t)) { edit(t); return; }
-      if (busy) return; busy = true; out.textContent = 'Thinking…';
-      try {
-        const r = await (await ai()).complete({ task: 'app-assist', json: true, prompt: t, system: 'You are Genesis AI inside the whole Genesis app. Areas: studio (record with backgrounds and teleprompter), editor (cut, captions, colour, speed), image (AI pictures), library (recordings), call (live calls), rooms (backgrounds), audio, plans, settings. Help with scripts, ideas, captions and how to use the app. Do not invent features. Reply as {"reply":"under 120 words","go":"area id or empty","edit":true only if they want their video changed}.' });
-        const a = r.json || { reply: r.text };
-        out.textContent = String(a.reply || 'No answer. Try again.');
-        if (a.edit === true) link('Do it in the Editor', () => edit(t));
-        else if (Object.prototype.hasOwnProperty.call(PAGES, a.go)) link('Open ' + a.go, () => { window.location.href = PAGES[a.go]; });
-      } catch (e) { out.textContent = (e && e.message) || 'AI is not available right now.'; link('Try it in the Editor', () => edit(t)); }
-      busy = false;
-    };
-    openers.forEach((b) => b.addEventListener('click', () => { last = b; sheet.classList.add('open'); setTimeout(() => input.focus(), 60); }));
-    sheet.addEventListener('click', (e) => { if (e.target === sheet) close(); });
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && sheet.classList.contains('open')) close(); });
-    form.addEventListener('submit', (e) => { e.preventDefault(); go(input.value); });
-    sheet.querySelectorAll('[data-ask]').forEach((b) => b.addEventListener('click', () => go(b.getAttribute('data-ask'))));
-  }
+  /* Rejuvini AI sits in the middle of the bar, raised: under the thumb on every main screen. one-ai.js opens it. */
+  const AI_MARK = 'assets/rejuvini-logo.svg';
+  const aiItem = (cls) => `<button type="button" class="${cls} u-orb" data-open-ai aria-haspopup="dialog" aria-label="Rejuvini AI"><i><img src="${AI_MARK}" alt="" width="34" height="34" draggable="false"></i><span>Rejuvini</span></button>`;
 
   function buildRail(activeTab) {
     const ic = window.VS.icon;
@@ -118,7 +69,7 @@
       <nav class="u-rail" aria-label="Primary">
         <a class="u-rail__logo" href="home.html" aria-label="Genesis home"><img src="assets/genesis-logo-atelier.png" alt=""></a>
         ${TABS.map((t) => { const item = `<a class="u-rail__item" href="${t.href}" ${t.id === activeTab ? 'aria-current="page"' : ''}${t.beta ? ' data-beta' : ''}>${glyph(t, 24)}<span>${t.label}</span>${t.beta ? '<i class="u-beta">Beta</i>' : ''}</a>`;
-          return t.id === 'library' ? `<div class="u-cell">${item}${aiBadge('rail')}</div>` : item; }).join('')}
+          return t.id === 'editor' ? item + aiItem('u-rail__item') : item; }).join('')}
         <div class="u-rail__spacer"></div>
         <button type="button" class="u-rail__item" id="openCmdkRail" aria-label="Open quick actions (Command K)">${ic('search', 24)}<span>Search</span></button>
       </nav>`;
@@ -137,7 +88,7 @@
     return `
       <nav class="u-tabbar" aria-label="Primary">
         ${TABS.map((t) => { const item = `<a class="u-tab" href="${t.href}" ${t.id === activeTab ? 'aria-current="page"' : ''}${t.beta ? ' data-beta' : ''}>${glyph(t, 24)}<span>${t.label}</span>${t.beta ? '<i class="u-beta">Beta</i>' : ''}</a>`;
-          return t.id === 'library' ? `<div class="u-cell">${item}${aiBadge('tab')}</div>` : item; }).join('')}
+          return t.id === 'editor' ? item + aiItem('u-tab') : item; }).join('')}
       </nav>`;
   }
 
@@ -234,7 +185,7 @@
   function injectBetaStyle() {
     if (document.getElementById('u-beta-style')) return;
     const st = document.createElement('style'); st.id = 'u-beta-style';
-    st.textContent = '[data-beta]{position:relative}.u-beta{position:absolute;top:3px;right:50%;transform:translateX(24px);padding:1px 5px;border-radius:999px;background:linear-gradient(135deg,#2f6bff,#6a4dff);color:#fff;font:800 8px/1.4 system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;font-style:normal;pointer-events:none}';
+    st.textContent = '.u-tabbar{grid-template-columns:repeat(7,minmax(0,1fr))!important}.u-orb{background:none!important;border:0!important;box-shadow:none!important;padding:0!important;cursor:pointer;display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;color:#B9A8FF!important}.u-orb i{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:radial-gradient(circle at 50% 30%,#2b2352,#0b0a18 75%);border:1px solid #b9a8ff66;box-shadow:0 0 18px #8f7bff66}.u-tabbar .u-orb i{margin-top:-20px}.u-orb img{width:34px;height:34px}[data-beta]{position:relative}.u-beta{position:absolute;top:3px;right:50%;transform:translateX(24px);padding:1px 5px;border-radius:999px;background:linear-gradient(135deg,#2f6bff,#6a4dff);color:#fff;font:800 8px/1.4 system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;font-style:normal;pointer-events:none}';
     document.head.appendChild(st);
   }
   async function renderNav(activePage) {
@@ -243,10 +194,9 @@
     if (!user) return null;
     const activeTab = TAB_OF[activePage] || '';
     const root = document.getElementById('nav-root');
-    root.innerHTML = buildTop() + buildRail(activeTab) + buildTabbar(activeTab) + buildAiSheet() + buildCmdk();
+    root.innerHTML = buildTop() + buildRail(activeTab) + buildTabbar(activeTab) + buildCmdk();
     const shell = root.closest('.app-shell');
     if (activePage === 'studio') document.body.classList.add('u-bare'); else if (shell) shell.classList.add('u-shell');
-    wireAi(document.getElementById('aiSheet'));
     wireCmdk(user);
     return user;
   }

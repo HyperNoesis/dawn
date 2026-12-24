@@ -1,4 +1,4 @@
-/* Step 3.21, the Genesis AI chat: logic (controls: s55-agent.js). Pure, runs in Node tests.
+/* Step 3.21, the Rejuvini AI chat: logic (controls: s55-agent.js). Pure, runs in Node tests.
    The chat turns what a person types into a short PLAN made only of actions the Editor really has. Most requests are understood on this device, instantly and
    for free. Claude is only asked when nothing here matches, it can only answer with the same actions (every reply is checked and clamped below), and a plan is
    always shown before anything changes. Nothing here claims a thing the Editor cannot do.
@@ -237,7 +237,7 @@
   }
 
   const HELP = 'On this device I can: change the shape (vertical, square, widescreen), give a colour look (say "a bit" or "a lot"), brighten, warm or add contrast ("brighter by 30"), set the volume, fade in or out, change speed ("2x", "slow motion"), play backwards, split at the playhead, restyle captions, and open Shorts, Rough cut, Post copy, Thumbnails or Backdrops. Say "undo" to take the last change back. For anything else, just ask in your own words.';
-  const HONEST_NO = 'Making new video, music or voices from a prompt is not part of Genesis AI yet, and I will not pretend it is. I can make pictures with AI Image (Beta), and edit and finish what you shot.';
+  const HONEST_NO = 'Making new video, music or voices from a prompt is not part of Rejuvini AI yet, and I will not pretend it is. I can make pictures with AI Image (Beta), and edit and finish what you shot.';
   /* the picture idea inside a request: "generate an image of a lion" -> "a lion" */
   const imageIdea = (t) => { const x = String(t || '').trim(), y = x.replace(/^(please\s+)?((can|could|would) you\s+)?(generate|create|make|draw|design|imagine|paint)\s+(me\s+)?(an?|some)\s+(ai\s+)?(image|picture|photo|illustration|artwork|poster|wallpaper)s?\s*(of|showing|with|for)?\s*/i, '').replace(/[?.!]+$/, '').trim(); return (y.length >= 3 ? y : x).slice(0, 600); };
   const QUICK = ['Remove ums and dead air', 'Make shorts from this video', 'Make it vertical with bold captions', 'Warmer and more contrast', 'Make a thumbnail', 'Write my post'];

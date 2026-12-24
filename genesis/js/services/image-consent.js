@@ -18,7 +18,7 @@
       const box = document.createElement('div'); box.className = 'gai-consent__box';
       const title = document.createElement('h2'); title.id = 'gai-consent-title'; title.textContent = opts.title || 'Create this image?';
       const copy = document.createElement('p');
-      copy.textContent = message || 'Your prompt and selected pictures will be sent to Genesis AI to create a result. Your camera stream and video project are not uploaded.';
+      copy.textContent = message || 'Your prompt and selected pictures will be sent to Rejuvini AI to create a result. Your camera stream and video project are not uploaded.';
       const note = document.createElement('p'); note.className = 'gai-consent__note';
       note.textContent = 'Remembered on this device.';
       const actions = document.createElement('div'); actions.className = 'gai-consent__actions';

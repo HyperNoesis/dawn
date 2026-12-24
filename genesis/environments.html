@@ -48,7 +48,7 @@
           <div class="gen-icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.6 4.4L18 9l-4.4 1.6L12 15l-1.6-4.4L6 9l4.4-1.6z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg></div>
           <div class="gen-copy">
             <h3>Describe a space and Genesis generates an image</h3>
-            <p>Generate a custom room with Genesis AI.</p>
+            <p>Generate a custom room with Rejuvini AI.</p>
             <p class="text-dim" style="font-size:13px;">Your prompt is sent only after you allow it. Nothing from your camera is sent.</p>
             <p><a class="text-dim" href="image.html">Open the full Image Studio</a></p>
             <div class="generate-form">
@@ -257,7 +257,7 @@
         const controller = new AbortController(); window.__genAbort = controller;
         let objectUrl = null;
         cancel.hidden = false; cancel.onclick = () => controller.abort();
-        steps.textContent = 'Preparing Genesis AI…'; btn.textContent = 'Creating…';
+        steps.textContent = 'Preparing Rejuvini AI…'; btn.textContent = 'Creating…';
         try {
           const allowed = await consent('Genesis sends your environment description to its image service, which runs FLUX.2 Klein through Cloudflare Workers AI. Nothing from your camera is sent.');
           if (!allowed) return;
@@ -265,12 +265,12 @@
           const generated = await A.image({ prompt: prompt, width: dims[0], height: dims[1], signal: controller.signal, timeoutMs: 150000 });
           objectUrl = URL.createObjectURL(generated.blob);
           const img = new Image();
-          await new Promise((resolve, reject) => { img.onload = resolve; img.onerror = () => reject(new Error('Genesis AI returned an image that could not be opened.')); img.src = objectUrl; });
+          await new Promise((resolve, reject) => { img.onload = resolve; img.onerror = () => reject(new Error('Rejuvini AI returned an image that could not be opened.')); img.src = objectUrl; });
           await window.VS.StaticEnvironmentProvider.persistCustomImage(prompt.slice(0, 40), img);
           activeCategory = 'All'; await envProvider.hydrateFromStorage(); render(); promptInput.value = '';
           notify('Environment created and saved on this device.');
         } catch (err) {
-          notify(err && err.code === 'cancelled' ? 'Image generation cancelled.' : 'Genesis AI could not generate the environment: ' + (err && err.message || 'Please try again.'));
+          notify(err && err.code === 'cancelled' ? 'Image generation cancelled.' : 'Rejuvini AI could not generate the environment: ' + (err && err.message || 'Please try again.'));
         } finally {
           if (objectUrl) URL.revokeObjectURL(objectUrl);
           if (window.__genAbort === controller) window.__genAbort = null;
@@ -281,5 +281,5 @@
   </script>
 <script src="js/genesis-design.js"></script>
 <script src="js/system-ui.js"></script><script src="js/room-media.js"></script><script src="js/dynamic-rooms.js"></script><script src="js/pro.js"></script>
-</body>
+<script src="js/one-ai.js" defer></script></body>
 </html>

@@ -37,8 +37,8 @@ t('the persons words come first and style words only follow', () => {
 t('plain words for every state, and a clean file name', () => {
   ['off', 'budget', 'down', 'offline', 'none', 'missing'].forEach((r) => assert(L.reasonText(r).length > 10));
   assert(/allowance/.test(L.reasonText('budget')));
-  assert.strictEqual(L.fileName('A Calm Gold Studio!', 7), 'Genesis AI a-calm-gold-studio 7.png');
-  assert.strictEqual(L.fileName('', null), 'Genesis AI picture.png');
+  assert.strictEqual(L.fileName('A Calm Gold Studio!', 7), 'Rejuvini AI a-calm-gold-studio 7.png');
+  assert.strictEqual(L.fileName('', null), 'Rejuvini AI picture.png');
   assert.strictEqual(L.when(1), '1 picture left today'); assert.strictEqual(L.when(null), '');
   assert(L.IDEAS_CREATE.length >= 4 && L.IDEAS_EDIT.length >= 4);
 });

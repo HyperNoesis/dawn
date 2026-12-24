@@ -1,5 +1,5 @@
 'use strict';
-// Genesis AI gateway: the one place the Claude API key lives. Zero dependencies (Node 18+).
+// Rejuvini AI gateway: the one place the Claude API key lives. Zero dependencies (Node 18+).
 //
 // The key is an environment variable on this server (ANTHROPIC_API_KEY). It is never sent to a browser,
 // never written into js/config.js (that file is public) and never logged. Browsers call this gateway

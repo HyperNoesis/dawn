@@ -1,4 +1,4 @@
-/* Step 3.22 (F552): AI Image in the Editor, inside Genesis AI. FLUX.2 [klein] 4B through the gateway (server/ai-image.js).
+/* Step 3.22 (F552): AI Image in the Editor, inside Rejuvini AI. FLUX.2 [klein] 4B through the gateway (server/ai-image.js).
    One screen, three jobs: words only = create, one picture = edit it, two to four = combine them. Anything AI makes is labelled
    "AI" with the subject and a blue Beta tag. Pictures leave the device only after a clear yes; the video itself never does. */
 (function (root) {
@@ -52,7 +52,7 @@
     return new Promise((res) => {
       let m; const done = (v) => { res(v); m.close(); };
       m = U.modal([h('h3', null, 'Make a picture with AI?'),
-        h('p', null, withPics ? 'Genesis sends your words and the ' + (ST.refs.length === 1 ? 'reference picture' : ST.refs.length + ' reference pictures') + ' (small copies, up to 512 pixels) to Genesis AI, which uses the FLUX.2 Klein picture model.' : 'Genesis sends your words to Genesis AI, which uses the FLUX.2 Klein picture model.'),
+        h('p', null, withPics ? 'Genesis sends your words and the ' + (ST.refs.length === 1 ? 'reference picture' : ST.refs.length + ' reference pictures') + ' (small copies, up to 512 pixels) to Rejuvini AI, which uses the FLUX.2 Klein picture model.' : 'Genesis sends your words to Rejuvini AI, which uses the FLUX.2 Klein picture model.'),
         h('p', { class: 'mut' }, 'Your video and your other pictures stay on this device. What comes back is a new picture you can keep or throw away.'),
         h('div', { class: 'mbtns' }, h('button', { class: 'btn', type: 'button', onclick: () => done(false) }, 'Not now'), h('button', { class: 'btn key', type: 'button', 'data-act': 'aiimg-allow', onclick: () => done(true) }, 'Allow and continue'))], { onClose: () => res(false) });
     });
@@ -92,7 +92,7 @@
   /* ---------- the screen ---------- */
   const go = (v) => { EC.ST.view = v; EC.ST.note = ''; U.renderSheet(); };
   function view(body) {
-    body.append(h('button', { class: 'gx-back', type: 'button', 'data-act': 'gx-back', onclick: () => go('hub') }, ico('left', 18), 'Genesis AI'));
+    body.append(h('button', { class: 'gx-back', type: 'button', 'data-act': 'gx-back', onclick: () => go('hub') }, ico('left', 18), 'Rejuvini AI'));
     if (ST.busy) { body.append(h('div', { class: 'gx-busy' }, h('div', { class: 'spin' }), h('p', { 'data-gx-busy': '1' }, ST.busy.msg), h('button', { class: 'btn', type: 'button', 'data-act': 'gx-cancel', onclick: () => ST.busy && ST.busy.cancel() }, 'Cancel'))); return; }
     if (!ST.ai || Date.now() - ST.aiAt > 30000) { ST.aiAt = Date.now(); state().then(redraw, redraw); }
     const n = ST.refs.length, up = ready();
@@ -134,7 +134,7 @@
       body.append(note(ST.keepSeed ? 'Keep the look: the next picture uses the same seed, so small word changes change less.' : 'AI pictures can be wrong or odd. Check them, and label them as AI if you publish them.', 'small'));
       if (ST.results.length > 1) body.append(h('div', { class: 'ai-hist', role: 'group', 'aria-label': 'Earlier pictures' }, ST.results.map((r, i) => h('button', { class: 'ai-h' + (r === cur ? ' on' : ''), type: 'button', 'aria-label': 'Picture ' + (i + 1), onclick: () => { ST.cur = r; redraw(); } }, h('img', { src: r.url, alt: '' })))));
     }
-    body.append(note('Made with FLUX.2 [klein] 4B by Black Forest Labs (Apache 2.0), run by Genesis AI. Beta: it will keep improving.', 'small'));
+    body.append(note('Made with FLUX.2 [klein] 4B by Black Forest Labs (Apache 2.0), run by Rejuvini AI. Beta: it will keep improving.', 'small'));
   }
 
   /* Editor agent hand-off: image creation lives in Create, outside the assistant. */

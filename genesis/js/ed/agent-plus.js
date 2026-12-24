@@ -1,4 +1,4 @@
-/* Genesis AI extras on top of s55-agent-logic.js: one-tap "edit it for me", titles by chat, and everyday Nigerian Pidgin.
+/* Rejuvini AI extras on top of s55-agent-logic.js: one-tap "edit it for me", titles by chat, and everyday Nigerian Pidgin.
    Same rules as the chat: a plan is shown first, Apply is one edit, one Undo. */
 (function (root) {
   'use strict';

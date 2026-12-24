@@ -1,4 +1,4 @@
-/* Step 3.20: Genesis AI, one tool in the Editor with five parts (logic: s54-create-logic.js).
+/* Step 3.20: Rejuvini AI, one tool in the Editor with five parts (logic: s54-create-logic.js).
    Shorts, Rough cut, Post copy, Thumbnails, Backdrops. Everything that can run on this device does. Claude (GenesisAI, through the gateway)
    is offered only as an upgrade, only when it is really on, and only after a clear yes. Only text leaves the device: never video, audio or pictures. */
 (function (root) {
@@ -26,7 +26,7 @@
   const fmt = L.fmt;
   const word = (n, one, many) => n + ' ' + (n === 1 ? one : many || one + 's');
   const AI = () => root.GenesisAI;
-  const reasonText = (r) => ({ off: 'Genesis AI is not switched on for this app yet.', budget: 'The AI budget for this app is used up for now.', down: 'The AI service is not answering right now.', offline: 'You are offline.', none: 'AI is not set up in this build.', missing: 'AI is not part of this build.' }[r] || 'Genesis AI is not available right now.');
+  const reasonText = (r) => ({ off: 'Rejuvini AI is not switched on for this app yet.', budget: 'The AI budget for this app is used up for now.', down: 'The AI service is not answering right now.', offline: 'You are offline.', none: 'AI is not set up in this build.', missing: 'AI is not part of this build.' }[r] || 'Rejuvini AI is not available right now.');
   async function aiState(fresh) { const A = AI(); if (!A) return (ST.ai = { ready: false, reason: 'missing' }); const c = await A.check({ fresh: !!fresh }); ST.aiAt = Date.now(); return (ST.ai = c); }
   const aiReady = () => !!(ST.ai && ST.ai.ready);
   const go = (v) => { ST.view = v; ST.note = ''; U.renderSheet(); };
@@ -67,7 +67,7 @@
   function consent(what) {
     return new Promise((res) => {
       let m; const done = (v) => { res(v); m.close(); };
-      m = U.modal([h('h3', null, 'Send text to Genesis AI?'), h('p', null, 'To do this, Genesis sends ' + what + ' to Genesis AI, which uses Claude.'), h('p', { class: 'mut' }, 'Only text is sent. Your video, audio and pictures stay on this device. You can turn this off any time at the bottom of Genesis AI.'),
+      m = U.modal([h('h3', null, 'Send text to Rejuvini AI?'), h('p', null, 'To do this, Genesis sends ' + what + ' to Rejuvini AI, which uses Claude.'), h('p', { class: 'mut' }, 'Only text is sent. Your video, audio and pictures stay on this device. You can turn this off any time at the bottom of Rejuvini AI.'),
         h('div', { class: 'mbtns' }, h('button', { class: 'btn', type: 'button', onclick: () => done(false) }, 'Not now'), h('button', { class: 'btn key', type: 'button', 'data-act': 'ai-allow', onclick: () => done(true) }, 'Allow and continue'))], { onClose: () => res(false) });
     });
   }
@@ -88,12 +88,12 @@
     { id: 'thumb', icon: 'thumb', name: 'Thumbnails', line: 'Picks your sharpest, best lit frames, then composes one with a headline over a backdrop.', tag: 'On device, AI headlines optional' },
     { id: 'backdrop', icon: 'back', name: 'Backdrops', line: 'Twelve designed backdrops, or describe a mood and let AI choose the colours.', tag: 'On device, AI choice optional' }
   ];
-  const TITLES = { hub: 'Genesis AI', shorts: 'Shorts', cut: 'Rough cut', post: 'Post copy', thumb: 'Thumbnails', backdrop: 'Backdrops' };
+  const TITLES = { hub: 'Rejuvini AI', shorts: 'Shorts', cut: 'Rough cut', post: 'Post copy', thumb: 'Thumbnails', backdrop: 'Backdrops' };
 
   function status() {
     const A = AI(), st = ST.ai, ready = aiReady(), on = ready && A && A.hasConsent();
     const dot = h('i', { class: 'gx-dot ' + (!st ? 'wait' : ready ? 'on' : 'off') });
-    const head = !st ? 'Checking Genesis AI…' : ready ? 'Genesis AI is on' : 'Genesis AI is off';
+    const head = !st ? 'Checking Rejuvini AI…' : ready ? 'Rejuvini AI is on' : 'Rejuvini AI is off';
     const sub = !st ? '' : ready ? (on ? 'Text only is sent, and only when you tap an AI button.' + (ST.left != null ? ' ' + ST.left + ' left today.' : '') : 'It asks before it sends anything.') : reasonText(st.reason) + ' Everything below still works on your device.';
     return h('div', { class: 'gx-status', role: 'status', 'aria-live': 'polite' }, dot, h('div', null, h('b', null, head), h('span', null, sub)));
   }
@@ -102,10 +102,10 @@
     body.append(status());
     body.append(c ? h('p', { class: 'gx-working' }, 'Working on ', h('b', null, nameOf(c)), ' · ' + fmt(c.dur)) : note('Add a video to the timeline to begin. Backdrops work without one.'));
     FEATURES.forEach((f) => body.append(h('button', { class: 'gx-card', type: 'button', 'data-feature': f.id, onclick: () => go(f.id) }, h('span', { class: 'gx-cico' }, ico(f.icon, 24)), h('span', { class: 'gx-ctext' }, h('b', null, f.name), h('span', null, f.line), h('em', null, f.tag)), ico('chev', 18))));
-    const A = AI(), on = !!(A && A.hasConsent()), sw = h('input', { type: 'checkbox', 'data-act': 'ai-consent', 'aria-label': 'Allow sending text to Genesis AI', onchange: (e) => { A && A.setConsent(e.target.checked); redraw(); } }); sw.checked = on; if (!A) sw.disabled = true;
-    body.append(h('label', { class: 'gx-consent' }, sw, h('span', null, h('b', null, 'Allow sending text to Genesis AI'), h('small', null, 'Only the words from your video go, never video, audio or pictures. Off means Genesis asks every time.'))));
+    const A = AI(), on = !!(A && A.hasConsent()), sw = h('input', { type: 'checkbox', 'data-act': 'ai-consent', 'aria-label': 'Allow sending text to Rejuvini AI', onchange: (e) => { A && A.setConsent(e.target.checked); redraw(); } }); sw.checked = on; if (!A) sw.disabled = true;
+    body.append(h('label', { class: 'gx-consent' }, sw, h('span', null, h('b', null, 'Allow sending text to Rejuvini AI'), h('small', null, 'Only the words from your video go, never video, audio or pictures. Off means Genesis asks every time.'))));
   }
-  const back = (body) => body.append(h('button', { class: 'gx-back', type: 'button', 'data-act': 'gx-back', onclick: () => go('hub') }, ico('left', 18), 'Genesis AI'));
+  const back = (body) => body.append(h('button', { class: 'gx-back', type: 'button', 'data-act': 'gx-back', onclick: () => go('hub') }, ico('left', 18), 'Rejuvini AI'));
   function busyCard(body) {
     body.append(h('div', { class: 'gx-busy' }, h('div', { class: 'spin' }), h('p', { 'data-gx-busy': '1' }, ST.busy.msg), ST.busy.cancel ? h('button', { class: 'btn', type: 'button', 'data-act': 'gx-cancel', onclick: () => ST.busy && ST.busy.cancel() }, 'Cancel') : null));
   }
@@ -346,14 +346,14 @@
 
   /* ---------- registration ---------- */
   U.PANELS.genai = {
-    title: () => TITLES[ST.view] || 'Genesis AI', keep: true,
+    title: () => TITLES[ST.view] || 'Rejuvini AI', keep: true,
     build(body) {
       const c = target(); body.classList.add('gx'); if (ST.view !== 'hub' && !TITLES[ST.view]) ST.view = 'hub';
       if (ST.busy) { busyCard(body); return; }
       ({ hub, shorts: shortsView, cut: cutView, post: postView, thumb: thumbView, backdrop: backdropView }[ST.view] || hub)(body, c);
     }
   };
-  const ROOT = U.kit && U.kit.ROOT; if (ROOT && !ROOT.some((r) => r[0] === 'genai')) { const i = ROOT.findIndex((r) => r[0] === 'captions'); ROOT.splice(i < 0 ? ROOT.length : i + 1, 0, ['genai', 'Genesis AI', 'sparkles']); }
-  U.hooks.clipActions.push((c, out) => { if (c.type === 'video' && !out.some((o) => o[0] === 'genai')) { const i = out.findIndex((o) => o[0] === 'smart'); out.splice(i < 0 ? out.length : i + 1, 0, ['genai', 'Genesis AI', 'sparkles']); } });
+  const ROOT = U.kit && U.kit.ROOT; if (ROOT && !ROOT.some((r) => r[0] === 'genai')) { const i = ROOT.findIndex((r) => r[0] === 'captions'); ROOT.splice(i < 0 ? ROOT.length : i + 1, 0, ['genai', 'Rejuvini AI', 'sparkles']); }
+  U.hooks.clipActions.push((c, out) => { if (c.type === 'video' && !out.some((o) => o[0] === 'genai')) { const i = out.findIndex((o) => o[0] === 'smart'); out.splice(i < 0 ? out.length : i + 1, 0, ['genai', 'Rejuvini AI', 'sparkles']); } });
   root.EdCreate = { ST, run, listen, target, compose, ask, consent, aiState, reasonText, applyCut, makeShorts, statsOf, drawHeadline };
 })(window);

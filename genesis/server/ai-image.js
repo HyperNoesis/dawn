@@ -1,5 +1,5 @@
 'use strict';
-// Genesis AI image gateway: FLUX.2 [klein] 4B (Apache 2.0) hosted by Cloudflare Workers AI. Zero dependencies (Node 18+).
+// Rejuvini AI image gateway: FLUX.2 [klein] 4B (Apache 2.0) hosted by Cloudflare Workers AI. Zero dependencies (Node 18+).
 //
 // The Cloudflare token lives only here (CF_API_TOKEN), never in a browser, an APK or js/config.js. The model does three jobs with one call:
 //   create   prompt only                         -> a new picture

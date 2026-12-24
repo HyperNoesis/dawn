@@ -1,4 +1,4 @@
-/* Smoke test for the Genesis AI chat (s55-agent.js): a tiny fake page, the real model, a fake gateway. Run: node tests/s55-agent-ui.test.js (from the genesis folder). */
+/* Smoke test for the Rejuvini AI chat (s55-agent.js): a tiny fake page, the real model, a fake gateway. Run: node tests/s55-agent-ui.test.js (from the genesis folder). */
 'use strict';
 const assert = require('assert');
 let n = 0; const fails = [];
@@ -67,7 +67,7 @@ const body = () => { const b = h('div'); PA.build(b); return b; };
 global.GenesisAI = { check: async () => ({ ready: true, reason: '' }), hasConsent: () => true, setConsent() {}, complete: async (o) => { global.__aiCalls = (global.__aiCalls || []).concat(o); return { text: '', usage: {}, truncated: false, json: global.__aiJson }; } };
 
 (async () => {
-  await t('Genesis AI is one entry in the tool row and the old one is gone', () => {
+  await t('Rejuvini AI is one entry in the tool row and the old one is gone', () => {
     assert.strictEqual(global.EdUI.kit.ROOT.filter((r) => r[0] === 'agent').length, 1); assert(!global.EdUI.kit.ROOT.some((r) => r[0] === 'genai'));
     const out = [['smart', 'Smart tools', 'sparkles']]; global.EdUI.hooks.clipActions.forEach((f) => f(clip, out)); assert.strictEqual(out.filter((o) => o[0] === 'agent').length, 1); assert(!out.some((o) => o[0] === 'genai'));
   });
@@ -93,7 +93,7 @@ global.GenesisAI = { check: async () => ({ ready: true, reason: '' }), hasConsen
     assert(toolCalls.includes('genai')); assert.strictEqual(E.ST.view, 'cut');
   });
   await t('what it cannot do is said plainly and costs nothing', async () => {
-    const n0 = (global.__aiCalls || []).length; await A.send('generate an image of a lion'); await settle(); assert(/AI Image/.test(textOf(body())), 'points to AI Image'); await A.send('make an ai avatar of me'); await settle(); assert(/not part of Genesis AI yet/.test(textOf(body()))); assert.strictEqual((global.__aiCalls || []).length, n0);
+    const n0 = (global.__aiCalls || []).length; await A.send('generate an image of a lion'); await settle(); assert(/AI Image/.test(textOf(body())), 'points to AI Image'); await A.send('make an ai avatar of me'); await settle(); assert(/not part of Rejuvini AI yet/.test(textOf(body()))); assert.strictEqual((global.__aiCalls || []).length, n0);
   });
   await t('an open question goes to Claude, and only checked actions come back', async () => {
     global.__aiJson = { reply: 'Try lifting the shadows a little.', steps: [{ act: 'adjust', key: 'sh', delta: 999 }, { act: 'wipe_project' }] }; const n0 = (global.__aiCalls || []).length;
@@ -111,7 +111,7 @@ global.GenesisAI = { check: async () => ({ ready: true, reason: '' }), hasConsen
     const src = require('fs').readFileSync(require('path').join(__dirname, '../js/ed/s55-agent.js'), 'utf8');
     assert(!/ag-fab|id: 'btnAgent'|#studio \.top/.test(src), 'nothing is added to the top bar');
     const css = require('fs').readFileSync(require('path').join(__dirname, '../css/s55-agent.css'), 'utf8'); assert(!/\.ag-fab|\.hx-ask/.test(css), 'the glowing button and the Home card styles are gone');
-    assert(/genesis-logo-atelier\.png/.test(src) && !/genesis-q-(blue|navy)/.test(src), 'the real Genesis logo is used');
+    assert(/rejuvini-logo\.svg/.test(src) && !/genesis-q-(blue|navy)/.test(src), 'the Rejuvini logo is used');
     const chip = /\.ag-chip\{[^}]*width:(\d+)px;height:(\d+)px/.exec(css); assert(chip && +chip[1] <= 26 && +chip[2] <= 26, 'badge is small');
   });
   await t('each change in a plan has a tick, and Apply only does the ticked ones', async () => {

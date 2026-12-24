@@ -1,4 +1,4 @@
-/* Step 3.21: the Genesis AI chat. The small dark-blue Genesis icon in the tool row opens it (nothing sits in the top bar). You type what you want; it shows a plan in plain
+/* Step 3.21: the Rejuvini AI chat. The small dark-blue Genesis icon in the tool row opens it (nothing sits in the top bar). You type what you want; it shows a plan in plain
    words, each change with its own tick; you tap Apply; it is one edit, so one Undo. Most requests are understood on this device, instantly and free (s55-agent-logic.js). Only when nothing matches is Claude
    asked, after a clear yes, with text only, and it can only answer with the same checked actions. It never claims to have done something it did not. */
 (function (root) {
@@ -6,7 +6,7 @@
   const U = root.EdUI, L = root.EdAgentLogic, C = root.EdCaptions, G = root.EdCreate;
   if (!U || !U.PANELS || !L || !G) return;
   const S = U.S, M = U.M, h = U.h, toast = U.toast, PENDING = 'genesis.agent.pending.v1';
-  const LOGO = 'assets/genesis-logo-atelier.png';
+  const LOGO = 'assets/rejuvini-logo.svg';
   const ST = { msgs: [], draft: '', thinking: false };
   /* the small white badge with the dark-blue Genesis mark */
   const logo = (px, cls) => h('span', { class: 'ag-chip' + (cls ? ' ' + cls : ''), style: 'width:' + px + 'px;height:' + px + 'px', 'aria-hidden': 'true' }, h('img', { class: 'ag-logo', src: LOGO, alt: '', width: Math.round(px * 0.62), height: Math.round(px * 0.62), draggable: 'false' }));
@@ -89,7 +89,7 @@
     body.classList.add('ag'); const A = G.ST.ai;
     if (!A || Date.now() - G.ST.aiAt > 30000) { G.ST.aiAt = Date.now(); G.aiState().then(redraw, redraw); }
     const ready = !!(A && A.ready);
-    body.append(h('header', { class: 'ag-head' }, logo(34), h('div', null, h('b', null, 'Genesis AI'), h('span', null, ready ? 'Ready. Most things run on your device.' : 'Works on your device. Claude is off for now.'))));
+    body.append(h('header', { class: 'ag-head' }, logo(34), h('div', null, h('b', null, 'Rejuvini AI'), h('span', null, ready ? 'Ready. Most things run on your device.' : 'Works on your device. Claude is off for now.'))));
     const ideas = L.suggest(L.facts(S.p, { selected: !!(U.selClip && U.selClip()) }), { used: ST.msgs.filter((x) => x.role === 'user').map((x) => x.text) });
     const list = h('div', { class: 'ag-list', role: 'log', 'aria-live': 'polite' });
     if (!ST.msgs.length) {
@@ -101,27 +101,27 @@
       m.ideas && m.ideas.length && i === lastBot && !ST.thinking ? h('div', { class: 'ag-chips small ideas' }, m.ideas.map((q) => h('button', { class: 'chip', type: 'button', 'data-idea': q, onclick: () => send(q) }, q))) : null))));
     if (ST.thinking) list.append(h('div', { class: 'ag-msg bot' }, logo(22, 'dot'), h('div', { class: 'ag-bubble' }, h('p', { class: 'ag-think' }, 'Thinking…'))));
     body.append(list);
-    const inp = h('input', { class: 'txt ag-in', type: 'text', maxlength: 400, placeholder: 'Tell Genesis what to do', 'aria-label': 'Message for Genesis AI', value: ST.draft, 'data-ag': 'input', enterkeyhint: 'send',
+    const inp = h('input', { class: 'txt ag-in', type: 'text', maxlength: 400, placeholder: 'Tell Rejuvini what to do', 'aria-label': 'Message for Rejuvini AI', value: ST.draft, 'data-ag': 'input', enterkeyhint: 'send',
       oninput: (e) => { ST.draft = e.target.value; }, onkeydown: (e) => { if (e.key === 'Enter') { e.preventDefault(); send(ST.draft); } } });
     body.append(h('div', { class: 'ag-bar' }, inp, h('button', { class: 'ag-send', type: 'button', 'data-act': 'ag-send', 'aria-label': 'Send', onclick: () => send(ST.draft) }, '↑')));
     if (ST.msgs.length && ideas.length) body.append(h('div', { class: 'ag-chips small' }, ideas.slice(0, 3).map((q) => h('button', { class: 'chip', type: 'button', onclick: () => send(q) }, q))));
-    body.append(h('button', { class: 'ag-all', type: 'button', 'data-act': 'ag-all', onclick: () => { G.ST.view = 'hub'; U.openTool('genai'); } }, 'All Genesis AI tools'));
+    body.append(h('button', { class: 'ag-all', type: 'button', 'data-act': 'ag-all', onclick: () => { G.ST.view = 'hub'; U.openTool('genai'); } }, 'All Rejuvini AI tools'));
     setTimeout(() => { if (list.scrollIntoView && ST.msgs.length) { const last = list.children[list.children.length - 1]; last && last.scrollIntoView && last.scrollIntoView({ block: 'nearest' }); } }, 0);
   }
-  U.PANELS.agent = { title: () => 'Genesis AI', keep: true, build };
+  U.PANELS.agent = { title: () => 'Rejuvini AI', keep: true, build };
 
-  /* the tool row and the clip menu: "Genesis AI" now opens the chat; the five tools sit one tap away inside it */
+  /* the tool row and the clip menu: "Rejuvini AI" now opens the chat; the five tools sit one tap away inside it */
   const ROOT = U.kit && U.kit.ROOT;
-  if (ROOT) { const i = ROOT.findIndex((r) => r[0] === 'genai'); if (i >= 0) ROOT[i] = ['agent', 'Genesis AI', 'sparkles']; else ROOT.splice(Math.max(0, ROOT.findIndex((r) => r[0] === 'captions') + 1), 0, ['agent', 'Genesis AI', 'sparkles']); }
+  if (ROOT) { const i = ROOT.findIndex((r) => r[0] === 'genai'); if (i >= 0) ROOT[i] = ['agent', 'Rejuvini AI', 'sparkles']; else ROOT.splice(Math.max(0, ROOT.findIndex((r) => r[0] === 'captions') + 1), 0, ['agent', 'Rejuvini AI', 'sparkles']); }
   U.hooks.clipActions.push((c, out) => { out.forEach((o) => { if (o[0] === 'genai') { o[0] = 'agent'; } }); });
   U.hooks.afterTools.push(() => {
     const bar = document.getElementById('tools'); if (!bar || !bar.querySelectorAll) return;
-    bar.querySelectorAll('.tool').forEach((b) => { if (/Genesis AI/.test(b.textContent || '')) { const ic = b.querySelector('.ic'); if (ic && !ic.querySelector('img')) { ic.innerHTML = '<span class="ag-chip"><img class="ag-logo" src="' + LOGO + '" width="14" height="14" alt="" draggable="false"></span>'; b.classList.add('ag-tool'); } b.classList.toggle('on', S.tool === 'agent'); } });
+    bar.querySelectorAll('.tool').forEach((b) => { if (/Rejuvini AI/.test(b.textContent || '')) { const ic = b.querySelector('.ic'); if (ic && !ic.querySelector('img')) { ic.innerHTML = '<span class="ag-chip"><img class="ag-logo" src="' + LOGO + '" width="14" height="14" alt="" draggable="false"></span>'; b.classList.add('ag-tool'); } b.classList.toggle('on', S.tool === 'agent'); } });
   });
   /* There is no Genesis button in the Editor's top bar any more: the small badge in the tool row (and the clip menu) is the way in. */
   { const old = document.getElementById && document.getElementById('btnAgent'); if (old && old.remove) old.remove(); }
 
-  /* a request typed in the Genesis AI sheet (beside Library) waits here until a project is open, then runs once */
+  /* a request typed in the Rejuvini AI sheet (beside Library) waits here until a project is open, then runs once */
   function pending() { try { const j = JSON.parse(localStorage.getItem(PENDING) || 'null'); return j && j.t && Date.now() - j.at < 1800000 ? j : null; } catch (_) { return null; } }
   function takePending() { const j = pending(); if (!j) { try { localStorage.removeItem(PENDING); } catch (_) { /* private mode */ } return false; } if (!S.p) return null; try { localStorage.removeItem(PENDING); } catch (_) { /* private mode */ } U.openTool('agent'); send(j.t); return true; }
   if (pending()) { let told = false, n = 0; const tm = setInterval(() => { n++; const r = takePending(); if (r !== null || n > 1500) clearInterval(tm); else if (!told && n > 3) { told = true; toast('Open or start a project and Genesis will do what you asked.'); } }, 700); }

@@ -1,4 +1,4 @@
-/* Step 3.20, the logic (controls: s54-create.js). Genesis AI: everything here is pure and runs in Node tests.
+/* Step 3.20, the logic (controls: s54-create.js). Rejuvini AI: everything here is pure and runs in Node tests.
    It does the real work ON THE DEVICE: finding short clips, grouping retakes, trimming dead air and ums, scoring thumbnail frames, writing a plain draft post.
    Claude (through the AI gateway) is only ever asked to improve a choice, never to be the only way to get one. Prompts keep the person's words inside tags,
    and every reply is checked here before anything uses it. Words are [{ text, start, end }] in SOURCE seconds, the same shape the caption engine saves. */

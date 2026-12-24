@@ -1,4 +1,4 @@
-/* Smoke test for the Genesis AI panel (s54-create.js) with a tiny fake page. Run: node tests/s54-create-ui.test.js (from the genesis folder).
+/* Smoke test for the Rejuvini AI panel (s54-create.js) with a tiny fake page. Run: node tests/s54-create-ui.test.js (from the genesis folder).
    It drives the real panel code through every view and the main buttons, with the real model.js and the real logic, and a fake AI gateway.
    It proves the wiring and the honest states. It cannot prove how it looks: that needs a phone. */
 'use strict';
@@ -68,9 +68,9 @@ global.GenesisAI = { check: async () => gw, hasConsent: () => consent, setConsen
   });
   await t('hub: shows five features, the honest AI state, and the consent switch', async () => {
     const b = open('hub'); await settle(); const b2 = open('hub');
-    assert.strictEqual(findAll(b2, (x) => x.attrs['data-feature']).length, 5); assert(/Genesis AI is on/.test(textOf(b2)), textOf(b2).slice(0, 200)); assert(/Interview/.test(textOf(b2)));
+    assert.strictEqual(findAll(b2, (x) => x.attrs['data-feature']).length, 5); assert(/Rejuvini AI is on/.test(textOf(b2)), textOf(b2).slice(0, 200)); assert(/Interview/.test(textOf(b2)));
     const sw = byAct(b2, 'ai-consent'); assert(sw && !sw.checked);
-    gw = { ready: false, reason: 'off' }; E.ST.aiAt = 0; open('hub'); await settle(); const off = open('hub'); assert(/Genesis AI is off/.test(textOf(off)) && /still works on your device/.test(textOf(off)), textOf(off));
+    gw = { ready: false, reason: 'off' }; E.ST.aiAt = 0; open('hub'); await settle(); const off = open('hub'); assert(/Rejuvini AI is off/.test(textOf(off)) && /still works on your device/.test(textOf(off)), textOf(off));
     gw = { ready: true, reason: '' }; E.ST.aiAt = 0; open('hub'); await settle();
   });
   await t('hub: with no video it says so, and still offers every feature', () => { const keep = S.p; S.p = M.newProject('Empty', '9:16'); const b = open('hub'); assert(/Add a video to the timeline/.test(textOf(b))); assert.strictEqual(findAll(b, (x) => x.attrs['data-feature']).length, 5); S.p = keep; });

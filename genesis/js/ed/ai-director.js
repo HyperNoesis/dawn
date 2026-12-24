@@ -1,4 +1,4 @@
-/* Genesis AI Director: you describe the edit, it plans it, you approve, one Undo. The video never leaves the phone: a few frames are
+/* Rejuvini AI Director: you describe the edit, it plans it, you approve, one Undo. The video never leaves the phone: a few frames are
    measured here (light, contrast, colour, movement) and only those numbers, caption text and your brief are sent. */
 (function (root) {
   'use strict';

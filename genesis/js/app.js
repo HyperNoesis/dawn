@@ -3751,7 +3751,7 @@
     if (!A || !A.image || !consent) { alert('Genesis image generation is not configured in this app.'); return; }
     els.genBtn.disabled = true;
     const original = els.genBtn.textContent;
-    els.genBtn.textContent = 'Creating with Genesis AI…';
+    els.genBtn.textContent = 'Creating with Rejuvini AI…';
     const controller = new AbortController(); window.__genAbort = controller;
     let objectUrl = null;
     try {
@@ -3761,14 +3761,14 @@
       const generated = await A.image({ prompt: apiPrompt, width: 1280, height: 720, signal: controller.signal, timeoutMs: 150000 });
       objectUrl = URL.createObjectURL(generated.blob);
       const img = new Image();
-      await new Promise((resolve, reject) => { img.onload = resolve; img.onerror = () => reject(new Error('Genesis AI returned an image that could not be opened.')); img.src = objectUrl; });
+      await new Promise((resolve, reject) => { img.onload = resolve; img.onerror = () => reject(new Error('Rejuvini AI returned an image that could not be opened.')); img.src = objectUrl; });
       const id = await window.VS.StaticEnvironmentProvider.persistCustomImage(prompt.slice(0, 40), img);
       envProvider.addCustomImage(id, img, prompt.slice(0, 40));
       populateEnvironments(); els.envSelect.value = id; renderEnvMiniGrid(); pushEnvironment(id);
       if (els.genSceneMode && els.genSceneMode.checked && SceneEng) setSceneEnabled(true, id);
       els.genPrompt.value = '';
     } catch (err) {
-      alert(err && err.code === 'cancelled' ? 'Image generation cancelled.' : 'Genesis AI could not generate the environment: ' + (err && err.message || 'Please try again.'));
+      alert(err && err.code === 'cancelled' ? 'Image generation cancelled.' : 'Rejuvini AI could not generate the environment: ' + (err && err.message || 'Please try again.'));
     } finally {
       if (objectUrl) URL.revokeObjectURL(objectUrl);
       if (window.__genAbort === controller) window.__genAbort = null;

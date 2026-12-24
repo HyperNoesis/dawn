@@ -58,11 +58,11 @@
     proc.onaudioprocess = (e) => { if (!closed && ws.readyState === 1) ws.send(JSON.stringify({ realtimeInput: { audio: { data: b64(pcm16(e.inputBuffer.getChannelData(0), ctx.sampleRate)), mimeType: 'audio/pcm;rate=16000' } } })); };
     src.connect(proc); proc.connect(ctx.destination);
     ui.state('Listening', 'listen');
-    return { stop: close, tap: hush };
+    return { stop: close, tap: hush, see: (data) => { if (ws.readyState === 1) ws.send(JSON.stringify({ realtimeInput: { video: { data, mimeType: 'image/jpeg' } } })); } };
   }
 
   function loop(ui) {
-    let ear = null, off = false, quiet = 0;
+    let ear = null, off = false, quiet = 0, seen = '';
     const listen = () => {
       if (off) return;
       let heard = '', failed = '';
@@ -75,7 +75,7 @@
         if (!heard.trim()) { if (++quiet > 3) { ui.state('Tap the orb when you want to talk.', 'idle'); return; } listen(); return; }
         quiet = 0; ui.state('Thinking', 'think');
         let answer;
-        try { answer = await ui.reply(heard.trim()); } catch (e) { ui.state((e && e.message) || 'That did not work. Tap the orb to try again.', 'idle'); return; }
+        try { answer = await ui.reply(heard.trim(), seen); seen = ''; } catch (e) { ui.state((e && e.message) || 'That did not work. Tap the orb to try again.', 'idle'); return; }
         if (off) return;
         ui.said(plain(answer)); ui.state('Speaking. Tap the orb to cut in.', 'speak'); speak(answer, () => { if (!off) listen(); });
       };
@@ -83,14 +83,14 @@
       try { ear.start(); } catch (_) { ui.state('Tap the orb to talk.', 'idle'); }
     };
     listen();
-    return { stop: () => { off = true; if (ear) ear.abort(); if (synth) synth.cancel(); }, tap: () => { quiet = 0; if (synth && synth.speaking) synth.cancel(); else { if (ear) ear.abort(); root.setTimeout(listen, 150); } } };
+    return { see: (data) => { seen = data; }, stop: () => { off = true; if (ear) ear.abort(); if (synth) synth.cancel(); }, tap: () => { quiet = 0; if (synth && synth.speaking) synth.cancel(); else { if (ear) ear.abort(); root.setTimeout(listen, 150); } } };
   }
 
   async function start(ui) {
     ui.state('Connecting', 'think');
     let mic = null, ctx = null, call = null, stopped = false;
     const free = () => { if (mic) mic.getTracks().forEach((t) => t.stop()); if (ctx && ctx.state !== 'closed') ctx.close(); mic = ctx = null; };
-    const handle = { stop: () => { stopped = true; if (call) call.stop(); free(); }, tap: () => { if (call) call.tap(); } };
+    const handle = { stop: () => { stopped = true; if (call) call.stop(); free(); }, tap: () => { if (call) call.tap(); }, see: (data) => { if (call && call.see) call.see(data); } };
     ui.started(handle);
     try {
       const AC = root.AudioContext || root.webkitAudioContext; ctx = new AC(); ctx.resume();
