@@ -35,6 +35,7 @@ window.VS.config = {
   gifKey: 'eq5yozkrW036NtuX4oZmBLPYcpc2YUjNSPeX3WfUWfQSwHgXg2wYM3Uosf6r6J5D',
   // Cloudflare Turnstile SITE key (public). The secret key lives only in Supabase > Authentication > Attack Protection, never here.
   turnstileSiteKey: '0x4AAAAAAG-y34B9eixba3Zv',
+  videoEndpoint: '', /* address of the Modal video server (server/video/app.py). Empty = run on the device. */
   supabaseUrl: 'https://fjeutowxlscqgjcobqmd.supabase.co',
   supabaseAnonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZqZXV0b3d4bHNjcWdqY29icW1kIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU4MDU3NTgsImV4cCI6MjExMTM4MTc1OH0.DMHSmhIhoVpkZcDio43ZTsrjbsRAX4fjWZeEsNJPIGE',  // public anon key (safe in the browser; protected by row-level security)
 

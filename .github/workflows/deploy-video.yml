@@ -1,0 +1,21 @@
+name: Deploy video server
+on:
+  push:
+    branches: [editor]
+    paths: ['genesis/server/video/**', '.github/workflows/deploy-video.yml']
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - run: pip install modal
+      - name: Deploy to Modal
+        env:
+          MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
+          MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
+        run: |
+          export SUPABASE_URL=$(grep -oP "supabaseUrl: '\K[^']+" genesis/js/config.js)
+          export SUPABASE_ANON_KEY=$(grep -oP "supabaseAnonKey: '\K[^']+" genesis/js/config.js)
+          modal deploy genesis/server/video/app.py

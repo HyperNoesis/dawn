@@ -26,4 +26,18 @@ with sync_playwright() as p:
         else:
             pg.click(".mcard .btn:has-text('Download')"); pg.wait_for_function("()=>EdUI.S.p.tracks.some(t=>t.clips.some(c=>c.type==='video'))", timeout=30000); check("clip added after confirm", True)
         c.close()
+    c = br.new_context(service_workers="block", viewport={"width": 390, "height": 844}); c.add_init_script(INIT + ";window.__aivPoll=100")
+    n = []
+    def srv(r):
+        u = r.request.url
+        if u.endswith("/start"): r.fulfill(json={"id": "abc"})
+        else:
+            n.append(1)
+            r.fulfill(status=202) if len(n) < 2 else r.fulfill(path=clip, content_type="video/webm")
+    c.route("https://video.test/**", srv)
+    pg = c.new_page(); pg.on("pageerror", lambda e: errs.append(str(e)))
+    pg.goto("http://localhost:8765/editor-pro.html"); pg.wait_for_selector(".pcard.new"); pg.click(".pcard.new"); pg.click(".mcard .btn.key:has-text('Create')"); pg.wait_for_timeout(600)
+    pg.evaluate("()=>{VS.config.videoEndpoint='https://video.test';window.supabase={};window.__gsSb={auth:{getSession:async()=>({data:{session:{access_token:'t'}}})}};EdUI.openTool('aivideo')}")
+    pg.fill("[aria-label='Describe the video']", "a fox"); pg.click("[data-act='aiv-go']")
+    pg.wait_for_function("()=>EdUI.S.p.tracks.some(t=>t.clips.some(c=>c.type==='video'))", timeout=30000); check("server clip added", True)
     check("no page errors", not errs, errs); print("failed:", fails)

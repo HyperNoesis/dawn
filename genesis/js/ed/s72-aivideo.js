@@ -22,7 +22,29 @@
     return '';
   }
 
+  const server = () => String((root.VS && root.VS.config && root.VS.config.videoEndpoint) || '').replace(/\/$/, '');
+
+  /* the server does the work: send the words with the sign-in token, then ask until the clip is ready */
+  async function remote(base, prompt) {
+    const cfg = root.VS.config, signal = job.signal;
+    if (!root.supabase) throw new Error('Online accounts are not set up.');
+    const sb = root.__gsSb || (root.__gsSb = root.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey));
+    const { data } = await sb.auth.getSession(); if (!data || !data.session) { say('Sign in first to make AI videos.'); return; }
+    say('Sending your words\u2026');
+    const r = await fetch(base + '/start', { method: 'POST', signal, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + data.session.access_token }, body: JSON.stringify({ prompt }) });
+    const j = await r.json().catch(() => ({})); if (!r.ok) { say(j.detail || 'The video server is not available.'); return; }
+    for (let i = 0; i < 180; i++) {
+      say('Making your video. This takes a few minutes\u2026');
+      const v = await fetch(base + '/result/' + encodeURIComponent(j.id), { signal });
+      if (v.status === 200) { await U.importBlobs([{ blob: await v.blob(), name: 'AI video.mp4' }], { at: U.S.eng ? U.S.eng.t : 0 }); say('Added to your timeline. It is AI-made: say so when you share it.'); return; }
+      if (v.status !== 202) throw new Error('The server could not make it.');
+      await new Promise((ok) => setTimeout(ok, root.__aivPoll || 5000)); if (signal.aborted) return;
+    }
+    say('This is taking too long. Try again later.');
+  }
+
   async function generate(prompt) {
+    if (server()) return remote(server(), prompt);
     const d = await lib(), why = await blocker(d); if (why) { say(why); return; }
     if (!pipe) {
       if (!await U.confirmBox('Download the AI video model?', 'About 6.7 GB, once. Use Wi-Fi and keep this page open. It needs a powerful graphics card and will likely fail on a phone.', 'Download')) return;
@@ -56,11 +78,11 @@
         job = new AbortController(); go.textContent = 'Stop';
         try { await generate(words.trim()); if (job.signal.aborted) say('Stopped.'); }
         catch (e) {
-          say(job.signal.aborted ? 'Stopped.' : 'This device could not finish it: ' + (e.message || 'unknown error'));
+          say(job.signal.aborted ? 'Stopped.' : 'Could not finish it: ' + (e.message || 'unknown error'));
           if (pipe && !job.signal.aborted) { try { await pipe.dispose(); } catch (_) { /* already gone */ } pipe = null; }
         } finally { job = null; go.textContent = 'Make video'; U.renderSheet(); }
       } }, job ? 'Stop' : 'Make video');
-      body.append(note('Makes a 2 second clip from words, on your own device. Free, with a 6.7 GB download the first time. Needs a strong computer; it can take many minutes.'), text, h('div', { class: 'mbtns' }, go), line);
+      body.append(note(server() ? 'Makes a 2 second clip from words. Nothing to download. It takes a few minutes; 3 a day.' : 'Makes a 2 second clip from words, on your own device. Free, with a 6.7 GB download the first time. Needs a strong computer; it can take many minutes.'), text, h('div', { class: 'mbtns' }, go), line);
     }
   };
 })(typeof window !== 'undefined' ? window : globalThis);

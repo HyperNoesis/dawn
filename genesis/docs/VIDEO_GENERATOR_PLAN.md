@@ -24,3 +24,7 @@ Kaggle account open with a new, empty notebook (24 Dec, 09:33). Notebook not yet
 
 ## Also open
 F551 image to video, F580 ProRes, F616 live co-editing. Real lip-sync model and real AI video generation are still unverified. See `docs/editor/PROGRESS.md`.
+
+## Update, 24 Dec: server route built (this is now the main plan)
+App > Modal GPU (`server/video/app.py`) > clip back into the timeline. Sign-in and daily limits: RPC `claim_video_slot` (migration `20261224_video_slots.sql`: 3 per person, 20 total).
+Left to do: (1) owner creates a Modal account and token, adds GitHub secrets MODAL_TOKEN_ID and MODAL_TOKEN_SECRET; (2) run the `Deploy video server` workflow (re-run it in the Actions tab); (3) put the deployed URL in `js/config.js` `videoEndpoint`; (4) test a real clip, measure seconds and cost, adjust limits. Server never run on Modal. Kaggle is not part of serving users.
