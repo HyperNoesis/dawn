@@ -1,0 +1,13 @@
+'use strict';
+const assert = require('node:assert');
+globalThis.document = { getElementById: () => null };
+const P = require('../../js/ai-powers.js');
+const a = P.split('Tap it.\n```do\n{"point":"Record","room":"nope","open":"javascript:1"}\n```');
+assert.deepStrictEqual(a, { text: 'Tap it.', action: { point: 'Record' } });
+assert.strictEqual(P.split('Hi').action, null);
+assert.strictEqual(P.split('```do\n{bad').action, null);
+const m = P.merge({ chats: [{ id: 1, u: 5 }, { id: 2, u: 1 }], memory: ['x'], gone: [2] }, { chats: [{ id: 1, u: 3 }, { id: 2, u: 9 }, { id: 3, u: 2 }], memory: ['y', 'x'] });
+assert.deepStrictEqual(m.chats.map((c) => [c.id, c.u]), [[1, 5], [3, 2]]);
+assert.deepStrictEqual(m.memory.sort(), ['x', 'y']);
+assert.match(P.light(new Uint8Array(64 * 64 * 4).fill(10), 64, 64)[0], /dark/);
+console.log('rejuvini-powers ok');

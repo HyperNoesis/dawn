@@ -9,9 +9,10 @@
   const store = (k, v) => { try { if (v === undefined) return root.localStorage.getItem(k); root.localStorage.setItem(k, v); } catch (_) { /* private mode or full */ } return null; };
   const IDEAS = {
     'editor-pro': ['Edit this like a viral short', 'Add captions', 'Make it warm and cinematic'],
-    studio: ['Write my teleprompter script', 'Give me three opening lines', 'Plan my shots'],
+    studio: ['Check my light and framing', 'Write my teleprompter script', 'Give me three opening lines', 'Plan my shots'],
     library: ['Write a title and caption', 'Give me hashtags', 'What should I post next?'],
     call: ['Write a meeting agenda', 'Turn my notes into actions', 'Write an invite'],
+    home: ['Set up a room and script for me', 'Give me video ideas', 'Where do I edit a video?'],
     '*': ['Give me video ideas', 'Write a script', 'Help me with a caption']
   }[page] || ['Give me video ideas', 'Write a script', 'Help me with a caption'];
   const el = (tag, props, ...kids) => { const e = d.createElement(tag); Object.assign(e, props || {}); e.append(...kids.filter(Boolean)); return e; };
@@ -24,6 +25,8 @@
     if (!root.GenesisAI) await load('js/services/genesis-ai.js');
   }
   const voiceReady = root.GenesisVoice ? Promise.resolve() : load('js/ai-voice.js').catch(() => {});
+  const powersReady = (root.RejuviniPowers ? Promise.resolve() : load('js/ai-powers.js')).catch(() => {});
+  const P = () => root.RejuviniPowers;
 
   d.head.append(el('style', { textContent: `
 :is(.ga,#_){--gold:#B9A8FF;--ink:#EEF1FA;--mut:#98A3C2;--line:#ffffff17;--card:#ffffff0c;position:relative;box-sizing:border-box;display:flex;flex-direction:column;overflow:hidden;color:var(--ink);font:15.5px/1.6 system-ui,-apple-system,Roboto,sans-serif;background:radial-gradient(90% 45% at 50% -5%,#3A2C7A55,transparent 70%),#080C19}
@@ -46,6 +49,7 @@ div.ga{height:calc(76dvh - 104px);border-radius:20px}html body #sheet#sheet:has(
 :is(.ga,#_) .ai pre{overflow:auto;padding:12px;border-radius:12px;background:#00000055;font-size:13px}:is(.ga,#_) .ai code{background:#ffffff14;border-radius:5px;padding:1px 4px;font-size:.9em}:is(.ga,#_) .ai pre code{background:none;padding:0}
 :is(.ga,#_) .acts{display:flex;flex-wrap:wrap;gap:2px;margin:2px 0 0 -10px;color:var(--mut)}:is(.ga,#_) .acts button{padding:0 10px;font-size:13px}:is(.ga,#_) .acts svg{width:17px;height:17px}
 :is(.ga,#_) button.gold{background:var(--gold);color:#15120B;font-weight:700;padding:0 16px}
+:is(.ga,#_) .acts button.gold{margin:4px 0 0 10px}
 :is(.ga,#_) ul.plan{margin:10px 0;padding:12px 14px;list-style:none;border-radius:16px;border:1px solid var(--line);background:var(--card);font-size:14px}
 :is(.ga,#_) .dots{display:inline-flex;gap:5px;padding:8px 0}:is(.ga,#_) .dots i{width:7px;height:7px;border-radius:50%;background:var(--gold);animation:gadot 1s infinite ease-in-out}:is(.ga,#_) .dots i:nth-child(2){animation-delay:.15s}:is(.ga,#_) .dots i:nth-child(3){animation-delay:.3s}@keyframes gadot{50%{opacity:.25;transform:translateY(-3px)}}
 :is(.ga,#_) form{margin:0 10px calc(10px + env(safe-area-inset-bottom,0px));padding:6px;border:1px solid var(--line);border-radius:26px;background:#111830}:is(.ga,#_) form:focus-within{border-color:#B9A8FF99}
@@ -84,8 +88,8 @@ div.ga{height:calc(76dvh - 104px);border-radius:20px}html body #sheet#sheet:has(
   /* past chats live on this phone only */
   const readChats = () => { try { const j = JSON.parse(store(CHATS) || '[]'); return Array.isArray(j) ? j : []; } catch (_) { return []; } };
   let chat = { id: Date.now(), msgs: [] };
-  const save = () => { if (!chat.msgs.length) return; chat.msgs = chat.msgs.slice(-60); store(CHATS, JSON.stringify([chat, ...readChats().filter((c) => c.id !== chat.id)].slice(0, 30))); };
-  const remember = (role, content) => { if (content) { chat.msgs.push({ role, content: String(content).slice(0, 4000) }); save(); } };
+  const save = () => { if (!chat.msgs.length) return; chat.u = Date.now(); chat.msgs = chat.msgs.slice(-60); store(CHATS, JSON.stringify([chat, ...readChats().filter((c) => c.id !== chat.id)].slice(0, 30))); };
+  const remember = (role, content) => { if (content) { chat.msgs.push({ role, content: String(content).slice(0, 4000) }); save(); if (role === 'assistant' && P()) P().sync(); } };
 
   let target = null, busy = false, dlg = null, photo = '', call = null, box = null;
   d.addEventListener('focusin', (e) => { const t = e.target; if (t.matches && !t.closest('.ga') && t.matches('textarea,input:not([type]),input[type=text]') && !t.readOnly) target = t; });
@@ -184,10 +188,15 @@ div.ga{height:calc(76dvh - 104px);border-radius:20px}html body #sheet#sheet:has(
   function historyView() {
     if (busy) return;
     const list = el('div', { className: 'ga-list' }), chats = readChats();
+    if (P()) {
+      const flip = btn('', () => { P().syncOn(!P().syncOn()); paint(); }, 'mode');
+      const paint = () => { flip.textContent = P().syncOn() ? 'Sync across devices: on' : 'Sync across devices: off'; }; paint(); list.append(flip);
+      P().memory().forEach((fact) => { const row = el('div', { className: 'row' }, el('span', { className: 'pick', textContent: 'Remembered: ' + fact }), icon('trash', 'Forget this', () => { P().forget(fact); row.remove(); })); list.append(row); });
+    }
     if (!chats.length) list.append(el('p', { textContent: 'No past chats yet.' }));
     chats.forEach((c) => {
       const first = (c.msgs.find((x) => x.role === 'user') || c.msgs[0] || {}).content || 'Chat';
-      const row = el('div', { className: 'row' }, btn(first.slice(0, 80), () => { chat = c; closeOver(); show(); }, 'pick'), icon('trash', 'Delete chat', () => { store(CHATS, JSON.stringify(readChats().filter((x) => x.id !== c.id))); if (chat.id === c.id) newChat(); row.remove(); }));
+      const row = el('div', { className: 'row' }, btn(first.slice(0, 80), () => { chat = c; closeOver(); show(); }, 'pick'), icon('trash', 'Delete chat', () => { store(CHATS, JSON.stringify(readChats().filter((x) => x.id !== c.id))); if (P()) P().forget(c.id); if (chat.id === c.id) newChat(); row.remove(); }));
       list.append(row);
     });
     over('Past chats', closeOver, list);
@@ -201,11 +210,24 @@ div.ga{height:calc(76dvh - 104px);border-radius:20px}html body #sheet#sheet:has(
     return out;
   }
   async function complete(extra, image) {
-    await ready();
+    await ready(); await powersReady;
     const messages = context().map((x) => ({ role: x.role, content: x.content }));
-    if (extra) messages[messages.length - 1].content += extra;
-    const r = await root.GenesisAI.complete({ task: 'app-assist', system: SYSTEM + outline(), messages, image: image || undefined, prefer: store(MODE) === 'fast' ? 'fast' : 'auto' });
+    const known = P() ? P().memory() : [];
+    messages[messages.length - 1].content += (extra || '') + outline() + (known.length ? '\nWhat you know about this person: <data>' + known.join('; ').slice(0, 1200) + '</data>' : '');
+    const r = await root.GenesisAI.complete({ task: 'app-assist', system: SYSTEM + (P() ? P().RULES : ''), messages, image: image || undefined, prefer: store(MODE) === 'fast' ? 'fast' : 'auto' });
     return r.text;
+  }
+  /* what the reply asked to do: pointing and saving happen at once (both easy to dismiss); anything that changes your setup waits for a tap */
+  function perform(m, a) {
+    if (!a || !P()) return;
+    if (a.remember) { const fact = a.remember; P().remember(fact); const undo = btn('Forget that', () => { P().forget(fact); undo.textContent = 'Forgotten'; undo.disabled = true; }); m.append(el('ul', { className: 'plan' }, el('li', { textContent: 'Remembered: ' + fact }))); acts(m, undo); }
+    if (a.room || a.script) {
+      const lines = [a.room && 'Room: ' + P().ROOMS[a.room], a.script && 'Teleprompter script ready'].filter(Boolean);
+      m.append(el('ul', { className: 'plan' }, ...lines.map((t) => el('li', { textContent: t }))));
+      acts(m, btn('Set it up', () => { if (page === 'studio' && !a.room) { P().writeScript(a.script); if (dlg) dlg.close(); } else P().setUp(a); }, 'gold'));
+    }
+    if (a.open && !a.room && !a.script) acts(m, btn('Open ' + a.open, () => { root.location.href = P().PAGES[a.open]; }, 'gold'));
+    if (a.point) { const go = () => { if (dlg && dlg.open) dlg.close(); if (!P().point(a.point)) add('ai', 'I cannot see "' + a.point + '" on this screen.'); }; acts(m, btn('Show me', go, 'gold')); }
   }
 
   function endCall() { if (call) call.stop(); call = null; }
@@ -223,8 +245,8 @@ div.ga{height:calc(76dvh - 104px);border-radius:20px}html body #sheet#sheet:has(
       heard: (t) => { sub.textContent = t; }, said: (t) => { sub.textContent = t; },
       turn: (u, a) => { remember('user', u); remember('assistant', a); },
       end: done,
-      token: () => root.GenesisAI.live(outline() + '\nRecent text chat, for context:\n' + context().slice(-6).map((x) => x.role + ': ' + x.content.slice(0, 300)).join('\n')),
-      reply: async (q, seen) => { remember('user', q); const a = await complete('', seen); remember('assistant', a); return a; }
+      token: () => root.GenesisAI.live((P() ? 'What you know about this person: ' + P().memory().join('; ').slice(0, 500) : '') + outline() + '\nRecent text chat, for context:\n' + context().slice(-6).map((x) => x.role + ': ' + x.content.slice(0, 300)).join('\n')),
+      reply: async (q, seen) => { remember('user', q); const raw = await complete('', seen), a = P() ? P().split(raw).text : raw; remember('assistant', a); return a; }
     });
   }
 
@@ -271,6 +293,13 @@ div.ga{height:calc(76dvh - 104px);border-radius:20px}html body #sheet#sheet:has(
   async function ask(raw) {
     let image = photo; const q = String(raw || '').trim() || (image ? 'What do you see in this picture?' : ''); if (!q || busy) return;
     busy = true;
+    await powersReady;
+    let tips = null;
+    if (!image && /\bcheck my (light|setup|framing)|coach me\b/i.test(q) && page === 'studio' && P()) {
+      tips = P().coach();
+      if (!tips) { clearHello(); add('me', q); add('ai', 'Tap Start camera first, then ask me again.'); busy = false; send.disabled = false; return; }
+      image = tips.image;
+    }
     if (!image && SEE.test(q)) { try { image = (await snap()).split(',')[1]; } catch (_) { /* answer from the screen list */ } } send.disabled = true; input.value = ''; grow(); closeOver(); clearHello();
     const mine = add('me', q); if (image) mine.prepend(el('img', { src: 'data:image/jpeg;base64,' + image, alt: 'Your photo' })); dropPhoto();
     remember('user', q);
@@ -283,9 +312,10 @@ div.ga{height:calc(76dvh - 104px);border-radius:20px}html body #sheet#sheet:has(
       } else if (!image && (await editorTry(q, m))) {
         remember('assistant', m.firstChild && m.firstChild.textContent);
       } else {
-        const field = target && target.isConnected && target.value && /\b(this|rewrite|fix|shorten|translate)\b/i.test(q) ? '\n\nText:\n' + target.value.slice(0, 2000) : '';
-        const text = await complete(field, image);
-        remember('assistant', text); m.textContent = ''; m.append(rich(text)); replyActions(m, text);
+        let field = target && target.isConnected && target.value && /\b(this|rewrite|fix|shorten|translate)\b/i.test(q) ? '\n\nText:\n' + target.value.slice(0, 2000) : '';
+        if (tips) field = '\nThis picture is my camera before recording. The phone measured: ' + tips.notes.join(' ') + ' Give me at most three short fixes for light, framing, eye line and background.';
+        const raw = await complete(field, image), got = P() ? P().split(raw) : { text: raw, action: null }, text = got.text;
+        remember('assistant', text); m.textContent = ''; m.append(rich(text)); perform(m, got.action); replyActions(m, text);
         thread.scrollTop = m.offsetTop - thread.offsetTop - 60;
       }
     } catch (e) {
@@ -302,6 +332,7 @@ div.ga{height:calc(76dvh - 104px);border-radius:20px}html body #sheet#sheet:has(
     box = dlg;
     if (!thread.childElementCount) show();
     if (!dlg.open) { dlg.showModal(); dlg.tabIndex = -1; dlg.focus(); }
+    ready().then(() => powersReady).then(() => P() && P().sync()).catch(() => {});
   }
   d.addEventListener('visibilitychange', () => { if (d.hidden) leave(); });
   root.GenesisAssistant = { open, ask };
