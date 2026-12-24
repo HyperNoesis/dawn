@@ -7,18 +7,22 @@ create unique index if not exists video_jobs_modal_call_id_uidx
   on public.video_jobs (modal_call_id)
   where modal_call_id is not null;
 
-create or replace function public.claim_video_job()
+-- Retire the browser-callable legacy quota RPC.
+revoke all on function public.claim_video_slot() from public, anon, authenticated;
+
+-- The trusted video server supplies the user ID only after verifying the user's Supabase access token.
+drop function if exists public.claim_video_job();
+create or replace function public.claim_video_job(p_user_id uuid)
 returns bigint
 language plpgsql
 security definer
 set search_path = ''
 as $function$
 declare
-  v_user_id uuid := auth.uid();
   v_job_id bigint;
 begin
-  if v_user_id is null then
-    raise exception 'Sign in first' using errcode = '42501';
+  if p_user_id is null then
+    raise exception 'A verified user is required' using errcode = '22004';
   end if;
 
   perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtext('claim_video_slot'));
@@ -26,7 +30,7 @@ begin
   if (
     select count(*)
     from public.video_jobs
-    where user_id = v_user_id
+    where user_id = p_user_id
       and created_at > pg_catalog.now() - interval '1 day'
   ) >= 3 then
     raise exception 'You have used your 3 videos for today.';
@@ -41,14 +45,13 @@ begin
   end if;
 
   insert into public.video_jobs (user_id)
-  values (v_user_id)
+  values (p_user_id)
   returning id into v_job_id;
 
   return v_job_id;
 end;
 $function$;
 
--- This narrowly scoped SECURITY DEFINER RPC checks auth.uid() and only creates
--- one usage row for that user. It does not expose table reads or arbitrary updates.
-revoke all on function public.claim_video_job() from public, anon, authenticated;
-grant execute on function public.claim_video_job() to authenticated;
+-- Only the trusted backend's service-role credential can claim quota.
+revoke all on function public.claim_video_job(uuid) from public, anon, authenticated;
+grant execute on function public.claim_video_job(uuid) to service_role;
