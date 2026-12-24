@@ -359,7 +359,8 @@ div.ga{height:calc(76dvh - 104px);border-radius:20px}html body #sheet#sheet:has(
   let wakeEar = null, answering = false, asked = false;
   const wakeGet = () => { try { return root.localStorage.getItem(WAKE); } catch (_) { return null; } };
   const wakeSet = (v) => { try { root.localStorage.setItem(WAKE, v); } catch (_) { /* private mode */ } };
-  const wakeOn = () => wakeGet() === '1';
+  const wakeOn = () => wakeGet() !== '0';   // on unless the person switched it off
+  let blocked = false;
   const busyMic = () => answering || d.hidden || !!ear || !!d.querySelector('.recording, .ga-call');
   /* Say hello, then take the request by voice and send it. */
   function answer(rest) {
@@ -382,7 +383,7 @@ div.ga{height:calc(76dvh - 104px);border-radius:20px}html body #sheet#sheet:has(
   }
   function wake() {
     if (!Speech) return;
-    if (!wakeOn() || busyMic()) { if (wakeEar) wakeEar.abort(); return; }
+    if (!wakeOn() || blocked || busyMic()) { if (wakeEar) wakeEar.abort(); return; }
     if (wakeEar) return;
     const w = new Speech(); wakeEar = w; w.lang = 'en-NG'; w.continuous = true; w.interimResults = true; w.maxAlternatives = 5;
     let timer = 0;
@@ -397,21 +398,23 @@ div.ga{height:calc(76dvh - 104px);border-radius:20px}html body #sheet#sheet:has(
         w.abort(); answer(i < 0 ? '' : words.slice(i + 1).join(' '));
       }, 500);
     };
-    w.onerror = (e) => { if (e.error === 'not-allowed') wakeSet('0'); };
+    w.onerror = (e) => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { blocked = true; offer(); } };
     w.onend = () => { if (wakeEar === w) wakeEar = null; root.setTimeout(wake, 150); };
     try { w.start(); } catch (_) { wakeEar = null; }
   }
   root.setInterval(wake, 1000);
   /* one tap to switch it on (browsers need a tap before they may use the microphone) */
   function offer() {
-    if (asked || !Speech || wakeGet() !== null) return; asked = true;
+    if (asked || !Speech || !wakeOn()) return; asked = true;
     const box = el('div', {});
     box.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);top:calc(64px + env(safe-area-inset-top,0px));z-index:2147481000;display:flex;gap:4px;padding:4px;border-radius:99px;background:#120F26;border:1px solid #B9A8FF;white-space:nowrap';
     const make = (text, fn) => { const x = el('button', { type: 'button', textContent: text, onclick: () => { fn(); box.remove(); } }); x.style.cssText = 'min-height:44px;border:0;border-radius:99px;background:none;color:#fff;font:600 13px system-ui;padding:0 14px'; return x; };
-    box.append(make('🎙 Turn on “Hey Rejuvini”', () => { wakeSet('1'); wake(); }), make('✕', () => wakeSet('0')));
+    box.append(make('🎙 Allow the mic for “Rejuvini”', () => { blocked = false; wake(); }), make('✕', () => wakeSet('0')));
     d.body.append(box);
   }
-  root.setTimeout(offer, 1500);
+  wake();   // listen as soon as the app opens
+  d.addEventListener('pointerdown', () => { if (blocked) { blocked = false; wake(); } }, { once: true });
+  d.addEventListener('visibilitychange', () => { if (!d.hidden) wake(); });
 
   /* A floating button wherever the bar's orb is not showing: Studio, tool pages, and the Editor before a project is open. */
   const fab = el('button', { type: 'button', className: 'ga-fab', hidden: true, onclick: open }, el('img', { src: LOGO, alt: '' })); fab.setAttribute('aria-label', 'Rejuvini AI');
