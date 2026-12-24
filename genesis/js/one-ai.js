@@ -349,9 +349,32 @@ div.ga{height:calc(76dvh - 104px);border-radius:20px}html body #sheet#sheet:has(
   }
   /* A floating button wherever the bar's orb is not showing: Studio, tool pages, and the Editor before a project is open. */
   const fab = el('button', { type: 'button', className: 'ga-fab', hidden: true, onclick: open }, el('img', { src: LOGO, alt: '' })); fab.setAttribute('aria-label', 'Rejuvini AI');
-  if (page === 'studio') { fab.style.top = '112px'; fab.style.bottom = 'auto'; }
+  if (page === 'studio') { fab.style.top = '300px'; fab.style.bottom = 'auto'; }
+  /* Hold and drag the button anywhere; it rests on the nearest side and stays there next time. */
+  const SPOT = 'genesis.ai.spot';
+  let drag = null, dragged = false;
+  const move = (x, y) => {
+    const w = root.innerWidth, h = root.innerHeight;
+    fab.style.left = Math.min(Math.max(6, x), w - 62) + 'px'; fab.style.top = Math.min(Math.max(6, y), h - 62) + 'px';
+    fab.style.right = 'auto'; fab.style.bottom = 'auto';
+  };
+  fab.style.touchAction = 'none';
+  fab.addEventListener('pointerdown', (e) => { const r = fab.getBoundingClientRect(); drag = { x: e.clientX, y: e.clientY, l: r.left, t: r.top }; dragged = false; fab.setPointerCapture(e.pointerId); });
+  fab.addEventListener('pointermove', (e) => { if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (!dragged && Math.hypot(dx, dy) < 8) return; dragged = true; move(drag.l + dx, drag.t + dy); });
+  const drop = () => {
+    if (drag && dragged) {
+      const r = fab.getBoundingClientRect(); move(r.left + 28 < root.innerWidth / 2 ? 6 : root.innerWidth - 62, r.top);
+      try { root.localStorage.setItem(SPOT, JSON.stringify({ right: r.left + 28 >= root.innerWidth / 2, y: r.top / root.innerHeight })); } catch (_) { /* private mode */ }
+    }
+    drag = null;
+  };
+  fab.addEventListener('pointerup', drop); fab.addEventListener('pointercancel', drop);
+  fab.addEventListener('click', (e) => { if (dragged) { e.stopImmediatePropagation(); e.preventDefault(); dragged = false; } }, true);
+  fab.onclick = (e) => { if (!dragged) open(e); dragged = false; };
+  const restore = () => { try { const s = JSON.parse(root.localStorage.getItem(SPOT) || 'null'); if (s) move(s.right ? root.innerWidth : 0, s.y * root.innerHeight); } catch (_) { /* private mode */ } };
+  root.addEventListener('resize', restore);
   const place = () => {
-    if (!fab.isConnected) d.body.append(fab);
+    if (!fab.isConnected) { d.body.append(fab); restore(); }
     const has = Array.from(d.querySelectorAll('[data-open-ai]')).some((n) => n.getClientRects().length);
     fab.hidden = has || !!(inEditor && root.EdUI && root.EdUI.S.p);
   };

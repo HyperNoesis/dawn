@@ -34,7 +34,17 @@ html body.gx-full #studioShell *:has(#previewFrame){transform:none!important;fil
   const fsOn = () => document.fullscreenElement || document.webkitFullscreenElement;
   function enterFs(node) { const f = node.requestFullscreen || node.webkitRequestFullscreen; if (f) { try { const p = f.call(node); if (p) p.catch(() => {}); } catch (e) { /* phone without the API: the CSS view still fills the page */ } } }
   function leaveFs() { const f = document.exitFullscreen || document.webkitExitFullscreen; if (fsOn() && f) { try { const p = f.call(document); if (p) p.catch(() => {}); } catch (e) { /* already out */ } } }
+  let shapeBefore = '';
+  /* A wide screen gets a wide picture in full screen, so it really fills the screen; the old shape returns afterwards. */
+  function wide(on) {
+    if (!window.VS || !window.VS.applyConfigSnapshot || recordingNow()) return;
+    const next = on ? (window.innerWidth > window.innerHeight ? '16:9' : '') : shapeBefore;
+    if (!next) return;
+    shapeBefore = on ? (shell.dataset.shape || '9:16') : '';
+    window.VS.applyConfigSnapshot({ aspect: next }); shell.dataset.shape = next;
+  }
   function setFull(on) {
+    wide(on);
     document.body.classList.toggle('gx-full', on);
     full.textContent = on ? 'Exit full screen' : 'Full screen';
     recFull.hidden = !on;
