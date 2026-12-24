@@ -116,15 +116,23 @@
     dock.append(header, actions, assetHead, search, assets);
   }
 
-  // Every tool stays on the row; this layer only adds Room when a room exists.
+  // Every tool stays on the row, arranged by job with a titled divider between jobs.
+  const JOBS = [['AI', ['Rejuvini AI', 'Genesis AI', 'AI', 'Studio+', 'Talking photo', 'AI video']], ['Create', ['Media', 'Image', 'Overlay', 'Stickers', 'Collage', 'PDF', 'Screen record', 'Scenes', 'Chart']], ['Words', ['Text', 'Captions', '3D words']], ['Sound', ['Audio', 'Beats']], ['Look', ['Effects', 'Filters', 'Adjust', 'Punch-in', 'Velocity', 'Spot fix', 'Repair']], ['Frame', ['Ratio', 'Room', 'Brand', 'Progress bar']], ['Connect', ['Community', 'Link', '2nd screen']]];
   function organizeTools() {
     const bar = $('#tools');
-    if (!bar || S.sel || (S.multi && S.multi.length) || !roomAvailable()) return;
-    const buttons = Array.from(bar.querySelectorAll(':scope > .tool'));
-    if (!buttons.length || buttons.some((button) => button.textContent.trim() === 'Room')) return;
-    const room = h('button', { type: 'button', class: 'tool', 'aria-label': 'Change room', onclick: () => U.openTool('room') }, U.I('layers', 22), h('span', null, 'Room'));
-    const ratio = buttons.find((button) => button.textContent.trim() === 'Ratio');
-    bar.insertBefore(room, ratio ? ratio.nextSibling : null);
+    if (!bar || S.sel || (S.multi && S.multi.length) || bar.querySelector('.tool-group')) return;
+    const tools = () => Array.from(bar.querySelectorAll(':scope > .tool'));
+    const label = (b) => b.textContent.trim();
+    if (!tools().length) return;
+    if (roomAvailable() && !tools().some((b) => label(b) === 'Room')) bar.append(h('button', { type: 'button', class: 'tool', 'data-tool': 'room', 'aria-label': 'Change room', onclick: () => U.openTool('room') }, U.I('layers', 22), h('span', null, 'Room')));
+    const left = tools();
+    JOBS.forEach(([title, names]) => {
+      const found = names.map((n) => left.find((b) => label(b) === n)).filter(Boolean);
+      if (!found.length) return;
+      bar.append(h('span', { class: 'tool-group', 'aria-hidden': 'true' }, title));
+      found.forEach((b) => { bar.append(b); left.splice(left.indexOf(b), 1); });
+    });
+    left.forEach((b) => bar.append(b)); // anything not listed stays visible at the end
   }
 
   function refresh() {

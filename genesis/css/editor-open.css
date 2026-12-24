@@ -15,3 +15,7 @@ html[data-surface] body #studio .trans .tr>.ibtn[id]{display:inline-flex!importa
   html[data-surface] body #studio .top,html[data-surface] body #studio .trans{height:auto!important;max-height:none!important;min-height:0}
 }
 html[data-surface] body #studio .trans .tr{grid-column:1/-1!important;grid-row:auto!important;justify-self:stretch}
+/* Tool row grouped by job. */
+html[data-surface] body #studio .tools .tool-group{flex:0 0 auto;align-self:stretch;display:flex;align-items:center;justify-content:center;writing-mode:vertical-rl;transform:rotate(180deg);margin:10px 2px;padding:0 0 0 6px;border-right:1px solid rgba(214,178,110,.35);font:700 9px/1 system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#d6b26e}
+html[data-surface] body #studio .tools .tool[class]{gap:6px;min-width:64px}
+html[data-surface] body #studio .tools .tool[class]>span{font-size:11px;font-weight:600;letter-spacing:.01em;color:#dbe2e5}
