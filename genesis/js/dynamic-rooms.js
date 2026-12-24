@@ -31,7 +31,7 @@
     try {
       const url = await window.VS.roomMedia(r.slug);
       if (!view.open || list[at] !== r) return;
-      const v = document.createElement('video'); v.muted = v.loop = v.playsInline = v.autoplay = true; v.style.opacity = 0; v.onplaying = () => { v.style.opacity = 1; }; v.src = url;
+      const v = document.createElement('video'); v.muted = v.loop = v.playsInline = v.autoplay = true; v.style.opacity = 0; v.onplaying = () => { v.style.opacity = 1; const still = $('.dy-stage img'); if (still) still.remove(); }; v.src = url;
       $('.dy-stage').append(v); $('p').textContent = ''; v.play().catch(() => {});
     } catch (e) { if (list[at] === r) { $('p').textContent = e.message; $('[data-a=play]').hidden = false; } }
   }
@@ -55,7 +55,7 @@
     const b = en.target, r = b.room; b.on = en.isIntersecting;
     let v = b.querySelector('video');
     if (!b.on) { if (v) { v.removeAttribute('src'); v.load(); v.remove(); } return; }
-    if (v || b.busy || saver() || still) return;
+    if (v || b.busy || still) return;
     b.busy = true;
     try {
       const url = await window.VS.roomMedia(r.slug);

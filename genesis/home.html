@@ -162,7 +162,7 @@
           const title = rec.meta.title || rec.meta.environment || 'Recording';
           const card = document.createElement('a');
           card.className = 'p-card'; card.href = 'take.html?id=' + encodeURIComponent(rec.id); card.setAttribute('aria-label', 'Play ' + title);
-          card.innerHTML = `<span class="p-thumb" style="pointer-events:none">${url ? `<video src="${url}" muted preload="auto" playsinline></video>` : ''}<span class="p-play">${window.VS.icon('play', 18)}</span></span><span class="p-body"><h3 class="p-title"></h3><span class="p-sub"></span></span>`;
+          card.innerHTML = `<span class="p-thumb" style="pointer-events:none">${url ? `<video src="${url}" muted loop autoplay preload="auto" playsinline></video>` : ''}<span class="p-play">${window.VS.icon('play', 18)}</span></span><span class="p-body"><h3 class="p-title"></h3><span class="p-sub"></span></span>`;
           card.querySelector('.p-title').textContent = title;
           if (rec.blob) window.GenesisCover.frames(rec.blob, [0.25]).then(f => { if (f[0]) card.querySelector('.p-thumb').style.background = 'center/cover url("' + f[0] + '")'; const v = card.querySelector('video'); if (f[0] && v) v.remove(); }).catch(() => {});
           const hv = card.querySelector('video'); if (hv) hv.addEventListener('loadeddata', () => { hv.play().then(() => setTimeout(() => { hv.pause(); try { hv.currentTime = 0; } catch (e) {} }, 140)).catch(() => {}); }, { once: true });

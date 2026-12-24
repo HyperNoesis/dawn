@@ -188,6 +188,10 @@ div.ga{height:calc(76dvh - 104px);border-radius:20px}html body #sheet#sheet:has(
   function historyView() {
     if (busy) return;
     const list = el('div', { className: 'ga-list' }), chats = readChats();
+    if (Speech) {
+      const sw = btn('', () => { try { root.localStorage.setItem(WAKE, wakeOn() ? '0' : '1'); } catch (_) { /* private mode */ } label(); }, 'mode');
+      const label = () => { sw.textContent = wakeOn() ? 'Answer to “Rejuvini”: on' : 'Answer to “Rejuvini”: off'; }; label(); list.append(sw);
+    }
     if (P()) {
       const flip = btn('', () => { P().syncOn(!P().syncOn()); paint(); }, 'mode');
       const paint = () => { flip.textContent = P().syncOn() ? 'Sync across devices: on' : 'Sync across devices: off'; }; paint(); list.append(flip);
@@ -347,6 +351,23 @@ div.ga{height:calc(76dvh - 104px);border-radius:20px}html body #sheet#sheet:has(
     let wish = ''; try { const j = JSON.parse(root.localStorage.getItem(PENDING) || 'null'); if (j && Date.now() - j.at < 1800000) wish = j.t; root.localStorage.removeItem(PENDING); } catch (_) { /* private mode */ }
     if (wish) { const t = setInterval(() => { if (root.EdUI.S.p) { clearInterval(t); root.EdUI.openTool('agent'); ask(wish); } }, 700); }
   }
+  /* "Rejuvini": opt-in. The phone's speech service listens only while this app is on screen. */
+  const WAKE = 'genesis.ai.wake', NAME = /\b(re|ri|ray)[\s-]?(ju|joo|jo)[\s-]?(v|b)(i|e|ee)[\s-]?n(i|y|ee)\b|rejuvin|juvini/i;
+  let wakeEar = null;
+  const wakeOn = () => { try { return root.localStorage.getItem(WAKE) === '1'; } catch (_) { return false; } };
+  const busyMic = () => d.hidden || !!d.querySelector('.recording, .ga-over') || Array.from(d.querySelectorAll('.ga')).some((n) => n.getClientRects().length > 0) || !!ear;
+  function wake() {
+    if (!Speech) return;
+    if (!wakeOn() || busyMic()) { if (wakeEar) wakeEar.abort(); return; }
+    if (wakeEar) return;
+    const w = new Speech(); wakeEar = w; w.lang = 'en-NG'; w.continuous = true; w.interimResults = true;
+    w.onresult = (e) => { const said = Array.from(e.results, (r) => r[0].transcript).join(' '); if (NAME.test(said)) { w.abort(); open(); } };
+    w.onerror = (e) => { if (e.error === 'not-allowed') { try { root.localStorage.removeItem(WAKE); } catch (_) { /* private mode */ } } };
+    w.onend = () => { if (wakeEar === w) wakeEar = null; };
+    try { w.start(); } catch (_) { wakeEar = null; }
+  }
+  root.setInterval(wake, 1500);
+
   /* A floating button wherever the bar's orb is not showing: Studio, tool pages, and the Editor before a project is open. */
   const fab = el('button', { type: 'button', className: 'ga-fab', hidden: true, onclick: open }, el('img', { src: LOGO, alt: '' })); fab.setAttribute('aria-label', 'Rejuvini AI');
   if (page === 'studio') { fab.style.top = '300px'; fab.style.bottom = 'auto'; }

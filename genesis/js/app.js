@@ -5103,12 +5103,13 @@
       if (bannerDateNode) bannerDateNode.textContent = draftDateText;
       const hideBoth = () => { toast.remove(); els.draftRecoveryBanner.style.display = 'none'; };
       const recover = async () => {
+        document.querySelectorAll('.recover-draft-btn').forEach((b) => { b.disabled = true; b.textContent = 'Recovering…'; });
         await window.VS.storage.saveRecording(draft.blob, { ...draft.meta, title: 'Recovered recording', createdAt: new Date().toLocaleString() });
         await window.VS.storage.clearDraft();
         hideBoth();
         alert('Recovered. Find it in Projects.');
       };
-      const discard = async () => { await window.VS.storage.clearDraft(); hideBoth(); };
+      const discard = () => { hideBoth(); window.VS.storage.clearDraft().catch(() => {}); };   // answer the tap at once; clear behind it
       document.querySelectorAll('.recover-draft-btn').forEach((b) => b.addEventListener('click', recover));
       document.querySelectorAll('.discard-draft-btn').forEach((b) => b.addEventListener('click', discard));
     } catch (e) { /* IndexedDB unavailable or draft store empty — nothing to recover */ }

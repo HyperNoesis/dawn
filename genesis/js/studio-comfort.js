@@ -38,4 +38,26 @@ body.gx-full #previewFrame .gx-tools button:last-child{position:fixed;left:50%;b
   window.addEventListener('resize', follow); setInterval(follow, 800);
   new MutationObserver(sync).observe(prompter, { attributes: true, attributeFilter: ['style'] });
   set(place); sync();
+
+  /* A moving room plays as soon as it is picked, before the camera is started. */
+  const rec = document.getElementById('recordBtn'), frame = document.getElementById('previewFrame');
+  let picked = new URLSearchParams(location.search).get('env') || '', clip = null, loading = '';
+  document.addEventListener('click', (e) => { const c = e.target.closest && e.target.closest('#atRooms [data-id], .env-card[data-id]'); if (c) { picked = c.dataset.id; setTimeout(preview, 0); } }, true);
+  const drop = () => { if (clip) { clip.remove(); clip = null; } };
+  async function preview() {
+    const off = rec && rec.disabled && !rec.classList.contains('recording');
+    if (!off || !frame || picked.indexOf('video:') !== 0 || !window.VS || !window.VS.roomMedia) { drop(); return; }
+    if ((clip && clip.dataset.id === picked) || loading === picked) return;
+    const id = loading = picked;
+    try {
+      const url = await window.VS.roomMedia(id.slice(6));
+      if (id === picked && rec.disabled) {
+        drop(); clip = document.createElement('video'); clip.dataset.id = id; clip.muted = clip.loop = clip.autoplay = clip.playsInline = true; clip.src = url;
+        clip.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:2;pointer-events:none;border-radius:inherit';
+        frame.append(clip); clip.play().catch(() => {});
+      }
+    } catch (e) { /* the still picture stays */ }
+    loading = '';
+  }
+  setInterval(preview, 700);
 })();
