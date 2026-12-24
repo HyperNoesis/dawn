@@ -86,3 +86,8 @@ Genesis AI's writing rules (clarity first, specific over vague, no invented fact
 
 - Kyutai Pocket TTS model, © Kyutai, CC BY 4.0; ONNX export by KevinAHM; pocket-tts-fast (MIT), vendor/pocket-tts.
 - MediaPipe Hair Segmenter, Google, Apache-2.0.
+
+## 24 Dec 2026: text to speech without GPL
+- English phonemes: CMU Pronouncing Dictionary (BSD), vendor/cmudict. phonemizer (eSpeak NG, GPL-3.0) is no longer loaded for English.
+- Other-language Piper voices need eSpeak NG (GPL-3.0) and have unverified voice licences: the switch is removed, so they are not offered.
+- Keep credit for CC BY 4.0 items: Kyutai Pocket TTS model, KevinAHM ONNX export, Alba voice.

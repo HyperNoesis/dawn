@@ -1,11 +1,10 @@
 /* Genesis Editor Pro: text to speech in a worker. Kokoro-82M (Apache-2.0) through transformers.js from jsDelivr, the model and voices
-   from the Hugging Face hub (both cached by the browser, so it works offline after the first time), phonemes from the phonemizer package.
+   from the Hugging Face hub (both cached by the browser, so it works offline after the first time), phonemes from the CMU dictionary (en-g2p.js).
    Message in:  { id, op: 'load' } or { id, op: 'speak', text, voice, speed }
    Messages out: { id, progress: { stage, pct, text } } ... then { id, audio: Float32Array, rate, device } or { id, loaded: true, device } or { id, error } */
-importScripts('s47-tts-logic.js');
+importScripts('s47-tts-logic.js', 'en-g2p.js');
 const L = self.EdTTSLogic;
 const LIBS = ['https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1', 'https://unpkg.com/@huggingface/transformers@3.8.1/dist/transformers.min.js', 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/dist/transformers.min.js'];
-const PHON = ['https://cdn.jsdelivr.net/npm/phonemizer@1.2.1/dist/phonemizer.js', 'https://unpkg.com/phonemizer@1.2.1/dist/phonemizer.js'];
 const REPO = 'onnx-community/Kokoro-82M-v1.0-ONNX', VOICE_URL = (v) => 'https://huggingface.co/' + REPO + '/resolve/main/voices/' + v + '.bin';
 let T = null, tok = null, model = null, phonemize = null, device = 'wasm', loading = null;
 const voices = new Map();
@@ -21,7 +20,11 @@ function engine(post) {
   loading = (async () => {
     post({ stage: 'engine', pct: 0, text: 'Loading the voice engine' });
     if (!T) T = await firstImport(LIBS, 'transformers');
-    if (!phonemize) phonemize = (await firstImport(PHON, 'phonemizer')).phonemize;
+    if (!phonemize) {
+      const r = await fetch(new URL('../../vendor/cmudict/en.txt', self.location.href));
+      if (!r.ok) throw new Error('The pronunciation list could not be loaded.');
+      phonemize = self.EdG2P.make(await r.text());
+    }
     const files = {};
     const progress_callback = (p) => {
       if (p && p.file && typeof p.loaded === 'number' && p.total) { files[p.file] = [p.loaded, p.total]; let l = 0, t = 0; for (const k in files) { l += files[k][0]; t += files[k][1]; } post({ stage: 'download', pct: t ? l / t : 0, text: 'Downloading the voices (once)' }); }

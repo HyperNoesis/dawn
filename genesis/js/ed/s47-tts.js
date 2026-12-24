@@ -11,7 +11,7 @@
   const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (_) { /* not saved */ } };
 
   /* ---------- state the person keeps between sessions ---------- */
-  const st = { voice: L.DEFAULT_VOICE, speed: 1, pitch: 0, fit: true, replace: true, text: '', accent: 'all', gender: 'all', lang: 'all', preview: lsGet(PREVIEW) === '1', busy: false, cancel: false, msg: '' };
+  const st = { voice: L.DEFAULT_VOICE, speed: 1, pitch: 0, fit: true, replace: true, text: '', accent: 'all', gender: 'all', lang: 'all', preview: false, busy: false, cancel: false, msg: '' };
   /* English voices (Kokoro) plus the other-language voices (Piper) that are offered: cleared ones, or all of them in preview */
   const pool = () => L.VOICES.concat(X() ? X().offered(st.preview) : []);
   const voiceOf = (id) => pool().find((v) => v.id === id) || null;
@@ -161,8 +161,8 @@
       body.append(sect('Voice'), h('p', { class: 'mut small' }, ready(st.voice) ? 'Voices are on this device and work offline.' : 'Each voice downloads once (about 95 MB for English, about ' + (X() ? X().DOWNLOAD_MB : 80) + ' MB for another language), then works without a connection.'),
         more ? filt('lang', [['all', 'All languages']].concat(langs)) : '',
         st.lang === 'all' || st.lang === 'en' ? filt('accent', [['all', 'All'], ['US', 'American'], ['UK', 'British']]) : '', filt('gender', [['all', 'Any'], ['Female', 'Female'], ['Male', 'Male']]), list);
-      if (X()) body.append(h('label', { class: 'row' }, h('input', { type: 'checkbox', 'data-tts-preview': '1', 'aria-label': 'Other languages (preview)', checked: st.preview ? 'checked' : null, onchange: (e) => { st.preview = e.target.checked; lsSet(PREVIEW, st.preview ? '1' : '0'); if (!st.preview && !voiceOf(st.voice)) st.voice = L.DEFAULT_VOICE; if (!st.preview) st.lang = 'all'; save(); U.renderSheet(); } }), ' Other languages (preview)'),
-        h('p', { class: 'mut small' }, 'Spanish, French, German, Italian, Portuguese, Hindi, Swahili, Arabic, Russian, Turkish, Chinese and Polish voices. They are still being checked by native speakers, so they may be wrong in places. Yoruba, Hausa and Igbo are not available yet.'));
+      /* The other-language voices need eSpeak NG (GPL-3.0): the switch exists for tests only and is never set in the app. */
+      if (X() && window.VS && window.VS.config && window.VS.config.testOtherVoices) body.append(h('label', { class: 'row' }, h('input', { type: 'checkbox', 'data-tts-preview': '1', 'aria-label': 'Other languages (preview)', checked: st.preview ? 'checked' : null, onchange: (e) => { st.preview = e.target.checked; if (!st.preview && !voiceOf(st.voice)) st.voice = L.DEFAULT_VOICE; if (!st.preview) st.lang = 'all'; save(); U.renderSheet(); } }), ' Other languages (preview)'));
       fill();
 
       /* F389 */

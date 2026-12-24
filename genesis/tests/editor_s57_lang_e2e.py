@@ -18,7 +18,7 @@ with sync_playwright() as p:
     pg.click(".seg button:has-text('This device')")
     with pg.expect_file_chooser() as fc: pg.click("button:has-text('Choose photos')")
     fc.value.set_files([clip]); pg.wait_for_selector(".clip.t-video", timeout=30000); pg.wait_for_timeout(500)
-    pg.evaluate(FAKE)
+    pg.evaluate(FAKE); pg.evaluate("()=>{window.VS=window.VS||{};VS.config=VS.config||{};VS.config.testOtherVoices=true}")
     pg.evaluate("()=>{EdUI.selectClip(null);EdUI.openTool('audio')}"); pg.click("[data-act='open-tts']"); pg.wait_for_selector("[data-tts-text='1']")
     chips = lambda: pg.eval_on_selector_all("[data-key='lang']", "e=>e.map(x=>x.dataset.val)")
     check("no language chips while the preview is off", chips() == [], chips())
