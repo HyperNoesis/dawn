@@ -8,7 +8,8 @@ const HTML = ['me.html', 'editor-pro.html', 'studio.html', 'library.html', 'proj
   'home.html', 'privacy.html', 'terms.html', 'reset-password.html', 'admin.html', 'components.html', 'tests.html', 'design.html', 'desklabel.html', 'audio.html', 'benchmark.html', 'blindtest.html', 'longpipe-lab.html', 'ppmatting-lab.html', 'image.html', 'cutout-blind-test.html'];
 const JS = ['js/ed/ui.js', 'js/ed/panels.js', 'js/ed/previews.js', 'js/ed/extras.js', 'js/ed/polish.js', 'js/ed/transcript.js', 'js/studio-v3.js', 'js/studio-shell.js', 'js/system-ui.js', 'js/library-page.js', 'js/genesis-design.js', 'js/app.js', 'js/pro.js', 'js/tooltips.js', 'js/haptics.js', 'js/kit.js', 'js/broadcast.js', 'js/call.js', 'js/remote.js', 'js/projects-page.js'];
 // Q-01: pages deliberately NOT linted, each with a written reason.
-const OUT_OF_SCOPE = { 'landing.html': 'public landing: hero art and 3D gradients are allowed by screen 2', 'index.html': 'same file as landing.html', 'editor-classic.html': 'being retired (L-03); redirect after one release with no hits',
+const OUT_OF_SCOPE = { 'review.html': 'standalone guest review page, plain system styling',
+  'landing.html': 'public landing: hero art and 3D gradients are allowed by screen 2', 'index.html': 'same file as landing.html', 'editor-classic.html': 'being retired (L-03); redirect after one release with no hits',
   'css/door.css': 'auth scene art (decorative, not a control)', 'css/landing-atelier.css': 'public landing hero (3D art allowed by screen 2)', 'css/genesis-system.css': 'legacy, unlinking is C-02', 'css/ui.css': 'legacy', 'css/gx.css': 'legacy', 'css/home-v2.css': 'Home keeps its layout (rule H)' };
 const RAD = /^(var\([^)]*\)|0|6px|10px|16px|50%|999px|100%|inherit|unset|initial)(\s+(var\([^)]*\)|0|6px|10px|16px|50%))*$/;
 // Q-03: only these named components may carry a shadow, because only they float over other content.
