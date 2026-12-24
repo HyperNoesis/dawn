@@ -46,6 +46,47 @@ html[data-surface] body #studio .trans .tr>.ibtn[id]{width:auto!important;flex-d
 #studio #btnZoomIn::after{content:"Zoom in"}
 
 /* a panel is open: it gets the room, no rows on top of each other */
-html[data-surface] body.sheet-open #studio .trans .tr{display:none!important}
+@media (max-width:979px){html[data-surface] body.sheet-open #studio .trans .tr{display:none!important}}
 /* with a clip picked, Back comes first */
 #studio .tools .tool.back{order:-1}
+
+/* Phones: both button rows fit on screen, icon over name, no sideways swipe */
+@media (max-width:640px){
+  html[data-surface] body #studio .top #topStrip[id]{gap:4px;padding:2px 2px 4px;overflow:visible}
+  html[data-surface] body #studio .top #topStrip>*[id][id]:not([hidden]){display:flex!important;flex:1 1 0;flex-direction:column!important;justify-content:center;gap:3px;min-width:0;height:48px!important;padding:0 2px!important;border-radius:12px;font-size:10.5px!important}
+  html[data-surface] body #studio .top #topStrip>*[id]::after{font-size:10.5px}
+  html[data-surface] body #studio .trans .tr[class]{display:grid!important;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;overflow:visible;padding:2px 6px 4px}
+  html[data-surface] body #studio .trans .tr>.ibtn[id][class]{flex-direction:column!important;justify-content:center;gap:3px;width:100%!important;min-width:0;height:46px!important;padding:0!important}
+  html[data-surface] body #studio .trans .tr>.ibtn[id][class]::after{font-size:10px}
+}
+
+/* a panel is open on a phone: the preview keeps its room, the panel scrolls */
+@media (max-width:979px) and (orientation:portrait){
+  html[data-surface] body.sheet-open #studio.studio{--tlh:96px;grid-template-rows:auto minmax(200px,1fr) auto var(--tlh) auto!important}
+  html[data-surface] body.sheet-open #studio #sheet{max-height:40dvh!important;min-height:0;overflow:auto}
+}
+
+/* wide screens: the transport grows to hold its second row instead of covering the ruler */
+@media (min-width:980px),(orientation:landscape){
+  html[data-surface] body #studio.studio{grid-template-rows:auto minmax(0,1fr) auto var(--tlh)!important}
+  html[data-surface] body #studio .trans{height:auto!important;max-height:none!important}
+}
+
+/* desktop: a two-column tool rail with group titles across it */
+@media (min-width:1100px){
+  html[data-surface] body #studio.studio{grid-template-columns:156px 228px minmax(0,1fr) 336px!important}
+  html[data-surface] body #studio .tools{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:max-content;align-content:start;gap:4px;padding:8px 6px;overflow-x:hidden;overflow-y:auto}
+  html[data-surface] body #studio .tools .tool[class]{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:100%!important;min-width:0;min-height:58px;padding:4px 1px!important}
+  html[data-surface] body #studio .tools .tool[class]>span{max-width:100%;white-space:normal;text-align:center;line-height:13px}
+  html[data-surface] body #studio .tools .tool-group{grid-column:1 / -1;writing-mode:horizontal-tb;transform:none;width:auto;height:20px;margin:6px 0 0;border:0;border-radius:6px;background:rgba(214,178,110,.1)}
+}
+/* desktop: one-line header, timeline buttons always out */
+@media (min-width:980px){
+  html[data-surface] body #studio .top{flex-wrap:nowrap}
+  html[data-surface] body #studio .top #topStrip[id]{order:0;flex:0 1 auto;margin-left:auto;padding:0}
+  html[data-surface] body #studio .top #btnExport{order:2;margin-left:8px}
+  html[data-surface] body #studio .trans .tr[class]{display:flex!important;justify-content:center}
+}
+/* Mix already has its own text */
+html[data-surface] body #studio .top #topStrip>#btnMix[id][id]::after{content:none}
+@media (max-width:979px){html[data-surface] body.sheet-open #studio .trans .tr[class][class]{display:none!important}}
