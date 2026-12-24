@@ -36,6 +36,18 @@
     $('mePhotoNote').textContent = !uid ? 'Your photo stays on this phone.' : (get(PUB) || !src ? 'Friends and people in the community room can see your photo.' : 'Only you can see this photo now.');
   }
   identity();
+  // Tap any photo to see it properly; changing it is a separate choice (the pencil).
+  function view(face, own) {
+    const d = el('dialog', 'hub-view'), pic = face.querySelector('img') || (face.tagName === 'IMG' ? face : null), bar = el('div');
+    const big = pic ? el('img') : face.cloneNode(true); if (pic) { big.src = pic.src; big.alt = 'Photo'; }
+    const shut = () => { d.close(); d.remove(); };
+    const add = (label, fn) => { const b = el('button', '', label); b.type = 'button'; b.addEventListener('click', fn); bar.appendChild(b); };
+    if (own) add('\u270e Change', () => { shut(); $('meFile').click(); });
+    add('Close', shut); d.append(big, bar); d.addEventListener('cancel', () => d.remove()); d.addEventListener('click', (e) => { if (e.target === d) shut(); });
+    document.body.append(d); d.showModal();
+  }
+  $('meView').addEventListener('click', (e) => { e.stopPropagation(); const f = $('meAv').firstElementChild; if (f) view(f, true); });
+  document.addEventListener('click', (e) => { const f = e.target.closest && e.target.closest('.face'); if (f && !f.closest('.hub-view, a, #meView')) view(f, false); });
   async function publish() {
     try { await window.VS.avatar.publish(uid, get(AV)); set(PUB, '1'); identity(); say('meMsg', 'Photo saved. Others can see it now.'); }
     catch (e) { set(PUB, ''); identity(); say('meMsg', e.message, true); }
