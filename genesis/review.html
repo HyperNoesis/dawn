@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<title>Review · Genesis</title>
+<style>
+:root{color-scheme:light dark;font:16px/1.45 system-ui,sans-serif}body{max-width:640px;margin:0 auto;padding:16px}
+video{width:100%;max-height:60vh;background:#000;border-radius:14px}input,button{font:inherit;min-height:44px;border-radius:10px;border:1px solid #8886;padding:0 12px;box-sizing:border-box}
+input{width:100%;margin:4px 0}button{cursor:pointer;font-weight:650}ul{list-style:none;padding:0}li{padding:8px 0;border-top:1px solid #8884;overflow-wrap:anywhere}li button{min-height:32px;margin-right:8px}
+</style></head><body>
+<h1 id="title">Review</h1><p id="msg" role="status">Loading…</p><main id="app"></main>
+<script src="js/config.js"></script><script src="js/supabase-loader.js"></script>
+<script>
+(async function () {
+  const $ = (id) => document.getElementById(id), app = $('app'), say = (t) => { $('msg').textContent = t; };
+  const el = (tag, props, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
+  const cfg = (window.VS && window.VS.config) || {};
+  if (!window.supabase) return say('Review links need online accounts, which are not set up here.');
+  const sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey), files = sb.storage.from('reviews');
+  const fail = (e) => say((e && e.message) || 'Something went wrong. Try again.');
+  const clock = (s) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+  const id = new URLSearchParams(location.search).get('r');
+
+  async function view() {
+    const { data, error } = await sb.rpc('get_review', { link: id });
+    if (error) return fail(error);
+    if (!data) return say('This review link does not exist or was deleted.');
+    $('title').textContent = data.title; say('');
+    const video = el('video', { controls: true, playsInline: true, src: files.getPublicUrl(data.path).data.publicUrl });
+    const list = el('ul'), name = el('input', { placeholder: 'Your name', maxLength: 40 }), body = el('input', { placeholder: 'Comment at this moment', maxLength: 500 });
+    const show = (rows) => list.replaceChildren(...rows.map((c) => el('li', {}, el('button', { textContent: clock(c.at), onclick: () => { video.currentTime = c.at; } }), el('strong', { textContent: c.name + ': ' }), c.body)));
+    const send = el('button', { textContent: 'Add comment', onclick: async () => {
+      if (!name.value.trim() || !body.value.trim()) return say('Type your name and a comment.');
+      send.disabled = true;
+      const r = await sb.rpc('add_review_comment', { link: id, at_s: Math.round(video.currentTime * 10) / 10, who: name.value, what: body.value });
+      send.disabled = false; if (r.error) return fail(r.error);
+      body.value = ''; say('Comment added.');
+      const again = await sb.rpc('get_review', { link: id }); if (again.data) show(again.data.comments);
+    } });
+    app.replaceChildren(video, name, body, send, list); show(data.comments);
+  }
+
+  async function manage() {
+    const { data: s } = await sb.auth.getSession(), user = s && s.session && s.session.user;
+    $('title').textContent = 'Review links';
+    if (!user) { say('Sign in to make a review link.'); app.replaceChildren(el('a', { href: 'auth.html', textContent: 'Sign in' })); return; }
+    const title = el('input', { placeholder: 'Title', maxLength: 120 }), pick = el('input', { type: 'file', accept: 'video/mp4,video/webm,video/quicktime' }), list = el('ul');
+    const go = el('button', { textContent: 'Upload and make link', onclick: async () => {
+      const f = pick.files[0]; if (!f) return say('Choose your exported video first.');
+      if (f.size > 52428800) return say('That video is over 50 MB. Export at a lower quality.');
+      go.disabled = true; say('Uploading…');
+      const path = user.id + '/' + crypto.randomUUID() + (f.name.match(/\.(mp4|webm|mov)$/i) || ['.mp4'])[0].toLowerCase();
+      const up = await files.upload(path, f, { contentType: f.type });
+      let err = up.error;
+      if (!err) { err = (await sb.from('review_links').insert({ title: title.value.trim() || 'My video', path })).error; if (err) await files.remove([path]); }
+      go.disabled = false; if (err) return fail(err);
+      say('Link ready.'); load();
+    } });
+    async function load() {
+      const r = await sb.from('review_links').select('id,title,path').order('created_at', { ascending: false }); if (r.error) return fail(r.error);
+      list.replaceChildren(...r.data.map((l) => { const url = location.origin + location.pathname + '?r=' + l.id;
+        return el('li', {}, el('a', { href: url, textContent: l.title }), el('br'),
+          el('button', { textContent: 'Copy link', onclick: () => navigator.clipboard.writeText(url).then(() => say('Copied.'), () => say(url)) }),
+          el('button', { textContent: 'Delete', onclick: async (e) => { const b = e.target; if (b.textContent === 'Delete') { b.textContent = 'Tap again to delete'; return; }
+            const gone = await files.remove([l.path]); if (gone.error) return fail(gone.error);
+            const d = await sb.from('review_links').delete().eq('id', l.id); if (d.error) return fail(d.error); load(); } })); }));
+    }
+    say('Anyone with a link can watch and comment.'); app.replaceChildren(title, pick, go, list); load();
+  }
+  (id ? view() : manage()).catch(fail);
+})();
+</script></body></html>
