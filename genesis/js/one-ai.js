@@ -189,7 +189,7 @@ div.ga{height:calc(76dvh - 104px);border-radius:20px}html body #sheet#sheet:has(
     if (busy) return;
     const list = el('div', { className: 'ga-list' }), chats = readChats();
     if (Speech) {
-      const sw = btn('', () => { try { root.localStorage.setItem(WAKE, wakeOn() ? '0' : '1'); } catch (_) { /* private mode */ } label(); }, 'mode');
+      const sw = btn('', () => { try { root.localStorage.setItem(WAKE, wakeOn() ? '0' : '1'); } catch (_) { /* private mode */ } label(); wake(); }, 'mode');
       const label = () => { sw.textContent = wakeOn() ? 'Answer to “Rejuvini”: on' : 'Answer to “Rejuvini”: off'; }; label(); list.append(sw);
     }
     if (P()) {
@@ -351,22 +351,67 @@ div.ga{height:calc(76dvh - 104px);border-radius:20px}html body #sheet#sheet:has(
     let wish = ''; try { const j = JSON.parse(root.localStorage.getItem(PENDING) || 'null'); if (j && Date.now() - j.at < 1800000) wish = j.t; root.localStorage.removeItem(PENDING); } catch (_) { /* private mode */ }
     if (wish) { const t = setInterval(() => { if (root.EdUI.S.p) { clearInterval(t); root.EdUI.openTool('agent'); ask(wish); } }, 700); }
   }
-  /* "Rejuvini": opt-in. The phone's speech service listens only while this app is on screen. */
-  const WAKE = 'genesis.ai.wake', NAME = /\b(re|ri|ray)[\s-]?(ju|joo|jo)[\s-]?(v|b)(i|e|ee)[\s-]?n(i|y|ee)\b|rejuvin|juvini/i;
-  let wakeEar = null;
-  const wakeOn = () => { try { return root.localStorage.getItem(WAKE) === '1'; } catch (_) { return false; } };
-  const busyMic = () => d.hidden || !!d.querySelector('.recording, .ga-over') || Array.from(d.querySelectorAll('.ga')).some((n) => n.getClientRects().length > 0) || !!ear;
+  /* "Rejuvini": once switched on, listens on every screen of the open app (the phone's speech service). */
+  const WAKE = 'genesis.ai.wake';
+  /* speech services spell an unusual name many ways: "reju vini", "rejuvenate", "the juvenile"... */
+  const NAME = /(re|ri|ray|le|li|de)?(ju|joo|jo|du|dju)(v|b|w)(i|e|a|ee)+n(i|y|ee|e|ate|ile)?/;
+  const heard = (t) => NAME.test(String(t).toLowerCase().replace(/[^a-z]/g, ''));
+  let wakeEar = null, answering = false, asked = false;
+  const wakeGet = () => { try { return root.localStorage.getItem(WAKE); } catch (_) { return null; } };
+  const wakeSet = (v) => { try { root.localStorage.setItem(WAKE, v); } catch (_) { /* private mode */ } };
+  const wakeOn = () => wakeGet() === '1';
+  const busyMic = () => answering || d.hidden || !!ear || !!d.querySelector('.recording, .ga-call');
+  /* Say hello, then take the request by voice and send it. */
+  function answer(rest) {
+    answering = true; open();
+    const done = () => { answering = false; };
+    if (rest.split(' ').length > 2) { done(); ask(rest); return; }
+    let started = false;
+    const listen = () => {
+      if (started) return; started = true;
+      const e = new Speech(); ear = e; e.lang = 'en-NG'; e.interimResults = true; let said = '';
+      e.onresult = (ev) => { said = Array.from(ev.results, (r) => r[0].transcript).join(''); input.value = said; grow(); };
+      e.onend = () => { ear = null; input.placeholder = hint; done(); if (said.trim()) ask(said); };
+      input.placeholder = 'Listening…';
+      try { e.start(); } catch (_) { ear = null; done(); }
+    };
+    const synth = root.speechSynthesis;
+    if (!synth) { listen(); return; }
+    const hi = new root.SpeechSynthesisUtterance('Yes, I am listening.'); hi.onend = listen; hi.onerror = listen;
+    synth.cancel(); synth.speak(hi); root.setTimeout(listen, 2200);
+  }
   function wake() {
     if (!Speech) return;
     if (!wakeOn() || busyMic()) { if (wakeEar) wakeEar.abort(); return; }
     if (wakeEar) return;
-    const w = new Speech(); wakeEar = w; w.lang = 'en-NG'; w.continuous = true; w.interimResults = true;
-    w.onresult = (e) => { const said = Array.from(e.results, (r) => r[0].transcript).join(' '); if (NAME.test(said)) { w.abort(); open(); } };
-    w.onerror = (e) => { if (e.error === 'not-allowed') { try { root.localStorage.removeItem(WAKE); } catch (_) { /* private mode */ } } };
-    w.onend = () => { if (wakeEar === w) wakeEar = null; };
+    const w = new Speech(); wakeEar = w; w.lang = 'en-NG'; w.continuous = true; w.interimResults = true; w.maxAlternatives = 5;
+    let timer = 0;
+    w.onresult = (e) => {
+      const r = e.results[e.results.length - 1];
+      const hit = Array.from(r).find((alt) => heard(alt.transcript));
+      if (!hit || timer) return;
+      answering = true;
+      timer = root.setTimeout(() => {   // a short pause so "Rejuvini, make a script" arrives whole
+        const words = String(e.results[e.results.length - 1][0].transcript).trim().split(/\s+/);
+        const i = words.findIndex((_, k) => heard(words.slice(0, k + 1).join(' ')));
+        w.abort(); answer(i < 0 ? '' : words.slice(i + 1).join(' '));
+      }, 500);
+    };
+    w.onerror = (e) => { if (e.error === 'not-allowed') wakeSet('0'); };
+    w.onend = () => { if (wakeEar === w) wakeEar = null; root.setTimeout(wake, 150); };
     try { w.start(); } catch (_) { wakeEar = null; }
   }
-  root.setInterval(wake, 1500);
+  root.setInterval(wake, 1000);
+  /* one tap to switch it on (browsers need a tap before they may use the microphone) */
+  function offer() {
+    if (asked || !Speech || wakeGet() !== null) return; asked = true;
+    const box = el('div', {});
+    box.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);top:calc(64px + env(safe-area-inset-top,0px));z-index:2147481000;display:flex;gap:4px;padding:4px;border-radius:99px;background:#120F26;border:1px solid #B9A8FF;white-space:nowrap';
+    const make = (text, fn) => { const x = el('button', { type: 'button', textContent: text, onclick: () => { fn(); box.remove(); } }); x.style.cssText = 'min-height:44px;border:0;border-radius:99px;background:none;color:#fff;font:600 13px system-ui;padding:0 14px'; return x; };
+    box.append(make('🎙 Turn on “Hey Rejuvini”', () => { wakeSet('1'); wake(); }), make('✕', () => wakeSet('0')));
+    d.body.append(box);
+  }
+  root.setTimeout(offer, 1500);
 
   /* A floating button wherever the bar's orb is not showing: Studio, tool pages, and the Editor before a project is open. */
   const fab = el('button', { type: 'button', className: 'ga-fab', hidden: true, onclick: open }, el('img', { src: LOGO, alt: '' })); fab.setAttribute('aria-label', 'Rejuvini AI');
