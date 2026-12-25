@@ -313,7 +313,7 @@
     }
     if (!ck && !mt && !hq) return { s, sw, sh };
     const k = Math.min(1, (ck ? 640 : 1280) / Math.max(sw, sh)), w = Math.max(2, Math.round(sw * k)), h = Math.max(2, Math.round(sh * k));
-    if (!this._W) { const cv = document.createElement('canvas'); this._W = { cv, x: cv.getContext('2d', Object.assign({ willReadFrequently: true }, C2D)) }; }
+    if (!this._W) { const cv = document.createElement('canvas'); this._W = { cv, x: cv.getContext('2d', C2D) }; }   /* no willReadFrequently: it would move cut-out and green-screen clips off the graphics chip */
     const W = this._W; if (W.cv.width !== w || W.cv.height !== h) { W.cv.width = w; W.cv.height = h; }
     const x = W.x; x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; x.filter = 'none'; x.clearRect(0, 0, w, h); x.drawImage(s, 0, 0, w, h);
     if (ck && !(root.EdGpu && root.EdGpu.keyToContext(x, w, h, ck))) C.applyKey(x, w, h, ck);

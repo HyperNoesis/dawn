@@ -136,7 +136,7 @@ float edge(vec2 u,float k){vec2 p=max(vec2(k*.0022/R,k*.0022),1./res);float tl=L
   let gl = null, cv = null, tex = null;
   function init() {
     if (gl) return !gl.isContextLost();
-    cv = document.createElement('canvas'); gl = cv.getContext('webgl', { premultipliedAlpha: true, preserveDrawingBuffer: true });
+    cv = document.createElement('canvas'); gl = cv.getContext('webgl', { premultipliedAlpha: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
     if (!gl) return false;
     cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); gl = null; programs.clear(); });
     const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
