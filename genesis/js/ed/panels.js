@@ -273,9 +273,18 @@
           U.importBlobs([{ blob: file, name: file.name }], { overlay: true });
         }) }, 'Add PNG or GIF sticker')),
         sect('Emoji'), h('div', { class: 'grid em' }, M.STICKERS.map((ch) => h('button', { class: 'tile e', onclick: () => edit(() => { const c = M.stickerClip(S.eng.t, ch); M.addClip(S.p, c); S.sel = c.id; }) }, ch))),
-        sect('Watermark'), watermarkBox());
+        sect('Watermark'), watermarkBox(), sect('Ending'), outroBox());
     }
   };
+  /* Optional animated Genesis end card after the video. Off unless the person turns it on. */
+  function outroBox() {
+    const box = h('div', { class: 'wmbox' }), draw = () => {
+      box.innerHTML = ''; const on = !!(S.p.outro && S.p.outro.on);
+      box.append(h('div', { class: 'chips' }, h('button', { class: 'chip' + (on ? ' on' : ''), 'aria-pressed': String(on), 'data-act': 'outro-toggle', onclick: () => { edit(() => { S.p.outro = { on: !on }; }); draw(); } }, on ? 'Genesis end card: On' : 'Genesis end card: Off')),
+        h('p', { class: 'mut' }, on ? 'A short animated Genesis ending plays after your video (about 2 seconds).' : 'Nothing is added after your video. Turn this on if you want an animated Genesis ending.'));
+    };
+    draw(); return box;
+  }
   /* F508: a watermark you choose. Off until you add one; a project setting, drawn last in preview and export. */
   function watermarkBox() {
     const box = h('div', { class: 'wmbox' }), wm = () => S.p.watermark;
@@ -712,7 +721,7 @@
       if (clips.some((c) => M.cutoutOn ? M.cutoutOn(c) : c.cutout && c.cutout.on)) pre.append(line('ai', 'Cutout is rendered again at export quality, so it takes longer.'));
       if (loud) pre.append(line(loud[0], loud[1]));
       if (root.Ed42UI) pre.append(line('warn', 'Look for clipping, black frames, missing media, soft pictures and cut-off text.', h('button', { class: 'chip', 'data-act': 'export-quality', onclick: () => { m.close(); root.Ed42UI.openQuality({ back: U.openExport }); } }, 'Quality check')));
-      pre.append(line('ok', S.p.watermark && S.p.watermark.enabled ? 'Only your own watermark. No Genesis watermark or end card.' : 'No watermark and no end card are added.'));
+      pre.append(line('ok', S.p.outro && S.p.outro.on ? 'Genesis end card added after your video (you turned it on).' : S.p.watermark && S.p.watermark.enabled ? 'Only your own watermark. No Genesis watermark or end card.' : 'No watermark and no end card are added.'));
     };
     draw(); preflight();
     const sheet = U.modal([h('div', { class: 'exhead' }, h('h3', null, 'Export video'), h('button', { class: 'ibtn', 'aria-label': 'Close', onclick: () => m.close() }, I('close', 22))), h('div', { class: 'exbody' }, banner, box, pre),

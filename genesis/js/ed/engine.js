@@ -240,6 +240,7 @@
     M.activeOf(this.p, ['fx'], t).forEach((f) => { if (!f.target) this._fx(f, t); }); /* an effect pinned to one clip is drawn on that clip's layer above */
     M.activeOf(this.p, ['text'], t).forEach((c) => { if (c.type === 'text') this._text(c, t); else this._sticker(c, t); });
     if (this.p.bar && root.EdBar) root.EdBar.draw(x, this.p.bar, t / (this.dur || M.duration(this.p)), w, h);
+    { const o = this.p.outro; if (o && o.on && root.EdOutro) { const ce = M.contentEnd(this.p); if (t >= ce) root.EdOutro.draw(this.x, o, t - ce, this.w, this.h); } } /* optional Genesis end card, under the person's own watermark */
     { const wm = this.p.watermark, wa = wm && wm.enabled && this.assets[wm.assetId]; if (wa && wa.img && root.EdGraphics) root.EdGraphics.drawWatermark(this.x, wa.img, wm, this.w, this.h); } /* F508: always last, so it sits above everything */
     this.onDrew && this.onDrew();
   };
