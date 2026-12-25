@@ -75,3 +75,12 @@
 :is(.ga,#_) .ga-thread:has(.gh-offer) .ga-hello .ga-sphere{width:132px!important;height:132px!important;margin:-8px auto}
 :is(.ga,#_) .ga-thread:has(.gh-offer) .ga-hello{margin-top:0}
 :root[data-theme="light"] :is(.ga,#_) .ga-title img{filter:brightness(.6) saturate(1.8)}
+
+/* the sheet: header always on screen, sized to what is visible (address bar and keyboard included) */
+dialog.ga[open]{position:fixed;top:var(--vt,0px);bottom:auto;margin:0 auto;height:var(--vh,100dvh);max-height:var(--vh,100dvh);overflow:hidden;overflow:clip}
+@media(max-width:699px){dialog.ga[open]{border:0!important;border-radius:0!important}}
+@media(min-width:700px){dialog.ga[open]{top:calc(var(--vt,0px) + var(--vh,100dvh)*.06);height:calc(var(--vh,100dvh)*.88)}}
+:is(.ga,#_) .ga-top,:is(.ga,#_) form{flex:none}
+:is(.ga,#_) .ga-hello .ga-sphere{width:150px!important;height:150px!important;margin:-10px auto}
+:is(.ga,#_) .ga-thread:has(.ga-hello){gap:14px;padding-top:12px}
+:is(.ga,#_) .ga-ideas{flex-direction:column;align-items:stretch}

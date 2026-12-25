@@ -299,11 +299,10 @@ div.ga{height:calc(76dvh - 104px);border-radius:20px}html body #sheet#sheet:has(
   function voiceStyle() {
     if (d.getElementById('gv-style')) return;
     const st = el('style', { id: 'gv-style' });
-    st.textContent = '.gv{position:fixed;left:0;right:0;bottom:0;z-index:2147481500;display:flex;flex-direction:column;align-items:center;padding:90px 16px calc(78px + env(safe-area-inset-bottom,0px));pointer-events:none;color:#fff;text-align:center;font:600 14px system-ui,sans-serif;text-shadow:0 1px 10px #000;background:radial-gradient(120% 75% at 50% 100%,#0a0624f2,#0a0624b0 45%,transparent 75%);animation:gvin .5s cubic-bezier(.2,.9,.3,1)}'
-      + '.gv button.gv-orb,.gv button.gv-x{pointer-events:auto;cursor:pointer;background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;min-height:0!important;color:#fff;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}'
-      + '.gv button.gv-orb{width:250px!important;height:250px!important;max-width:64vw;max-height:64vw;border-radius:50%!important;margin:-14px 0}.gv-orb canvas{width:100%!important;height:100%!important;display:block;background:transparent!important;border:0!important;box-shadow:none!important}'
-      + '.gv-sub{max-width:min(92vw,520px);font-weight:500;font-size:19px;line-height:1.45;max-height:4.4em;overflow:hidden}.gv-now{opacity:.9}.gv-hint{font-weight:450;font-size:12px;opacity:.55;margin-top:2px}'
-      + '.gv button.gv-x{position:absolute;right:18px;bottom:calc(92px + env(safe-area-inset-bottom,0px));width:44px!important;height:44px!important;font-size:20px;opacity:.75}'
+    st.textContent = '.gv{position:fixed;inset:0;justify-content:flex-end;z-index:2147481500;display:flex;flex-direction:column;align-items:center;padding:90px 16px calc(84px + env(safe-area-inset-bottom,0px));pointer-events:auto;color:#fff;text-align:center;font:600 14px system-ui,sans-serif;text-shadow:0 1px 10px #000;background:linear-gradient(to top,#080619fa,#080619eb 55%,#080619b8);animation:gvin .5s cubic-bezier(.2,.9,.3,1)}'
+      + '.gv button.gv-orb{pointer-events:auto;cursor:pointer;background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;width:250px!important;height:250px!important;max-width:64vw;max-height:64vw;border-radius:50%!important;margin:-14px 0;-webkit-tap-highlight-color:transparent;user-select:none}.gv-orb canvas{width:100%!important;height:100%!important;display:block;background:transparent!important;border:0!important;box-shadow:none!important}'
+      + '.gv-sub{max-width:min(92vw,520px);font-weight:500;font-size:19px;line-height:1.45;max-height:4.4em;overflow:hidden}.gv-now{opacity:.9;font-size:15px}'
+      + '.gv-bar{display:flex;gap:12px;margin-top:14px;pointer-events:auto}.gv button.gv-x{min-width:128px;min-height:48px!important;padding:0 20px!important;border-radius:99px!important;border:1px solid #ffffff33!important;background:#ffffff1c!important;color:#fff!important;font:600 15px system-ui;cursor:pointer}.gv button.gv-end{background:#d63b52!important;border-color:#d63b52!important}'
       + '.gv-edge{position:fixed;inset:0;z-index:2147481400;pointer-events:none}@keyframes gvin{from{opacity:0;transform:translateY(60px)}}@media(prefers-reduced-motion:reduce){.gv{animation:none}}'
       /* the chat itself */
       + ':is(.ga,#_) .ga-hello .ga-sphere{width:190px!important;height:190px!important;padding:0!important;margin:-18px auto;background:transparent!important;border:0!important;box-shadow:none!important;border-radius:50%!important}.ga-sphere canvas{width:100%!important;height:100%!important;background:transparent!important;border:0!important}'
@@ -317,21 +316,28 @@ div.ga{height:calc(76dvh - 104px);border-radius:20px}html body #sheet#sheet:has(
   }
   async function startCall() {
     if (busy || call) return;
-    await voiceReady; await ready(); if (!root.GenesisVoice) { add('ai', 'Voice did not load. Check your connection.'); return; }
-    if (ear) ear.abort(); root.GenesisVoice.hush(); if (wakeMic) wakeMic.stop();
+    if (ear) ear.abort(); if (wakeMic) wakeMic.stop(); if (wakeEar) wakeEar.abort();
     if (d.querySelector('.gv')) return;
     if (dlg && dlg.open) dlg.close();   // closing the chat first: its close handler ends calls
-    const orb = el('button', { type: 'button', className: 'gv-orb', onclick: () => { if (orb.dataset.mode === 'speak' && call) call.tap(); else { done(); open(); show(); } } }); orb.setAttribute('aria-label', 'Rejuvini. Tap to chat, or to interrupt while it speaks.');
-    const now = el('div', { className: 'gv-now' }), sub = el('div', { className: 'gv-sub' }); now.setAttribute('aria-live', 'polite'); now.textContent = 'Connecting';
-    let orbFx = null;
-    const done = () => { endCall(); dock.remove(); if (orbFx) orbFx.remove(); };
-    const x = el('button', { type: 'button', className: 'gv-x', textContent: '\u2715', title: 'End call', onclick: done });
-    const dock = el('div', { className: 'gv' }, sub, orb, now, el('div', { className: 'gv-hint', textContent: 'Tap the orb to type instead' }), x);
+    let orbFx = null, idle = 0;
+    const done = () => { root.clearTimeout(idle); endCall(); dock.remove(); if (orbFx) orbFx.remove(); };
+    const type = () => { done(); open(); show(); };
+    const orb = el('button', { type: 'button', className: 'gv-orb', onclick: () => { if (call) { root.clearTimeout(idle); call.tap(); } } }); orb.setAttribute('aria-label', 'Rejuvini. Tap to interrupt, or to talk again.');
+    const now = el('div', { className: 'gv-now' }), sub = el('div', { className: 'gv-sub' }); now.setAttribute('aria-live', 'polite'); now.textContent = 'One moment…';
+    const bar = el('div', { className: 'gv-bar' }, btn('Type instead', type, 'gv-x'), btn('End', done, 'gv-x gv-end'));
+    const dock = el('div', { className: 'gv' }, sub, orb, now, bar);
     voiceStyle(); d.body.append(dock); if (root.GenesisOrb) orbFx = root.GenesisOrb.make(dock, orb);
+    await voiceReady; await ready();
+    if (!dock.isConnected) return;
+    if (!root.GenesisVoice) { now.textContent = 'Voice did not load. Check your connection.'; idle = root.setTimeout(done, 5000); return; }
+    root.GenesisVoice.hush();
     await root.GenesisVoice.start({
-      started: (h) => { call = h; },
+      started: (h) => { if (dock.isConnected) call = h; else h.stop(); },
       level: (v) => { if (orbFx) orbFx.level(v); },
-      state: (t, mode) => { now.textContent = t; orb.dataset.mode = mode; },
+      state: (t, mode) => {
+        now.textContent = t; orb.dataset.mode = mode; root.clearTimeout(idle);
+        if (mode === 'idle') idle = root.setTimeout(done, 8000);   // a resting call screen would stop the name being heard
+      },
       heard: (t) => { sub.textContent = t; }, said: (t) => { sub.textContent = t; },
       turn: (u, a) => { remember('user', u); remember('assistant', a); },
       end: done,
@@ -417,12 +423,20 @@ div.ga{height:calc(76dvh - 104px);border-radius:20px}html body #sheet#sheet:has(
   }
 
   function leave() { if (ear) ear.abort(); endCall(); closeOver(); if (root.GenesisVoice) root.GenesisVoice.hush(); }
+  function fitSheet() {
+    const v = root.visualViewport; if (!dlg || !dlg.open) return;
+    dlg.style.setProperty('--vh', (v ? v.height : root.innerHeight) + 'px'); dlg.style.setProperty('--vt', (v ? v.offsetTop : 0) + 'px');
+    dlg.scrollTop = 0;
+  }
+  if (root.visualViewport) ['resize', 'scroll'].forEach((n) => root.visualViewport.addEventListener(n, fitSheet));
+  root.addEventListener('resize', fitSheet);
   function open() {
     if (!dlg) { dlg = box = el('dialog', { className: 'ga' }); dlg.append(shell(icon('close', 'Close', () => dlg.close())), thread, dock, form); dlg.addEventListener('close', () => { if (!d.querySelector('.gv')) leave(); }); dlg.setAttribute('aria-label', 'Rejuvini AI'); d.body.append(dlg); }
     box = dlg;
     if (!thread.childElementCount) show();
     callButton(); askVoiceOnce(); offerQuiet();
-    if (!dlg.open) { dlg.showModal(); dlg.tabIndex = -1; dlg.focus(); }
+    if (!dlg.open) { dlg.showModal(); dlg.tabIndex = -1; dlg.focus({ preventScroll: true }); }
+    fitSheet();
     ready().then(() => powersReady).then(() => P() && P().sync()).catch(() => {});
   }
   d.addEventListener('visibilitychange', () => { if (d.hidden) leave(); });
@@ -480,12 +494,12 @@ div.ga{height:calc(76dvh - 104px);border-radius:20px}html body #sheet#sheet:has(
     const w = new Speech(); wakeEar = w; w.lang = 'en-NG'; w.continuous = true; w.interimResults = true; w.maxAlternatives = 5;
     let timer = 0;
     w.onresult = (e) => {
-      const hit = Array.from(e.results[e.results.length - 1]).some((alt) => root.GenesisWake.match(alt.transcript) !== null);
-      if (!hit || timer) return;
+      /* every guess for the newest phrase, plus the newest two joined: the name is often split ("reju" + "vini") */
+      const read = () => { const n = e.results.length, r = e.results[n - 1], all = Array.from(r, (x) => x.transcript); if (n > 1) all.push(e.results[n - 2][0].transcript + ' ' + r[0].transcript); return all.map((t) => root.GenesisWake.match(t)).find((x) => x !== null); };
+      if (read() === undefined || timer) return;
       timer = root.setTimeout(() => {   // a short pause so "Rejuvini, make a script" arrives whole
-        const r = e.results[e.results.length - 1], rest = Array.from(r).map((x) => root.GenesisWake.match(x.transcript)).find((x) => x !== null);
-        called(rest || '');
-      }, 450);
+        called(read() || '');
+      }, e.results[e.results.length - 1].isFinal ? 0 : 350);
     };
     w.onerror = (e) => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') wakeState = 'denied'; };
     w.onend = () => { if (wakeEar === w) wakeEar = null; root.setTimeout(wake, 150); };

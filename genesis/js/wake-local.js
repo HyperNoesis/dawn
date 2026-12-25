@@ -2,7 +2,7 @@
    and only when someone is speaking turns that short clip into text with a small on-device model. Audio does not leave the phone here. */
 (function (root) {
   'use strict';
-  const NAME = /(re|ri|ray|ra|ree|le|li|de)?(ju|joo|jo|ja|du|dju)(v|b|w)(i|e|a|ee)+n(i|y|ee|e|ate|ile|ie)?/;
+  const NAME = /(re|ri|ray|ra|ree|le|li|de)?(ju|joo|jo|ja|du|dju)(v|b|w)(i|e|a|ee)+n(igh|ai|ay|ate|ile|ie|ee|i|y|e)?/;
   const squash = (t) => String(t).toLowerCase().replace(/[^a-z]/g, '');
   /* -> null when the name was not said, else whatever was said after it */
   function match(text) {
@@ -58,7 +58,7 @@
   }
 
   function create(opts) {
-    let stream = null, ctx = null, node = null, src = null, worker = null, opening = false, waiting = false;
+    let stream = null, ctx = null, node = null, src = null, worker = null, opening = false, waiting = false, next = null;
     let floor = 0.006, parts = [], lead = [], voiced = 0, silent = 0;
     const say = (s) => { if (opts.status) opts.status(s); };
     function brain() {
@@ -68,27 +68,29 @@
         if (e.data.ready) { say('ready'); return; }
         if (e.data.total) return;
         waiting = false;
+        const queued = next; next = null;
         if (e.data.failed) { say('failed'); worker.terminate(); worker = null; return; }
-        const rest = match(e.data.text); if (rest !== null) opts.heard(rest);
+        const rest = match(e.data.text); if (rest !== null) opts.heard(rest); else if (queued) send(queued);
       };
       say('loading'); worker.postMessage({});
       return worker;
     }
+    function send(audio) { waiting = true; brain().postMessage({ audio }, [audio.buffer]); }
     function hear(e) {
       const data = new Float32Array(e.inputBuffer.getChannelData(0));
       let sum = 0; for (let i = 0; i < data.length; i++) sum += data[i] * data[i];
-      const level = Math.sqrt(sum / data.length), loud = level > Math.max(0.014, floor * 3), sec = data.length / ctx.sampleRate;
+      const level = Math.sqrt(sum / data.length), loud = level > Math.max(0.009, floor * 2.3), sec = data.length / ctx.sampleRate;
       if (!parts.length) {
         if (!loud) { floor = floor * 0.95 + level * 0.05; lead = [data]; return; }
         parts = lead.concat([data]); lead = []; voiced = sec; silent = 0; return;
       }
       parts.push(data);
       if (loud) { voiced += sec; silent = 0; } else silent += sec;
-      if (silent < 0.6 && parts.length * sec < 4.5) return;   // a pause, or a long noisy stretch
+      if (silent < 0.45 && parts.length * sec < 4.5) return;   // a pause, or a long noisy stretch
       const clip = parts, long = voiced; parts = [];
-      if (long < 0.25 || waiting) return;
+      if (long < 0.2) return;
       const all = new Float32Array(clip.reduce((n, a) => n + a.length, 0)); let at = 0; clip.forEach((a) => { all.set(a, at); at += a.length; });
-      const audio = resample(all, ctx.sampleRate); waiting = true; brain().postMessage({ audio }, [audio.buffer]);
+      const audio = resample(all, ctx.sampleRate); if (waiting) { next = audio; return; } send(audio);
     }
     async function start() {
       if (stream || opening) { if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {}); return; }
@@ -106,7 +108,7 @@
       if (node) { node.onaudioprocess = null; node.disconnect(); src.disconnect(); }
       if (stream) stream.getTracks().forEach((t) => t.stop());
       if (ctx && ctx.state !== 'closed') ctx.close().catch(() => {});
-      stream = ctx = node = src = null; parts = []; lead = [];
+      stream = ctx = node = src = null; parts = []; lead = []; next = null;
     }
     return { start, stop, state: () => (ctx ? ctx.state : 'off') };
   }
