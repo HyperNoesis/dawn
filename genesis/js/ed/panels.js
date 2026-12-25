@@ -284,6 +284,8 @@
     const draw = () => {
       box.innerHTML = ''; const o = S.p.outro || {}, on = !!o.on;
       box.append(h('div', { class: 'chips' }, h('button', { class: 'chip' + (on ? ' on' : ''), 'aria-pressed': String(on), 'data-act': 'outro-toggle', onclick: () => set({ on: !on }) }, on ? 'Genesis end card: On' : 'Genesis end card: Off')));
+      const always = localStorage.getItem('genesis.editor.ending') !== '0';
+      box.append(h('div', { class: 'chips' }, h('button', { class: 'chip' + (always ? ' on' : ''), 'aria-pressed': String(always), 'data-act': 'outro-default', onclick: () => { localStorage.setItem('genesis.editor.ending', always ? '0' : '1'); draw(); } }, always ? 'Add default ending to new videos: On' : 'Add default ending to new videos: Off')));
       if (!on) { box.append(h('p', { class: 'mut' }, 'Your video ends where you end it. Turn this on for the Genesis ending.')); return; }
       box.append(h('input', { class: 'txt', value: o.name || '', maxlength: 32, placeholder: 'Your name or @handle', 'aria-label': 'Name on the end card', onchange: (e) => set({ name: e.target.value.trim() }) }),
         chips([['gold', 'Gold'], ['night', 'Night'], ['light', 'Light']], o.style || 'gold', (v) => set({ style: v })));

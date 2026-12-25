@@ -333,6 +333,7 @@
     root.EdEdit.markers(S.p).forEach((m) => ru.append(h('i', { class: 'mk', 'data-t': m.t, title: m.note || 'Marker', style: 'left:' + (vw / 2 + m.t * S.pps) + 'px' + (m.color ? ';background:' + m.color : '') })));
     inner.append(ru);
     M.displayLanes(S.p).forEach((tr) => { const lane = h('div', { class: 'tl-lane k-' + tr.kind + (tr.hidden ? ' hid' : '') + (tr.locked ? ' lck' : ''), 'data-id': tr.id }); if (tr.height) lane.style.height = Math.round(({ main: 54, overlay: 40, audio: 36, text: 30, fx: 30, adjust: 30 }[tr.kind] || 30) * root.EdEdit.HEIGHTS[tr.height]) + 'px'; lane.append(laneCtl(tr)); if (tr.name) lane.append(h('span', { class: 'ln-name' }, tr.name)); tr.clips.forEach((c, i) => lane.append(clipEl(tr, c, i))); inner.append(lane); });
+    endingBlock(inner, vw);
     if (root.EdProTools) root.EdProTools.decorate(inner, ru, vw);
     if (S.eng) { setScroll(S.eng.t); placeHead(); }
     const has = (k) => S.p.tracks.some((t) => t.kind === k && t.clips.length), empty = !S.p.tracks.some((t) => t.clips.length); $('#tl').classList.toggle('empty', empty);
@@ -340,6 +341,13 @@
     if (empty) inner.querySelectorAll('.tl-lane').forEach((l) => l.remove()); // the small + adds the first clip
     else { if (!has('text')) inner.append(ghost('text', 'Add text')); if (!has('audio')) inner.append(ghost('audio', 'Add audio')); }
     inner.append(h('i', { class: 'tl-snap', hidden: true }));
+  }
+  /* the Genesis ending sits after the last clip, like any other block; the cross takes it off this video */
+  function endingBlock(inner, vw) {
+    const end = M.contentEnd(S.p), lane = inner.querySelector('.tl-lane.k-main');
+    if (!lane || !(end > 0) || !(S.p.outro && S.p.outro.on)) return;
+    lane.append(h('div', { class: 'tl-ending', style: 'left:' + (vw / 2 + end * S.pps) + 'px;width:' + ((M.duration(S.p) - end) * S.pps) + 'px', onpointerdown: (e) => e.stopPropagation(), onclick: (e) => { e.stopPropagation(); S.eng.seek(end + 1.9); } },
+      h('button', { 'aria-label': 'Delete ending', title: 'Delete ending', onclick: (e) => { e.stopPropagation(); edit(() => { S.p.outro.on = false; }); toast('Ending removed. Undo brings it back'); } }, '✕'), h('span', null, 'Ending')));
   }
   function laneCtl(tr) {
     const b = (key, on, off) => h('button', { class: 'lnb' + (tr[key] ? ' on' : ''), 'aria-label': tr[key] ? on[1] : off[1], title: tr[key] ? on[1] : off[1], onclick: (e) => { e.stopPropagation(); toggleTrack(tr, key); }, 'data-k': key }, I(tr[key] ? on[0] : off[0], 13));
@@ -647,7 +655,7 @@
     const done = busy('Opening…');
     try {
       if (S.eng) { S.eng.pause(); S.eng.pool.forEach((e) => { try { e.el.removeAttribute('src'); } catch (_) { /* ignore */ } }); if (S.eng.ac) { try { S.eng.ac.close(); } catch (_) { /* ignore */ } } }
-      root.EdEdit.exitAll(p); S.p = p; if (!p.outro) p.outro = { on: true, style: 'gold', name: '' }; /* end card on unless switched off */ S.sel = null; S.multi = null; S.tool = null; S.hist = new M.History(); S.blobs = {}; S.pps = 70; S.headOff = 0;
+      root.EdEdit.exitAll(p); S.p = p; if (!p.outro) p.outro = { on: localStorage.getItem('genesis.editor.ending') !== '0', style: 'gold', name: '' }; /* "Add default ending" */ S.sel = null; S.multi = null; S.tool = null; S.hist = new M.History(); S.blobs = {}; S.pps = 70; S.headOff = 0;
       $('#home').hidden = true; $('#studio').hidden = false; S.eng = new Engine($('#cv')); S.eng.onMatte = () => S.eng.refresh(); let missing = 0, unavailableLegacyMusic = 0; const missingIds = [];
       for (const id of Object.keys(p.assets)) {
         const a = p.assets[id], rec = await Store.getMedia(id);
