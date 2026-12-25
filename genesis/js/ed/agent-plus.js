@@ -66,5 +66,67 @@
     if (parsed.intent === 'undo') return { kind: 'undo' };
     return parsed.steps.length || parsed.route ? { kind: 'plan', parsed } : { kind: 'none' };
   };
-  L.HELP += ' I can also do a one-tap "edit it for me", and add a title (say "add a title saying My day").';
+  /* cuts, zooms and transitions, in typed or spoken words */
+  const WORDS = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, fifteen: 15, twenty: 20, thirty: 30, sixty: 60 };
+  const NUM = '(\\d+(?::\\d{2})?(?:\\.\\d+)?|' + Object.keys(WORDS).join('|') + ')', UNIT = '(?: ?(seconds?|secs?|s|minutes?|mins?))?';
+  const secs = (v, unit) => { const n = WORDS[v] || (v.includes(':') ? v.split(':').reduce((a, x) => a * 60 + +x, 0) : +v); return /^m/.test(unit || '') ? n * 60 : n; };
+  const CUT = '\\b(?:cut|trim|remove|delete|chop)(?: off| out)?';
+  const END = new RegExp(CUT + ' (?:the )?(first|last|opening|final) ' + NUM + UNIT + '(?![a-z])'), RANGE = new RegExp(CUT + ' (?:(?:the )?(?:part |bit )?)?(?:from |between )?(?:seconds? )?' + NUM + UNIT + ' (?:to|and|until|-) ?' + NUM + UNIT + '(?![a-z])'), KEEP = new RegExp('\\b(?:keep(?: only| just)?|only keep) (?:the )?first ' + NUM + UNIT + '(?![a-z])');
+  const TRANSITION = /\b(?:add |put |use )?(?:some |smooth |nice )?(?:(fade|black|white|slide|zoom) )?transitions?\b/, ZOOM = /\bzoom(?:ing)? (in|out)\b|\b(?:add|put) (?:a |some |slow )*zooms?\b/;
+  function extras(input) {
+    let s = String(input || '').toLowerCase(); const steps = [];
+    const take = (re, make) => { const m = re.exec(s); if (!m) return; const step = make(m); if (step) { steps.push(step); s = s.slice(0, m.index) + ' ' + s.slice(m.index + m[0].length); } };
+    take(KEEP, (m) => ({ act: 'cut', keep: secs(m[1], m[2]) }));
+    take(END, (m) => (/first|opening/.test(m[1]) ? { act: 'cut', first: secs(m[2], m[3]) } : { act: 'cut', last: secs(m[2], m[3]) }));
+    take(RANGE, (m) => { const a = secs(m[1], m[2] || m[4]), b = secs(m[3], m[4]); return b > a ? { act: 'cut', from: a, to: b } : null; });
+    take(TRANSITION, (m) => ({ act: 'transition', id: { slide: 'slideL' }[m[1]] || m[1] || 'fade' }));
+    take(ZOOM, (m) => ({ act: 'motion', id: m[1] === 'out' ? 'zoomOut' : 'zoomIn' }));
+    return { steps, rest: s };
+  }
+  const EXTRA = ['cut', 'transition', 'motion'];
+  const prev = { parse: L.parse, describe: L.describe, apply: L.applySteps, reply: L.parseAiReply, prompt: L.aiPrompt };
+  L.parse = function (input) {
+    const x = extras(input); if (!x.steps.length) return prev.parse(input);
+    const out = prev.parse(x.rest);
+    out.steps.push(...x.steps); out.text = String(input || '').trim(); out.matched = true; out.unsupported = false; out.intent = null;
+    return out;
+  };
+  const time = (n) => (n >= 60 ? Math.floor(n / 60) + ':' + String(Math.round(n % 60)).padStart(2, '0') : n + ' s');
+  L.describe = (s) => (s.act === 'cut' ? (s.keep ? 'Keep only the first ' + time(s.keep) : s.first ? 'Cut the first ' + time(s.first) : s.last ? 'Cut the last ' + time(s.last) : 'Cut from ' + time(s.from) + ' to ' + time(s.to))
+    : s.act === 'transition' ? 'Add ' + (s.id === 'slideL' ? 'slide' : s.id) + ' transitions between clips' : s.act === 'motion' ? 'Add a slow zoom ' + (s.id === 'zoomOut' ? 'out' : 'in') : prev.describe(s));
+  L.applySteps = function (env, p, steps, targets) {
+    const res = prev.apply(env, p, steps.filter((s) => !EXTRA.includes(s.act)), targets), M = env.M, D = root.EdDirectorLogic;
+    const main = () => (p.tracks.find((t) => t.kind === 'main') || { clips: [] }).clips;
+    const total = () => main().reduce((m, c) => Math.max(m, c.start + c.dur), 0);
+    steps.filter((s) => s.act === 'cut').forEach((s) => {
+      const end = total(), a = s.keep ? s.keep : s.first ? 0 : s.last ? end - s.last : s.from, b = s.keep || s.last ? end : s.first ? s.first : Math.min(end, s.to);
+      if (!D || !(a >= 0) || b - a < 0.1 || a >= end || b - a > end - 0.3) { res.notes.push('That cut does not fit a video of ' + time(Math.round(end * 10) / 10) + '.'); return; }
+      D.apply(env, p, { cuts: [[a, b]], moments: [], look: [] }); res.changed++;
+    });
+    const pictures = () => main().filter((c) => c.type === 'video' || c.type === 'image');
+    steps.filter((s) => s.act === 'motion').forEach((s) => { pictures().forEach((c) => { M.applyKfPreset(c, s.id); res.changed++; }); });
+    steps.filter((s) => s.act === 'transition').forEach((s) => {
+      const list = pictures().sort((x, y) => x.start - y.start).slice(1);
+      if (!list.length) { res.notes.push('Transitions go between clips. Split or add a clip first.'); return; }
+      list.forEach((c) => { c.tr = { type: s.id, dur: 0.4 }; res.changed++; });
+    });
+    return res;
+  };
+  /* the same three, when the model is the one asking: checked and clamped before they are believed */
+  const checked = (s) => {
+    const n = (v) => (typeof v === 'number' && v > 0 && v < 36000 ? v : null);
+    if (!s || !EXTRA.includes(s.act)) return null;
+    if (s.act === 'motion') return ['zoomIn', 'zoomOut'].includes(s.id) ? { act: 'motion', id: s.id } : null;
+    if (s.act === 'transition') return ['fade', 'black', 'white', 'slideL', 'zoom'].includes(s.id) ? { act: 'transition', id: s.id } : null;
+    for (const k of ['keep', 'first', 'last']) if (n(s[k])) return { act: 'cut', [k]: s[k] };
+    return typeof s.from === 'number' && s.from >= 0 && n(s.to) && s.to > s.from ? { act: 'cut', from: s.from, to: s.to } : null;
+  };
+  L.parseAiReply = function (j) {
+    let a = prev.reply(j);
+    const mine = j && Array.isArray(j.steps) ? j.steps.slice(0, 5).map(checked).filter(Boolean) : [];
+    if (mine.length) { a = a || { reply: String(j.reply || '').slice(0, 500), steps: [], route: null, ideas: [] }; a.steps.push(...mine); }
+    return a;
+  };
+  L.aiPrompt = (msg, f) => prev.prompt(msg, f).replace('Rules: at most 5 actions', '{"act":"cut","first":seconds} or {"act":"cut","last":seconds} or {"act":"cut","keep":seconds} or {"act":"cut","from":seconds,"to":seconds}\n{"act":"transition","id":"fade|black|white|slideL|zoom"}\n{"act":"motion","id":"zoomIn|zoomOut"}\nRules: at most 5 actions');
+  L.HELP += ' I can also do a one-tap "edit it for me", add a title (say "add a title saying My day"), cut or trim ("cut the first 3 seconds"), zoom in, and add transitions.';
 })(typeof window !== 'undefined' ? window : globalThis);
