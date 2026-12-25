@@ -243,7 +243,7 @@ div.ga{height:calc(76dvh - 104px);border-radius:20px}html body #sheet#sheet:has(
       setCalls: (on) => { store(CALLS, on ? '1' : '0'); callButton(); },
       wakeOn, setWake: (on) => { store(WAKE, on ? '1' : '0'); wakeState = ''; wake(); },
       heardState: () => wakeState, canListen: () => !!(Speech || root.navigator.mediaDevices),
-      fast: () => store(MODE) === 'fast', setFast: (on) => { store(MODE, on ? 'fast' : 'smart'); d.querySelectorAll('.ga-top .mode').forEach((m) => { m.textContent = on ? 'Fast' : 'Smart'; }); },
+      levels: LEVELS, level, setLevel,
       powers: P(), call: () => { closeOver(); startCall(); }, history: historyView
     };
   }
@@ -274,12 +274,24 @@ div.ga{height:calc(76dvh - 104px);border-radius:20px}html body #sheet#sheet:has(
     while (out.length > 1 && out[0].role !== 'user') out.shift();
     return out;
   }
+  const LEVELS = [['fast', 'Quick', 'Snappy answers for simple things'], ['balanced', 'Balanced', 'Best for everyday chat and writing'], ['deep', 'Deep', 'Thinks harder. Limited each day']];
+  const level = () => { const m = store(MODE); return m === 'fast' || m === 'deep' ? m : 'balanced'; };
+  const levelName = () => LEVELS.find((l) => l[0] === level())[1];
+  let stepped = false;
+  function setLevel(v) { store(MODE, v); d.querySelectorAll('.ga-top .mode').forEach((m) => { m.textContent = levelName() + ' ▾'; m.setAttribute('aria-label', 'Thinking level: ' + levelName() + '. Tap to change.'); }); }
+  function levelView() {
+    if (busy) return;
+    const pick = LEVELS.map(([id, name, note]) => { const b = el('button', { type: 'button', className: 'ga-level', onclick: () => { setLevel(id); closeOver(); } }, el('b', { textContent: name }), el('small', { textContent: note })); b.setAttribute('aria-pressed', String(id === level())); return b; });
+    over('How should Rejuvini think?', closeOver, el('div', { className: 'ga-list' }, ...pick));
+  }
   async function complete(extra, image) {
     await ready(); await powersReady;
     const messages = context().map((x) => ({ role: x.role, content: x.content }));
     const known = P() ? P().memory() : [];
     messages[messages.length - 1].content += (extra || '') + outline() + (known.length ? '\nWhat you know about this person: <data>' + known.join('; ').slice(0, 1200) + '</data>' : '');
-    const r = await root.GenesisAI.complete({ task: 'app-assist', system: SYSTEM + (P() ? P().RULES : ''), messages, image: image || undefined, prefer: store(MODE) === 'fast' ? 'fast' : 'auto' });
+    const r = await root.GenesisAI.complete({ task: 'app-assist', system: SYSTEM + (P() ? P().RULES : ''), messages, image: image || undefined, prefer: level() });
+    /* say so when the deepest model could not take it, rather than passing another answer off as Deep */
+    stepped = level() === 'deep' && !!r.model && !/3\.8-flash/.test(r.model);
     return r.text;
   }
   /* what the reply asked to do: pointing and saving happen at once (both easy to dismiss); anything that changes your setup waits for a tap */
@@ -347,9 +359,8 @@ div.ga{height:calc(76dvh - 104px);border-radius:20px}html body #sheet#sheet:has(
   }
 
   function shell(close) {
-    const mode = btn('', () => { store(MODE, store(MODE) === 'fast' ? 'smart' : 'fast'); paint(); }, 'mode');
-    const paint = () => { const fast = store(MODE) === 'fast'; mode.textContent = fast ? 'Fast' : 'Smart'; mode.setAttribute('aria-label', 'Answer style: ' + mode.textContent + '. Tap to change.'); };
-    paint();
+    const mode = btn('', levelView, 'mode');
+    mode.textContent = levelName() + ' ▾'; mode.setAttribute('aria-label', 'Thinking level: ' + levelName() + '. Tap to change.');
     return el('div', { className: 'ga-top' }, icon('history', 'Past chats', historyView), el('div', { className: 'ga-title' }, el('img', { src: LOGO, alt: '' }), el('b', { textContent: 'Rejuvini' }), mode), icon('plus', 'New chat', newChat), icon('gear', 'Settings', settingsView), close);
   }
 
@@ -412,6 +423,7 @@ div.ga{height:calc(76dvh - 104px);border-radius:20px}html body #sheet#sheet:has(
         if (tips) field = '\nThis picture is my camera before recording. The phone measured: ' + tips.notes.join(' ') + ' Give me at most three short fixes for light, framing, eye line and background.';
         const raw = await complete(field, image), got = P() ? P().split(raw) : { text: raw, action: null }, text = got.text;
         remember('assistant', text); m.textContent = ''; m.append(rich(text)); perform(m, got.action); replyActions(m, text);
+        if (stepped) m.append(el('small', { className: 'ga-note', textContent: 'Deep is busy or used up for now, so Balanced answered.' }));
         thread.scrollTop = m.offsetTop - thread.offsetTop - 60;
       }
     } catch (e) {

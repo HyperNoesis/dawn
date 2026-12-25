@@ -84,3 +84,10 @@ dialog.ga[open]{position:fixed;top:var(--vt,0px);bottom:auto;margin:0 auto;heigh
 :is(.ga,#_) .ga-hello .ga-sphere{width:150px!important;height:150px!important;margin:-10px auto}
 :is(.ga,#_) .ga-thread:has(.ga-hello){gap:14px;padding-top:12px}
 :is(.ga,#_) .ga-ideas{flex-direction:column;align-items:stretch}
+
+/* thinking level picker */
+.gh-seg{grid-template-columns:repeat(3,1fr)}
+:is(.ga,#_) button.ga-level{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;margin:0 0 10px;padding:14px 16px;border:1px solid var(--line);border-radius:18px;background:var(--surface);text-align:left}
+:is(.ga,#_) button.ga-level b{font-size:16px}:is(.ga,#_) button.ga-level small{font-size:13px;color:var(--mut)}
+:is(.ga,#_) button.ga-level[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+:is(.ga,#_) .ga-note{display:block;color:var(--mut);font-size:12.5px}

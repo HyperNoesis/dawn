@@ -1,9 +1,9 @@
-/* Genesis live voice. Talks to Gemini Live (speech in, speech out, you can interrupt). If that cannot start, it falls back to the phone's own
-   listen-think-speak loop. start(ui) returns { stop(), tap() }.  ui: { state(text, mode), heard(text), said(text), turn(user, ai), end() }, plus token() and reply(text). */
+/* Genesis live voice. Talks to Gemini Live (speech in, speech out, you can interrupt). If one live model cannot start or drops, the next is tried;
+   there is deliberately no weaker fallback. start(ui) returns { stop(), tap() }.  ui: { state(text, mode), heard(text), said(text), turn(user, ai), end() }, plus token() and reply(text). */
 (function (root) {
   'use strict';
   const WS = 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained?access_token=';
-  const Speech = root.SpeechRecognition || root.webkitSpeechRecognition, synth = root.speechSynthesis;
+  const synth = root.speechSynthesis;
   const plain = (t) => String(t || '').replace(/```[\s\S]*?```/g, ' ').replace(/[*_#`>]+/g, '').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').trim();
   function bestVoice(lang) {
     const all = synth ? synth.getVoices() : [], two = String(lang).slice(0, 2);
@@ -24,7 +24,7 @@
     return new Uint8Array(out.buffer);
   }
 
-  async function live(ui, session, mic, ctx) {
+  async function live(ui, session, mic, ctx, dropped) {
     const ws = new root.WebSocket(WS + encodeURIComponent(session.token));
     let at = 0, mine = '', theirs = '', closed = false, proc = null, src = null;
     const playing = new Set();
@@ -42,7 +42,7 @@
       const timer = root.setTimeout(() => { close(); no(new Error('timeout')); }, 9000);
       ws.onopen = () => ws.send(JSON.stringify({ setup: session.setup }));
       ws.onerror = () => { root.clearTimeout(timer); no(new Error('socket')); };
-      ws.onclose = () => { root.clearTimeout(timer); no(new Error('closed')); if (!closed) { close(); ui.end(); } };
+      ws.onclose = () => { root.clearTimeout(timer); no(new Error('closed')); if (!closed) { close(); if (src) dropped(); } };
       ws.onmessage = async (e) => {
         const j = JSON.parse(typeof e.data === 'string' ? e.data : await e.data.text());
         if (j.setupComplete) { root.clearTimeout(timer); ok(); return; }
@@ -61,45 +61,34 @@
     return { stop: close, tap: hush, see: (data) => { if (ws.readyState === 1) ws.send(JSON.stringify({ realtimeInput: { video: { data, mimeType: 'image/jpeg' } } })); } };
   }
 
-  function loop(ui) {
-    let ear = null, off = false, quiet = 0, seen = '';
-    const listen = () => {
-      if (off) return;
-      let heard = '', failed = '';
-      ear = new Speech(); ear.lang = root.navigator.language || 'en-NG'; ear.interimResults = true;
-      ear.onresult = (e) => { heard = Array.from(e.results, (r) => r[0].transcript).join(''); ui.heard(heard); };
-      ear.onerror = (e) => { failed = e.error; };
-      ear.onend = async () => {
-        if (off) return;
-        if (failed === 'not-allowed') { ui.state('Allow the microphone for Genesis, then try again.', 'idle'); return; }
-        if (!heard.trim()) { if (++quiet > 3) { ui.state('Tap the orb when you want to talk.', 'idle'); return; } listen(); return; }
-        quiet = 0; ui.state('Thinking', 'think');
-        let answer;
-        try { answer = await ui.reply(heard.trim(), seen); seen = ''; } catch (e) { ui.state((e && e.message) || 'That did not work. Tap the orb to try again.', 'idle'); return; }
-        if (off) return;
-        ui.said(plain(answer)); ui.state('Speaking. Tap the orb to cut in.', 'speak'); speak(answer, () => { if (!off) listen(); });
-      };
-      ui.state('Listening', 'listen');
-      try { ear.start(); } catch (_) { ui.state('Tap the orb to talk.', 'idle'); }
-    };
-    listen();
-    return { see: (data) => { seen = data; }, stop: () => { off = true; if (ear) ear.abort(); if (synth) synth.cancel(); }, tap: () => { quiet = 0; if (synth && synth.speaking) synth.cancel(); else { if (ear) ear.abort(); root.setTimeout(listen, 150); } } };
-  }
-
   async function start(ui) {
     ui.state('Connecting', 'think');
-    let mic = null, ctx = null, call = null, stopped = false;
+    let mic = null, ctx = null, call = null, stopped = false, left = [], retries = 0;
     const free = () => { if (mic) mic.getTracks().forEach((t) => t.stop()); if (ctx && ctx.state !== 'closed') ctx.close().catch(() => {}); mic = ctx = null; };
     const handle = { stop: () => { stopped = true; if (call) call.stop(); free(); }, tap: () => { if (call) call.tap(); }, see: (data) => { if (call && call.see) call.see(data); } };
+    const over = () => { free(); call = null; ui.state('Voice has reached its limit or is busy. Tap Type instead.', 'idle'); };
+    /* another live voice model, or nothing: never a weaker stand-in */
+    const connect = async () => {
+      call = null;
+      while (left.length && !stopped) {
+        try { const c = await live(ui, left.shift(), mic, ctx, () => { if (!stopped) { ui.state('Reconnecting', 'think'); again(); } }); if (stopped) c.stop(); else call = c; return; } catch (_) { /* try the next live model */ }
+      }
+      if (!stopped) over();
+    };
+    /* tokens only open a call for two minutes, so a later drop needs fresh ones */
+    const again = async () => { call = null; if (retries++ >= 2) { over(); return; } try { left = (await ui.token()).slice(); } catch (_) { left = []; } if (!stopped) connect(); };
     ui.started(handle);
     try {
       const AC = root.AudioContext || root.webkitAudioContext; ctx = new AC(); ctx.resume().catch(() => {});
       mic = await root.navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
-      const sessions = await ui.token();
-      for (const s of sessions) { if (stopped) break; try { call = await live(ui, s, mic, ctx); break; } catch (_) { /* try the next model */ } }
-    } catch (e) { if (e && (e.name === 'NotAllowedError' || e.code === 'sign_in' || e.code === 'daily_limit')) { free(); ui.state(e.code ? e.message : 'Allow the microphone for Genesis, then try again.', 'idle'); return; } }
-    if (stopped) { if (call) call.stop(); free(); return; }
-    if (!call) { free(); if (Speech) call = loop(ui); else ui.state('Voice chat is not supported in this browser. Try Chrome.', 'idle'); }
+      if (stopped) { free(); return; }
+      left = (await ui.token()).slice();
+    } catch (e) {
+      if (e && e.name === 'NotAllowedError') { free(); ui.state('Allow the microphone for Genesis, then try again.', 'idle'); return; }
+      if (e && (e.code === 'sign_in' || e.code === 'daily_limit')) { free(); ui.state(e.message, 'idle'); return; }
+    }
+    if (stopped) { free(); return; }
+    await connect();
   }
   root.GenesisVoice = { start, speak, plain, hush: () => { if (synth) synth.cancel(); }, canSpeak: !!synth };
 })(window);
