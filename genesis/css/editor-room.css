@@ -43,3 +43,21 @@
   html[data-surface] body #studio .tools{grid-template-rows:60px!important}
   html[data-surface] body #studio .tools .tool-group{grid-row:1!important}
 }
+
+/* Icons speak on hold or hover (js/tooltips.js), not all the time. */
+html[data-surface] body #studio .trans .tr>.ibtn[id][id]::after,
+html[data-surface] body #studio .top #topStrip>*[id][id]::after{content:none!important}
+html[data-surface] body #studio .trans .tr>.ibtn[id][id]{width:40px!important;height:38px!important;min-width:0;padding:0!important;justify-self:center}
+html[data-surface] body #studio .top #topStrip>*[id][id]:not([hidden]){width:40px!important;min-width:40px;height:40px!important;flex:0 0 40px;padding:0!important;justify-content:center;font-size:0!important}
+html[data-surface] body #studio .top #topStrip>*[id][id][data-label*="earch"]{font-size:17px!important}
+#studio button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+
+/* A small add button; the touch area stays comfortable. */
+html[data-surface] body #studio #btnAdd[id]{width:30px!important;height:30px!important;min-width:0;min-height:0;padding:0!important;border-radius:9px!important;box-shadow:none!important}
+html[data-surface] body #studio #btnAdd[id] svg{width:17px!important;height:17px!important}
+#studio #btnAdd::after{content:"";position:absolute;inset:-8px}
+#studio .tl.empty .tl-add{display:flex}
+#studio .clip .len{position:absolute;left:18px;bottom:3px;z-index:3;padding:0 5px;border-radius:5px;background:rgba(0,0,0,.65);color:#fff;font:600 10px/15px system-ui,sans-serif;pointer-events:none}
+html[data-surface] body #studio .tl.empty #btnAdd[id]{left:auto!important;right:8px!important;top:3px!important;bottom:auto!important;transform:none!important;margin:0!important}
+/* Battery saver has no icon, so it keeps its short word. */
+html[data-surface] body #studio .top #topStrip>#saverTag[id][id]:not([hidden]){font-size:10px!important}

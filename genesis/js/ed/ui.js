@@ -337,7 +337,7 @@
     if (S.eng) { setScroll(S.eng.t); placeHead(); }
     const has = (k) => S.p.tracks.some((t) => t.kind === k && t.clips.length), empty = !S.p.tracks.some((t) => t.clips.length); $('#tl').classList.toggle('empty', empty);
     const ghost = (tool, label) => h('div', { class: 'tl-ghost' }, h('button', { style: 'margin-left:' + (vw / 2) + 'px', onclick: () => openTool(tool) }, '+ ' + label));
-    if (empty) { inner.querySelectorAll('.tl-lane').forEach((l) => l.remove()); inner.append(h('div', { class: 'tl-drop', style: 'width:' + vw + 'px' }, h('button', { class: 'btn key', onclick: () => openTool('media') }, 'Add clips'))); }
+    if (empty) inner.querySelectorAll('.tl-lane').forEach((l) => l.remove()); // the small + adds the first clip
     else { if (!has('text')) inner.append(ghost('text', 'Add text')); if (!has('audio')) inner.append(ghost('audio', 'Add audio')); }
     inner.append(h('i', { class: 'tl-snap', hidden: true }));
   }
@@ -357,6 +357,7 @@
     inn.append(h('span', { class: 'glyph', 'aria-hidden': 'true' }, I({ video: 'film', image: 'image', audio: 'music', text: 'text', sticker: 'smile', fx: 'sparkles', adjust: 'sliders', compound: 'layers', gap: 'minus' }[c.type] || 'film', 12)));
     if (c.pro) inn.append(root.GenesisPro ? root.GenesisPro.badge('corner') : h('span', { class: 'pro-badge corner', title: 'Pro', 'aria-label': 'Pro' }, 'PRO'));
     { const bd = []; if (c.disabled) bd.push('Off'); if (c.linkId) bd.push('Linked'); if (c.groupId) bd.push('Group'); if (Math.abs(c.speed - 1) > 0.005) bd.push((Math.round(c.speed * 100) / 100) + 'x'); if (c.rev) bd.push('Rev'); if (M.hasCurve(c)) bd.push('Curve'); if (M.maskOf(c).shape !== 'none') bd.push('Mask'); const cr = M.cropOf(c); if (cr.l + cr.t + cr.r + cr.b > 0.001) bd.push('Crop'); if (bd.length) inn.append(h('span', { class: 'bdg' }, bd.join(' · '))); }
+    if (c.type === 'video' || c.type === 'image' || c.type === 'audio') inn.append(h('span', { class: 'len' }, c.dur < 60 ? (Math.round(c.dur * 10) / 10) + 's' : tkf(c.dur)));
     if (M.hasKf(c)) inn.append(h('span', { class: 'kfd' }, I('diamond', 10)));
     if (sel && M.hasKf(c)) M.kfTimes(c).forEach((t) => el.append(h('i', { class: 'kfm', 'data-t': t, style: 'left:' + (t * S.pps) + 'px', title: 'Keyframe' })));
     el.append(inn);
