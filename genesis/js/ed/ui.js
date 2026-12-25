@@ -596,7 +596,7 @@
     const pic = p.cover || 'assets/covers/genesis-studio.jpg';
     const card = h('div', { class: 'pcard', onclick: () => openProject(p) },
       h('div', { class: 'thumb', style: pic ? 'background-image:url(' + pic + ')' : '' }, h('span', { class: 'rt' }, p.ratio), h('span', { class: 'dr' }, M.fmt(M.duration(p)))),
-      h('div', { class: 'pmeta' }, h('b', null, p.name), h('small', null, new Date(p.updated).toLocaleDateString() + (p.tags && p.tags.length ? ' · ' + p.tags.slice(0, 2).map((t) => '#' + t).join(' ') : '')), h('button', { class: 'dots', onclick: (e) => { e.stopPropagation(); projectMenu(p); }, 'aria-label': 'Project options' }, I('dots', 20))));
+      h('div', { class: 'pmeta' }, h('b', null, p.name), h('small', null, new Date(p.updated).toLocaleDateString() + (p.tags && p.tags.length ? ' · ' + p.tags.slice(0, 2).map((t) => '#' + t).join(' ') : '')), h('button', { class: 'dots', 'aria-label': 'Edit cover', title: 'Edit cover', onclick: (e) => { e.stopPropagation(); root.EdHome.pickCover(homeCtx(), p); } }, '\u270E'), h('button', { class: 'dots', onclick: (e) => { e.stopPropagation(); projectMenu(p); }, 'aria-label': 'Project options' }, I('dots', 20))));
     if (!p.cover && root.GenesisCover) root.GenesisCover.of(p, { getAsset: (id) => Store.getMedia(id) }).then((url) => { const t = card.querySelector('.thumb'); if (t) t.style.backgroundImage = 'url(' + url + ')'; });
     return card;
   }

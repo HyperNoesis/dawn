@@ -11,6 +11,7 @@
     const wait = (name, ms) => new Promise((r) => { const done = () => { v.removeEventListener(name, done); clearTimeout(t); r(); }; const t = setTimeout(done, ms); v.addEventListener(name, done); });
     try {
       v.muted = true; v.playsInline = true; v.preload = 'auto'; const ready = wait('loadeddata', 6000); v.src = url; await ready;
+      if (!isFinite(v.duration)) { const tu = wait('timeupdate', 1500); try { v.currentTime = 1e101; } catch (_) { /* keep going */ } await tu; try { v.currentTime = 0; } catch (_) { /* keep going */ } await wait('seeked', 800); }   // recorder files have no length until the end is visited
       for (const f of fractions) {
         if (!v.videoWidth) break;
         /* phone recordings often report no duration: fall back to the first second */
@@ -56,6 +57,22 @@
     })())).catch(() => '');
     queue = job; return job;
   }
+  /* Genesis' own covers: drawn here, so every take and project can have a finished cover even with no usable video frame. */
+  const LOOKS = [['#17130c', '#e8c48a', '#fff6e2'], ['#12163a', '#6a5cff', '#ffffff'], ['#0b0d12', '#2a2f3d', '#e8c48a'], ['#ff8a4c', '#c2306a', '#ffffff'], ['#062b24', '#1fa37a', '#eafff6'], ['#f6f1e6', '#e3d6b8', '#17130c']];
+  function arts(title) {
+    const name = String(title || 'Genesis').slice(0, 48);
+    return LOOKS.map(([a, b, ink], i) => {
+      const w = 640, h = 360, c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
+      const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, a); gr.addColorStop(1, b); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+      g.globalAlpha = 0.16; g.strokeStyle = ink; g.lineWidth = 2; for (let r = 1; r <= 4; r++) { g.beginPath(); g.arc(i % 2 ? w * 0.82 : w * 0.18, h * 0.3, r * 62, 0, 7); g.stroke(); } g.globalAlpha = 1;
+      g.fillStyle = ink; g.textBaseline = 'alphabetic'; g.font = '700 26px system-ui,sans-serif'; g.globalAlpha = 0.85; g.fillText('GENESIS', 36, 56); g.globalAlpha = 1;
+      let size = 54; g.font = '800 ' + size + 'px system-ui,sans-serif'; const max = w - 72, words = name.split(/\s+/), lines = [''];
+      for (const t of words) { const cur = lines[lines.length - 1], tryL = cur ? cur + ' ' + t : t; if (g.measureText(tryL).width > max && cur) lines.push(t); else lines[lines.length - 1] = tryL; }
+      if (lines.length > 3) { lines.length = 3; lines[2] = lines[2].replace(/.{1,3}$/, '...'); }
+      const y0 = h - 36 - (lines.length - 1) * 62; lines.forEach((l, k) => g.fillText(l, 36, y0 + k * 62, max));
+      return c.toDataURL('image/jpeg', 0.82);
+    });
+  }
   async function editTake(id, storage, done) {
     const el = (tag, props, ...kids) => { const n = Object.assign(document.createElement(tag), props || {}); n.append(...kids); return n; };
     const r = await storage.getRecording(id); if (!r) return;
@@ -65,8 +82,10 @@
     file.onchange = async () => { const f = file.files[0]; if (f) add(await fromImage(f)).click(); };
     const close = () => { dlg.close(); dlg.remove(); };
     const save = el('button', { type: 'button', className: 'pc-save', textContent: 'Save', onclick: async () => { if (cover) await storage.updateRecordingMeta(id, { thumb: cover, picked: true }); close(); if (done) done(cover); } });
-    dlg.append(el('h3', { textContent: 'Cover' }), row, file, el('div', { className: 'pc-btns' }, el('button', { type: 'button', textContent: 'Cancel', onclick: close }), save));
+    const art = el('div', { className: 'pc-row' }); art.add = (url) => { const b = el('button', { type: 'button', ariaLabel: 'Use this Genesis cover' }, el('img', { src: url, alt: '' })); b.onclick = () => { cover = url; dlg.querySelectorAll('.pc-row button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); }; art.append(b); };
+    dlg.append(el('h3', { textContent: 'Cover' }), el('p', { textContent: 'From your video' }), row, el('p', { textContent: 'Genesis covers' }), art, file, el('div', { className: 'pc-btns' }, el('button', { type: 'button', textContent: 'Cancel', onclick: close }), save));
     document.body.append(dlg); dlg.showModal(); if (cover) add(cover);
+    arts((r.meta && (r.meta.title || r.meta.name)) || 'My take').forEach(art.add);
     (await frames(r.blob, [0.1, 0.35, 0.6, 0.85]).catch(() => [])).forEach(add);
   }
   function mediaIds(p) {
@@ -111,11 +130,13 @@
     const close = () => { dlg.close(); dlg.remove(); };
     cancel.onclick = close; dlg.addEventListener('cancel', () => dlg.remove());
     save.onclick = async () => { p.name = name.value.trim() || p.name; if (cover) p.cover = cover; await store.putProject(p); close(); done(); };
-    dlg.append(el('h3', { textContent: 'Title and cover' }), name, el('p', { textContent: 'Pick the moment people see first' }), row, file, el('div', { className: 'pc-btns' }, cancel, save));
+    const art = el('div', { className: 'pc-row' }); const addArt = (url) => { const b = el('button', { type: 'button', ariaLabel: 'Use this Genesis cover' }, el('img', { src: url, alt: '' })); b.onclick = () => pick(url, b); art.append(b); };
+    dlg.append(el('h3', { textContent: 'Title and cover' }), name, el('p', { textContent: 'Pick the moment people see first' }), row, el('p', { textContent: 'Genesis covers' }), art, file, el('div', { className: 'pc-btns' }, cancel, save));
     document.body.append(dlg); dlg.showModal();
+    arts(p.name || 'My project').forEach(addArt);
     if (cover) add(cover);
     for (const id of mediaIds(p).slice(0, 3)) { try { (await frames(await media(id, store), [0.1, 0.35, 0.6, 0.85])).forEach(add); } catch (_) { /* skip */ } }
     if (!row.children.length) add(DEFAULT);
   }
-  root.GenesisCover = { of, edit, frames, best, takeThumb, editTake, DEFAULT };
+  root.GenesisCover = { of, edit, frames, best, takeThumb, editTake, arts, DEFAULT };
 })(window);
