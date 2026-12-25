@@ -33,7 +33,7 @@
   }
 
   const MKEY = 'gs_sync_media';
-  const wantsMedia = () => { try { return localStorage.getItem(MKEY) === '1'; } catch (_) { return false; } };
+  const wantsMedia = () => { try { return localStorage.getItem(MKEY) !== '0'; } catch (_) { return false; } };
   let lastMsg = '';   /* shown again after the list redraws, so the result is not lost */
   const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
   function summary(rep) {
@@ -69,7 +69,7 @@
       provider: new root.ProjectSyncProvider(c, (navigator.userAgent.match(/Android|iPhone|iPad|Windows|Mac|Linux/) || ['this device'])[0]),
       newId: () => M.uid('p'),
     };
-    const rep = await root.EdSync.run(deps);
+    const rep = await root.EdSync.run(deps, { skip: ctx.skip });
     if (wantsMedia() && root.MediaSyncProvider) {
       const projects = await Store.listProjects();   /* saved versions reuse the project's assets */
       rep.media = await root.EdMediaSync.run({
@@ -111,5 +111,5 @@
     };
   }
 
-  root.EdSyncUI = { mount, noteDelete, summary, makeState };
+  root.EdSyncUI = { mount, noteDelete, summary, makeState, sync, client };
 })(typeof window !== 'undefined' ? window : globalThis);

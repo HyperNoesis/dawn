@@ -29,13 +29,15 @@
     const byId = {}; locals.forEach((l) => { byId[l.id] = l; });
     for (const s of steps) {
       const l = byId[s.id];
+      const held = !!(opts && opts.skip && opts.skip(s.id));   /* open in the editor: send it, never replace it */
       try {
+        if (held && s.action !== 'upload' && s.action !== 'noop') continue;
         if (s.action === 'noop') { rep.unchanged++; continue; }
         if (s.action === 'forget') { state.dropTomb(s.id); state.clear(s.id); continue; }
         if (s.action === 'upload') {
           if (l._pr.error) { rep.errors.push({ id: s.id, error: l._pr.error }); continue; }
           const r = await provider.push(s.id, l._p.name, l._pr.doc, l._pr.size, l.syncRev);
-          if (r.conflict) { await keepBoth(deps, l, rep); continue; }
+          if (r.conflict) { if (!held) await keepBoth(deps, l, rep); continue; }
           state.set(s.id, { syncRev: r.rev, syncHash: l._pr.hash }); rep.uploaded.push(s.id); continue;
         }
         if (s.action === 'download') {
