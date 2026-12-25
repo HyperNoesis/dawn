@@ -39,7 +39,7 @@
   async function logo() {
     try {
       const m = await db('readonly', (s) => s.get(sk('logo'))); if (!m) { toast('Choose a logo first'); return; }
-      const end = M.duration(S.p), id = await add({ blob: m.blob, name: m.name }, true);
+      const end = M.contentEnd(S.p), id = await add({ blob: m.blob, name: m.name }, true);
       edit(() => each(S.p, (c) => { if (c.id === id) { c.start = 0; c.dur = end || c.dur; c.tf.s = 0.2; c.tf.x = 0.36; c.tf.y = -0.4; } }));
     } catch (_) { toast('Could not add the logo'); }
   }

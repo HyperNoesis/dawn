@@ -135,12 +135,14 @@
   async function pickCover(ctx, p) {
     const { h, Store } = ctx, row = h('div', { class: 'chips' });
     let m;
-    const save = async (url) => { if (url) p.cover = url; else delete p.cover; await Store.putProject(p); m.close(); ctx.refresh(); };
+    const words = h('input', { class: 'txt', value: p.coverText || '', maxlength: 60, placeholder: 'Words on your cover (optional)', 'aria-label': 'Words on your cover' });
+    const save = async (url) => { if (url) { p.coverBase = url; p.coverText = words.value.trim(); p.cover = root.GenesisCover && root.GenesisCover.stamp ? await root.GenesisCover.stamp(url, p.coverText).catch(() => url) : url; } else { delete p.cover; delete p.coverBase; delete p.coverText; } await Store.putProject(p); m.close(); ctx.refresh(); };
     const shrink = (src, w, ht) => { const c = document.createElement('canvas'); c.width = 320; c.height = Math.round(320 * ht / w) || 180; c.getContext('2d').drawImage(src, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', 0.75); };
     const fromImage = async (blob) => { const b = await createImageBitmap(blob); const u = shrink(b, b.width, b.height); b.close(); return u; };
     const file = h('input', { type: 'file', accept: 'image/*', 'aria-label': 'Cover picture from device', onchange: async (e) => { const f = e.target.files[0]; if (!f) return; try { await save(await fromImage(f)); } catch (_) { ctx.toast('That picture could not be read'); } } });
-    m = ctx.modal([h('h3', null, 'Project cover'), h('p', { class: 'mut' }, 'Frames from your video and Genesis covers'), row, file, h('div', { class: 'mbtns' }, h('button', { class: 'btn', onclick: () => save('') }, 'Use automatic'), h('button', { class: 'btn', onclick: () => m.close() }, 'Cancel'))]);
+    m = ctx.modal([h('h3', null, 'Project cover'), h('p', { class: 'mut' }, 'Type your words, then tap a picture'), words, row, file, h('div', { class: 'mbtns' }, h('button', { class: 'btn', onclick: () => save('') }, 'Use automatic'), h('button', { class: 'btn', onclick: () => m.close() }, 'Cancel'))]);
     const add = (url) => { if (url) row.append(h('button', { class: 'chip', 'aria-label': 'Use this frame', onclick: () => save(url) }, h('img', { src: url, alt: '', style: 'height:64px;display:block' }))); };
+    if (p.coverBase) add(p.coverBase);   // re-word the current picture
     if (root.GenesisCover && root.GenesisCover.arts) root.GenesisCover.arts(p.name || 'My project').forEach((u) => add(u));   // Genesis' own covers
     for (const id of Object.keys(p.assets || {}).slice(0, 6)) {
       const a = p.assets[id], rec = await Store.getMedia(id); if (!rec) continue;

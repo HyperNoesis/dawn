@@ -43,7 +43,7 @@
       c.dur = c.type === 'video' ? Math.min(c.dur, st.sec) : st.sec;
       c.tr = i && M.TRANSITIONS.some((t) => t.id === st.tr) ? { type: st.tr, dur: 0.5 } : null;
     }));
-    const len = M.duration(S.p);
+    const len = M.contentEnd(S.p);
     const L = window.EdTplLib;
     if (L) {
       const tp = L.all().filter((t) => t.cat === L.cats()[st.cat])[0] || L.all()[0];

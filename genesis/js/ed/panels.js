@@ -278,10 +278,15 @@
   };
   /* Optional animated Genesis end card after the video. Off unless the person turns it on. */
   function outroBox() {
-    const box = h('div', { class: 'wmbox' }), draw = () => {
-      box.innerHTML = ''; const on = !!(S.p.outro && S.p.outro.on);
-      box.append(h('div', { class: 'chips' }, h('button', { class: 'chip' + (on ? ' on' : ''), 'aria-pressed': String(on), 'data-act': 'outro-toggle', onclick: () => { edit(() => { S.p.outro = { on: !on }; }); draw(); } }, on ? 'Genesis end card: On' : 'Genesis end card: Off')),
-        h('p', { class: 'mut' }, on ? 'A short animated Genesis ending plays after your video (about 2 seconds).' : 'Nothing is added after your video. Turn this on if you want an animated Genesis ending.'));
+    const box = h('div', { class: 'wmbox' }), set = (patch) => { edit(() => { S.p.outro = Object.assign({ on: true, style: 'gold', name: '' }, S.p.outro || {}, patch); }); draw(); preview(); };
+    /* jump to the finished card so the person sees what they changed */
+    const preview = () => { if (S.p.outro && S.p.outro.on && M.contentEnd(S.p) > 0) S.eng.seek(M.contentEnd(S.p) + 1.9); };
+    const draw = () => {
+      box.innerHTML = ''; const o = S.p.outro || {}, on = !!o.on;
+      box.append(h('div', { class: 'chips' }, h('button', { class: 'chip' + (on ? ' on' : ''), 'aria-pressed': String(on), 'data-act': 'outro-toggle', onclick: () => set({ on: !on }) }, on ? 'Genesis end card: On' : 'Genesis end card: Off')));
+      if (!on) { box.append(h('p', { class: 'mut' }, 'Nothing is added after your video. Turn this on for an animated ending with your name.')); return; }
+      box.append(h('input', { class: 'txt', value: o.name || '', maxlength: 32, placeholder: 'Your name or @handle', 'aria-label': 'Name on the end card', onchange: (e) => set({ name: e.target.value.trim() }) }),
+        chips([['gold', 'Gold'], ['night', 'Night'], ['light', 'Light']], o.style || 'gold', (v) => set({ style: v })));
     };
     draw(); return box;
   }

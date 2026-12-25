@@ -4,7 +4,7 @@
   'use strict';
   const DEFAULT = 'assets/covers/genesis-studio.jpg';
   const memo = new Map();
-  const toJpeg = (src, w, h) => { const c = document.createElement('canvas'); c.width = 360; c.height = Math.round(360 * h / w) || 202; c.getContext('2d').drawImage(src, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', 0.78); };
+  const toJpeg = (src, w, h) => { const c = document.createElement('canvas'); c.width = 640; c.height = Math.round(640 * h / w) || 360; c.getContext('2d').drawImage(src, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', 0.78); };
   async function fromImage(blob) { const b = await createImageBitmap(blob); try { return toJpeg(b, b.width, b.height); } finally { b.close(); } }
   async function fromVideo(blob, fractions) {
     const url = URL.createObjectURL(blob), v = document.createElement('video'), out = [];
@@ -59,6 +59,7 @@
   }
   /* Genesis' own covers: drawn here, so every take and project can have a finished cover even with no usable video frame. */
   const LOOKS = [['#17130c', '#e8c48a', '#fff6e2'], ['#12163a', '#6a5cff', '#ffffff'], ['#0b0d12', '#2a2f3d', '#e8c48a'], ['#ff8a4c', '#c2306a', '#ffffff'], ['#062b24', '#1fa37a', '#eafff6'], ['#f6f1e6', '#e3d6b8', '#17130c']];
+  const plain = new Map();   // titled cover -> the same design without the title, used when the person writes their own words
   function arts(title) {
     const name = String(title || 'Genesis').slice(0, 48);
     return LOOKS.map(([a, b, ink], i) => {
@@ -69,22 +70,46 @@
       let size = 54; g.font = '800 ' + size + 'px system-ui,sans-serif'; const max = w - 72, words = name.split(/\s+/), lines = [''];
       for (const t of words) { const cur = lines[lines.length - 1], tryL = cur ? cur + ' ' + t : t; if (g.measureText(tryL).width > max && cur) lines.push(t); else lines[lines.length - 1] = tryL; }
       if (lines.length > 3) { lines.length = 3; lines[2] = lines[2].replace(/.{1,3}$/, '...'); }
+      const clean = c.toDataURL('image/jpeg', 0.82); g.fillStyle = ink;
       const y0 = h - 36 - (lines.length - 1) * 62; lines.forEach((l, k) => g.fillText(l, 36, y0 + k * 62, max));
-      return c.toDataURL('image/jpeg', 0.82);
+      const out = c.toDataURL('image/jpeg', 0.82); plain.set(out, clean); return out;
     });
+  }
+  /* the person's own words on any cover picture: big, readable, on a soft shade */
+  async function stamp(url, text) {
+    const words = String(text || '').trim().split(/\s+/).filter(Boolean); if (!url || !words.length) return url;
+    await null; url = plain.get(url) || url;
+    const im = new Image(); im.src = url; await im.decode();
+    const w = im.naturalWidth || 640, h = im.naturalHeight || 360, c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.drawImage(im, 0, 0, w, h);
+    const size = Math.round(Math.min(w, h) * 0.13), pad = Math.round(w * 0.06), max = w - pad * 2; g.font = '900 ' + size + 'px system-ui,sans-serif';
+    const lines = ['']; for (const t of words) { const cur = lines[lines.length - 1], next = cur ? cur + ' ' + t : t; if (cur && g.measureText(next).width > max) lines.push(t); else lines[lines.length - 1] = next; }
+    lines.length = Math.min(lines.length, 3);
+    const lh = size * 1.12, top = h - pad - lines.length * lh, shade = g.createLinearGradient(0, top - lh, 0, h); shade.addColorStop(0, 'rgba(0,0,0,0)'); shade.addColorStop(1, 'rgba(0,0,0,.78)'); g.fillStyle = shade; g.fillRect(0, top - lh, w, h);
+    g.textBaseline = 'top'; g.lineJoin = 'round'; g.lineWidth = size * 0.12; g.strokeStyle = 'rgba(0,0,0,.55)'; g.fillStyle = '#fff';
+    lines.forEach((l, i) => { g.strokeText(l, pad, top + i * lh, max); g.fillText(l, pad, top + i * lh, max); });
+    return c.toDataURL('image/jpeg', 0.84);
+  }
+  /* words box with a live preview; get() returns the chosen picture and the words */
+  function wordsBox(initial) {
+    const input = Object.assign(document.createElement('input'), { className: 'pc-words', value: initial || '', maxLength: 60, placeholder: 'Words on your cover (optional)', ariaLabel: 'Words on your cover' });
+    const view = Object.assign(document.createElement('img'), { className: 'pc-preview', alt: 'Cover preview', hidden: true });
+    let url = '', turn = 0;
+    const paint = async () => { const n = ++turn, out = await stamp(url, input.value).catch(() => url); if (n !== turn) return; view.hidden = !out; if (out) view.src = out; };
+    input.oninput = paint;
+    return { input, view, show: (u) => { url = u; paint(); } };
   }
   async function editTake(id, storage, done) {
     const el = (tag, props, ...kids) => { const n = Object.assign(document.createElement(tag), props || {}); n.append(...kids); return n; };
     const r = await storage.getRecording(id); if (!r) return;
-    let cover = (r.meta && r.meta.thumb) || '';
+    const meta = r.meta || {}; let cover = meta.thumbBase || meta.thumb || ''; const words = wordsBox(meta.thumbText);
     const dlg = el('dialog', { className: 'pc-dlg' }), row = el('div', { className: 'pc-row' }), file = el('input', { type: 'file', accept: 'image/*', ariaLabel: 'Choose a picture from your phone' });
-    const add = (url) => { const b = el('button', { type: 'button', ariaLabel: 'Use this picture' }, el('img', { src: url, alt: '' })); b.onclick = () => { cover = url; row.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); }; b.setAttribute('aria-pressed', String(url === cover)); row.append(b); return b; };
+    const add = (url) => { const b = el('button', { type: 'button', ariaLabel: 'Use this picture' }, el('img', { src: url, alt: '' })); b.onclick = () => { cover = url; words.show(url); dlg.querySelectorAll('.pc-row button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); }; b.setAttribute('aria-pressed', String(url === cover)); row.append(b); return b; };
     file.onchange = async () => { const f = file.files[0]; if (f) add(await fromImage(f)).click(); };
     const close = () => { dlg.close(); dlg.remove(); };
-    const save = el('button', { type: 'button', className: 'pc-save', textContent: 'Save', onclick: async () => { if (cover) await storage.updateRecordingMeta(id, { thumb: cover, picked: true }); close(); if (done) done(cover); } });
-    const art = el('div', { className: 'pc-row' }); art.add = (url) => { const b = el('button', { type: 'button', ariaLabel: 'Use this Genesis cover' }, el('img', { src: url, alt: '' })); b.onclick = () => { cover = url; dlg.querySelectorAll('.pc-row button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); }; art.append(b); };
-    dlg.append(el('h3', { textContent: 'Cover' }), el('p', { textContent: 'From your video' }), row, el('p', { textContent: 'Genesis covers' }), art, file, el('div', { className: 'pc-btns' }, el('button', { type: 'button', textContent: 'Cancel', onclick: close }), save));
-    document.body.append(dlg); dlg.showModal(); if (cover) add(cover);
+    const save = el('button', { type: 'button', className: 'pc-save', textContent: 'Save', onclick: async () => { const out = await stamp(cover, words.input.value).catch(() => cover); if (cover) await storage.updateRecordingMeta(id, { thumb: out, thumbBase: cover, thumbText: words.input.value.trim(), picked: true }); close(); if (done) done(out); } });
+    const art = el('div', { className: 'pc-row' }); art.add = (url) => { const b = el('button', { type: 'button', ariaLabel: 'Use this Genesis cover' }, el('img', { src: url, alt: '' })); b.onclick = () => { cover = url; words.show(url); dlg.querySelectorAll('.pc-row button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); }; art.append(b); };
+    dlg.append(el('h3', { textContent: 'Cover' }), words.view, words.input, el('p', { textContent: 'From your video' }), row, el('p', { textContent: 'Genesis covers' }), art, file, el('div', { className: 'pc-btns' }, el('button', { type: 'button', textContent: 'Cancel', onclick: close }), save));
+    document.body.append(dlg); dlg.showModal(); if (cover) { add(cover); words.show(cover); }
     arts((r.meta && (r.meta.title || r.meta.name)) || 'My take').forEach(art.add);
     (await frames(r.blob, [0.1, 0.35, 0.6, 0.85]).catch(() => [])).forEach(add);
   }
@@ -121,22 +146,22 @@
   async function edit(p, store, done) {
     const el = (tag, props, ...kids) => { const n = Object.assign(document.createElement(tag), props || {}); n.append(...kids); return n; };
     const dlg = el('dialog', { className: 'pc-dlg' }), name = el('input', { value: p.name || '', maxLength: 80, ariaLabel: 'Title' }), row = el('div', { className: 'pc-row' });
-    let cover = p.cover || '';
-    const pick = (url, btn) => { cover = url; row.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b === btn))); };
+    let cover = p.coverBase || p.cover || ''; const words = wordsBox(p.coverText);
+    const pick = (url, btn) => { cover = url; words.show(url); dlg.querySelectorAll('.pc-row button').forEach((b) => b.setAttribute('aria-pressed', String(b === btn))); };
     const add = (url) => { const b = el('button', { type: 'button', ariaLabel: 'Use this picture' }, el('img', { src: url, alt: '' })); b.setAttribute('aria-pressed', String(url === cover)); b.onclick = () => pick(url, b); row.append(b); return b; };
     const file = el('input', { type: 'file', accept: 'image/*', ariaLabel: 'Choose a picture from your phone' });
     file.onchange = async () => { const f = file.files[0]; if (!f) return; try { const u = await fromImage(f); pick(u, add(u)); } catch (_) { file.value = ''; } };
     const cancel = el('button', { type: 'button', textContent: 'Cancel' }), save = el('button', { type: 'button', className: 'pc-save', textContent: 'Save' });
     const close = () => { dlg.close(); dlg.remove(); };
     cancel.onclick = close; dlg.addEventListener('cancel', () => dlg.remove());
-    save.onclick = async () => { p.name = name.value.trim() || p.name; if (cover) p.cover = cover; await store.putProject(p); close(); done(); };
+    save.onclick = async () => { p.name = name.value.trim() || p.name; if (cover) { p.cover = await stamp(cover, words.input.value).catch(() => cover); p.coverBase = cover; p.coverText = words.input.value.trim(); } await store.putProject(p); close(); done(); };
     const art = el('div', { className: 'pc-row' }); const addArt = (url) => { const b = el('button', { type: 'button', ariaLabel: 'Use this Genesis cover' }, el('img', { src: url, alt: '' })); b.onclick = () => pick(url, b); art.append(b); };
-    dlg.append(el('h3', { textContent: 'Title and cover' }), name, el('p', { textContent: 'Pick the moment people see first' }), row, el('p', { textContent: 'Genesis covers' }), art, file, el('div', { className: 'pc-btns' }, cancel, save));
+    dlg.append(el('h3', { textContent: 'Title and cover' }), name, words.view, words.input, el('p', { textContent: 'Pick the moment people see first' }), row, el('p', { textContent: 'Genesis covers' }), art, file, el('div', { className: 'pc-btns' }, cancel, save));
     document.body.append(dlg); dlg.showModal();
     arts(p.name || 'My project').forEach(addArt);
-    if (cover) add(cover);
+    if (cover) { add(cover); words.show(cover); }
     for (const id of mediaIds(p).slice(0, 3)) { try { (await frames(await media(id, store), [0.1, 0.35, 0.6, 0.85])).forEach(add); } catch (_) { /* skip */ } }
     if (!row.children.length) add(DEFAULT);
   }
-  root.GenesisCover = { of, edit, frames, best, takeThumb, editTake, arts, DEFAULT };
+  root.GenesisCover = { of, edit, frames, best, takeThumb, editTake, arts, stamp, DEFAULT };
 })(window);
