@@ -33,7 +33,7 @@ body.hx2 .hx-sub{margin:0;max-width:36ch;color:var(--g-muted);font-size:15px;lin
 /* Genesis AI entry: the one electric-blue object on the page */
 body.hx2 .hx button.hx-ai{display:flex;align-items:center;gap:12px;width:100%;max-width:440px;min-height:64px;margin:8px 0 0;padding:10px 10px 10px 12px;border:1px solid color-mix(in srgb,var(--ai) 38%,var(--line));border-radius:20px;background:color-mix(in srgb,var(--ai) 7%,var(--card));box-shadow:0 10px 28px -16px color-mix(in srgb,var(--ai) 70%,transparent);color:var(--g-text);font:inherit;text-align:left;cursor:pointer;transition:transform .16s var(--ease-out),border-color .2s ease}
 body.hx2 .hx-ai-mark{display:grid;place-items:center;flex:none;width:42px;height:42px;border-radius:13px;background:var(--ai)}
-body.hx2 .hx-ai-mark img{width:25px;height:25px;object-fit:contain;filter:brightness(0) invert(1)}
+body.hx2 .hx-ai-mark img{width:100%;height:100%;object-fit:contain}
 body.hx2 .hx-ai-text{display:grid;flex:1;min-width:0;gap:2px}
 body.hx2 .hx-ai-text b{font-size:14px;font-weight:700}
 body.hx2 .hx-ai-text small{overflow:hidden;color:var(--g-muted);font-size:12px;text-overflow:ellipsis;white-space:nowrap}
@@ -97,7 +97,7 @@ body.hx2 .h-recent{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
 body.hx2 .hx :is(.p-card,.creator-project-card,.creator-project-empty,.hx-empty){display:flex;align-items:center;gap:12px;min-width:0;min-height:76px;margin:0;padding:8px 14px 8px 8px;border:1px solid var(--line);border-radius:18px;background:var(--card);box-shadow:none;transition:transform .16s var(--ease-out),border-color .2s ease}
 body.hx2 .hx :is(.p-thumb,.creator-project-cover,.hx-empty>i){position:relative;display:grid;place-items:center;flex:0 0 88px;width:88px;height:60px;aspect-ratio:auto;margin:0;overflow:hidden;border-radius:12px;background-color:var(--night);background-size:cover;background-position:center;color:#fff;font-size:9px;font-style:normal}
 body.hx2 .hx .p-thumb video{width:100%;height:100%;object-fit:cover}
-body.hx2 .hx .p-play{position:absolute;inset:0;display:grid;place-items:center;color:#fff}
+body.hx2 .hx .p-play{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:#fff}
 body.hx2 .hx :is(.p-body,.creator-project-copy,.hx-empty>span){display:grid;flex:1;min-width:0;gap:3px;padding:0}
 body.hx2 .hx :is(.p-title,.creator-project-copy strong,.hx-empty strong){margin:0;overflow:hidden;font-size:13.5px;font-weight:700;text-overflow:ellipsis;white-space:nowrap}
 body.hx2 .hx :is(.p-sub,.creator-project-copy small,.hx-empty small){color:var(--g-muted);font-size:12px}
@@ -324,3 +324,6 @@ body.hx2 .hx .hx-art--library i:after{content:"";position:absolute;left:14px;top
 /* moving rooms: the video fades in over its still */
 body.hx2 .hx .hx-scene video{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .4s ease;pointer-events:none}
 body.hx2 .hx .hx-scene video.live{opacity:1}
+/* Recent takes: the cover is the point, so give it the whole card */
+body.hx2 .hx #recentRecordings .p-card{flex-direction:column;align-items:stretch;padding:8px}
+body.hx2 .hx #recentRecordings .p-thumb{flex:none;width:100%;height:auto;aspect-ratio:16/9}

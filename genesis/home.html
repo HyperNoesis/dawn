@@ -168,7 +168,7 @@
           card.innerHTML = `<span class="p-thumb" style="pointer-events:none">${url ? `<video src="${url}" muted loop autoplay preload="auto" playsinline></video>` : ''}<span class="p-play">${window.VS.icon('play', 18)}</span></span><span class="p-body"><h3 class="p-title"></h3><span class="p-sub"></span></span>`;
           card.querySelector('.p-title').textContent = title;
           /* the cover the person chose, else the best frame of the take */
-          if (window.GenesisCover) (rec.meta.thumb ? Promise.resolve(rec.meta.thumb) : window.GenesisCover.takeThumb(rec.id, window.VS.storage)).then(u => { if (!u) return; card.querySelector('.p-thumb').style.background = 'center/cover url("' + u + '")'; const v = card.querySelector('video'); if (v) v.remove(); }).catch(() => {});
+          if (window.GenesisCover) window.GenesisCover.takeThumb(rec.id, window.VS.storage).then(u => { u = u || window.GenesisCover.DEFAULT; card.querySelector('.p-thumb').style.background = 'center/cover url("' + u + '")'; const v = card.querySelector('video'); if (v) v.remove(); }).catch(() => {});
           const hv = card.querySelector('video'); if (hv) hv.addEventListener('loadeddata', () => { hv.play().then(() => setTimeout(() => { hv.pause(); try { hv.currentTime = 0; } catch (e) {} }, 140)).catch(() => {}); }, { once: true });
           let when = ''; try { when = new Date(rec.createdAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }); } catch (e) {}
           card.querySelector('.p-sub').textContent = (rec.meta.createdAt || when) + ' \u00b7 Play';

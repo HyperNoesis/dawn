@@ -175,7 +175,7 @@
       const k = document.createElement('span'); k.className = 'kind ' + it.kind; k.textContent = LABEL[it.kind]; a.appendChild(k);
       const fo = folderOf(it.id); if (fo) { const ft = document.createElement('span'); ft.className = 'ftag'; ft.textContent = fo; a.appendChild(ft); }
       if (it.kind === 'project') { const im = document.createElement('img'); im.alt = ''; im.src = it.project.cover || window.GenesisCover.DEFAULT; if (!it.project.cover) window.GenesisCover.of(it.project, store).then((u) => { im.src = u; }); a.appendChild(im); }
-      else if (it.kind === 'take' && !it.thumb && window.GenesisCover) { const im = document.createElement('img'); im.alt = ''; im.src = window.GenesisCover.DEFAULT; a.appendChild(im); window.GenesisCover.takeThumb(it.id, window.VS.storage).then((u) => { if (u) { im.src = u; it.thumb = u; } }); }
+      else if (it.kind === 'take' && window.GenesisCover) { const im = document.createElement('img'); im.alt = ''; im.src = it.thumb || window.GenesisCover.DEFAULT; a.appendChild(im); window.GenesisCover.takeThumb(it.id, window.VS.storage).then((u) => { if (u) { im.src = u; it.thumb = u; } }); }
       else if (it.thumb) { const im = document.createElement('img'); im.alt = ''; im.src = it.thumb; a.appendChild(im); }
       else if (it.kind === 'mixdown') { const g = document.createElement('span'); g.className = 'mixglyph'; g.textContent = '♪'; a.appendChild(g); }
       else if (it.blob) { const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'metadata'; const u = URL.createObjectURL(it.blob); urls.push(u); v.src = u + '#t=0.1'; a.appendChild(v);

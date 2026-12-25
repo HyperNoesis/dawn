@@ -31,13 +31,26 @@
   async function best(blob) {
     const all = await frames(blob, [0.12, 0.3, 0.5, 0.7, 0.88]); let top = '', high = -1;
     for (const u of all) { const s = await score(u); if (s > high) { high = s; top = u; } }
-    return top;
+    if (high >= BLANK) return top;
+    for (const u of await playing(blob)) { const s = await score(u); if (s > high) { high = s; top = u; } }
+    return high >= BLANK ? top : '';   // never keep a black or empty picture as a cover
+  }
+  const BLANK = 0.5;
+  /* some phone recordings (recovered ones especially) cannot be seeked: play them silently and take frames as they go */
+  async function playing(blob) {
+    if (!blob || !/^video\//.test(blob.type)) return [];
+    const url = URL.createObjectURL(blob), v = document.createElement('video'), out = [];
+    try {
+      v.muted = true; v.playsInline = true; v.src = url; await v.play();
+      for (let i = 0; i < 6; i++) { await new Promise((r) => setTimeout(r, 500)); if (v.videoWidth) out.push(toJpeg(v, v.videoWidth, v.videoHeight)); }
+    } catch (_) { /* this file cannot be played here */ } finally { v.pause(); v.removeAttribute('src'); v.load(); URL.revokeObjectURL(url); }
+    return out;
   }
   let queue = Promise.resolve();   // one video decodes at a time, so phones stay responsive
   function takeThumb(id, storage) {
     const job = queue.then(async () => {
       const r = await storage.getRecording(id); if (!r) return '';
-      if (r.meta && r.meta.thumb) return r.meta.thumb;
+      if (r.meta && r.meta.thumb && (r.meta.picked || await score(r.meta.thumb).catch(() => 0) >= BLANK)) return r.meta.thumb;
       const thumb = await best(r.blob); if (thumb) await storage.updateRecordingMeta(id, { thumb }); return thumb;
     }).catch(() => '');
     queue = job; return job;
@@ -50,7 +63,7 @@
     const add = (url) => { const b = el('button', { type: 'button', ariaLabel: 'Use this picture' }, el('img', { src: url, alt: '' })); b.onclick = () => { cover = url; row.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); }; b.setAttribute('aria-pressed', String(url === cover)); row.append(b); return b; };
     file.onchange = async () => { const f = file.files[0]; if (f) add(await fromImage(f)).click(); };
     const close = () => { dlg.close(); dlg.remove(); };
-    const save = el('button', { type: 'button', className: 'pc-save', textContent: 'Save', onclick: async () => { if (cover) await storage.updateRecordingMeta(id, { thumb: cover }); close(); if (done) done(cover); } });
+    const save = el('button', { type: 'button', className: 'pc-save', textContent: 'Save', onclick: async () => { if (cover) await storage.updateRecordingMeta(id, { thumb: cover, picked: true }); close(); if (done) done(cover); } });
     dlg.append(el('h3', { textContent: 'Cover' }), row, file, el('div', { className: 'pc-btns' }, el('button', { type: 'button', textContent: 'Cancel', onclick: close }), save));
     document.body.append(dlg); dlg.showModal(); if (cover) add(cover);
     (await frames(r.blob, [0.1, 0.35, 0.6, 0.85]).catch(() => [])).forEach(add);
