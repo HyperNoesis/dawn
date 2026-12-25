@@ -107,7 +107,7 @@
 
   /* ---------- media import ---------- */
   async function importBlobs(items, opt) {
-    opt = opt || {}; const done = busy('Importing…'); const snap = M.snap(S.p); let n = 0, firstNew = null;
+    opt = opt || {}; const empty = !S.p.tracks.some((t) => t.clips.length); const done = busy('Importing…'); const snap = M.snap(S.p); let n = 0, firstNew = null;
     try {
       for (const it of items) {
         try {
@@ -122,6 +122,10 @@
           else c = M.baseClip({ type: 'video', assetId: id, start: t, dur: info.dur || 3 });
           if (opt.mark) opt.mark(c);
           if (opt.overlay && c.type !== 'audio') { c.tf.s = 0.5; c.tf.x = 0.2; c.tf.y = 0.22; M.addClip(S.p, c, { overlay: true }); } else M.addClip(S.p, c);
+          if (empty && !firstNew && !S.p.ratioPicked && c.type !== 'audio' && info.w && info.h) {
+            const off = (r) => Math.abs(Math.log((r.w / r.h) / (info.w / info.h)));
+            S.p.ratio = M.RATIOS.reduce((a, b) => (off(b) < off(a) ? b : a)).id;
+          }
           if (!firstNew) firstNew = c.id; n++; makeProxy(id, it.blob, info);
         } catch (e) { toast((it.name || 'File') + ': ' + (e.message || 'could not be imported')); }
       }
@@ -596,10 +600,10 @@
     return card;
   }
   function newProjectDialog() {
-    let ratio = '9:16'; const name = h('input', { class: 'txt', value: 'Project ' + new Date().toLocaleDateString(undefined, { month: 'short', day: 'numeric' }), maxlength: 60 });
-    const chipWrap = h('div', { class: 'chips' }); const draw = () => { chipWrap.innerHTML = ''; M.RATIOS.forEach((r) => chipWrap.append(h('button', { class: 'chip' + (ratio === r.id ? ' on' : ''), onclick: () => { ratio = r.id; draw(); } }, r.id, h('small', null, r.n)))); }; draw();
+    let picked = false; let ratio = root.matchMedia('(min-width: 980px)').matches ? '16:9' : '9:16'; const name = h('input', { class: 'txt', value: 'Project ' + new Date().toLocaleDateString(undefined, { month: 'short', day: 'numeric' }), maxlength: 60 });
+    const chipWrap = h('div', { class: 'chips' }); const draw = () => { chipWrap.innerHTML = ''; M.RATIOS.forEach((r) => chipWrap.append(h('button', { class: 'chip' + (ratio === r.id ? ' on' : ''), onclick: () => { ratio = r.id; picked = true; draw(); } }, r.id, h('small', null, r.n)))); }; draw();
     let fps = 30; const fpsWrap = h('div', { class: 'chips' }); const drawFps = () => { fpsWrap.innerHTML = ''; [24, 25, 30, 50, 60].forEach((f) => fpsWrap.append(h('button', { class: 'chip' + (fps === f ? ' on' : ''), 'data-fps': f, onclick: () => { fps = f; drawFps(); } }, f + ' fps'))); }; drawFps(); /* F027 */
-    let m; m = modal([h('h3', null, 'New project'), name, h('p', { class: 'mut' }, 'Canvas'), chipWrap, h('p', { class: 'mut' }, 'Frame rate'), fpsWrap, h('button', { class: 'chip', 'data-act': 'from-srt', onclick: () => root.EdUI.ui.pick('.srt,.vtt,text/plain', false, async (fl) => { const p = root.EdHome.fromSRT(await fl[0].text(), name.value.trim() || String(fl[0].name || '').replace(/\.[^.]+$/, '') || 'Subtitles', ratio); if (!p) { toast('No captions found in that file'); return; } await Store.putProject(p); m.close(); await openProject(p, true); }) }, 'Start from subtitles (.srt or .vtt)'), h('div', { class: 'mbtns' }, h('button', { class: 'btn', onclick: () => m.close() }, 'Cancel'), h('button', { class: 'btn key', onclick: async () => { const p = M.newProject(name.value.trim() || 'Untitled', ratio); p.fps = fps; await Store.putProject(p); m.close(); await openProject(p, true); } }, 'Create'))]);
+    let m; m = modal([h('h3', null, 'New project'), name, h('p', { class: 'mut' }, 'Canvas'), chipWrap, h('p', { class: 'mut' }, 'Frame rate'), fpsWrap, h('button', { class: 'chip', 'data-act': 'from-srt', onclick: () => root.EdUI.ui.pick('.srt,.vtt,text/plain', false, async (fl) => { const p = root.EdHome.fromSRT(await fl[0].text(), name.value.trim() || String(fl[0].name || '').replace(/\.[^.]+$/, '') || 'Subtitles', ratio); if (!p) { toast('No captions found in that file'); return; } await Store.putProject(p); m.close(); await openProject(p, true); }) }, 'Start from subtitles (.srt or .vtt)'), h('div', { class: 'mbtns' }, h('button', { class: 'btn', onclick: () => m.close() }, 'Cancel'), h('button', { class: 'btn key', onclick: async () => { const p = M.newProject(name.value.trim() || 'Untitled', ratio); p.fps = fps; p.ratioPicked = picked; await Store.putProject(p); m.close(); await openProject(p, true); } }, 'Create'))]);
   }
   function projectMenu(p) {
     let m; const item = (label, icon, fn, cls) => h('button', { class: 'mitem ' + (cls || ''), onclick: async () => { m.close(); await fn(); } }, I(icon, 20), label);

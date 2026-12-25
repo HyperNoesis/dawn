@@ -1,0 +1,45 @@
+/* The picture comes first. Loaded last on editor-pro.html. */
+
+/* Laptop: one-line play bar, slim tool rail, no duplicate media column, shorter timeline. */
+@media (min-width:980px){
+  html[data-surface] body #studio.studio{
+    grid-template-columns:84px minmax(0,1fr) 300px!important;
+    grid-template-rows:56px minmax(0,1fr) 52px clamp(150px,24vh,260px)!important;
+    grid-template-areas:"top top top" "tools stage side" "tools trans side" "tl tl tl"!important}
+  html[data-surface] body #studio.studio:not(:has(#sheet #sheetBody:not(:empty))){grid-template-columns:84px minmax(0,1fr) 0!important}
+  html[data-surface] body #studio .ew-dock{display:none!important}
+  html[data-surface] body #studio .top{height:56px!important;min-height:0;padding-block:4px!important}
+  html[data-surface] body #studio .stage{padding:8px!important}
+  html[data-surface] body #studio .tools{display:flex!important;flex-direction:column;flex-wrap:nowrap!important;justify-content:flex-start!important;overflow:hidden auto;min-height:0}
+  html[data-surface] body #studio .tools .tool-group{writing-mode:horizontal-tb;transform:none;width:100%;height:auto;align-self:auto;margin:6px 0 2px;padding:2px 0;border:0}
+  html[data-surface] body #studio .tools .tool[class]{width:100%!important;min-width:0;flex:0 0 auto}
+  html[data-surface] body #studio .trans{display:flex!important;flex-wrap:nowrap!important;align-items:center;height:52px!important;min-height:0;padding:0 8px!important;gap:8px;overflow:hidden}
+  html[data-surface] body #studio .trans>*{flex:0 0 auto}
+  html[data-surface] body #studio .trans .tmid #btnPlay{width:40px;height:40px;min-height:0}
+  html[data-surface] body #studio .trans .tr[class]{order:10;flex:1 1 0!important;width:auto!important;min-width:0;justify-content:safe flex-end!important;overflow-x:auto;padding:0}
+  html[data-surface] body #studio .trans .tr>.ibtn[id]{height:36px!important;min-height:0}
+  html[data-surface] body #studio .sheet{min-height:0}
+}
+/* Narrower laptops: timeline buttons show icons only. */
+@media (min-width:980px) and (max-width:1500px){
+  html[data-surface] body #studio .trans .tr>.ibtn[id]::after{content:none!important}
+}
+
+/* Phone held upright: header on one line, smaller tool sheet. */
+@media (max-width:640px) and (orientation:portrait){
+  html[data-surface] body #studio .top{flex-wrap:nowrap;gap:4px;padding:4px 6px!important}
+  html[data-surface] body #studio .top .pwrap{flex:1 1 0;min-width:0;overflow:hidden}
+  html[data-surface] body #studio .top #topStrip[id]{order:0;flex:0 0 auto;width:auto;padding:0;gap:2px}
+  html[data-surface] body #studio .top #topStrip>*[id][id]:not([hidden]){flex:0 0 40px;width:40px!important;height:40px!important;min-width:40px;font-size:0!important}
+  html[data-surface] body #studio .top #topStrip>*[id]::after{content:none!important}
+  html[data-surface] body #studio .top #btnExport{order:2}
+  html[data-surface] body #studio .stage{padding:4px!important}
+  html[data-surface] body.sheet-open #studio.studio{--tlh:84px}
+  html[data-surface] body.sheet-open #studio #sheet{max-height:34dvh!important}
+  /* the search button is only a symbol: keep it visible */
+  html[data-surface] body #studio .top #topStrip>*[id][id][data-label*="earch"]{font-size:17px!important}
+  /* one row of tools, shorter timeline: the height goes to the picture */
+  html[data-surface] body #studio:not(.sheet-open){--tlh:140px}
+  html[data-surface] body #studio .tools{grid-template-rows:60px!important}
+  html[data-surface] body #studio .tools .tool-group{grid-row:1!important}
+}

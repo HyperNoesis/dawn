@@ -69,7 +69,7 @@
     const live = !!(cam && cam.videoWidth);
     if (live ? after : before) return;
     if (live) after = true; else before = true;
-    window.VS.applyConfigSnapshot({ aspect: '9:16' });
+    window.VS.applyConfigSnapshot({ aspect: window.matchMedia('(max-width: 900px) and (orientation: portrait)').matches ? '9:16' : '16:9' });
   }
   const home = box && box.parentElement, style = box && box.getAttribute('style');
   function place() {
