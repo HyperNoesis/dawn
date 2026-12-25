@@ -11,3 +11,38 @@ body.hx2 .hx :is(.hx-section-head,.hx-head,.dy-head) h2::before{content:"";displ
 body.hx2 .hx a.hx-big--editor{background:#3a2fb8;color:#fff}
 body.hx2 .hx .hx-big--editor :is(small,.hx-arrow){color:#dcd8ff}
 body.hx2 .hx .hx-big--editor .hx-art{background:#1d1766}
+
+/* Headings read in one ink; the coloured bar alone says which section it is. */
+body.hx2 .hx :is(.hx-section-head,.hx-head,.dy-head) h2{color:var(--g-text)!important}
+body.hx2 .hx #hx-launch-title::before{background:var(--sec-create)}
+body.hx2 .hx :is(#hx-projects,#hx-takes)::before{background:var(--sec-work)}
+body.hx2 .hx .dy h2::before{background:var(--sec-rooms)}
+body.hx2 .hx #hx-tools-title::before{background:var(--sec-tools)}
+body.hx2 .hx .hg h2::before{background:var(--sec-play)}
+/* Empty states invite the next step. */
+body.hx2 .hx a.creator-project-empty{flex-direction:column;gap:4px;min-height:88px;border-color:color-mix(in srgb,var(--sec-work) 45%,transparent)}
+body.hx2 .hx a.creator-project-empty b{color:var(--g-text);font-size:14px}
+@media (min-width:761px){
+  /* Wide screens: room choices stay small, so Create is in view sooner. */
+  body.hx2 .hx #hxPicks>button.hx-pick>span{aspect-ratio:16/9}
+  /* Library keeps its picture on wide screens too. */
+  body.hx2 .hx a.hx-big--library{flex-direction:column;align-items:stretch;justify-content:space-between;gap:12px;padding:12px}
+  body.hx2 .hx .hx-big--library .hx-art{display:block;position:relative;flex:1;width:100%;min-height:96px;overflow:hidden;border-radius:16px}
+  body.hx2 .hx .hx-big--library .hx-art img{width:24%}
+  body.hx2 .hx .hx-big--library .hx-big-copy{padding:0 24px 2px 4px}
+  body.hx2 .hx .hx-big--library .hx-arrow{position:absolute;margin:0;right:14px;bottom:16px}
+  body.hx2 .hx-work-grid>section{width:100%}
+}
+@media (max-width:760px){
+  /* "Beta" stays beside its words. */
+  body.hx2 .hx .hx-big--image .hx-big-copy b{font-size:14px;white-space:nowrap}
+  body.hx2 .hx .hx-big--image .hx-tagbeta{margin-left:2px;padding:1px 5px;font-size:9px}
+}
+@media (max-width:760px){
+  /* On narrow cards the badge sits on the picture, so the title stays on one line. */
+  body.hx2 .hx a.hx-big--image{position:relative}
+  body.hx2 .hx .hx-big--image .hx-tagbeta{position:absolute;left:18px;top:18px;margin:0;z-index:1}
+}
+/* Recordings message fills its column and sits tighter. */
+body.hx2 .hx #recentRecordings .g-errorstate{box-sizing:border-box;width:100%;max-width:none;margin:0;padding:16px;gap:8px}
+body.hx2 .hx #recentRecordings .g-errorstate :is(h3,p){margin:0}

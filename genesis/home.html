@@ -177,7 +177,7 @@
       }).catch(() => {
         if (user.guest) { showEmpty(); return; }
         recContainer.className = '';
-        recContainer.innerHTML = '<div class="g-errorstate"><h3>Genesis could not load your recordings</h3><p class="g-text-2">Nothing has been changed. Open Library to try again.</p><a class="g-btn g-btn--secondary" href="library.html">Open Projects</a></div>';
+        recContainer.innerHTML = '<div class="g-errorstate"><h3>Genesis could not load your recordings</h3><p class="g-text-2">Nothing has been changed. Open Library to see them.</p><a class="g-btn g-btn--secondary" href="library.html">Open Library</a></div>';
       });
       function showEmpty() {
         recContainer.className = '';
