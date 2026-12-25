@@ -729,6 +729,8 @@
     root.addEventListener('keydown', onKey); root.addEventListener('resize', () => { if (S.p && !$('#studio').hidden) { fitStage(); renderTimeline(); setScroll(S.eng.t); } });
     if (root.ResizeObserver) new ResizeObserver(() => { if (S.p && !$('#studio').hidden) fitStage(); }).observe($('#stage'));
     root.addEventListener('pagehide', () => { if (S.p) Store.putProject(S.p); });
+    const hush = () => { if (S.eng && root.document.hidden) S.eng.silence(); };
+    root.document.addEventListener('visibilitychange', hush); root.addEventListener('pagehide', () => { if (S.eng) S.eng.silence(); });
     renderHome();
     try { const q = new URLSearchParams(location.search), rid = q.get('rec'), pid = q.get('project'); if (rid || pid) history.replaceState(null, '', location.pathname); if (rid) openFromRecording(rid,pid); else if (pid) openById(pid); } catch (_) { /* ignore */ }
   }

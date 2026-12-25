@@ -169,8 +169,8 @@
       if (playing && lt >= 0) {
         if (back || fast) { if (!el.paused) el.pause(); if (!el.seeking && Math.abs(el.currentTime - st) > 0.012) el.currentTime = st; if (fast || c.remap) this._revStop(e); else this._revAudio(e, c, a, lt, st); }
         else {
-          if (Math.abs(el.currentTime - st) > (M.hasCurve(c) ? 0.15 : 0.28)) el.currentTime = st;
-          if (el.paused) { if (Math.abs(el.currentTime - st) > 0.05) el.currentTime = st; el.play().catch(() => {}); }
+          const off = Math.abs(el.currentTime - st), now = performance.now(); if (el.paused ? off > 0.05 : off > (M.hasCurve(c) ? 0.15 : 0.6) && !el.seeking && now - (e.jumped || -1e9) > 2000) { el.currentTime = st; e.jumped = now; }
+          if (el.paused) el.play().catch(() => {});
         }
       } else { if (!el.paused) el.pause(); if (e.rev) this._revStop(e); if (Math.abs(el.currentTime - st) > 0.004) el.currentTime = st; } /* B21: within 4 ms, or 50 and 60 fps repeat frames */
     });
@@ -214,6 +214,11 @@
     loop();
   };
   P._frame = function (t, playing) { const pl = M.plan(this.p, t); this._sync(t, playing, pl); this._draw(pl, t); };
+  /* Frames stop in a hidden tab but sound would carry on unchecked. An export in progress (monitor muted) is left alone. */
+  P.silence = function () {
+    if (this.playing && this.mon && this.mon.gain.value === 0) return;
+    this.pause(); if (this.ac && this.ac.state === 'running') this.ac.suspend().catch(() => {});
+  };
   P.pause = function () {
     this.playing = false; cancelAnimationFrame(this.raf); this.pool.forEach((e) => { if (!e.el.paused) e.el.pause(); if (e.rev) this._revStop(e); });
   };
