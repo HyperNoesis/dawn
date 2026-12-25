@@ -95,7 +95,7 @@
     const dot = h('i', { class: 'gx-dot ' + (!st ? 'wait' : ready ? 'on' : 'off') });
     const head = !st ? 'Checking Rejuvini AI…' : ready ? 'Rejuvini AI is on' : 'Rejuvini AI is off';
     const sub = !st ? '' : ready ? (on ? 'Text only is sent, and only when you tap an AI button.' + (ST.left != null ? ' ' + ST.left + ' left today.' : '') : 'It asks before it sends anything.') : reasonText(st.reason) + ' Everything below still works on your device.';
-    return h('div', { class: 'gx-status', role: 'status', 'aria-live': 'polite' }, dot, h('div', null, h('b', null, head), h('span', null, sub)));
+    return h('div', { class: 'gx-status', role: 'status', 'aria-live': 'polite' }, dot, h('img', { src: 'assets/rejuvini-mark.svg', width: 18, height: 18, alt: '' }), h('div', null, h('b', null, head), h('span', null, sub)));
   }
   function hub(body, c) {
     if (!ST.ai || Date.now() - ST.aiAt > 30000) { ST.aiAt = Date.now(); aiState().then(redraw, redraw); }
@@ -105,7 +105,7 @@
     const A = AI(), on = !!(A && A.hasConsent()), sw = h('input', { type: 'checkbox', 'data-act': 'ai-consent', 'aria-label': 'Allow sending text to Rejuvini AI', onchange: (e) => { A && A.setConsent(e.target.checked); redraw(); } }); sw.checked = on; if (!A) sw.disabled = true;
     body.append(h('label', { class: 'gx-consent' }, sw, h('span', null, h('b', null, 'Allow sending text to Rejuvini AI'), h('small', null, 'Only the words from your video go, never video, audio or pictures. Off means Genesis asks every time.'))));
   }
-  const back = (body) => body.append(h('button', { class: 'gx-back', type: 'button', 'data-act': 'gx-back', onclick: () => go('hub') }, ico('left', 18), 'Rejuvini AI'));
+  const back = (body) => body.append(h('button', { class: 'gx-back', type: 'button', 'data-act': 'gx-back', onclick: () => go('hub') }, ico('left', 18), h('img', { src: 'assets/rejuvini-mark.svg', width: 18, height: 18, alt: '' }), 'Rejuvini AI'));
   function busyCard(body) {
     body.append(h('div', { class: 'gx-busy' }, h('div', { class: 'spin' }), h('p', { 'data-gx-busy': '1' }, ST.busy.msg), ST.busy.cancel ? h('button', { class: 'btn', type: 'button', 'data-act': 'gx-cancel', onclick: () => ST.busy && ST.busy.cancel() }, 'Cancel') : null));
   }

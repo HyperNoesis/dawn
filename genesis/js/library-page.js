@@ -84,7 +84,9 @@
     if(detailTab==='takes'){
       const takes=creator?creator.takes.slice().sort((a,b)=>(Number(b.createdAt)||0)-(Number(a.createdAt)||0)):[];
       if(!takes.length)empty('No takes have been recorded in this project yet.',creator?'studio.html?project='+encodeURIComponent(p.id)+'&newSession=1':'studio.html?action=start&new=1', 'Record in Studio');
-      takes.forEach(t=>itemCard(t.title||'Recording',[fmtDur(t.duration||0),t.size?fmt(t.size):'',ago(Number(t.createdAt)||0)].filter(Boolean).join(' · '),'take.html?id='+encodeURIComponent(t.id)+'&project='+encodeURIComponent(p.id),t.thumbnail));
+      takes.forEach(t=>itemCard(t.title||'Recording',[fmtDur(t.duration||0),t.size?fmt(t.size):'',ago(Number(t.createdAt)||0)].filter(Boolean).join(' · '),'take.html?id='+encodeURIComponent(t.id)+'&project='+encodeURIComponent(p.id),t.thumbnail||(window.GenesisCover&&window.GenesisCover.DEFAULT)));
+      if(!window.GenesisCover)return;
+      Array.from(body.querySelectorAll('.creator-project-item img')).forEach((im,i)=>{const t=takes[i];if(t)window.GenesisCover.takeThumb(t.id,window.VS.storage).then(u=>{if(u)im.src=u;});});
     } else if(detailTab==='edits'){
       const clips=(p.tracks||[]).reduce((n,t)=>n+(t.clips||[]).length,0);
       if(clips)itemCard('Master sequence',clips+' timeline clip'+(clips===1?'':'s'),'editor-pro.html?project='+encodeURIComponent(p.id),p.thumb);
@@ -189,6 +191,7 @@
       inp.onchange = () => rename(it, inp.value.trim() || it.name);
       if (it.kind !== 'room') { const d = iconBtn('dup', 'Duplicate', '⧉'); d.onclick = () => duplicate(it); meta.appendChild(d); const b = iconBtn('backup', 'Back up to a file', '⤓'); b.onclick = () => backup(it); meta.appendChild(b); }
       if (it.kind === 'project') { const e = iconBtn('cover', 'Title and cover', '✎'); e.onclick = () => window.GenesisCover.edit(it.project, store, () => { load(); }); meta.appendChild(e); }
+      if (it.kind === 'take' && window.GenesisCover) { const e = iconBtn('cover', 'Change cover', '✎'); e.onclick = () => window.GenesisCover.editTake(it.id, window.VS.storage, () => { load(); }); meta.appendChild(e); }
       const x = iconBtn('del', 'Delete', '✕'); x.onclick = () => del(it); meta.appendChild(x);
       c.append(a, meta); g.appendChild(c);
     });

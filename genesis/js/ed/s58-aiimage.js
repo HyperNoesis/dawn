@@ -92,7 +92,7 @@
   /* ---------- the screen ---------- */
   const go = (v) => { EC.ST.view = v; EC.ST.note = ''; U.renderSheet(); };
   function view(body) {
-    body.append(h('button', { class: 'gx-back', type: 'button', 'data-act': 'gx-back', onclick: () => go('hub') }, ico('left', 18), 'Rejuvini AI'));
+    body.append(h('button', { class: 'gx-back', type: 'button', 'data-act': 'gx-back', onclick: () => go('hub') }, ico('left', 18), h('img', { src: 'assets/rejuvini-mark.svg', width: 18, height: 18, alt: '' }), 'Rejuvini AI'));
     if (ST.busy) { body.append(h('div', { class: 'gx-busy' }, h('div', { class: 'spin' }), h('p', { 'data-gx-busy': '1' }, ST.busy.msg), h('button', { class: 'btn', type: 'button', 'data-act': 'gx-cancel', onclick: () => ST.busy && ST.busy.cancel() }, 'Cancel'))); return; }
     if (!ST.ai || Date.now() - ST.aiAt > 30000) { ST.aiAt = Date.now(); state().then(redraw, redraw); }
     const n = ST.refs.length, up = ready();

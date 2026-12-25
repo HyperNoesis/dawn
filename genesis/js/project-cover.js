@@ -65,9 +65,16 @@
     if (/^audio\//.test(blob.type)) return [];
     return fromVideo(blob, fractions);
   }
+  /* a file in the project, or a Studio take kept with the recordings */
+  async function media(id, store) {
+    let a = null; try { a = await store.getAsset(id); } catch (_) { /* not a project file */ }
+    if (a && a.blob) return a.blob;
+    const r = root.VS && root.VS.storage ? await root.VS.storage.getRecording(id) : null;
+    return r && r.blob;
+  }
   async function auto(p, store) {
     for (const id of mediaIds(p)) {
-      try { const a = await store.getAsset(id), f = await best(a && a.blob); if (f) return f; } catch (_) { /* try the next file */ }
+      try { const f = await best(await media(id, store)); if (f) return f; } catch (_) { /* try the next file */ }
     }
     return p.thumb || DEFAULT;
   }
@@ -92,7 +99,7 @@
     dlg.append(el('h3', { textContent: 'Title and cover' }), name, el('p', { textContent: 'Pick the moment people see first' }), row, file, el('div', { className: 'pc-btns' }, cancel, save));
     document.body.append(dlg); dlg.showModal();
     if (cover) add(cover);
-    for (const id of mediaIds(p).slice(0, 3)) { try { const a = await store.getAsset(id); (await frames(a && a.blob, [0.1, 0.35, 0.6, 0.85])).forEach(add); } catch (_) { /* skip */ } }
+    for (const id of mediaIds(p).slice(0, 3)) { try { (await frames(await media(id, store), [0.1, 0.35, 0.6, 0.85])).forEach(add); } catch (_) { /* skip */ } }
     if (!row.children.length) add(DEFAULT);
   }
   root.GenesisCover = { of, edit, frames, best, takeThumb, editTake, DEFAULT };
