@@ -22,7 +22,14 @@
       try {
         if (!asr) {
           const { pipeline } = await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.5.1');
-          asr = pipeline('automatic-speech-recognition', 'Xenova/whisper-tiny.en', { dtype: 'q8', device: 'wasm' });
+          const files = {};
+          const progress_callback = (p) => {
+            if (p.status !== 'progress' || !p.total) return;
+            files[p.file] = [p.loaded, p.total];
+            const all = Object.values(files);
+            postMessage({ loaded: all.reduce((n, f) => n + f[0], 0), total: all.reduce((n, f) => n + f[1], 0) });
+          };
+          asr = pipeline('automatic-speech-recognition', 'Xenova/whisper-tiny.en', { dtype: 'q8', device: 'wasm', progress_callback });
           asr.then(() => postMessage({ ready: true }), (err) => postMessage({ failed: String(err) }));
         }
         if (!e.data.audio) return;
@@ -31,15 +38,35 @@
       } catch (err) { postMessage({ failed: String(err) }); }
     };`;
 
+  const spawn = () => new root.Worker(URL.createObjectURL(new Blob([WORKER], { type: 'text/javascript' })), { type: 'module' });
+  const SIZE = 41e6;   // about what the model weighs, so the bar does not jump as each file starts
+  /* Fetch the model ahead of time, without touching the microphone. on(state, percent): 'downloading' | 'ready' | 'failed'. */
+  function download(on) {
+    let worker = null, best = 0;
+    const end = (state) => { if (worker) worker.terminate(); worker = null; on(state, state === 'ready' ? 100 : best); };
+    try {
+      worker = spawn();
+      worker.onmessage = (e) => {
+        if (e.data.ready) end('ready');
+        else if (e.data.failed) end('failed');
+        else if (e.data.total) { best = Math.max(best, Math.min(99, Math.round((100 * e.data.loaded) / Math.max(SIZE, e.data.total)))); on('downloading', best); }
+      };
+      worker.onerror = () => end('failed');
+      on('downloading', 0); worker.postMessage({});
+    } catch (_) { end('failed'); }
+    return { cancel: () => { if (worker) worker.terminate(); worker = null; } };
+  }
+
   function create(opts) {
     let stream = null, ctx = null, node = null, src = null, worker = null, opening = false, waiting = false;
     let floor = 0.006, parts = [], lead = [], voiced = 0, silent = 0;
     const say = (s) => { if (opts.status) opts.status(s); };
     function brain() {
       if (worker) return worker;
-      worker = new root.Worker(URL.createObjectURL(new Blob([WORKER], { type: 'text/javascript' })), { type: 'module' });
+      worker = spawn();
       worker.onmessage = (e) => {
         if (e.data.ready) { say('ready'); return; }
+        if (e.data.total) return;
         waiting = false;
         if (e.data.failed) { say('failed'); worker.terminate(); worker = null; return; }
         const rest = match(e.data.text); if (rest !== null) opts.heard(rest);
@@ -83,6 +110,6 @@
     }
     return { start, stop, state: () => (ctx ? ctx.state : 'off') };
   }
-  const api = { create, match };
+  const api = { create, match, download };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.GenesisWake = api;
 })(typeof window !== 'undefined' ? window : globalThis);
