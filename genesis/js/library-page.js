@@ -146,6 +146,7 @@
   let view = (() => { try { return localStorage.getItem('genesis.library.view') === 'list' ? 'list' : 'grid'; } catch (e) { return 'grid'; } })();
   function applyView() { $('grid').classList.toggle('as-list', view === 'list'); const b = $('tview'); b.setAttribute('aria-pressed', view === 'list'); b.setAttribute('aria-label', view === 'list' ? 'Show as cards' : 'Show as list'); b.title = b.getAttribute('aria-label'); }
 
+  const STEP = 6; let shown = STEP, shownFor = '';
   function render() {
     if (projectId) { renderProjectDetail(); return; }
     applyView();
@@ -165,7 +166,9 @@
       $('etext').textContent = none ? (filter === 'pro' ? 'Nothing is marked Pro yet.' : 'Clear the search or pick another filter.') : 'Record or import a video.';
       $('eacts').hidden = none;
     }
-    list.forEach((it) => {
+    /* show a few; the rest on request */
+    const view = filter + '|' + q + '|' + sortBy; if (view !== shownFor) { shownFor = view; shown = STEP; }
+    list.slice(0, shown).forEach((it) => {
       const c = document.createElement('article'); c.className = 'card' + (it.kind === 'room' ? ' is-room' : '') + (sel.includes(it.id) ? ' sel' : '');
       const a = document.createElement('a'); a.className = 'thumb'; a.href = hrefOf(it); a.setAttribute('aria-label', 'Open ' + it.name);
       a.addEventListener('click', (ev) => { if (selecting) { ev.preventDefault(); toggle(it); } });
@@ -175,7 +178,7 @@
       const k = document.createElement('span'); k.className = 'kind ' + it.kind; k.textContent = LABEL[it.kind]; a.appendChild(k);
       const fo = folderOf(it.id); if (fo) { const ft = document.createElement('span'); ft.className = 'ftag'; ft.textContent = fo; a.appendChild(ft); }
       if (it.kind === 'project') { const im = document.createElement('img'); im.alt = ''; im.src = it.project.cover || window.GenesisCover.DEFAULT; if (!it.project.cover) window.GenesisCover.of(it.project, store).then((u) => { im.src = u; }); a.appendChild(im); }
-      else if ((it.kind === 'take' || it.kind === 'export') && window.GenesisCover) { const im = document.createElement('img'); im.alt = ''; im.src = it.thumb || window.GenesisCover.DEFAULT; a.appendChild(im); window.GenesisCover.takeThumb(it.id, window.VS.storage).then((u) => { if (u) { im.src = u; it.thumb = u; } }); }
+      else if ((it.kind === 'take' || it.kind === 'export') && window.GenesisCover) { const im = document.createElement('img'); im.alt = ''; im.src = it.thumb || window.GenesisCover.DEFAULT; a.appendChild(im); if (!it.thumb) window.GenesisCover.takeThumb(it.id, window.VS.storage).then((u) => { if (u) { im.src = u; it.thumb = u; } }); }
       else if (it.thumb) { const im = document.createElement('img'); im.alt = ''; im.src = it.thumb; a.appendChild(im); }
       else if (it.kind === 'mixdown') { const g = document.createElement('span'); g.className = 'mixglyph'; g.textContent = '♪'; a.appendChild(g); }
       else if (it.blob) { const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'metadata'; const u = URL.createObjectURL(it.blob); urls.push(u); v.src = u + '#t=0.1'; a.appendChild(v);
@@ -195,6 +198,7 @@
       const x = iconBtn('del', 'Delete', '✕'); x.onclick = () => del(it); meta.appendChild(x);
       c.append(a, meta); g.appendChild(c);
     });
+    if (list.length > shown) { const more = document.createElement('button'); more.type = 'button'; more.className = 'btn'; more.textContent = 'See more (' + (list.length - shown) + ')'; more.style.cssText = 'grid-column:1/-1;justify-self:center;min-height:44px'; more.onclick = () => { shown += STEP; render(); }; g.appendChild(more); }
   }
 
   async function rename(it, name) {

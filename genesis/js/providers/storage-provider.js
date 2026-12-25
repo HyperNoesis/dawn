@@ -195,6 +195,13 @@ class SupabaseStorageProvider {
     return this._rowToRecord(row, blob);
   }
 
+  async getRecordingUrl(id) {
+    const { data: row } = await this.client.from('recordings').select('storage_path').eq('id', id).single();
+    if (!row) return '';
+    const { data } = await this.client.storage.from('recordings').createSignedUrl(row.storage_path, 600);
+    return (data && data.signedUrl) || '';
+  }
+
   async updateRecordingMeta(id, patch) {
     const { data: row, error } = await this.client.from('recordings').select('*').eq('id', id).single();
     if (error || !row) return null;

@@ -23,6 +23,15 @@
 <link rel="stylesheet" href="css/project-cover.css">
 <link rel="stylesheet" href="css/flow-stage.css">
 <link rel="stylesheet" href="css/home-sections.css">
+<style>
+/* Recent takes: small rows, like the projects list above them */
+html body #recentRecordings#recentRecordings{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:8px!important}
+html body #recentRecordings#recentRecordings .p-card{display:flex!important;flex-direction:row!important;align-items:center!important;gap:12px;padding:8px!important;min-height:0!important}
+html body #recentRecordings#recentRecordings .p-card .p-thumb{width:96px!important;min-width:96px;height:60px!important;flex:none!important;aspect-ratio:auto!important;border-radius:10px!important;margin:0!important}
+html body #recentRecordings#recentRecordings .p-card .p-play{display:none!important}
+html body #recentRecordings#recentRecordings .p-card .p-body{flex:1 1 0!important;min-width:0;padding:0!important}
+html body #recentRecordings#recentRecordings .p-card>button{position:static!important;flex:none!important;margin:0!important}
+</style>
 </head>
 <body class="hx2">
 <script src="js/splash-core.js"></script><script src="js/splash.js"></script>
@@ -111,7 +120,7 @@
   <script src="js/providers/auth-provider.js"></script>
   <script src="js/auth.js"></script>
   <script src="js/providers/storage-provider.js"></script>
-  <script src="js/storage.js"></script>
+  <script src="js/storage.js"></script><script src="js/take-cache.js"></script>
   <script src="js/icons.js"></script>
   <script src="js/room-media.js"></script>
   <script src="js/room-stage.js"></script>
@@ -158,7 +167,8 @@
       window.VS.storage.listRecordings().then(recs => {
         if (recs.length === 0) { showEmpty(); return; }
         recContainer.innerHTML = '';
-        const sorted = recs.slice().sort((a, b) => b.createdAt - a.createdAt).slice(0, 4);
+        const sorted = recs.slice().sort((a, b) => b.createdAt - a.createdAt).slice(0, 2);
+        const extra = recs.length - sorted.length;
         sorted.forEach(rec => {
           const title = rec.meta.title || rec.meta.environment || 'Recording';
           const card = document.createElement('a');
@@ -167,15 +177,17 @@
           card.querySelector('.p-title').textContent = title;
           /* never an empty box: the Genesis cover first, then the chosen or best frame of this take */
           const paint = (u) => { const C = window.GenesisCover; card.querySelector('.p-thumb').style.background = 'center/cover url("' + (u || (C && C.DEFAULT) || 'assets/covers/genesis-studio.jpg') + '")'; };
-          paint();
-          if (window.GenesisCover) window.GenesisCover.takeThumb(rec.id, window.VS.storage).then(paint).catch(() => {});
+          paint(rec.meta.thumb);   /* a saved cover shows at once, without touching the video */
+          if (!rec.meta.thumb && window.GenesisCover) window.GenesisCover.takeThumb(rec.id, window.VS.storage).then(paint).catch(() => {});
           card.querySelector('.p-cover-edit').addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); window.GenesisCover.editTake(rec.id, window.VS.storage, paint); });
           let when = ''; try { when = new Date(rec.createdAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }); } catch (e) {}
           card.querySelector('.p-sub').textContent = (rec.meta.createdAt || when) + ' \u00b7 Play';
           recContainer.appendChild(card);
         });
+        if (extra > 0) { const more = document.createElement('a'); more.className = 'g-btn g-btn--secondary'; more.href = 'library.html'; more.textContent = 'See more (' + extra + ')'; more.style.gridColumn = '1 / -1'; recContainer.appendChild(more); }
       }).catch(() => {
         if (user.guest) { showEmpty(); return; }
+        window.addEventListener('online', () => location.reload(), { once: true });
         recContainer.className = '';
         recContainer.innerHTML = '<div class="g-errorstate"><h3>Genesis could not load your recordings</h3><p class="g-text-2">Nothing has been changed. Open Library to see them.</p><a class="g-btn g-btn--secondary" href="library.html">Open Library</a></div>';
       });

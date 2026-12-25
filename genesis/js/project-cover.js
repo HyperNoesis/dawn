@@ -47,10 +47,21 @@
     } catch (_) { /* this file cannot be played here */ } finally { v.pause(); v.removeAttribute('src'); v.load(); URL.revokeObjectURL(url); }
     return out;
   }
+  async function fromUrl(url) {
+    const v = document.createElement('video'); v.crossOrigin = 'anonymous'; v.muted = true; v.playsInline = true; v.preload = 'metadata';
+    try {
+      await new Promise((ok, no) => { const t = setTimeout(no, 6000); v.onseeked = () => { clearTimeout(t); ok(); }; v.onerror = no; v.onloadedmetadata = () => { v.currentTime = 1; }; v.src = url; });
+      const u = toJpeg(v, v.videoWidth, v.videoHeight); return await score(u) >= BLANK ? u : '';
+    } finally { v.removeAttribute('src'); v.load(); }
+  }
   const limit = (p) => Promise.race([p, new Promise((r) => setTimeout(r, 20000, ''))]);   // one bad file must not hold up the rest
   let queue = Promise.resolve();   // one video decodes at a time, so phones stay responsive
   function takeThumb(id, storage) {
     const job = queue.then(() => limit((async () => {
+      if (storage.getRecordingUrl) {   /* cloud take: read just the frames needed, not the whole file */
+        const u = await storage.getRecordingUrl(id).catch(() => ''), quick = u ? await fromUrl(u).catch(() => '') : '';
+        if (quick) { await storage.updateRecordingMeta(id, { thumb: quick }).catch(() => {}); return quick; }
+      }
       const r = await storage.getRecording(id); if (!r) return '';
       if (r.meta && r.meta.thumb && (r.meta.picked || await score(r.meta.thumb).catch(() => 0) >= BLANK)) return r.meta.thumb;
       const thumb = await best(r.blob); if (thumb) await storage.updateRecordingMeta(id, { thumb }); return thumb;

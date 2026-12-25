@@ -135,6 +135,7 @@
     listRecordings: (...a) => pick().listRecordings(...a),
     deleteRecording: (...a) => pick().deleteRecording(...a),
     getRecording: (...a) => pick().getRecording(...a),
+    getRecordingUrl: async (id) => (pick().getRecordingUrl ? pick().getRecordingUrl(id) : ''),
     updateRecordingMeta: (...a) => pick().updateRecordingMeta(...a),
     duplicateRecording: (...a) => pick().duplicateRecording(...a),
     saveDraft, startDraft, appendDraftChunk, getDraft, clearDraft,
