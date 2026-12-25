@@ -9,7 +9,7 @@
   --accent:#2450d8;--accent-deep:#1b3ca8;--accent-soft:#2450d814;--link:#1d46c4;--gold:#8a6112;--card:#0f17300a;color-scheme:light}
 
 /* ---------- frame ---------- */
-:is(.ga,#_){position:relative;box-sizing:border-box;display:flex;flex-direction:column;overflow:hidden;color:var(--ink);font:15.5px/1.6 var(--font);text-align:left;
+:is(.ga,#_){box-sizing:border-box;display:flex;flex-direction:column;overflow:hidden;color:var(--ink);font:15.5px/1.6 var(--font);text-align:left;
   background:radial-gradient(120% 42% at 50% -8%,var(--accent-soft),transparent 72%),var(--bg)}
 :is(.ga,#_) *{box-sizing:border-box}
 :is(.ga,#_) [hidden]{display:none!important}
@@ -208,3 +208,18 @@ html body #sheet#sheet:has(:is(.ga,#_)){height:82dvh!important;max-height:82dvh!
 div.ga .ga-top{padding-top:2px;padding-bottom:2px;padding-left:12px}
 div.ga .ga-title>img,div.ga .ga-name>b{display:none}
 :is(div.ga,#_) button.mode{min-height:44px;font-size:13px}
+
+/* ---------- full screen: the app never shows around or moves with the AI ---------- */
+div.ga{position:relative}
+html body dialog.ga[open]{position:fixed;inset:var(--vt,0px) 0 auto 0;margin:0 auto;width:100%;max-width:640px;height:var(--vh,100dvh);max-height:var(--vh,100dvh);border-radius:0;overscroll-behavior:contain}
+@media(min-width:700px){html body dialog.ga[open]{top:calc(var(--vt,0px) + var(--vh,100dvh)*.06);height:calc(var(--vh,100dvh)*.88);border-radius:24px}}
+html:has(dialog.ga[open]){overflow:hidden;overscroll-behavior:none}
+
+/* ---------- greeting: the Rejuvini mark, then four starts that all fit on a phone ---------- */
+:is(.ga,#_) .ga-hello{gap:6px}
+:is(.ga,#_) .ga-hello .ga-sphere{width:112px;height:112px;margin:0 auto 14px;box-shadow:0 0 0 10px var(--accent-soft),0 18px 48px #3b6cff66!important}
+:is(.ga,#_) .ga-hello .ga-sphere img{display:block;width:100%;height:100%;animation:none;filter:none}
+:is(.ga,#_) .ga-ideas{gap:10px}
+:is(.ga,#_) .ga-ideas button{flex-direction:row;align-items:center;justify-content:flex-start;gap:10px;min-height:60px;padding:10px 14px;text-align:left}
+@media(max-height:700px){:is(.ga,#_) .ga-hello .ga-sphere{width:88px;height:88px;margin-bottom:10px}:is(.ga,#_) .ga-hello h2{font-size:23px}:is(.ga,#_) .ga-ideas button{min-height:52px;line-height:1.25}}
+:is(.ga,#_):has(.gh-ask) .ga-hello .ga-sphere{display:none}

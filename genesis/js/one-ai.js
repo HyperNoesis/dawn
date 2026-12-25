@@ -157,7 +157,7 @@
   /* the greeting: a living sphere you can tap to talk */
   function sphere() {
     const b = el('button', { type: 'button', className: 'ga-sphere', onclick: () => { if (callsOn()) startCall(); } }); b.setAttribute('aria-label', 'Talk to Rejuvini');
-    if (root.GenesisOrb) root.GenesisOrb.make(b, b, { edge: false }); else b.append(el('img', { src: LOGO, alt: '' }));
+    b.append(el('img', { src: LOGO, alt: '' }));
     return b;
   }
   function show() {
