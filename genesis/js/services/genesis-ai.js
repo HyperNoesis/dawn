@@ -56,9 +56,10 @@
     /* agent jobs run in the background: ask every few seconds, for up to eight minutes */
     for (let n = 0; j.pending; n++) {
       if (n >= 96) throw new AIError('failed', 'That is taking too long. Try a smaller task.');
-      await new Promise((ok) => setTimeout(ok, 5000));
+      await new Promise((ok) => { const t = setTimeout(ok, 5000); if (o.signal) o.signal.addEventListener('abort', () => { clearTimeout(t); ok(); }, { once: true }); });
+      if (o.signal && o.signal.aborted) throw new AIError('cancelled', 'Stopped.');
       const job = j.pending;
-      try { r = await f(base + '/api/ai/agent', { method: 'POST', signal: AbortSignal.timeout(30000), headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (await token()) }, body: JSON.stringify({ job }) }); j = await r.json(); }
+      try { r = await f(base + '/api/ai/agent', { method: 'POST', signal: o.signal && AbortSignal.any ? AbortSignal.any([o.signal, AbortSignal.timeout(30000)]) : AbortSignal.timeout(30000), headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (await token()) }, body: JSON.stringify({ job }) }); j = await r.json(); }
       catch (_) { j = { pending: job }; continue; }   // a dropped signal is not a failed job
       good();
     }

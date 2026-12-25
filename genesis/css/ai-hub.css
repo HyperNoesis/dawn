@@ -95,3 +95,8 @@ dialog.ga[open]{position:fixed;top:var(--vt,0px);bottom:auto;margin:0 auto;heigh
 .gh-seg{grid-template-columns:repeat(3,1fr)}
 :is(.ga,#_) .ga-sources{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
 :is(.ga,#_) .ga-sources a{max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;padding:6px 12px;border:1px solid var(--line);border-radius:99px;color:var(--gold);font-size:12.5px;text-decoration:none}
+
+/* while a reply is on its way, the square takes the place of send and voice */
+:is(.ga,#_) form button.ga-stop{width:44px;height:44px;border-radius:50%;background:var(--accent)}
+:is(.ga,#_) button.ga-stop i{width:14px;height:14px;border-radius:3px;background:#fff}
+:is(.ga,#_) form .ga-row:has(.ga-stop:not([hidden])) button[aria-label="Send"],:is(.ga,#_) form .ga-row:has(.ga-stop:not([hidden])) button[aria-label="Live voice chat"]{display:none!important}

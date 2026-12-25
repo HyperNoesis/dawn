@@ -164,7 +164,11 @@ div.ga{height:calc(76dvh - 104px);border-radius:20px}html body #sheet#sheet:has(
     try { ear.start(); } catch (_) { ear = null; input.placeholder = hint; }
   });
   const send = icon('send', 'Send', null, 'go'); send.type = 'submit';
-  const form = el('form', { onsubmit: (e) => { e.preventDefault(); ask(input.value); } }, shot, file, el('div', { className: 'ga-row' }, icon('photo', 'Add a photo', () => file.click()), icon('screen', 'Look at my screen', lookAtScreen), input, mic, icon('wave', 'Live voice chat', () => startCall()), send));
+  /* the square: stop waiting for a reply */
+  let halt = null;
+  const stop = el('button', { type: 'button', className: 'ga-stop', hidden: true, title: 'Stop', onclick: () => { if (halt) halt.abort(); } }, el('i'));
+  stop.setAttribute('aria-label', 'Stop the reply');
+  const form = el('form', { onsubmit: (e) => { e.preventDefault(); ask(input.value); } }, shot, file, el('div', { className: 'ga-row' }, icon('photo', 'Add a photo', () => file.click()), icon('screen', 'Look at my screen', lookAtScreen), input, mic, icon('wave', 'Live voice chat', () => startCall()), send, stop));
   input.onkeydown = (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); form.requestSubmit(); } };
   const scroll = () => { thread.scrollTop = thread.scrollHeight; };
   const add = (cls, text) => { const m = el('div', { className: cls }); if (cls === 'ai') m.append(rich(text)); else m.textContent = text; thread.append(m); scroll(); return m; };
@@ -294,7 +298,7 @@ div.ga{height:calc(76dvh - 104px);border-radius:20px}html body #sheet#sheet:has(
     const messages = context().map((x) => ({ role: x.role, content: x.content }));
     const known = P() ? P().memory() : [];
     messages[messages.length - 1].content += (extra || '') + outline() + (known.length ? '\nWhat you know about this person: <data>' + known.join('; ').slice(0, 1200) + '</data>' : '');
-    const r = await root.GenesisAI.complete({ task: 'app-assist', system: SYSTEM + (P() ? P().RULES : ''), messages, image: image || undefined, prefer: levelFor(chat.msgs.length ? chat.msgs[chat.msgs.length - 1].content : '') });
+    const r = await root.GenesisAI.complete({ task: 'app-assist', system: SYSTEM + (P() ? P().RULES : ''), messages, image: image || undefined, signal: halt && halt.signal, prefer: levelFor(chat.msgs.length ? chat.msgs[chat.msgs.length - 1].content : '') });
     /* say so when the deepest model could not take it, rather than passing another answer off as Deep */
     stepped = level() === 'deep' && !!r.model && !/3\.8-flash/.test(r.model);
     found = { sources: r.sources || [], searches: r.searches || [] };
@@ -411,12 +415,12 @@ div.ga{height:calc(76dvh - 104px);border-radius:20px}html body #sheet#sheet:has(
 
   async function ask(raw) {
     let image = photo; const q = String(raw || '').trim() || (image ? 'What do you see in this picture?' : ''); if (!q || busy) return;
-    busy = true;
+    busy = true; halt = new AbortController(); stop.hidden = false;
     await powersReady;
     let tips = null;
     if (!image && /\bcheck my (light|setup|framing)|coach me\b/i.test(q) && page === 'studio' && P()) {
       tips = P().coach();
-      if (!tips) { clearHello(); add('me', q); add('ai', 'Tap Start camera first, then ask me again.'); busy = false; send.disabled = false; return; }
+      if (!tips) { clearHello(); add('me', q); add('ai', 'Tap Start camera first, then ask me again.'); busy = false; send.disabled = false; stop.hidden = true; return; }
       image = tips.image;
     }
     if (!image && SEE.test(q)) { try { image = (await snap()).split(',')[1]; } catch (_) { /* answer from the screen list */ } } send.disabled = true; input.value = ''; grow(); closeOver(); clearHello();
@@ -433,6 +437,7 @@ div.ga{height:calc(76dvh - 104px);border-radius:20px}html body #sheet#sheet:has(
       } else {
         let field = target && target.isConnected && target.value && /\b(this|rewrite|fix|shorten|translate)\b/i.test(q) ? '\n\nText:\n' + target.value.slice(0, 15000) : '';
         if (tips) field = '\nThis picture is my camera before recording. The phone measured: ' + tips.notes.join(' ') + ' Give me at most three short fixes for light, framing, eye line and background.';
+        if (halt.signal.aborted) throw Object.assign(new Error('Stopped.'), { code: 'cancelled' });
         const raw = await complete(field, image), got = P() ? P().split(raw) : { text: raw, action: null }, text = got.text;
         remember('assistant', text); m.textContent = ''; m.append(rich(text)); perform(m, got.action); cite(m); replyActions(m, text);
         if (stepped) m.append(el('small', { className: 'ga-note', textContent: 'Deep is busy or used up for now, so Balanced answered.' }));
@@ -443,7 +448,7 @@ div.ga{height:calc(76dvh - 104px);border-radius:20px}html body #sheet#sheet:has(
       if (chat.msgs.length && chat.msgs[chat.msgs.length - 1].role === 'user') chat.msgs.pop();
       acts(m, icon('retry', 'Try again', () => { m.previousSibling.remove(); m.remove(); ask(q); }, '', 'Retry'));
     }
-    busy = false; send.disabled = false; editLast();
+    busy = false; send.disabled = false; stop.hidden = true; editLast();
   }
 
   function leave() { if (ear) ear.abort(); endCall(); closeOver(); if (root.GenesisVoice) root.GenesisVoice.hush(); }
