@@ -87,3 +87,12 @@ html[data-surface] body #studio .top #topStrip>#saverTag[id][id]:not([hidden]){f
   html[data-surface] body #studio .trans .tr>.ibtn[id][id]{width:30px!important}
   html[data-surface] body #studio .trans{gap:4px}
 }
+
+/* Phones, panel open: the panel may not squeeze the top bar or the play row (their buttons spilled over the screen).
+   The repeated ids outrank the 82dvh rule that js/one-ai.js sets for the assistant panel. */
+@media (max-width:759px) and (orientation:portrait){
+  html[data-surface] body.sheet-open #studio#studio.studio,html body.sheet-open #studio#studio.studio{grid-template-rows:max-content minmax(96px,1fr) max-content var(--tlh) minmax(0,48dvh)!important}
+  html body.sheet-open #studio#studio #sheet#sheet#sheet{grid-row:5!important;height:100%!important;max-height:100%!important;min-height:0!important;align-self:stretch}
+  html body.sheet-open #studio#studio#studio #tools#tools{display:none!important}
+  html body.sheet-open #studio#studio #sheet#sheet#sheet .ga{height:100%!important;min-height:0!important}
+}
