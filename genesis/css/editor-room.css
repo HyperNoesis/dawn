@@ -96,3 +96,6 @@ html[data-surface] body #studio .top #topStrip>#saverTag[id][id]:not([hidden]){f
   html body.sheet-open #studio#studio#studio #tools#tools{display:none!important}
   html body.sheet-open #studio#studio #sheet#sheet#sheet .ga{height:100%!important;min-height:0!important}
 }
+
+/* Mix and Room have no icon, so hiding their text left an empty square in the top bar. */
+html[data-surface] body #studio#studio .top #topStrip>#btnMix#btnMix:not([hidden]),html[data-surface] body #studio#studio .top #topStrip>#btnRoom#btnRoom:not([hidden]){font-size:11px!important;font-weight:600}
