@@ -122,3 +122,14 @@ html,body{background:#0b0b0c}
   html body #studioShell[data-shape]:not(.sheet-open) .quality-offer{bottom:88px}
 }
 #studioShell .quality-offer button:last-child{background:#d4aa62 !important;border-color:#d4aa62 !important;color:#17130c !important}
+
+/* Phone held sideways: one slim row of tools, the picture gets the height. */
+@media (max-height:500px) and (orientation:landscape){
+  html body #studioShell #atRooms{display:none}
+  html body #studioShell:not(.sheet-open) #atDock{flex-direction:row;align-items:center;gap:8px;padding:4px 84px 4px 10px;border-radius:0}  /* room for the floating AI button */
+  html body #studioShell #atDock .at-strip{flex:1 1 0;width:auto;min-width:0}
+  html body #studioShell #atDock .at-center{order:2;flex:0 0 auto}
+  html body #studioShell #atDock .at-tool{min-height:48px}
+  html body #studioShell #atDock button.at-start,html body #studioShell #atDock #recordBtn{width:56px!important;height:56px!important;font-size:10px}
+  html body #studioShell #atDock #recordBtn::before{width:36px;height:36px}
+}

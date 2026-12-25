@@ -62,14 +62,17 @@
       section.prepend(p);
     }
   });
-  let before = false, after = false;
+  let applied = '';
   function tall() {
     let picked = false; try { picked = localStorage.getItem('genesis.studio.shapePicked') === '1'; } catch (e) { /* private window */ }
     if (picked || /[?&]template=/.test(location.search) || !window.VS || !window.VS.applyConfigSnapshot) return;
     const live = !!(cam && cam.videoWidth);
-    if (live ? after : before) return;
-    if (live) after = true; else before = true;
-    window.VS.applyConfigSnapshot({ aspect: window.matchMedia('(max-width: 900px) and (orientation: portrait)').matches ? '9:16' : '16:9' });
+    const aspect = window.matchMedia('(max-width: 900px) and (orientation: portrait)').matches ? '9:16' : '16:9';
+    const rec = $('recordBtn');
+    // turning the phone re-shapes the picture, but never in the middle of a recording
+    if (applied === live + aspect || (rec && rec.classList.contains('recording'))) return;
+    applied = live + aspect;
+    window.VS.applyConfigSnapshot({ aspect });
   }
   const home = box && box.parentElement, style = box && box.getAttribute('style');
   function place() {
