@@ -1,0 +1,88 @@
+/* "Rejuvini" heard on the phone itself. Listens through the plain microphone, which makes no chime (the browser's speech service does),
+   and only when someone is speaking turns that short clip into text with a small on-device model. Audio does not leave the phone here. */
+(function (root) {
+  'use strict';
+  const NAME = /(re|ri|ray|ra|ree|le|li|de)?(ju|joo|jo|ja|du|dju)(v|b|w)(i|e|a|ee)+n(i|y|ee|e|ate|ile|ie)?/;
+  const squash = (t) => String(t).toLowerCase().replace(/[^a-z]/g, '');
+  /* -> null when the name was not said, else whatever was said after it */
+  function match(text) {
+    const words = String(text || '').trim().split(/\s+/);
+    if (!NAME.test(squash(words.join('')))) return null;
+    const end = words.findIndex((_, k) => NAME.test(squash(words.slice(0, k + 1).join(''))));
+    return words.slice(end + 1).join(' ').replace(/^[^a-z0-9]+/i, '');
+  }
+  function resample(f32, from) {
+    const step = from / 16000, out = new Float32Array(Math.floor(f32.length / step));
+    for (let i = 0; i < out.length; i++) out[i] = f32[Math.floor(i * step)];
+    return out;
+  }
+  const WORKER = `
+    let asr;
+    onmessage = async (e) => {
+      try {
+        if (!asr) {
+          const { pipeline } = await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.5.1');
+          asr = pipeline('automatic-speech-recognition', 'Xenova/whisper-tiny.en', { dtype: 'q8', device: 'wasm' });
+          asr.then(() => postMessage({ ready: true }), (err) => postMessage({ failed: String(err) }));
+        }
+        if (!e.data.audio) return;
+        const out = await (await asr)(e.data.audio);
+        postMessage({ text: out.text });
+      } catch (err) { postMessage({ failed: String(err) }); }
+    };`;
+
+  function create(opts) {
+    let stream = null, ctx = null, node = null, src = null, worker = null, opening = false, waiting = false;
+    let floor = 0.006, parts = [], lead = [], voiced = 0, silent = 0;
+    const say = (s) => { if (opts.status) opts.status(s); };
+    function brain() {
+      if (worker) return worker;
+      worker = new root.Worker(URL.createObjectURL(new Blob([WORKER], { type: 'text/javascript' })), { type: 'module' });
+      worker.onmessage = (e) => {
+        if (e.data.ready) { say('ready'); return; }
+        waiting = false;
+        if (e.data.failed) { say('failed'); worker.terminate(); worker = null; return; }
+        const rest = match(e.data.text); if (rest !== null) opts.heard(rest);
+      };
+      say('loading'); worker.postMessage({});
+      return worker;
+    }
+    function hear(e) {
+      const data = new Float32Array(e.inputBuffer.getChannelData(0));
+      let sum = 0; for (let i = 0; i < data.length; i++) sum += data[i] * data[i];
+      const level = Math.sqrt(sum / data.length), loud = level > Math.max(0.014, floor * 3), sec = data.length / ctx.sampleRate;
+      if (!parts.length) {
+        if (!loud) { floor = floor * 0.95 + level * 0.05; lead = [data]; return; }
+        parts = lead.concat([data]); lead = []; voiced = sec; silent = 0; return;
+      }
+      parts.push(data);
+      if (loud) { voiced += sec; silent = 0; } else silent += sec;
+      if (silent < 0.6 && parts.length * sec < 4.5) return;   // a pause, or a long noisy stretch
+      const clip = parts, long = voiced; parts = [];
+      if (long < 0.25 || waiting) return;
+      const all = new Float32Array(clip.reduce((n, a) => n + a.length, 0)); let at = 0; clip.forEach((a) => { all.set(a, at); at += a.length; });
+      const audio = resample(all, ctx.sampleRate); waiting = true; brain().postMessage({ audio }, [audio.buffer]);
+    }
+    async function start() {
+      if (stream || opening) { if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {}); return; }
+      opening = true;
+      try {
+        const got = await root.navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+        if (!opts.wanted()) { got.getTracks().forEach((t) => t.stop()); return; }
+        stream = got; const AC = root.AudioContext || root.webkitAudioContext; ctx = new AC(); ctx.resume().catch(() => {});
+        src = ctx.createMediaStreamSource(stream); node = ctx.createScriptProcessor(4096, 1, 1); node.onaudioprocess = hear; src.connect(node); node.connect(ctx.destination);
+        brain();
+      } catch (err) { if (err && err.name === 'NotAllowedError') say('denied'); }
+      finally { opening = false; }
+    }
+    function stop() {
+      if (node) { node.onaudioprocess = null; node.disconnect(); src.disconnect(); }
+      if (stream) stream.getTracks().forEach((t) => t.stop());
+      if (ctx && ctx.state !== 'closed') ctx.close().catch(() => {});
+      stream = ctx = node = src = null; parts = []; lead = [];
+    }
+    return { start, stop, state: () => (ctx ? ctx.state : 'off') };
+  }
+  const api = { create, match };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.GenesisWake = api;
+})(typeof window !== 'undefined' ? window : globalThis);

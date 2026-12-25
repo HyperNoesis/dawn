@@ -221,7 +221,8 @@ div.ga{height:calc(76dvh - 104px);border-radius:20px}html body #sheet#sheet:has(
     const list = el('div', { className: 'ga-list' }); list.style.cssText = 'display:grid;gap:8px;align-content:start';
     const toggle = (name, get, set) => { const b = btn('', () => { set(!get()); paint(); }, 'mode'); const paint = () => { b.textContent = name + ': ' + (get() ? 'on' : 'off'); }; paint(); list.append(b); };
     toggle('Voice calls', callsOn, (on) => { store(CALLS, on ? '1' : '0'); callButton(); });
-    if (Speech) toggle('Hands-free “Rejuvini” (your phone may chime)', wakeOn, (on) => { store(WAKE, on ? '1' : '0'); wake(); });
+    toggle('Answer when I say “Rejuvini”', wakeOn, (on) => { store(WAKE, on ? '1' : '0'); wakeState = ''; wake(); });
+    list.append(el('p', { textContent: wakeState === 'denied' ? 'The microphone is blocked. Allow it in your browser’s site settings.' : wakeState === 'failed' ? 'The listening model did not download. Check your connection and switch it on again.' : wakeState === 'loading' ? 'Getting ready: a one-time download of about 40 MB.' : 'Your phone listens for the name itself, without a chime, while Genesis is on screen.' }));
     if (callsOn()) list.append(btn('Call Rejuvini now', () => { closeOver(); startCall(); }, 'mode'));
     list.append(btn('Past chats', historyView, 'mode'));
     over('Settings', closeOver, list);
@@ -230,7 +231,7 @@ div.ga{height:calc(76dvh - 104px);border-radius:20px}html body #sheet#sheet:has(
     if (store(ASKED)) return;
     const card = el('div', { className: 'ga-list' });
     const pick = (on) => { store(ASKED, '1'); store(CALLS, on ? '1' : '0'); callButton(); card.remove(); };
-    card.append(el('p', { textContent: 'Call Rejuvini by holding its button, and hear it answer. Change this any time under \u22ee.' }), btn('Turn on', () => pick(true), 'mode'), btn('Not now', () => pick(false), 'mode'));
+    card.append(el('p', { textContent: 'Say “Rejuvini” or hold its button, and hear it answer. Change this any time under \u22ee.' }), btn('Turn on', () => pick(true), 'mode'), btn('Not now', () => pick(false), 'mode'));
     thread.prepend(card);
   }
 
@@ -266,27 +267,34 @@ div.ga{height:calc(76dvh - 104px);border-radius:20px}html body #sheet#sheet:has(
   function voiceStyle() {
     if (d.getElementById('gv-style')) return;
     const st = el('style', { id: 'gv-style' });
-    st.textContent = '.gv{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(92px + env(safe-area-inset-bottom,0px));z-index:2147481500;width:min(92vw,320px);display:grid;grid-template-columns:1fr auto 1fr;align-items:center;justify-items:center;gap:4px;pointer-events:none;color:#fff;text-align:center;font:600 13px system-ui,sans-serif}'
-      + '.gv button{-webkit-user-select:none;user-select:none;pointer-events:auto;border:0;cursor:pointer}.gv-chat,.gv-x{min-width:44px;min-height:44px;border-radius:99px;background:#171332;color:#fff;font-weight:650;padding:0 14px;box-shadow:0 4px 18px #0008}'
-      + '.gv-orb{position:relative;width:112px;height:112px;border-radius:50%;background:none;transition:transform .45s cubic-bezier(.3,1.5,.5,1)}.gv-orb i{position:absolute;inset:8px;border-radius:44% 56% 52% 48%;background:conic-gradient(from 0deg,#8F7BFF,#5EEAD4,#F5B86B,#C084FC,#8F7BFF);filter:blur(7px);opacity:.8;mix-blend-mode:screen;animation:gvspin 7s linear infinite}.gv-orb i:nth-child(2){inset:16px;animation-duration:4.5s;animation-direction:reverse}.gv-orb i:nth-child(3){inset:28px;filter:blur(3px);background:radial-gradient(circle at 35% 30%,#fff,#b9a8ff 45%,#4c32b8);animation:none;border-radius:50%}'
-      + '.gv-orb[data-mode=listen]{transform:scale(.72)}.gv-orb[data-mode=speak]{transform:scale(1.18)}.gv-orb[data-mode=speak] i{animation-duration:1.6s;opacity:1}.gv-orb[data-mode=speak] i:nth-child(3){animation:gvbeat .55s ease-in-out infinite alternate}.gv-orb[data-mode=think] i{animation-duration:1.1s}'
-      + '.gv-now,.gv-sub{grid-column:1/-1;max-width:100%;background:#120F26e6;border-radius:12px;padding:4px 10px}.gv-sub{font-weight:450;max-height:3.6em;overflow:hidden}.gv-sub:empty{display:none}'
-      + '@keyframes gvspin{to{transform:rotate(360deg)}}@keyframes gvbeat{to{transform:scale(1.22)}}@media(prefers-reduced-motion:reduce){.gv-orb i{animation:none!important}}';
+    st.textContent = '.gv{position:fixed;left:0;right:0;bottom:0;z-index:2147481500;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;justify-items:center;gap:6px;padding:40px 16px calc(84px + env(safe-area-inset-bottom,0px));pointer-events:none;color:#fff;text-align:center;font:600 14px system-ui,sans-serif;background:linear-gradient(transparent,#0a0820d9 30%,#0a0820f7);animation:gvin .45s cubic-bezier(.2,.9,.3,1)}'
+      + '.gv button{-webkit-user-select:none;user-select:none;pointer-events:auto;border:0;cursor:pointer}.gv-chat,.gv-x{min-width:52px;min-height:52px;border-radius:99px;background:#ffffff14;border:1px solid #ffffff24!important;backdrop-filter:blur(14px);color:#fff;font-weight:650;padding:0 18px}'
+      + '.gv-orb{width:220px;height:220px;max-width:52vw;max-height:52vw;background:none;padding:0;border-radius:50%}.gv-orb canvas{width:100%;height:100%;display:block;background:transparent!important;border:0!important;box-shadow:none!important}.gv button.gv-orb{background:transparent!important;border:0!important;box-shadow:none!important;min-height:0}'
+      + '.gv-now{grid-column:1/-1;grid-row:1;letter-spacing:.02em;opacity:.85}.gv-sub{grid-column:1/-1;max-width:min(92vw,520px);font-weight:450;font-size:17px;line-height:1.45;max-height:4.4em;overflow:hidden}.gv-sub:empty{display:none}'
+      + '.gv-edge{position:fixed;inset:0;z-index:2147481400;pointer-events:none;transition:box-shadow .12s linear}@keyframes gvin{from{opacity:0;transform:translateY(40px)}}@media(prefers-reduced-motion:reduce){.gv{animation:none}}'
+      /* the chat itself */
+      + ':is(.ga,#_) .ga-hello img{animation:gvfloat 5s ease-in-out infinite;filter:drop-shadow(0 0 26px #9d86ffaa)}@keyframes gvfloat{50%{transform:translateY(-6px) scale(1.05)}}'
+      + ':is(.ga,#_) .ga-hello h2{background:linear-gradient(90deg,#fff,#c9b8ff,#ffd9a0);-webkit-background-clip:text;background-clip:text;color:transparent;font-size:30px}'
+      + ':is(.ga,#_) .ga-ideas button{border:1px solid #ffffff1f;background:linear-gradient(160deg,#ffffff12,#ffffff06);border-radius:16px;min-height:48px}'
+      + ':is(.ga,#_) .me{background:linear-gradient(135deg,#6f54e8,#4a35b0);color:#fff;border-radius:20px 20px 6px 20px}'
+      + ':is(.ga,#_) .ai{line-height:1.65;animation:gvin .3s ease}:is(.ga,#_) form{transition:box-shadow .2s}:is(.ga,#_) form:focus-within{box-shadow:0 0 0 1px #b9a8ff88,0 8px 34px #7c63e855;border-radius:24px}';
     d.head.append(st);
   }
   async function startCall() {
     if (busy || call) return;
     await voiceReady; await ready(); if (!root.GenesisVoice) { add('ai', 'Voice did not load. Check your connection.'); return; }
-    if (ear) ear.abort(); root.GenesisVoice.hush();
+    if (ear) ear.abort(); root.GenesisVoice.hush(); if (wakeMic) wakeMic.stop();
     if (d.querySelector('.gv')) return;
     if (dlg && dlg.open) dlg.close();   // closing the chat first: its close handler ends calls
     const orb = el('button', { type: 'button', className: 'gv-orb', onclick: () => { if (call) call.tap(); } }, el('i'), el('i'), el('i')); orb.setAttribute('aria-label', 'Interrupt or talk');
     const now = el('div', { className: 'gv-now' }), sub = el('div', { className: 'gv-sub' }); now.setAttribute('aria-live', 'polite'); now.textContent = 'Connecting';
-    const done = () => { endCall(); dock.remove(); };
+    let orbFx = null;
+    const done = () => { endCall(); dock.remove(); if (orbFx) orbFx.remove(); };
     const dock = el('div', { className: 'gv' }, el('button', { type: 'button', className: 'gv-chat', textContent: 'Chat', onclick: () => { done(); open(); show(); } }), orb, el('button', { type: 'button', className: 'gv-x', textContent: '\u2715', title: 'End call', onclick: done }), now, sub);
-    voiceStyle(); d.body.append(dock);
+    voiceStyle(); d.body.append(dock); if (root.GenesisOrb) orbFx = root.GenesisOrb.make(dock, orb);
     await root.GenesisVoice.start({
       started: (h) => { call = h; },
+      level: (v) => { if (orbFx) orbFx.level(v); },
       state: (t, mode) => { now.textContent = t; orb.dataset.mode = mode; },
       heard: (t) => { sub.textContent = t; }, said: (t) => { sub.textContent = t; },
       turn: (u, a) => { remember('user', u); remember('assistant', a); },
@@ -400,71 +408,26 @@ div.ga{height:calc(76dvh - 104px);border-radius:20px}html body #sheet#sheet:has(
     let wish = ''; try { const j = JSON.parse(root.localStorage.getItem(PENDING) || 'null'); if (j && Date.now() - j.at < 1800000) wish = j.t; root.localStorage.removeItem(PENDING); } catch (_) { /* private mode */ }
     if (wish) { const t = setInterval(() => { if (root.EdUI.S.p) { clearInterval(t); root.EdUI.openTool('agent'); ask(wish); } }, 700); }
   }
-  /* "Rejuvini": once switched on, listens on every screen of the open app (the phone's speech service). */
-  const WAKE = 'genesis.ai.handsfree';
-  /* speech services spell an unusual name many ways: "reju vini", "rejuvenate", "the juvenile"... */
-  const NAME = /(re|ri|ray|le|li|de)?(ju|joo|jo|du|dju)(v|b|w)(i|e|a|ee)+n(i|y|ee|e|ate|ile)?/;
-  const heard = (t) => NAME.test(String(t).toLowerCase().replace(/[^a-z]/g, ''));
-  let wakeEar = null, answering = false, asked = false;
-  const wakeGet = () => { try { return root.localStorage.getItem(WAKE); } catch (_) { return null; } };
-  const wakeSet = (v) => { try { root.localStorage.setItem(WAKE, v); } catch (_) { /* private mode */ } };
-  const wakeOn = () => wakeGet() === '1';   // off unless chosen: many phones chime every time listening starts
-  let blocked = false;
-  const busyMic = () => answering || d.hidden || !!ear || !!d.querySelector('.recording, .gv');
-  /* Say hello, then take the request by voice and send it. */
-  function answer(rest) {
-    if (callsOn() && rest.split(' ').length <= 2) { startCall(); return; }
-    answering = true; open();
-    const done = () => { answering = false; };
-    if (rest.split(' ').length > 2) { done(); ask(rest); return; }
-    let started = false;
-    const listen = () => {
-      if (started) return; started = true;
-      const e = new Speech(); ear = e; e.lang = 'en-NG'; e.interimResults = true; let said = '';
-      e.onresult = (ev) => { said = Array.from(ev.results, (r) => r[0].transcript).join(''); input.value = said; grow(); };
-      e.onend = () => { ear = null; input.placeholder = hint; done(); if (said.trim()) ask(said); };
-      input.placeholder = 'Listening…';
-      try { e.start(); } catch (_) { ear = null; done(); }
-    };
-    const synth = root.speechSynthesis;
-    if (!synth) { listen(); return; }
-    const hi = new root.SpeechSynthesisUtterance('Yes, I am listening.'); hi.onend = listen; hi.onerror = listen;
-    synth.cancel(); synth.speak(hi); root.setTimeout(listen, 2200);
+  /* "Rejuvini": heard on the phone (js/wake-local.js), so no chime, on every screen of the open app. */
+  const WAKE = 'genesis.ai.wake2';
+  const wakeOn = () => store(WAKE) !== '0';
+  const busyMic = () => d.hidden || !!ear || !!d.querySelector('.recording, .gv');
+  let wakeMic = null, wakeState = '';
+  function called(rest) {
+    wakeMic.stop();
+    if (rest.split(' ').length > 2) { open(); ask(rest); } else if (callsOn()) startCall(); else open();
   }
   function wake() {
-    if (!Speech) return;
-    if (!wakeOn() || blocked || busyMic()) { if (wakeEar) wakeEar.abort(); return; }
-    if (wakeEar) return;
-    const w = new Speech(); wakeEar = w; w.lang = 'en-NG'; w.continuous = true; w.interimResults = true; w.maxAlternatives = 5;
-    let timer = 0;
-    w.onresult = (e) => {
-      const r = e.results[e.results.length - 1];
-      const hit = Array.from(r).find((alt) => heard(alt.transcript));
-      if (!hit || timer) return;
-      answering = true;
-      timer = root.setTimeout(() => {   // a short pause so "Rejuvini, make a script" arrives whole
-        const words = String(e.results[e.results.length - 1][0].transcript).trim().split(/\s+/);
-        const i = words.findIndex((_, k) => heard(words.slice(0, k + 1).join(' ')));
-        w.abort(); answer(i < 0 ? '' : words.slice(i + 1).join(' '));
-      }, 500);
-    };
-    w.onerror = (e) => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { blocked = true; offer(); } };
-    w.onend = () => { if (wakeEar === w) wakeEar = null; root.setTimeout(wake, 150); };
-    try { w.start(); } catch (_) { wakeEar = null; }
+    if (!root.GenesisWake || !root.navigator.mediaDevices) return;
+    if (!wakeMic) wakeMic = root.GenesisWake.create({ heard: called, wanted: () => wakeOn() && !busyMic(), status: (x) => { wakeState = x; } });
+    if (!wakeOn() || busyMic()) { if (wakeMic.state() !== 'off') wakeMic.stop(); return; }
+    if (wakeState !== 'denied' && wakeState !== 'failed') wakeMic.start();
   }
-  root.setInterval(wake, 1000);
-  /* one tap to switch it on (browsers need a tap before they may use the microphone) */
-  function offer() {
-    if (asked || !Speech || !wakeOn()) return; asked = true;
-    const box = el('div', {});
-    box.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);top:calc(64px + env(safe-area-inset-top,0px));z-index:2147481000;display:flex;gap:4px;padding:4px;border-radius:99px;background:#120F26;border:1px solid #B9A8FF;white-space:nowrap';
-    const make = (text, fn) => { const x = el('button', { type: 'button', textContent: text, onclick: () => { fn(); box.remove(); } }); x.style.cssText = 'min-height:44px;border:0;border-radius:99px;background:none;color:#fff;font:600 13px system-ui;padding:0 14px'; return x; };
-    box.append(make('🎙 Allow the mic for “Rejuvini”', () => { blocked = false; wake(); }), make('✕', () => wakeSet('0')));
-    d.body.append(box);
-  }
-  wake();   // listen as soon as the app opens
-  d.addEventListener('pointerdown', () => { if (blocked) { blocked = false; wake(); } }, { once: true });
-  d.addEventListener('visibilitychange', () => { if (!d.hidden) wake(); });
+  const wakeScript = el('script', { src: 'js/wake-local.js' }); wakeScript.onload = wake; d.head.append(wakeScript);
+  d.head.append(el('script', { src: 'js/voice-orb.js' }));
+  root.setInterval(wake, 1200);
+  d.addEventListener('pointerdown', () => wake(), { once: true });
+  d.addEventListener('visibilitychange', () => wake());
 
   /* A floating button wherever the bar's orb is not showing: Studio, tool pages, and the Editor before a project is open. */
   const fab = el('button', { type: 'button', className: 'ga-fab', hidden: true, onclick: open }, el('img', { src: LOGO, alt: '' })); fab.setAttribute('aria-label', 'Rejuvini AI');

@@ -8,3 +8,9 @@
 body .hg .hg-copy h2{margin:0;font-size:1.45rem;color:#fff}
 .hg-copy p{margin:2px 0 0;font-size:.82rem;opacity:.85}
 .hg-play{position:absolute;right:14px;bottom:16px;display:flex;align-items:center;gap:6px;min-height:44px;padding:0 18px;border-radius:99px;background:#F5C66B;color:#1a1206;font-weight:800}
+/* Compact but confident: a wide cinematic banner that sits below the creator tools. */
+.hg .hg-cover{aspect-ratio:auto;height:172px;border:1px solid #f5c66b66;box-shadow:0 16px 40px #0007,0 0 0 4px #f5c66b12}
+.hg .hg-cover::after{background:linear-gradient(90deg,#0a0620f2 20%,#0a062099 55%,transparent),linear-gradient(transparent 40%,#0a0620cc)}
+.hg .hg-copy{right:108px;bottom:18px}
+body .hg .hg-copy h2{font-size:1.7rem;letter-spacing:-.02em;text-shadow:0 2px 14px #000}
+.hg .hg-play{box-shadow:0 6px 22px #f5c66b66}

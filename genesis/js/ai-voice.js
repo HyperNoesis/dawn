@@ -55,7 +55,7 @@
       };
     });
     src = ctx.createMediaStreamSource(mic); proc = ctx.createScriptProcessor(4096, 1, 1);
-    proc.onaudioprocess = (e) => { if (!closed && ws.readyState === 1) ws.send(JSON.stringify({ realtimeInput: { audio: { data: b64(pcm16(e.inputBuffer.getChannelData(0), ctx.sampleRate)), mimeType: 'audio/pcm;rate=16000' } } })); };
+    proc.onaudioprocess = (e) => { if (ui.level && !playing.size) { const x = e.inputBuffer.getChannelData(0); let q = 0; for (let i = 0; i < x.length; i += 8) q += x[i] * x[i]; ui.level(Math.sqrt(q / (x.length / 8))); } if (!closed && ws.readyState === 1) ws.send(JSON.stringify({ realtimeInput: { audio: { data: b64(pcm16(e.inputBuffer.getChannelData(0), ctx.sampleRate)), mimeType: 'audio/pcm;rate=16000' } } })); };
     src.connect(proc); proc.connect(ctx.destination);
     ui.state('Listening', 'listen');
     return { stop: close, tap: hush, see: (data) => { if (ws.readyState === 1) ws.send(JSON.stringify({ realtimeInput: { video: { data, mimeType: 'image/jpeg' } } })); } };
@@ -89,11 +89,11 @@
   async function start(ui) {
     ui.state('Connecting', 'think');
     let mic = null, ctx = null, call = null, stopped = false;
-    const free = () => { if (mic) mic.getTracks().forEach((t) => t.stop()); if (ctx && ctx.state !== 'closed') ctx.close(); mic = ctx = null; };
+    const free = () => { if (mic) mic.getTracks().forEach((t) => t.stop()); if (ctx && ctx.state !== 'closed') ctx.close().catch(() => {}); mic = ctx = null; };
     const handle = { stop: () => { stopped = true; if (call) call.stop(); free(); }, tap: () => { if (call) call.tap(); }, see: (data) => { if (call && call.see) call.see(data); } };
     ui.started(handle);
     try {
-      const AC = root.AudioContext || root.webkitAudioContext; ctx = new AC(); ctx.resume();
+      const AC = root.AudioContext || root.webkitAudioContext; ctx = new AC(); ctx.resume().catch(() => {});
       mic = await root.navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
       const sessions = await ui.token();
       for (const s of sessions) { if (stopped) break; try { call = await live(ui, s, mic, ctx); break; } catch (_) { /* try the next model */ } }
