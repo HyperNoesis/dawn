@@ -6,7 +6,7 @@
 
 // Bump on every deploy that touches js/*, css/*, or SHELL_ASSETS — this is
 // what forces an already-installed client to drop stale cached files.
-const SHELL_CACHE = 'genesis-shell-v505-home-covers';
+const SHELL_CACHE = 'genesis-shell-v506-take-covers';
 const RUNTIME_CACHE = 'genesis-runtime-v17';
 
 const SHELL_ASSETS = [

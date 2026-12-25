@@ -41,18 +41,19 @@
     if (!blob || !/^video\//.test(blob.type)) return [];
     const url = URL.createObjectURL(blob), v = document.createElement('video'), out = [];
     try {
-      v.muted = true; v.playsInline = true; v.src = url; await v.play();
+      v.muted = true; v.playsInline = true; v.src = url; await Promise.race([v.play(), new Promise((_, no) => setTimeout(no, 3000))]);   // a damaged file may never start
       for (let i = 0; i < 6; i++) { await new Promise((r) => setTimeout(r, 500)); if (v.videoWidth) out.push(toJpeg(v, v.videoWidth, v.videoHeight)); }
     } catch (_) { /* this file cannot be played here */ } finally { v.pause(); v.removeAttribute('src'); v.load(); URL.revokeObjectURL(url); }
     return out;
   }
+  const limit = (p) => Promise.race([p, new Promise((r) => setTimeout(r, 20000, ''))]);   // one bad file must not hold up the rest
   let queue = Promise.resolve();   // one video decodes at a time, so phones stay responsive
   function takeThumb(id, storage) {
-    const job = queue.then(async () => {
+    const job = queue.then(() => limit((async () => {
       const r = await storage.getRecording(id); if (!r) return '';
       if (r.meta && r.meta.thumb && (r.meta.picked || await score(r.meta.thumb).catch(() => 0) >= BLANK)) return r.meta.thumb;
       const thumb = await best(r.blob); if (thumb) await storage.updateRecordingMeta(id, { thumb }); return thumb;
-    }).catch(() => '');
+    })())).catch(() => '');
     queue = job; return job;
   }
   async function editTake(id, storage, done) {
@@ -87,9 +88,10 @@
   }
   async function auto(p, store) {
     for (const id of mediaIds(p)) {
-      try { const f = await best(await media(id, store)); if (f) return f; } catch (_) { /* try the next file */ }
+      try { const f = await limit(best(await media(id, store))); if (f) return f; } catch (_) { /* try the next file */ }
     }
-    return p.thumb || DEFAULT;
+    const kept = p.thumb && await score(p.thumb).catch(() => 0) >= BLANK;   // an old black thumbnail is not a cover
+    return kept ? p.thumb : DEFAULT;
   }
   function of(p, store) {
     if (p.cover) return Promise.resolve(p.cover);

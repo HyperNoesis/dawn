@@ -154,27 +154,26 @@
 
 
       const recContainer = document.getElementById('recentRecordings');
-      const homeUrls = [];
       recContainer.innerHTML = '<div class="g-skel p-skel"></div><div class="g-skel p-skel"></div><div class="g-skel p-skel"></div>';
       window.VS.storage.listRecordings().then(recs => {
         if (recs.length === 0) { showEmpty(); return; }
         recContainer.innerHTML = '';
         const sorted = recs.slice().sort((a, b) => b.createdAt - a.createdAt).slice(0, 4);
         sorted.forEach(rec => {
-          const url = rec.blob ? URL.createObjectURL(rec.blob) : ''; if (url) homeUrls.push(url);
           const title = rec.meta.title || rec.meta.environment || 'Recording';
           const card = document.createElement('a');
           card.className = 'p-card'; card.href = 'take.html?id=' + encodeURIComponent(rec.id); card.setAttribute('aria-label', 'Play ' + title);
-          card.innerHTML = `<span class="p-thumb" style="pointer-events:none">${url ? `<video src="${url}" muted loop autoplay preload="auto" playsinline></video>` : ''}<span class="p-play">${window.VS.icon('play', 18)}</span></span><span class="p-body"><h3 class="p-title"></h3><span class="p-sub"></span></span>`;
+          card.innerHTML = `<span class="p-thumb" style="pointer-events:none"><span class="p-play">${window.VS.icon('play', 18)}</span></span><span class="p-body"><h3 class="p-title"></h3><span class="p-sub"></span></span><button type="button" class="pc-edit p-cover-edit" aria-label="Change cover">\u270e</button>`;
           card.querySelector('.p-title').textContent = title;
-          /* the cover the person chose, else the best frame of the take */
-          if (window.GenesisCover) window.GenesisCover.takeThumb(rec.id, window.VS.storage).then(u => { u = u || window.GenesisCover.DEFAULT; card.querySelector('.p-thumb').style.background = 'center/cover url("' + u + '")'; const v = card.querySelector('video'); if (v) v.remove(); }).catch(() => {});
-          const hv = card.querySelector('video'); if (hv) hv.addEventListener('loadeddata', () => { hv.play().then(() => setTimeout(() => { hv.pause(); try { hv.currentTime = 0; } catch (e) {} }, 140)).catch(() => {}); }, { once: true });
+          /* never an empty box: the Genesis cover first, then the chosen or best frame of this take */
+          const paint = (u) => { const C = window.GenesisCover; card.querySelector('.p-thumb').style.background = 'center/cover url("' + (u || (C && C.DEFAULT) || 'assets/covers/genesis-studio.jpg') + '")'; };
+          paint();
+          if (window.GenesisCover) window.GenesisCover.takeThumb(rec.id, window.VS.storage).then(paint).catch(() => {});
+          card.querySelector('.p-cover-edit').addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); window.GenesisCover.editTake(rec.id, window.VS.storage, paint); });
           let when = ''; try { when = new Date(rec.createdAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }); } catch (e) {}
           card.querySelector('.p-sub').textContent = (rec.meta.createdAt || when) + ' \u00b7 Play';
           recContainer.appendChild(card);
         });
-        window.addEventListener('beforeunload', () => homeUrls.forEach(u => URL.revokeObjectURL(u)));
       }).catch(() => {
         if (user.guest) { showEmpty(); return; }
         recContainer.className = '';
