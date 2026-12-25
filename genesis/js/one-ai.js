@@ -86,7 +86,7 @@
 
   /* seeing the screen: a picture of what is behind the chat, made on the phone, sent only when asked */
   const SEE = /\b(screen|this page|what am i (looking at|seeing)|can you see|look at (this|my editor|the app)|where (do|can) i (tap|click|find))\b/i;
-  const mineEl = (n) => n.classList && (n.classList.contains('ga') || n.classList.contains('ga-fab') || (n.id === 'sheet' && !!n.querySelector('.ga')));
+  const mineEl = (n) => n.classList && (n.classList.contains('ga') || n.classList.contains('gv') || n.classList.contains('gv-edge') || n.classList.contains('ga-fab') || (n.id === 'sheet' && !!n.querySelector('.ga')));
   const shown = (n) => { const r = n.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < root.innerHeight && root.getComputedStyle(n).visibility !== 'hidden'; };
   function outline() {
     const seen = [];
@@ -278,35 +278,76 @@
   }
 
   function endCall() { if (call) call.stop(); call = null; }
+  /* Editing by voice: what you say in the Editor becomes a card; "apply" (or a tap) makes it, "undo" takes it back. */
+  function voiceEditor(card, say) {
+    let pending = null, lastSaid = '';
+    const clear = () => { pending = null; card.textContent = ''; };
+    const note = (title, lines, acts) => { card.textContent = ''; card.append(el('h3', { textContent: title }), lines.length ? el('ul', null, ...lines.map((t) => el('li', { textContent: t }))) : null || '', acts && acts.length ? el('div', { className: 'gv-acts' }, ...acts) : ''); };
+    const yes = () => {
+      const m = pending; if (!m) return; const A = root.EdAgent, pl = m.plan;
+      if (pl.state === 'ready') A.apply(m);
+      pending = null;
+      if (pl.state === 'done') note('Done. Say “undo” to take it back.', pl.lines || [], [btn('Undo', undo)]);
+      else note('Nothing changed', pl.notes || []);
+    };
+    const undo = () => { const b = d.getElementById('btnUndo'); if (b && !b.disabled) { b.click(); note('Undone', []); } else note('There is nothing to undo', []); pending = null; };
+    function hear(text) {
+      const L = root.EdAgentLogic, A = root.EdAgent; if (!L || !L.voiceCommand || !A) return;
+      const q = String(text || '').trim(); if (!q || q === lastSaid) return; lastSaid = q;
+      const c = L.voiceCommand(q, !!pending);
+      if (c.kind === 'apply') { yes(); return; }
+      if (c.kind === 'skip') { clear(); return; }
+      if (c.kind === 'undo') { undo(); return; }
+      if (c.kind !== 'plan') return;
+      const m = A.planMessage(c.parsed); if (!m.plan) { note(m.text, []); return; }
+      if (m.plan.state === 'ready') { pending = m; note('Say “apply”, or tap', m.plan.lines, [btn('Apply', yes, 'gv-yes'), btn('Not now', clear)]); }
+      else if (m.plan.route) { const v = L.VIEWS[m.plan.route]; note(v.name, [v.line], [btn('Open ' + v.name, () => { say(); const G = root.EdCreate; if (m.plan.route === 'image' && root.EdAIImage) root.EdAIImage.open({ prompt: m.plan.text || '' }); else { G.ST.view = m.plan.route; root.EdUI.openTool('genai'); } }, 'gv-yes'), btn('Not now', clear)]); }
+    }
+    return { hear, turn: (t) => { hear(t); lastSaid = ''; } };
+  }
+
+  const EDIT_VOICE = 'The person is in the video Editor and can edit by voice. When they ask for a change (shape, colour look, brightness, speed, volume, fades, split, trim or cut a part, zoom, transitions, title, captions), a card appears on their screen: say in a few words what it will do and tell them to say apply. When they say apply or undo, just confirm briefly. Never claim an edit is already made before they say apply.\n';
   async function startCall() {
     if (busy || call) return;
     if (ear) ear.abort(); if (wakeMic) wakeMic.stop(); if (wakeEar) wakeEar.abort();
     if (d.querySelector('.gv')) return;
     if (dlg && dlg.open) dlg.close();   // closing the chat first: its close handler ends calls
-    let orbFx = null, idle = 0;
-    const done = () => { root.clearTimeout(idle); endCall(); dock.remove(); if (orbFx) orbFx.remove(); };
-    const type = () => { done(); open(); show(); };
+    const editing = inEditor && !!(root.EdUI && root.EdUI.S.p);
+    let orbFx = null, idle = 0, soon = 0, muted = false;
+    const done = () => { root.clearTimeout(idle); root.clearTimeout(soon); endCall(); dock.remove(); if (orbFx) orbFx.remove(); };
+    const type = () => { done(); if (editing) root.EdUI.openTool('agent'); else { open(); show(); } };
     const orb = el('button', { type: 'button', className: 'gv-orb', onclick: () => { if (call) { root.clearTimeout(idle); call.tap(); } } }); orb.setAttribute('aria-label', 'Rejuvini. Tap to interrupt, or to talk again.');
-    const now = el('div', { className: 'gv-now' }), sub = el('div', { className: 'gv-sub' }); now.setAttribute('aria-live', 'polite'); now.textContent = 'One moment…';
-    const bar = el('div', { className: 'gv-bar' }, btn('Type instead', type, 'gv-x'), btn('End', done, 'gv-x gv-end'));
-    const dock = el('div', { className: 'gv' }, sub, orb, now, bar);
-    d.body.append(dock); if (root.GenesisOrb) orbFx = root.GenesisOrb.make(dock, orb);
+    const now = el('div', { className: 'gv-now', textContent: 'One moment…' }), you = el('div', { className: 'gv-you' }), sub = el('div', { className: 'gv-sub' }), card = el('div', { className: 'gv-card' });
+    now.setAttribute('aria-live', 'polite');
+    const ctl = (name, label, fn, cls) => { const b = el('button', { type: 'button', className: cls || '', onclick: fn }, el('i', null, svg(name)), el('span', { textContent: label })); b.setAttribute('aria-label', label); return b; };
+    const hushMic = ctl('mute', 'Mute', () => { muted = !muted; hushMic.setAttribute('aria-pressed', String(muted)); hushMic.lastChild.textContent = muted ? 'Muted' : 'Mute'; if (call) call.mute(muted); });
+    hushMic.setAttribute('aria-pressed', 'false');
+    const showIt = ctl('screen', 'Show screen', async () => {
+      if (!call) return;
+      try { call.see((await snap()).split(',')[1]); now.textContent = 'Screen sent to Google Gemini'; } catch (_) { now.textContent = 'I could not capture this screen'; }
+    });
+    const bar = el('div', { className: 'gv-bar' }, ctl('keys', 'Type', type), hushMic, showIt, ctl('close', 'End', done, 'gv-end'));
+    const head = el('div', { className: 'gv-head' }, el('b', null, el('img', { src: LOGO, alt: '' }), 'Rejuvini'), now);
+    const dock = el('div', { className: editing ? 'gv gv-dock' : 'gv' }, head, el('div', { className: 'gv-stage' }, orb, el('div', { className: 'gv-words' }, you, sub), card), bar);
+    dock.setAttribute('role', 'dialog'); dock.setAttribute('aria-label', 'Talking with Rejuvini');
+    d.body.append(dock); if (root.GenesisOrb) orbFx = root.GenesisOrb.make(dock, orb, { edge: !editing });
+    const edits = editing ? voiceEditor(card, done) : null;
     await voiceReady; await ready();
     if (!dock.isConnected) return;
     if (!root.GenesisVoice) { now.textContent = 'Voice did not load. Check your connection.'; idle = root.setTimeout(done, 5000); return; }
     root.GenesisVoice.hush();
     await root.GenesisVoice.start({
-      started: (h) => { if (dock.isConnected) call = h; else h.stop(); },
+      started: (h) => { if (dock.isConnected) { call = h; h.mute(muted); } else h.stop(); },
       level: (v) => { if (orbFx) orbFx.level(v); },
       state: (t, mode) => {
         now.textContent = t; orb.dataset.mode = mode; root.clearTimeout(idle);
         if (mode === 'idle') idle = root.setTimeout(done, 8000);   // a resting call screen would stop the name being heard
       },
-      heard: (t) => { sub.textContent = t; }, said: (t) => { sub.textContent = t; },
-      turn: (u, a) => { remember('user', u); remember('assistant', a); },
+      heard: (t) => { you.textContent = t; sub.textContent = ''; if (edits) { root.clearTimeout(soon); soon = root.setTimeout(() => edits.hear(t), 900); } },
+      said: (t) => { sub.textContent = t; },
+      turn: (u, a) => { remember('user', u); remember('assistant', a); root.clearTimeout(soon); if (edits && u) edits.turn(u); },
       end: done,
-      token: () => root.GenesisAI.live('The person is on the ' + (page || 'home') + ' screen. ' + (P() ? 'What you know about this person: ' + P().memory().join('; ').slice(0, 500) : '') + outline() + '\nRecent text chat, for context:\n' + context().slice(-6).map((x) => x.role + ': ' + x.content.slice(0, 300)).join('\n')),
-      reply: async (q, seen) => { remember('user', q); const raw = await complete('', seen), a = P() ? P().split(raw).text : raw; remember('assistant', a); return a; }
+      token: () => root.GenesisAI.live((editing ? EDIT_VOICE : 'The person is on the ' + (page || 'home') + ' screen. ') + (P() ? 'What you know about this person: ' + P().memory().join('; ').slice(0, 400) : '') + outline() + '\nRecent text chat, for context:\n' + context().slice(-6).map((x) => x.role + ': ' + x.content.slice(0, 250)).join('\n'))
     });
   }
 

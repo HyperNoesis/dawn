@@ -63,9 +63,10 @@
 
   async function start(ui) {
     ui.state('Connecting', 'think');
-    let mic = null, ctx = null, call = null, stopped = false, left = [], retries = 0;
+    let mic = null, ctx = null, call = null, stopped = false, left = [], retries = 0, muted = false;
+    const applyMute = () => { if (mic && mic.getAudioTracks) mic.getAudioTracks().forEach((x) => { x.enabled = !muted; }); };
     const free = () => { if (mic) mic.getTracks().forEach((t) => t.stop()); if (ctx && ctx.state !== 'closed') ctx.close().catch(() => {}); mic = ctx = null; };
-    const handle = { stop: () => { stopped = true; if (call) call.stop(); free(); }, tap: () => { if (call) call.tap(); }, see: (data) => { if (call && call.see) call.see(data); } };
+    const handle = { stop: () => { stopped = true; if (call) call.stop(); free(); }, tap: () => { if (call) call.tap(); }, see: (data) => { if (call && call.see) call.see(data); }, mute: (on) => { muted = !!on; applyMute(); } };
     const over = () => { free(); call = null; ui.state('Voice has reached its limit or is busy. Tap Type instead.', 'idle'); };
     /* another live voice model, or nothing: never a weaker stand-in */
     const connect = async () => {
@@ -81,6 +82,7 @@
     try {
       const AC = root.AudioContext || root.webkitAudioContext; ctx = new AC(); ctx.resume().catch(() => {});
       mic = await root.navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+      applyMute();
       if (stopped) { free(); return; }
       left = (await ui.token()).slice();
     } catch (e) {

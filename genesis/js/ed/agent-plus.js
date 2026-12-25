@@ -53,5 +53,18 @@
     if (f && f.clips && used.indexOf(q) < 0) list.unshift(q);
     return list.slice(0, 5);
   };
+  /* what a spoken sentence asks for, in a voice call. `waiting`: a plan is on screen waiting for a yes. */
+  const YES = /^(please )?(yes|yeah|yep|sure|okay|ok|oya)?[ ,]*(apply( it| that| am)?|do it|do am|go ahead|make it happen|yes|yeah|yep)( please| now)?$/i;
+  const NO = /^(no|nope|not now|cancel( it| that)?|leave it|skip( it| that)?|dont|do not)( thanks| please)?$/i;
+  L.voiceCommand = function (said, waiting) {
+    const q = String(said || '').toLowerCase().replace(/['\u2019]/g, '').replace(/[.!?,]+/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!q) return { kind: 'none' };
+    if (waiting && YES.test(q)) return { kind: 'apply' };
+    if (waiting && NO.test(q)) return { kind: 'skip' };
+    if (/^(what|why|how|who|when|where|is|are|does|did|tell me about)\b/.test(q)) return { kind: 'none' };
+    const parsed = L.parse(String(said).replace(/[.!?]+\s*$/, ''));
+    if (parsed.intent === 'undo') return { kind: 'undo' };
+    return parsed.steps.length || parsed.route ? { kind: 'plan', parsed } : { kind: 'none' };
+  };
   L.HELP += ' I can also do a one-tap "edit it for me", and add a title (say "add a title saying My day").';
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -188,9 +188,23 @@ html body #sheet#sheet:has(:is(.ga,#_)){height:82dvh!important;max-height:82dvh!
 .gv-edge{position:fixed;inset:0;z-index:2147481600;pointer-events:none}
 @media(max-height:560px){.gv button.gv-orb{width:30dvh!important;height:30dvh!important}.gv-sub{font-size:16px}.gv .gv-bar button i{width:46px;height:46px}}
 
+/* in the Editor the call sits at the bottom, so you watch your video change while you talk */
+.gv.gv-dock{top:auto;max-height:58dvh;left:0;right:0;margin:0 auto;max-width:640px;justify-content:flex-end;gap:10px;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));border-radius:24px 24px 0 0;border-top:1px solid #3b6cff66;background:#070b16f7;box-shadow:0 -16px 48px #000a}
+.gv-dock .gv-head{flex-direction:row;justify-content:space-between;width:100%}
+.gv-dock .gv-stage{flex:0 1 auto;gap:8px;overflow:auto}
+.gv.gv-dock button.gv-orb{width:80px!important;height:80px!important}
+.gv-dock .gv-you{font-size:13px}.gv-dock .gv-sub{font-size:15px;max-height:2.9em}
+.gv-dock .gv-card{max-height:26dvh;flex:0 0 auto}
+.gv.gv-dock .gv-bar button i{width:46px;height:46px}
+
 /* ---------- floating button ---------- */
 .ga-fab[hidden]{display:none}
 .ga-fab{position:fixed;right:14px;bottom:calc(88px + env(safe-area-inset-bottom,0px));z-index:40;width:56px;height:56px;padding:0;border-radius:50%;border:2px solid #fff;background:#0a1650;box-shadow:0 8px 24px #0b174bb3;cursor:pointer;overflow:hidden}
 .ga-fab img{width:100%;height:100%;display:block;pointer-events:none}
 
 @media(prefers-reduced-motion:reduce){:is(.ga,#_) *,.gv,.gv *{animation:none!important;transition:none!important}}
+
+/* inside the Editor's sheet the sheet already has the name, so the chat keeps only the mode and its tools */
+div.ga .ga-top{padding-top:2px;padding-bottom:2px;padding-left:12px}
+div.ga .ga-title>img,div.ga .ga-name>b{display:none}
+:is(div.ga,#_) button.mode{min-height:44px;font-size:13px}
