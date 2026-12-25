@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
   const d = root.document, S = 260;
-  const TONE = { listen: ['#53f0d8', '#4f7dff', '#2a1a8c', 0.86], think: ['#b7a2ff', '#6a4cf0', '#1d0f66', 0.92], speak: ['#ffc48a', '#c566ff', '#3b1280', 1.06], idle: ['#a996ff', '#5b3fd6', '#160b52', 0.9] };
+  const TONE = { listen: ['#8fe6ff', '#3b6cff', '#0b1a66', 0.86], think: ['#b3c5ff', '#4a5cf0', '#0e1458', 0.92], speak: ['#ffd998', '#4e7bff', '#172a7a', 1.06], idle: ['#9db5ff', '#2f55d4', '#0a1650', 0.9] };
   function make(host, orb, opts) {
     const o = opts || {};
     let glow = null; if (o.edge !== false) { glow = d.createElement('div'); glow.className = 'gv-edge'; d.body.append(glow); }

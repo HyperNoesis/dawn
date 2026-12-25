@@ -111,7 +111,7 @@ global.GenesisAI = { check: async () => ({ ready: true, reason: '' }), hasConsen
     const src = require('fs').readFileSync(require('path').join(__dirname, '../js/ed/s55-agent.js'), 'utf8');
     assert(!/ag-fab|id: 'btnAgent'|#studio \.top/.test(src), 'nothing is added to the top bar');
     const css = require('fs').readFileSync(require('path').join(__dirname, '../css/s55-agent.css'), 'utf8'); assert(!/\.ag-fab|\.hx-ask/.test(css), 'the glowing button and the Home card styles are gone');
-    assert(/rejuvini-logo\.svg/.test(src) && !/genesis-q-(blue|navy)/.test(src), 'the Rejuvini logo is used');
+    assert(/rejuvini-(logo|mark)\.svg/.test(src) && !/genesis-q-(blue|navy)/.test(src), 'the Rejuvini logo is used');
     const chip = /\.ag-chip\{[^}]*width:(\d+)px;height:(\d+)px/.exec(css); assert(chip && +chip[1] <= 26 && +chip[2] <= 26, 'badge is small');
   });
   await t('each change in a plan has a tick, and Apply only does the ticked ones', async () => {

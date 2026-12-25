@@ -6,7 +6,7 @@
   const U = root.EdUI, L = root.EdAgentLogic, C = root.EdCaptions, G = root.EdCreate;
   if (!U || !U.PANELS || !L || !G) return;
   const S = U.S, M = U.M, h = U.h, toast = U.toast, PENDING = 'genesis.agent.pending.v1';
-  const LOGO = 'assets/rejuvini-logo.svg';
+  const LOGO = 'assets/rejuvini-mark.svg';
   const ST = { msgs: [], draft: '', thinking: false };
   /* the small white badge with the dark-blue Genesis mark */
   const logo = (px, cls) => h('span', { class: 'ag-chip' + (cls ? ' ' + cls : ''), style: 'width:' + px + 'px;height:' + px + 'px', 'aria-hidden': 'true' }, h('img', { class: 'ag-logo', src: LOGO, alt: '', width: Math.round(px * 0.62), height: Math.round(px * 0.62), draggable: 'false' }));
@@ -89,7 +89,7 @@
     body.classList.add('ag'); const A = G.ST.ai;
     if (!A || Date.now() - G.ST.aiAt > 30000) { G.ST.aiAt = Date.now(); G.aiState().then(redraw, redraw); }
     const ready = !!(A && A.ready);
-    body.append(h('header', { class: 'ag-head' }, logo(34), h('div', null, h('b', null, 'Rejuvini AI'), h('span', null, ready ? 'Ready. Most things run on your device.' : 'Works on your device. Claude is off for now.'))));
+    body.append(h('header', { class: 'ag-head' }, logo(34), h('div', null, h('b', null, 'Rejuvini AI'), h('span', null, ready ? 'Ready. Most things run on your device.' : 'Works on your device.'))));
     const ideas = L.suggest(L.facts(S.p, { selected: !!(U.selClip && U.selClip()) }), { used: ST.msgs.filter((x) => x.role === 'user').map((x) => x.text) });
     const list = h('div', { class: 'ag-list', role: 'log', 'aria-live': 'polite' });
     if (!ST.msgs.length) {

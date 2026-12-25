@@ -87,13 +87,13 @@
     page.append(group('Microphone beep',
       el('div', { className: 'gh-explain' }, el('p', { textContent: WHY }), el('p', { className: 'gh-small', textContent: SMALL }), quietControl(h))));
 
-    const seg = el('div', { className: 'gh-seg' }); seg.setAttribute('role', 'radiogroup'); seg.setAttribute('aria-label', 'Answer style');
+    const seg = el('div', { className: 'gh-seg' }); seg.setAttribute('role', 'radiogroup'); seg.setAttribute('aria-label', 'Mode');
     h.levels.forEach(([id, title]) => {
       const b = el('button', { type: 'button', onclick: () => { h.setLevel(id); paint(); } }, el('b', { textContent: title }));
       b.setAttribute('role', 'radio'); b.dataset.level = id; seg.append(b);
     });
     const paint = () => seg.querySelectorAll('button').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.level === h.level())));
-    paint(); page.append(group('How Rejuvini answers', seg));
+    paint(); page.append(group('Mode', seg));
 
     const P = h.powers, chats = [go('history', 'Past chats', 'Search and reopen them', h.history)];
     if (P) {
