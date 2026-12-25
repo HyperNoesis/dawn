@@ -42,7 +42,7 @@
       if (behind(c) && !this._front) v.cutout = null; /* base pass keeps the background */
       if (!layer.call(this, v, t, L)) return false;
       const b = this.boxes[c.id];
-      if (c.luma && (c.luma.dark > 0 || c.luma.bright > 0)) { const img = L.x.getImageData(0, 0, this.w, this.h); lumaKey(img.data, c.luma); L.x.putImageData(img, 0, 0); }
+      if (c.luma && (c.luma.dark > 0 || c.luma.bright > 0)) { try { const img = L.x.getImageData(0, 0, this.w, this.h); lumaKey(img.data, c.luma); L.x.putImageData(img, 0, 0); } catch (_) { /* locked picture: draw it without the key */ } }
       if (c.tmask && b) textMask(L.x, c.tmask, b);
       this._deco(L, behind(c) && !this._front ? {} : c);
       return true;

@@ -109,7 +109,8 @@
     let e = this.pool.get(c.id); if (e && e.aid !== c.assetId) { this._drop(c.id, e); e = null; } /* replaced media */ if (e) { e.used = performance.now(); return e; }
     const a = this.assets[c.assetId]; if (!a || !a.url) return null; this._evict();
     const el = document.createElement(c.type === 'audio' ? 'audio' : 'video'); el.preload = 'auto'; el.playsInline = true;
-    el.src = (this.useProxy !== false && a.purl) || a.url;
+    const src = (this.useProxy !== false && a.purl) || a.url; if (/^https?:/i.test(src)) el.crossOrigin = 'anonymous';
+    el.src = src;
     e = { el, node: null, gain: null, video: c.type !== 'audio', used: performance.now(), shown: false, aid: c.assetId }; this.pool.set(c.id, e); this._wire(e); return e;
   };
   /* Proxy media: preview plays the light copy (a.purl); export switches it off and always reads the original. */
@@ -208,7 +209,7 @@
       if (!this.playing) return;
       this.t = this._tb + (performance.now() - this._t0) / 1000;
       if (this.t >= this.dur) { this.t = this.dur; this._frame(Math.max(0, this.dur - 0.001), false); this.pause(); this.onTick && this.onTick(this.t, true); this.onEnd && this.onEnd(); return; }
-      const now = performance.now(); if (!this.maxFps || now - (this._drawn || 0) >= 1000 / this.maxFps - 4) { this._drawn = now; this._frame(this.t, true); } this.onTick && this.onTick(this.t, false); this.raf = requestAnimationFrame(loop);
+      const now = performance.now(); if (!this.maxFps || now - (this._drawn || 0) >= 1000 / this.maxFps - 4) { this._drawn = now; try { this._frame(this.t, true); } catch (err) { if (!this._warned) { this._warned = true; console.warn('Frame skipped', err); } } } this.onTick && this.onTick(this.t, false); this.raf = requestAnimationFrame(loop);
     };
     loop();
   };

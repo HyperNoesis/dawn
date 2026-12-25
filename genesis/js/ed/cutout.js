@@ -22,7 +22,7 @@
     }
     return data;
   }
-  function applyKey(x, w, h, ck) { const im = x.getImageData(0, 0, w, h); keyPixels(im.data, ck); x.putImageData(im, 0, 0); }
+  function applyKey(x, w, h, ck) { let im; try { im = x.getImageData(0, 0, w, h); } catch (_) { return; } keyPixels(im.data, ck); x.putImageData(im, 0, 0); }
 
   /* ---------------- matte store ---------------- */
   const mem = new Map(), loading = new Map(); let onLoad = null;

@@ -115,7 +115,7 @@
     const cv = x.canvas, w = cv.width, h = cv.height; k = clamp(k, 0, 1); if (k <= 0) return 'none';
     const out = gradeGL(cv, lut, k);
     if (out) { x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.filter = 'none'; x.globalCompositeOperation = 'copy'; x.drawImage(out, 0, 0); x.restore(); return 'gpu'; }
-    const im = x.getImageData(0, 0, w, h); applyCPU(im.data, lut, k); x.putImageData(im, 0, 0); return 'cpu';
+    try { const im = x.getImageData(0, 0, w, h); applyCPU(im.data, lut, k); x.putImageData(im, 0, 0); } catch (_) { return 'skipped'; } return 'cpu';
   }
 
 
@@ -175,7 +175,7 @@
       gl.uniform1i(g.shp.img, 0); gl.uniform2f(g.shp.px, 1 / w, 1 / h); gl.uniform1f(g.shp.k, k); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.filter = 'none'; x.globalCompositeOperation = 'copy'; x.drawImage(g.cv, 0, 0); x.restore(); return;
     }
-    const im = x.getImageData(0, 0, w, h); sharpenPixels(im.data, w, h, k); x.putImageData(im, 0, 0);
+    try { const im = x.getImageData(0, 0, w, h); sharpenPixels(im.data, w, h, k); x.putImageData(im, 0, 0); } catch (_) { /* locked picture: leave it unsharpened */ }
   }
   root.EdGpu = { toneLut, sharpenPixels, sharpenContext, parseCube, pack, unpack, LOOKS, builtin, identity, applyCPU, applyToContext, gradeGL, available, keyToContext };
   if (typeof module !== 'undefined') module.exports = root.EdGpu;
