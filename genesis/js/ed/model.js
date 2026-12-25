@@ -198,7 +198,7 @@
   const isVisual = (c) => c.type === 'video' || c.type === 'image' || c.type === 'compound' || c.type === 'gap';
   const findClip = (p, id) => { for (const tr of p.tracks) { const c = tr.clips.find((x) => x.id === id); if (c) return { c, tr }; } return null; };
   const contentEnd = (p) => { let d = 0; p.tracks.forEach((tr) => tr.clips.forEach((c) => { d = Math.max(d, c.start + c.dur); })); return d; };
-  const OUTRO_S = 2.4;   /* the optional Genesis end card, only when the person turned it on */
+  const OUTRO_S = 2.4;   /* the Genesis end card; the editor switches it on, the person can switch it off */
   const duration = (p) => { const d = contentEnd(p); return d > 0 && p.outro && p.outro.on ? d + OUTRO_S : d; };
   const mainTrack = (p) => { let m = p.tracks.find((t) => t.kind === 'main'); if (!m) { m = { id: uid('t'), kind: 'main', clips: [] }; p.tracks.unshift(m); } return m; };
   /* free = main-track magnet off (F066): gaps stay, only overlaps are pushed right */
