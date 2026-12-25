@@ -96,8 +96,10 @@ div.ga{height:calc(76dvh - 104px);border-radius:20px}html body #sheet#sheet:has(
   /* past chats live on this phone only */
   const readChats = () => { try { const j = JSON.parse(store(CHATS) || '[]'); return Array.isArray(j) ? j : []; } catch (_) { return []; } };
   let chat = { id: Date.now(), msgs: [] };
-  const save = () => { if (!chat.msgs.length) return; chat.u = Date.now(); chat.msgs = chat.msgs.slice(-60); store(CHATS, JSON.stringify([chat, ...readChats().filter((c) => c.id !== chat.id)].slice(0, 30))); };
-  const remember = (role, content) => { if (content) { chat.msgs.push({ role, content: String(content).slice(0, 4000) }); save(); if (role === 'assistant' && P()) P().sync(); } };
+  const save = () => { if (!chat.msgs.length) return; chat.u = Date.now(); chat.msgs = chat.msgs.slice(-60); let all = [chat, ...readChats().filter((c) => c.id !== chat.id)].slice(0, 30);
+    while (all.length > 1 && JSON.stringify(all).length > 1500000) all.pop();   // long messages: old chats make room
+    store(CHATS, JSON.stringify(all)); };
+  const remember = (role, content) => { if (content) { chat.msgs.push({ role, content: String(content).slice(0, 100000) }); save(); if (role === 'assistant' && P()) P().sync(); } };
 
   let target = null, busy = false, dlg = null, photo = '', call = null, box = null;
   d.addEventListener('focusin', (e) => { const t = e.target; if (t.matches && !t.closest('.ga') && t.matches('textarea,input:not([type]),input[type=text]') && !t.readOnly) target = t; });
@@ -109,7 +111,7 @@ div.ga{height:calc(76dvh - 104px);border-radius:20px}html body #sheet#sheet:has(
   const dock = el('div', { className: 'gh-dock' }, jump);
   thread.addEventListener('scroll', () => { jump.hidden = thread.scrollHeight - thread.scrollTop - thread.clientHeight < 160; }, { passive: true });
   const hint = inEditor ? 'Ask or edit' : 'Message';
-  const input = el('textarea', { rows: 1, maxLength: 4000, placeholder: hint });
+  const input = el('textarea', { rows: 1, maxLength: 100000, placeholder: hint });
   input.setAttribute('aria-label', 'Message Rejuvini AI');
   const grow = () => { input.style.height = 'auto'; input.style.height = Math.min(130, input.scrollHeight) + 'px'; };
   input.oninput = grow;
@@ -270,12 +272,12 @@ div.ga{height:calc(76dvh - 104px);border-radius:20px}html body #sheet#sheet:has(
   /* what the model is sent: the recent turns, newest kept, within the size limit */
   function context() {
     const out = []; let n = 0;
-    for (let i = chat.msgs.length - 1; i >= 0 && out.length < 14; i--) { n += chat.msgs[i].content.length; if (n > 13000 && out.length) break; out.unshift(chat.msgs[i]); }
+    for (let i = chat.msgs.length - 1; i >= 0 && out.length < 40; i--) { n += chat.msgs[i].content.length; if (n > 180000 && out.length) break; out.unshift(chat.msgs[i]); }
     while (out.length > 1 && out[0].role !== 'user') out.shift();
     return out;
   }
-  const LEVELS = [['fast', 'Quick', 'Snappy answers for simple things'], ['balanced', 'Balanced', 'Best for everyday chat and writing'], ['deep', 'Deep', 'Thinks harder. Limited each day']];
-  const level = () => { const m = store(MODE); return m === 'fast' || m === 'deep' ? m : 'balanced'; };
+  const LEVELS = [['fast', 'Quick', 'Snappy answers for simple things'], ['balanced', 'Balanced', 'Best for everyday chat and writing'], ['deep', 'Deep', 'Thinks harder. Limited each day'], ['research', 'Research', 'Searches Google and shows sources'], ['agent', 'Agent', 'Works through big tasks and code. Can take minutes']];
+  const level = () => { const m = store(MODE); return LEVELS.some((l) => l[0] === m) ? m : 'balanced'; };
   const levelName = () => LEVELS.find((l) => l[0] === level())[1];
   let stepped = false;
   function setLevel(v) { store(MODE, v); d.querySelectorAll('.ga-top .mode').forEach((m) => { m.textContent = levelName() + ' ▾'; m.setAttribute('aria-label', 'Thinking level: ' + levelName() + '. Tap to change.'); }); }
@@ -292,7 +294,14 @@ div.ga{height:calc(76dvh - 104px);border-radius:20px}html body #sheet#sheet:has(
     const r = await root.GenesisAI.complete({ task: 'app-assist', system: SYSTEM + (P() ? P().RULES : ''), messages, image: image || undefined, prefer: level() });
     /* say so when the deepest model could not take it, rather than passing another answer off as Deep */
     stepped = level() === 'deep' && !!r.model && !/3\.8-flash/.test(r.model);
+    found = { sources: r.sources || [], searches: r.searches || [] };
     return r.text;
+  }
+  let found = { sources: [], searches: [] };
+  function cite(m) {
+    const link = (url, text) => /^https:\/\//.test(url) ? el('a', { href: url, target: '_blank', rel: 'noopener noreferrer', textContent: text }) : null;
+    const all = found.sources.map((x) => link(x.uri, x.title || 'Source')).concat(found.searches.map((q) => link('https://www.google.com/search?q=' + encodeURIComponent(q), 'Search: ' + q))).filter(Boolean);
+    if (all.length) m.append(el('div', { className: 'ga-sources' }, ...all));
   }
   /* what the reply asked to do: pointing and saving happen at once (both easy to dismiss); anything that changes your setup waits for a tap */
   function perform(m, a) {
@@ -410,7 +419,7 @@ div.ga{height:calc(76dvh - 104px);border-radius:20px}html body #sheet#sheet:has(
     if (!image && SEE.test(q)) { try { image = (await snap()).split(',')[1]; } catch (_) { /* answer from the screen list */ } } send.disabled = true; input.value = ''; grow(); closeOver(); clearHello();
     const mine = add('me', q); if (image) mine.prepend(el('img', { src: 'data:image/jpeg;base64,' + image, alt: 'Your photo' })); dropPhoto();
     remember('user', q);
-    const m = add('ai', ''); m.append(el('span', { className: 'dots' }, el('i'), el('i'), el('i'))); scroll();
+    const m = add('ai', ''); m.append(el('span', { className: 'dots' }, el('i'), el('i'), el('i'))); if (level() === 'agent' && !image) m.append(el('small', { className: 'ga-note', textContent: 'The agent is working. Keep this screen open.' })); scroll();
     try {
       if (!image && !inEditor && /\b(edit (my|this|the) video|cut (my|the)|add captions|make it vertical|remove (the )?ums)\b/i.test(q)) {
         m.textContent = 'I do that in the Editor.';
@@ -419,10 +428,10 @@ div.ga{height:calc(76dvh - 104px);border-radius:20px}html body #sheet#sheet:has(
       } else if (!image && (await editorTry(q, m))) {
         remember('assistant', m.firstChild && m.firstChild.textContent);
       } else {
-        let field = target && target.isConnected && target.value && /\b(this|rewrite|fix|shorten|translate)\b/i.test(q) ? '\n\nText:\n' + target.value.slice(0, 2000) : '';
+        let field = target && target.isConnected && target.value && /\b(this|rewrite|fix|shorten|translate)\b/i.test(q) ? '\n\nText:\n' + target.value.slice(0, 15000) : '';
         if (tips) field = '\nThis picture is my camera before recording. The phone measured: ' + tips.notes.join(' ') + ' Give me at most three short fixes for light, framing, eye line and background.';
         const raw = await complete(field, image), got = P() ? P().split(raw) : { text: raw, action: null }, text = got.text;
-        remember('assistant', text); m.textContent = ''; m.append(rich(text)); perform(m, got.action); replyActions(m, text);
+        remember('assistant', text); m.textContent = ''; m.append(rich(text)); perform(m, got.action); cite(m); replyActions(m, text);
         if (stepped) m.append(el('small', { className: 'ga-note', textContent: 'Deep is busy or used up for now, so Balanced answered.' }));
         thread.scrollTop = m.offsetTop - thread.offsetTop - 60;
       }

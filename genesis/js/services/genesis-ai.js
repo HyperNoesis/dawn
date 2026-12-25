@@ -50,8 +50,20 @@
       try { j = await r.json(); } catch (_) { /* not json */ }
     } catch (e) { throw new AIError(o.signal && o.signal.aborted ? 'cancelled' : 'offline', o.signal && o.signal.aborted ? 'Cancelled.' : 'Could not reach AI. Check your connection.'); }
     finally { clearTimeout(timer); }
-    if (!r.ok || !j || !j.ok) throw new AIError((j && j.code) || 'failed', (j && j.error) || 'AI did not answer. Try again.', { status: r.status });
-    return { text: j.text, json: j.json, usage: j.usage, remainingToday: j.remainingToday, model: j.model, truncated: !!j.truncated };
+    const good = () => { if (!r.ok || !j || !j.ok) throw new AIError((j && j.code) || 'failed', (j && j.error) || 'AI did not answer. Try again.', { status: r.status }); };
+    good();
+    const left = j.remainingToday;
+    /* agent jobs run in the background: ask every few seconds, for up to eight minutes */
+    for (let n = 0; j.pending; n++) {
+      if (n >= 96) throw new AIError('failed', 'That is taking too long. Try a smaller task.');
+      await new Promise((ok) => setTimeout(ok, 5000));
+      const job = j.pending;
+      try { r = await f(base + '/api/ai/agent', { method: 'POST', signal: AbortSignal.timeout(30000), headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (await token()) }, body: JSON.stringify({ job }) }); j = await r.json(); }
+      catch (_) { j = { pending: job }; continue; }   // a dropped signal is not a failed job
+      good();
+    }
+    j.remainingToday = left;
+    return { sources: j.sources, searches: j.searches, text: j.text, json: j.json, usage: j.usage, remainingToday: j.remainingToday, model: j.model, truncated: !!j.truncated };
   }
   /* One-use tokens for a live voice call. */
   async function live(context) {

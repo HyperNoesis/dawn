@@ -91,3 +91,7 @@ dialog.ga[open]{position:fixed;top:var(--vt,0px);bottom:auto;margin:0 auto;heigh
 :is(.ga,#_) button.ga-level b{font-size:16px}:is(.ga,#_) button.ga-level small{font-size:13px;color:var(--mut)}
 :is(.ga,#_) button.ga-level[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
 :is(.ga,#_) .ga-note{display:block;color:var(--mut);font-size:12.5px}
+
+.gh-seg{grid-template-columns:repeat(3,1fr)}
+:is(.ga,#_) .ga-sources{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+:is(.ga,#_) .ga-sources a{max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;padding:6px 12px;border:1px solid var(--line);border-radius:99px;color:var(--gold);font-size:12.5px;text-decoration:none}
