@@ -276,10 +276,13 @@ div.ga{height:calc(76dvh - 104px);border-radius:20px}html body #sheet#sheet:has(
     while (out.length > 1 && out[0].role !== 'user') out.shift();
     return out;
   }
-  const LEVELS = [['fast', 'Quick', 'Snappy answers for simple things'], ['balanced', 'Balanced', 'Best for everyday chat and writing'], ['deep', 'Deep', 'Thinks harder. Limited each day'], ['research', 'Research', 'Searches Google and shows sources'], ['agent', 'Agent', 'Works through big tasks and code. Can take minutes']];
+  const LEVELS = [['fast', 'Quick', 'Snappy answers for simple things'], ['balanced', 'Balanced', 'Best for everyday chat and writing'], ['deep', 'Deep', 'Thinks harder. Limited each day'], ['agent', 'Agent', 'Works through big tasks and code. Can take minutes']];
   const level = () => { const m = store(MODE); return LEVELS.some((l) => l[0] === m) ? m : 'balanced'; };
   const levelName = () => LEVELS.find((l) => l[0] === level())[1];
   let stepped = false;
+  /* a greeting or a quick question never goes to the slow agent */
+  const SMALL = /^\s*(hi|hello|hey|yo|good (morning|afternoon|evening)|how (are|far)|thanks|thank you|ok(ay)?|what can you do|who are you)\b/i;
+  const levelFor = (q) => (level() === 'agent' && q.length < 80 && SMALL.test(q) ? 'balanced' : level());
   function setLevel(v) { store(MODE, v); d.querySelectorAll('.ga-top .mode').forEach((m) => { m.textContent = levelName() + ' ▾'; m.setAttribute('aria-label', 'Thinking level: ' + levelName() + '. Tap to change.'); }); }
   function levelView() {
     if (busy) return;
@@ -291,7 +294,7 @@ div.ga{height:calc(76dvh - 104px);border-radius:20px}html body #sheet#sheet:has(
     const messages = context().map((x) => ({ role: x.role, content: x.content }));
     const known = P() ? P().memory() : [];
     messages[messages.length - 1].content += (extra || '') + outline() + (known.length ? '\nWhat you know about this person: <data>' + known.join('; ').slice(0, 1200) + '</data>' : '');
-    const r = await root.GenesisAI.complete({ task: 'app-assist', system: SYSTEM + (P() ? P().RULES : ''), messages, image: image || undefined, prefer: level() });
+    const r = await root.GenesisAI.complete({ task: 'app-assist', system: SYSTEM + (P() ? P().RULES : ''), messages, image: image || undefined, prefer: levelFor(chat.msgs.length ? chat.msgs[chat.msgs.length - 1].content : '') });
     /* say so when the deepest model could not take it, rather than passing another answer off as Deep */
     stepped = level() === 'deep' && !!r.model && !/3\.8-flash/.test(r.model);
     found = { sources: r.sources || [], searches: r.searches || [] };
@@ -419,7 +422,7 @@ div.ga{height:calc(76dvh - 104px);border-radius:20px}html body #sheet#sheet:has(
     if (!image && SEE.test(q)) { try { image = (await snap()).split(',')[1]; } catch (_) { /* answer from the screen list */ } } send.disabled = true; input.value = ''; grow(); closeOver(); clearHello();
     const mine = add('me', q); if (image) mine.prepend(el('img', { src: 'data:image/jpeg;base64,' + image, alt: 'Your photo' })); dropPhoto();
     remember('user', q);
-    const m = add('ai', ''); m.append(el('span', { className: 'dots' }, el('i'), el('i'), el('i'))); if (level() === 'agent' && !image) m.append(el('small', { className: 'ga-note', textContent: 'The agent is working. Keep this screen open.' })); scroll();
+    const m = add('ai', ''); m.append(el('span', { className: 'dots' }, el('i'), el('i'), el('i'))); if (levelFor(q) === 'agent' && !image) m.append(el('small', { className: 'ga-note', textContent: 'The agent is working. Keep this screen open.' })); scroll();
     try {
       if (!image && !inEditor && /\b(edit (my|this|the) video|cut (my|the)|add captions|make it vertical|remove (the )?ums)\b/i.test(q)) {
         m.textContent = 'I do that in the Editor.';
