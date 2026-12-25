@@ -291,8 +291,17 @@
   P._blurBg = function (c) {
     if (this.transparent) return;
     const s = this._src(c); if (!s) return; const sw = s.videoWidth || s.naturalWidth, sh = s.videoHeight || s.naturalHeight; if (!sw) return;
-    const k = Math.max(this.w / sw, this.h / sh) * 1.2, x = this.x; x.save(); const amt = this.p.bg.blur == null ? 22 : this.p.bg.blur; /* F159: 0 to 60 */ x.filter = 'blur(' + (amt * this._u()).toFixed(2) + 'px) brightness(.55)';
-    x.drawImage(s, (this.w - sw * k) / 2, (this.h - sh * k) / 2, sw * k, sh * k); x.restore();
+    const k = Math.max(this.w / sw, this.h / sh) * 1.2, x = this.x, amt = this.p.bg.blur == null ? 22 : this.p.bg.blur; /* F159: 0 to 60 */
+    /* Blurring the full frame every time was most of the cost of playback, so blur a tiny copy and stretch it. */
+    const small = Math.max(1, amt * this._u() / 4), bw = Math.max(2, Math.round(this.w / small)), bh = Math.max(2, Math.round(this.h / small));
+    const B = this._bg || (this._bg = document.createElement('canvas')); if (B.width !== bw || B.height !== bh) { B.width = bw; B.height = bh; }
+    /* Preview only: a soft backdrop can lag a few frames behind. Exports (monitor muted) redraw it every frame. */
+    const live = this.playing && !(this.mon && this.mon.gain.value === 0), now = performance.now(), key = c.id + ':' + amt + ':' + bw + 'x' + bh;
+    if (live && this._bgKey === key && now - this._bgAt < 150) { x.save(); x.drawImage(B, 0, 0, this.w, this.h); x.fillStyle = 'rgba(0,0,0,.45)'; x.fillRect(0, 0, this.w, this.h); x.restore(); return; }
+    this._bgKey = key; this._bgAt = now;
+    const b = B.getContext('2d'); b.filter = amt > 0 ? 'blur(' + (amt * this._u() * bw / this.w).toFixed(2) + 'px)' : 'none';
+    b.drawImage(s, (this.w - sw * k) / 2 * bw / this.w, (this.h - sh * k) / 2 * bh / this.h, sw * k * bw / this.w, sh * k * bh / this.h);
+    x.save(); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'medium'; x.drawImage(B, 0, 0, this.w, this.h); x.fillStyle = 'rgba(0,0,0,.45)'; x.fillRect(0, 0, this.w, this.h); x.restore();
   };
   /* chroma key / cutout: work on a (possibly downscaled) copy of the frame so the original element stays untouched */
   P._prep = function (c, lt, s, sw, sh) {
