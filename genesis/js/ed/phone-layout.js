@@ -102,6 +102,7 @@
     });
   }
 
+  frame(); keyButton(); /* the fixed parts of the screen are arranged before anything is shown */
   U.hooks.afterTools.push(() => { frame(); arrange(); corners(); });
   U.hooks.afterTimeline.push(() => { keyButton(); frame(); timelineStart(); });
   phone.addEventListener('change', () => { if (S.p) { U.renderTools(); U.renderTimeline(); } });

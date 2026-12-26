@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="css/editor-pro.css">
 <link rel="stylesheet" href="css/editor-layout.css">
 <script src="js/audio-safe.js"></script>
+<script>if(/[?&](project|rec)=/.test(location.search))document.documentElement.classList.add('ed-opening')</script>
 <script>(function(){try{var d=document.documentElement,s={};try{s=JSON.parse(localStorage.getItem('genesis.appearance.v1')||'{}')}catch(e){}
 /* Workspaces default to charcoal so footage reads true; an explicit user choice wins. */
 var o=(s.screens||{})['editor-pro'],k=o?(o==='system'?matchMedia('(prefers-color-scheme: dark)').matches:o==='dark'):true;

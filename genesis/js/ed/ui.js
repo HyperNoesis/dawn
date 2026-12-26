@@ -656,7 +656,7 @@
     try {
       if (S.eng) { S.eng.pause(); S.eng.pool.forEach((e) => { try { e.el.removeAttribute('src'); } catch (_) { /* ignore */ } }); if (S.eng.ac) { try { S.eng.ac.close(); } catch (_) { /* ignore */ } } }
       root.EdEdit.exitAll(p); S.p = p; if (!p.outro) p.outro = { on: localStorage.getItem('genesis.editor.ending') !== '0', style: 'gold', name: '' }; /* "Add default ending" */ S.sel = null; S.multi = null; S.tool = null; S.hist = new M.History(); S.blobs = {}; S.pps = 70; S.headOff = 0;
-      $('#home').hidden = true; $('#studio').hidden = false; S.eng = new Engine($('#cv')); S.eng.onMatte = () => S.eng.refresh(); let missing = 0, unavailableLegacyMusic = 0; const missingIds = [];
+      $('#home').hidden = true; $('#studio').classList.add('opening'); $('#studio').hidden = false; S.eng = new Engine($('#cv')); S.eng.onMatte = () => S.eng.refresh(); let missing = 0, unavailableLegacyMusic = 0; const missingIds = [];
       for (const id of Object.keys(p.assets)) {
         const a = p.assets[id], rec = await Store.getMedia(id);
         if (!rec && a.audius && a.audius.providerId) { unavailableLegacyMusic++; continue; }
@@ -672,7 +672,7 @@
       if (missing) { toast(missing + ' media file(s) are missing from this device'); relinkDialog(p, missingIds); }
       if (unavailableLegacyMusic) toast(unavailableLegacyMusic + ' old Audius music reference(s) are not local audio files. Add replacement tracks from the ccMixter library.');
       if (fresh) openTool('media');
-    } finally { done(); }
+    } finally { $('#studio').classList.remove('opening'); done(); }
   }
   async function closeProject() {
     if (root.EdProTools) root.EdProTools.stopShuttle();
@@ -740,7 +740,7 @@
     const hush = () => { if (S.eng && root.document.hidden) S.eng.silence(); };
     root.document.addEventListener('visibilitychange', hush); root.addEventListener('pagehide', () => { if (S.eng) S.eng.silence(); });
     renderHome();
-    try { const q = new URLSearchParams(location.search), rid = q.get('rec'), pid = q.get('project'); if (rid || pid) history.replaceState(null, '', location.pathname); if (rid) openFromRecording(rid,pid); else if (pid) openById(pid); } catch (_) { /* ignore */ }
+    try { const q = new URLSearchParams(location.search), rid = q.get('rec'), pid = q.get('project'); if (rid || pid) history.replaceState(null, '', location.pathname); const shown = () => root.document.documentElement.classList.remove('ed-opening'), go = rid ? openFromRecording(rid, pid) : pid ? openById(pid) : null; if (go) go.finally(shown); else shown(); } catch (_) { /* ignore */ }
   }
 
   /* F037 drag and drop files from the desktop: into the open project, or onto the home screen as a new project */

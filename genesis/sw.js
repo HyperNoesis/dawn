@@ -6,7 +6,7 @@
 
 // Bump on every deploy that touches js/*, css/*, or SHELL_ASSETS — this is
 // what forces an already-installed client to drop stale cached files.
-const SHELL_CACHE = 'genesis-shell-v533-quiet-panels';
+const SHELL_CACHE = 'genesis-shell-v534-no-flash';
 const RUNTIME_CACHE = 'genesis-runtime-v17';
 
 const SHELL_ASSETS = [
@@ -84,7 +84,7 @@ const SHELL_ASSETS = [
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(SHELL_CACHE)
-      .then((cache) => cache.addAll([...new Set(SHELL_ASSETS)])) // addAll rejects the whole list on one repeat, which silently disables offline
+      .then((cache) => cache.addAll([...new Set(SHELL_ASSETS)].map((u) => new Request(u, { cache: 'reload' })))) // addAll rejects the whole list on one repeat, which silently disables offline
       .then(() => self.skipWaiting())
       .catch((err) => { console.error('Genesis SW: shell precache failed; install aborted', err); throw err; })
   );

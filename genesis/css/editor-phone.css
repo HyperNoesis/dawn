@@ -77,3 +77,6 @@
   html body #studio#studio #sheet .sh-body .chip.on *,html body #studio#studio #sheet .sh-body .chip[aria-pressed="true"] *{color:inherit}
   html body #studio#studio #sheet .sh-body input[type=search]{border:0;background:var(--wb-2);padding-left:40px}
 }
+
+/* nothing half-built is ever shown: the editor appears once, already arranged */
+#studio.opening,html.ed-opening #home{visibility:hidden}
