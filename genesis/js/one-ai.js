@@ -647,14 +647,4 @@
   const d = root.document, NO = 'genesis.install.no';
   d.addEventListener('contextmenu', (e) => { if (!e.target.closest('input,textarea,[contenteditable],.ai,.me')) e.preventDefault(); });
   d.addEventListener('dragstart', (e) => { if (e.target.tagName === 'IMG' || e.target.tagName === 'A') e.preventDefault(); });
-  root.addEventListener('beforeinstallprompt', (e) => {
-    let no = null; try { no = root.localStorage.getItem(NO); } catch (_) { /* private mode */ }
-    if (no || d.querySelector('.app-install') || /editor|studio|call/.test(root.location.pathname)) return;   // never over someone's work
-    e.preventDefault();
-    const bar = d.createElement('div'); bar.className = 'app-install';
-    bar.innerHTML = '<img src="assets/icons/g-192.png" alt="" width="40" height="40" style="border-radius:10px"><span><b>Install Genesis</b><small>Full screen, no address bar</small></span><button type="button" class="no">Not now</button><button type="button" class="yes">Install</button>';
-    bar.querySelector('.yes').onclick = () => { bar.remove(); e.prompt(); };
-    bar.querySelector('.no').onclick = () => { bar.remove(); try { root.localStorage.setItem(NO, '1'); } catch (_) { /* private mode */ } };
-    d.body.append(bar);
-  });
 })(window);
