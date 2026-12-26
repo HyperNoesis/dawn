@@ -3,7 +3,12 @@
 (function (root) {
   'use strict';
   const NAME = /(re|ri|ray|ra|ree|le|li|de)?(ju|joo|jo|ja|du|dju)(v|b|w)(i|e|a|ee)+n(igh|ai|ay|ate|ile|ie|ee|i|y|e)?/;
-  const squash = (t) => String(t).toLowerCase().replace(/[^a-z]/g, '');
+  const squash = (t) => String(t).toLowerCase().replace(/9/g, 'nine').replace(/[^a-z]/g, '');
+  /* The name is said "ri-JOO-vee-nye", so engines often write the end as nine, night or nile. */
+  const SOUNDS = /(r[aei]{1,2}(j|g|dg)[eouiw]{1,3}(v|f|b)[aeiouy]{0,3}n)|((ju|joo|jew)(v|b)[a-z]{0,3}(nigh|nine|nile|nai|ny))|(rejoice(v|b)[iey])/;
+  let learned = [];   // what this phone writes when its owner says the name
+  const learn = (list) => { learned = (list || []).map(squash).filter((x) => x.length >= 4); };
+  const mine = (w) => learned.some((x) => w === x || (x.length >= 7 && Math.abs(w.length - x.length) <= 1 && distance(w, x) <= 1));
   /* Speech engines do not know the name, so near misses count too: up to two letters off "rejuvini" across one to three words. */
   const TARGETS = ['rejuvini', 'rejuveni', 'rejovini', 'regivini', 'rejuvani'];
   function distance(a, b) {
@@ -20,8 +25,9 @@
   function match(text) {
     const words = String(text || '').trim().split(/\s+/);
     for (let end = 0; end < words.length; end++) {
-      let hit = NAME.test(squash(words.slice(0, end + 1).join('')));
-      for (let from = Math.max(0, end - 2); !hit && from <= end; from++) hit = near(squash(words.slice(from, end + 1).join('')));
+      const sofar = squash(words.slice(0, end + 1).join(''));
+      let hit = NAME.test(sofar) || SOUNDS.test(sofar);
+      for (let from = Math.max(0, end - 3); !hit && from <= end; from++) { const w = squash(words.slice(from, end + 1).join('')); hit = (end - from < 3 && near(w)) || mine(w); }
       if (hit) return words.slice(end + 1).join(' ').replace(/^[^a-z0-9]+/i, '');
     }
     return null;
@@ -127,6 +133,6 @@
     }
     return { start, stop, state: () => (ctx ? ctx.state : 'off') };
   }
-  const api = { create, match, download };
+  const api = { create, match, download, learn, squash };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.GenesisWake = api;
 })(typeof window !== 'undefined' ? window : globalThis);

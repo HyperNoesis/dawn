@@ -165,7 +165,7 @@
     if (!chat.msgs.length) {
       const h = new Date().getHours();
       const cards = IDEAS.map(([ic, label, q]) => el('button', { type: 'button', onclick: () => ask(q) }, svg(ic), el('span', { textContent: label })));
-      thread.append(el('div', { className: 'ga-hello' }, sphere(), el('p', { textContent: h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening' }), el('h2', { textContent: 'What are we making?' })), el('div', { className: 'ga-ideas' }, ...cards));
+      thread.append(el('div', { className: 'ga-hello' }, sphere(), el('p', { textContent: h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening' }), el('h2', { textContent: 'What are we making?' }), btn('Teach me how you say my name', teach, 'mode')), el('div', { className: 'ga-ideas' }, ...cards));
       offerQuiet(); return;
     }
     chat.msgs.forEach((x) => { const m = add(x.role === 'user' ? 'me' : 'ai', x.content); if (x.role === 'assistant') replyActions(m, x.content); });
@@ -173,7 +173,7 @@
   }
   function newChat() { if (busy) return; endCall(); closeOver(); chat = { id: Date.now(), msgs: [] }; dropPhoto(); show(); }
 
-  const closeOver = () => d.querySelectorAll('.ga-over').forEach((x) => x.remove());
+  const closeOver = () => { teaching = false; d.querySelectorAll('.ga-over').forEach((x) => x.remove()); };
   const over = (title, back, ...body) => { closeOver(); const o = el('div', { className: 'ga-over' }, el('div', { className: 'ga-top' }, el('div', { className: 'ga-title' }, el('b', { textContent: title })), icon('close', 'Back to chat', back)), ...body); box.append(o); return o; };
   function historyView() {
     if (busy) return;
@@ -445,7 +445,7 @@
     busy = false; send.disabled = false; stop.hidden = true; editLast();
   }
 
-  function leave() { if (ear) ear.abort(); endCall(); closeOver(); if (root.GenesisVoice) root.GenesisVoice.hush(); }
+  function leave() { teaching = false; if (ear) ear.abort(); endCall(); closeOver(); if (root.GenesisVoice) root.GenesisVoice.hush(); }
   function fitSheet() {
     const v = root.visualViewport; if (!dlg || !dlg.open) return;
     dlg.style.setProperty('--vh', (v ? v.height : root.innerHeight) + 'px'); dlg.style.setProperty('--vt', (v ? v.offsetTop : 0) + 'px');
@@ -506,7 +506,10 @@
     };
   })();
   const wakeOn = () => store(WAKE) !== '0', silentOn = () => store(SILENT) === '1';
-  const busyMic = () => d.hidden || !!ear || !!d.querySelector('.recording, .gv');
+  let teaching = false;
+  const NAMES = 'genesis.ai.names';
+  const names = () => { try { return JSON.parse(store(NAMES) || '[]'); } catch (_) { return []; } };
+  const busyMic = () => d.hidden || teaching || !!ear || !!d.querySelector('.recording, .gv');
   let wakeMic = null, wakeEar = null, wakeState = '';
   function called(rest) {
     if (wakeMic) wakeMic.stop(); if (wakeEar) wakeEar.abort();
@@ -523,6 +526,37 @@
     backup = root.GenesisWake.download((s) => { if (s === 'ready') store(BACKUP, '1'); });
   };
   let backup = null;
+  /* Say the name a few times; whatever the phone writes down is remembered as the name. Shows the reason when it hears nothing. */
+  function teach() {
+    if (busy || call || teaching) return;
+    const status = el('p', { textContent: 'Tap the button, then say “Rejuvini” your way.' }), heard = el('p', {});
+    let takes = 0, rec = null;
+    const finish = () => { teaching = false; if (rec) rec.abort(); closeOver(); };
+    const go = btn('Say it now', () => {
+      if (!Speech) { status.textContent = 'This browser cannot turn speech into text. Open Genesis in Chrome.'; return; }
+      if (wakeEar) wakeEar.abort(); if (wakeMic) wakeMic.stop();
+      rec = new Speech(); rec.lang = 'en-NG'; rec.maxAlternatives = 5; go.disabled = true; status.textContent = 'Listening…';
+      let got = false, why = '';
+      rec.onresult = (e) => {
+        const all = Array.from(e.results[0], (x) => x.transcript.trim()).filter(Boolean);
+        const keep = all.filter((t) => t.split(/\s+/).length <= 4 && root.GenesisWake.squash(t).length >= 5 && root.GenesisWake.squash(t).length <= 20);
+        if (!keep.length) return;
+        got = true; takes++;
+        const list = Array.from(new Set(names().concat(keep))).slice(-40);
+        store(NAMES, JSON.stringify(list)); root.GenesisWake.learn(list);
+        heard.textContent = 'Your phone heard: ' + all[0];
+      };
+      rec.onerror = (e) => { why = e.error; };
+      rec.onend = () => {
+        go.disabled = false;
+        if (got) status.textContent = takes < 5 ? 'Got it. ' + (5 - takes) + ' more.' : 'Done. I know your voice now.';
+        else status.textContent = why === 'not-allowed' ? 'The microphone is blocked. Allow it in your browser’s site settings.' : why === 'network' ? 'The speech service could not be reached. Check your internet.' : 'I heard nothing. Hold the phone closer and try again.';
+      };
+      root.setTimeout(() => { try { rec.start(); } catch (_) { go.disabled = false; status.textContent = 'The microphone is busy. Try again.'; } }, 400);
+    }, 'mode');
+    teaching = true;
+    over('Teach Rejuvini your voice', finish, el('div', { className: 'ga-list' }, status, heard, go, btn('Forget what you learned', () => { store(NAMES, '[]'); root.GenesisWake.learn([]); takes = 0; heard.textContent = ''; status.textContent = 'Forgotten.'; }, 'mode')));
+  }
   function cloudWake() {
     if (!Speech || wakeEar) return;
     const w = new Speech(); wakeEar = w; w.lang = 'en-NG'; w.continuous = true; w.interimResults = true; w.maxAlternatives = 5;
@@ -551,7 +585,7 @@
     if (!wakeMic) wakeMic = root.GenesisWake.create({ heard: called, wanted: () => wakeOn() && (silentOn() || ((!Speech || offline()) && store(BACKUP) === '1')) && !busyMic(), status: (x) => { wakeState = x; } });
     wakeMic.start();
   }
-  const wakeScript = el('script', { src: 'js/wake-local.js' }); wakeScript.onload = () => { quiet.resume(); wake(); }; d.head.append(wakeScript);
+  const wakeScript = el('script', { src: 'js/wake-local.js' }); wakeScript.onload = () => { root.GenesisWake.learn(names()); quiet.resume(); wake(); if (root.location.hash === '#teach') { open(); teach(); } }; d.head.append(wakeScript);
   const orbScript = el('script', { src: 'js/voice-orb.js' }); d.head.append(orbScript);
   root.setInterval(wake, 1200);
   /* a "no" from before the person allowed the microphone must not stick: every tap checks again */

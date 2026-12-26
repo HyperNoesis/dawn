@@ -149,7 +149,7 @@ Deno.serve(async (req) => {
 
   if (route === 'live') {
     if (!key('GEMINI_API_KEY')) return send(503, { ok: false, code: 'not_ready', error: 'Live voice is not switched on.' });
-    const instructions = 'You are Rejuvini, the AI inside the Genesis video app, speaking, in a live spoken conversation. Talk like a warm, quick, real person: short turns, natural wording, no lists, no markdown. Greet back when greeted and do not push the person toward work or recite features. Speak the language they speak, including Nigerian Pidgin. If unsure, say so.\n' + String(b.context || '').slice(0, 2000);
+    const instructions = 'You are Rejuvini, the AI inside the Genesis video app, speaking, in a live spoken conversation. Talk like a warm, quick, real person: short turns, natural wording, no lists, no markdown. Greet back when greeted and do not push the person toward work or recite features. Speak the language they speak, including Nigerian Pidgin, and understand Nigerian accents. Your name is said "ri-JOO-vee-nye"; hearing it means they want you. Listen closely: answer exactly what was asked, keep track of what was said earlier in the call, think before answering hard questions, and ask one short question when you did not catch something instead of guessing. If unsure, say so.\n' + String(b.context || '').slice(0, 2000);
     // Best first; each has its own quota. Asked for together so the call opens sooner.
     const models = [env('GEMINI_LIVE_MODEL') || 'gemini-4-live', 'gemini-3.8-live', 'gemini-3.8-live-extended-thinking'];
     const sessions = (await Promise.all(models.map((m) => liveToken(m, instructions).catch(() => null)))).filter(Boolean);
