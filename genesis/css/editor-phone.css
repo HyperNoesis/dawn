@@ -124,7 +124,7 @@
   html[data-surface] body #studio#studio.studio{--tlh:clamp(236px,31dvh,280px)}
 }
 @media (max-width:640px){
-  html body #studio#studio #stage .cmp-btn{display:none!important}
+  html body:not(.ph-graded) #studio#studio #stage .cmp-btn{display:none!important}
   html body #studio#studio #tl #tlScroll,html body #studio#studio #tl #tlInner,html body #studio#studio #tl .tl-lane{background:#141414!important;background-image:none!important;border-color:transparent}
 }
 /* ending, cover, full-screen media picker, search, and no lag notices */

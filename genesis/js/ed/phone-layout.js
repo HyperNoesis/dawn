@@ -9,7 +9,7 @@
   /* the order of the row, by label; anything not listed keeps its place after these */
   const HOME = ['Edit', 'Audio', 'Text', 'Captions', 'Overlay', 'Effects', 'Filters', 'Adjust', 'Ratio', 'Stickers', 'Media'];
   const CLIP = ['Back', 'Split', 'Volume', 'Animation', 'Effects', 'Delete', 'Edit', 'Style', 'Speed', 'Duplicate', 'Cutout', 'Filters', 'Adjust', 'Effects', 'Duplicate', 'Replace', 'Crop & mask', 'Reverse', 'Freeze', 'Rejuvini AI'];
-  const MOVED = ['#topStrip button', '#stage .view-btn', '#stage .loop-pill', '#stage .cmp-btn', '.trans .tr button'];
+  const MOVED = ['#topStrip button', '#stage .view-btn', '#stage .loop-pill', '.trans .tr button'];
 
   /* short names under the moved buttons */
   const SHORT = [[/version|history/i, 'History'], [/save project|share/i, 'Save as'], [/command/i, 'Search'], [/mix/i, 'Mix'], [/view/i, 'View'], [/loop/i, 'Loop'], [/compare|original/i, 'Compare'], [/timeline tools/i, 'Tracks'], [/magnet/i, 'Magnet'], [/marker/i, 'Marker'], [/fit/i, 'Fit'], [/snap/i, 'Snap'], [/zoom.*out/i, 'Zoom out'], [/zoom.*in/i, 'Zoom in']];
@@ -95,6 +95,8 @@
   function keyState() {
     const b = $('#btnKey'); if (!b) return;
     const f = S.p && S.sel && M.findClip(S.p, S.sel), on = !!(f && f.c.type !== 'audio');
+    /* hold "Original" to compare: offered once the chosen clip has colour changes */
+    document.body.classList.toggle('ph-graded', !!(on && (Object.keys(f.c.adj || {}).length || (f.c.filter && f.c.filter !== 'none'))));
     b.classList.toggle('ph-on', on); if (!on) return;
     const has = M.hasKfAt(f.c, Math.min(Math.max(S.eng.t - f.c.start, 0), f.c.dur));
     b.querySelector('i').textContent = has ? '\u2212' : '+';
