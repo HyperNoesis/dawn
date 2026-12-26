@@ -1,0 +1,75 @@
+/* Phone editor screen, arranged the way people already know it: a clean top, one row of controls under the picture,
+   Mute and Cover at the start of the timeline, and one swipeable tool row with the everyday tools first.
+   Nothing is removed: the extra buttons move to the end of the tool row. */
+(function (root) {
+  'use strict';
+  const U = root.EdUI;
+  if (!U || !U.hooks) return;
+  const $ = U.$, h = U.h, S = U.S, M = U.M, phone = root.matchMedia('(max-width:640px)');
+  /* the order of the row, by label; anything not listed keeps its place after these */
+  const HOME = ['Edit', 'Audio', 'Text', 'Captions', 'Overlay', 'Effects', 'Filters', 'Adjust', 'Ratio', 'Stickers', 'Media', 'Rejuvini AI'];
+  const CLIP = ['Back', 'Split', 'Speed', 'Volume', 'Animation', 'Delete', 'Edit', 'Style', 'Cutout', 'Filters', 'Adjust', 'Effects', 'Duplicate', 'Replace', 'Crop & mask', 'Reverse', 'Freeze', 'Rejuvini AI'];
+  const MOVED = ['#topStrip button', '#stage .view-btn', '#stage .loop-pill', '.trans .tr button'];
+
+  /* short names under the moved buttons */
+  const SHORT = [[/version|history/i, 'History'], [/save project|share/i, 'Save as'], [/command/i, 'Search'], [/mix/i, 'Mix'], [/view/i, 'View'], [/loop/i, 'Loop'], [/timeline tools/i, 'Tracks'], [/magnet/i, 'Magnet'], [/marker/i, 'Marker'], [/fit/i, 'Fit'], [/snap/i, 'Snap'], [/zoom.*out/i, 'Zoom out'], [/zoom.*in/i, 'Zoom in']];
+  const short = (n) => (SHORT.find((x) => x[0].test(n)) || [0, n])[1];
+  /* the chosen clip, or else the one under the playhead on the main track */
+  function current() {
+    const f = S.sel && M.findClip(S.p, S.sel); if (f) return f.c;
+    const main = M.mainTrack(S.p), t = S.eng.t;
+    return main && (main.clips.find((c) => t >= c.start && t < c.start + c.dur) || main.clips[0]);
+  }
+  function keyframe() {
+    const c = S.p && current(); if (!c || c.type === 'audio') { U.toast('Add a clip first'); return; }
+    U.edit(() => { M.toggleKf(c, Math.min(Math.max(S.eng.t - c.start, 0), c.dur)); });
+    U.toast(M.hasKf(c) ? 'Keyframe set. Move the playhead and change the clip' : 'Keyframe removed');
+  }
+
+  let watching = null;
+  function arrange() {
+    const bar = $('#tools'); if (!bar || !phone.matches || !S.p) return;
+    if (watching) watching.disconnect();
+    const label = (b) => b.textContent.trim(), picked = !!(S.sel || (S.multi && S.multi.length));
+    bar.querySelectorAll('.tool-group,.ph-moved,.ph-edit').forEach((n) => n.remove());
+    if (!picked) {
+      bar.prepend(h('button', { type: 'button', class: 'tool ph-edit', onclick: () => { const c = current(); if (c) U.selectClip(c.id); else U.openTool('media'); } }, U.I('scissors', 22), h('span', null, 'Edit')));
+      MOVED.forEach((q) => document.querySelectorAll(q).forEach((src) => {
+        if (src.hidden) return;
+        const name = (src.getAttribute('aria-label') || src.title || src.textContent).trim().replace(/ (on|off)$/i, '');
+        const icon = src.querySelector('svg'), b = h('button', { type: 'button', class: 'tool ph-moved' + (src.classList.contains('on') ? ' on' : ''), 'aria-label': short(name), title: name, onclick: (e) => { e.stopPropagation(); src.click(); setTimeout(arrange, 0); } });
+        b.append(icon ? icon.cloneNode(true) : U.I('layers', 22), h('span', null, short(name)));
+        bar.append(b);
+      }));
+    }
+    const order = picked ? CLIP : HOME, tools = Array.from(bar.querySelectorAll(':scope > .tool'));
+    const rank = (b) => { const i = order.indexOf(label(b)); return i < 0 ? order.length : i; };
+    tools.map((b, i) => [b, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).forEach(([b]) => bar.append(b));
+    watching = watching || new MutationObserver(() => arrange());
+    watching.observe(bar, { childList: true });
+  }
+
+  function timelineStart() {
+    const inner = $('#tlInner'), lane = inner && inner.querySelector('.tl-lane.k-main'); if (!lane || !phone.matches) return;
+    const main = M.mainTrack(S.p); if (!main || !main.clips.length) return;
+    const stop = (e) => e.stopPropagation();
+    const chip = (icon, text, fn) => h('button', { type: 'button', onpointerdown: stop, onclick: (e) => { e.stopPropagation(); fn(); } }, U.I(icon, 18), h('span', null, text));
+    lane.append(h('div', { class: 'ph-start', style: 'left:' + (S.vw / 2 - 128) + 'px' },
+      chip(main.muted ? 'mute' : 'volume', main.muted ? 'Unmute' : 'Mute', () => { U.edit(() => { main.muted = !main.muted; }); U.toast(main.muted ? 'Clip sound off' : 'Clip sound on'); }),
+      chip('image', 'Cover', () => {
+        const cv = $('#cv'), small = document.createElement('canvas'), k = 360 / Math.max(cv.width, cv.height);
+        small.width = Math.round(cv.width * k); small.height = Math.round(cv.height * k); small.getContext('2d').drawImage(cv, 0, 0, small.width, small.height);
+        U.edit(() => { S.p.cover = small.toDataURL('image/jpeg', 0.82); }); U.toast('This frame is now your cover');
+      })));
+  }
+
+  function keyButton() {
+    const undo = $('#btnUndo'); if (!undo || $('#btnKey')) return;
+    const b = h('button', { type: 'button', id: 'btnKey', class: 'ibtn', 'aria-label': 'Add keyframe', title: 'Keyframe', onclick: keyframe }, U.I('diamond', 20), h('i', { 'aria-hidden': 'true' }, '+'));
+    undo.parentNode.insertBefore(b, undo);
+  }
+
+  U.hooks.afterTools.push(arrange);
+  U.hooks.afterTimeline.push(() => { keyButton(); timelineStart(); });
+  phone.addEventListener('change', () => { if (S.p) { U.renderTools(); U.renderTimeline(); } });
+})(window);
