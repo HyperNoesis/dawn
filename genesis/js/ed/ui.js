@@ -515,7 +515,14 @@
 
   /* ---------- transport + stage ---------- */
   const clock = (t) => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
-  function updTime() { $('#tcur').textContent = clock(S.eng.t); $('#ttot').textContent = clock(S.eng.dur); }
+  function updTime() { $('#tcur').textContent = clock(S.eng.t); $('#ttot').textContent = clock(S.eng.dur); endHint(); }
+  /* on the ending, say what a tap does (only on screen, never in the exported video) */
+  function endHint() {
+    const wrap = $('#cvWrap'); let b = wrap.querySelector('.end-hint');
+    const end = S.p ? M.contentEnd(S.p) : 0, show = !!(S.p && S.p.outro && S.p.outro.on && end > 0 && !S.eng.playing && S.eng.t >= end - 0.001);
+    if (show && !b) { b = h('button', { type: 'button', class: 'end-hint', onpointerdown: (e) => e.stopPropagation(), onclick: (e) => { e.stopPropagation(); endingEditor(); } }, 'Tap to edit text'); wrap.append(b); }
+    if (b) b.hidden = !show;
+  }
   function updPlay() { $('#btnPlay').innerHTML = ic(S.eng.playing ? 'pause' : 'play', 24); }
   function onTick(t, done) { updTime(); setScroll(t); if (done) updPlay(); else panelTick(); }
   function panelTick() { if (S.refresh) S.refresh(); }

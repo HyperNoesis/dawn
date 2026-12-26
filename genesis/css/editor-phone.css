@@ -193,3 +193,8 @@ html body #studio#studio .clip .kfm{width:13px;height:13px;margin-left:-6.5px;bo
 @keyframes kf-pop{from{scale:2.2}}
 /* the video is the main thing: the timeline keeps only the height its rows need */
 @media (max-width:640px){html[data-surface][data-surface] body:not(.sheet-open) #studio#studio#studio.studio{--tlh:clamp(180px,23dvh,192px)!important}}
+/* the add button is always a dark plus on white, in every theme: a blank square tells nobody anything */
+html body #studio#studio#studio #btnAdd.tl-add{width:40px;height:40px;background:#fff;color:#111}
+html body #studio#studio#studio #btnAdd.tl-add svg{stroke:#111;color:#111;opacity:1;width:24px;height:24px}
+#studio .cvwrap .end-hint{position:absolute;left:50%;top:68%;transform:translateX(-50%);z-index:7;min-height:44px;padding:0 16px;border:0;border-radius:99px;background:none;color:#a9a9ad;font:500 13px/1 system-ui,sans-serif;white-space:nowrap;cursor:pointer}
+#studio .cvwrap .end-hint[hidden]{display:none}
