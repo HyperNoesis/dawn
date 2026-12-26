@@ -19,4 +19,5 @@
 <script>(function(){var K='genesis.appearance.v1',s={};try{s=JSON.parse(localStorage.getItem(K)||'{}')}catch(e){}s.screens=s.screens||{};
 [['home','Home'],['studio','Studio'],['editor-pro','Editor'],['image','Create'],['library','Library'],['me','Me']].forEach(function(p){var l=document.createElement('label'),n=document.createElement('span'),x=document.createElement('select');n.textContent=p[1];
 [['','Default'],['system','Auto'],['light','Light'],['dark','Dark']].forEach(function(o){x.add(new Option(o[1],o[0]))});x.value=s.screens[p[0]]||'';
-x.onchange=function(){if(x.value)s.screens[p[0]]=x.value;else delete s.screens[p[0]];try{localStorage.setItem(K,JSON.stringify(s))}catch(e){}location.reload()};l.append(n,x);document.getElementById('rows').append(l)})})();</script></body></html>
+x.onchange=function(){if(x.value)s.screens[p[0]]=x.value;else delete s.screens[p[0]];try{localStorage.setItem(K,JSON.stringify(s))}catch(e){}location.reload()};l.append(n,x);document.getElementById('rows').append(l)})})();</script><script src="js/one-ai.js" defer></script>
+</body></html>

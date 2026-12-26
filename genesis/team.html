@@ -47,4 +47,5 @@
   const code = new URLSearchParams(location.search).get('join');
   if (code) { const r = await sb.rpc('join_team', { code }); history.replaceState(null, '', 'team.html'); await draw(); if (r.error) say(r.error.message); } else await draw();
 })().catch((e) => { document.getElementById('msg').textContent = e.message; });
-</script></body></html>
+</script><script src="js/one-ai.js" defer></script>
+</body></html>

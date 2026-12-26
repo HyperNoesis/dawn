@@ -21,7 +21,7 @@
   async function ready() {
     const vs = () => root.VS || {};
     if (!vs().config) await load('js/config.js');
-    if (!vs().auth) { await load('js/supabase-loader.js'); await load('js/auth.js'); }
+    if (!vs().auth) { if (!root.supabase && vs().config && vs().config.supabaseUrl) await load('vendor/supabase/supabase.js'); if (!vs().SupabaseAuthProvider) await load('js/providers/auth-provider.js'); await load('js/auth.js'); }
     if (!root.GenesisAI) await load('js/services/genesis-ai.js');
   }
   const voiceReady = root.GenesisVoice ? Promise.resolve() : load('js/ai-voice.js').catch(() => {});
@@ -636,7 +636,8 @@
   const place = () => {
     if (!fab.isConnected) { d.body.append(fab); restore(); }
     const has = Array.from(d.querySelectorAll('[data-open-ai]')).some((n) => n.getClientRects().length);
-    fab.hidden = has || !!(inEditor && root.EdUI && root.EdUI.S.p);
+    const home = d.getElementById('home');
+    fab.hidden = has || !!(inEditor && root.EdUI && root.EdUI.S.p && (!home || home.hidden));
   };
   root.setTimeout(place, 900); root.setInterval(place, 1500);
 })(window);

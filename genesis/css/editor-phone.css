@@ -175,7 +175,6 @@ html body .modal .mcard.exporting{position:fixed;inset:0;max-width:none;width:10
   html body #home#home #homeBody>:not(.ph-quick):not(.ph-title):not(.pgrid):not(.empty):not(.mbtns):not(.btn):not(input):not(.chips){order:8}
 }
 @media (max-width:640px){
-  html body .ga-fab{display:none!important}
   html body #home#home .pcard.new .plus,html body #home#home .pcard.new .plus svg{color:#F0CF8E!important;stroke:#F0CF8E}
   html body #home#home #homeBody>[data-ctl="sync-row"]{order:9;width:100%;justify-content:center;text-align:center;margin-top:20px!important;font-size:.8rem}
   html body #home#home #homeBody .mbtns .btn{background:none;border:1px solid #2c2c2e;color:#cfcfd2}
