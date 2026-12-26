@@ -232,3 +232,13 @@ html:has(dialog.ga[open]){overflow:hidden;overscroll-behavior:none}
 
 .ga-lower{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:8px;font:500 12px system-ui,sans-serif;color:#93a0bf}
 :is(.ga,.gv,#_) .ga-lower button{width:28px;height:28px;min-width:0;min-height:0;padding:0;border:0;background:transparent;color:inherit;font-size:16px;cursor:pointer}
+
+/* a closed chat is gone. The :is(.ga,#_) rules above are strong enough to show a closed dialog, so this must be stronger */
+html body dialog.ga.ga:not([open]){display:none!important}
+.gh-ask button.gh-get{width:100%}
+
+/* behaves like an app, not a web page: hard stops at both ends, and a long press selects nothing but real text */
+html,body{overscroll-behavior:none}
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+input,textarea,[contenteditable],.ga .ai,.ga .me{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+img{-webkit-user-drag:none}
