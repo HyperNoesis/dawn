@@ -7,10 +7,26 @@
   const Duck = root.GenesisDuck || (typeof require !== 'undefined' ? require('../audio/duck.js') : null); /* W5: the one ducking implementation (js/audio/duck.js) */
 
   const RATIOS = [
-    { id: '9:16', w: 9, h: 16, n: 'TikTok / Reels' }, { id: '16:9', w: 16, h: 9, n: 'YouTube' },
-    { id: '1:1', w: 1, h: 1, n: 'Square' }, { id: '4:5', w: 4, h: 5, n: 'Feed' },
-    { id: '3:4', w: 3, h: 4, n: 'Portrait' }, { id: '4:3', w: 4, h: 3, n: 'Classic' }, { id: '21:9', w: 21, h: 9, n: 'Cinema' },
-    { id: '2:1', w: 2, h: 1, n: 'Wide 2:1' }, { id: '9:19.5', w: 9, h: 19.5, n: '5.8-inch phone' }, { id: '19.5:9', w: 19.5, h: 9, n: '5.8-inch wide' }
+    { id: '9:16', w: 9, h: 16, n: 'TikTok, Reels, Shorts' },
+    { id: '16:9', w: 16, h: 9, n: 'YouTube' },
+    { id: '1:1', w: 1, h: 1, n: 'Square post' },
+    { id: '4:5', w: 4, h: 5, n: 'Instagram feed' },
+    { id: '3:4', w: 3, h: 4, n: 'Portrait' },
+    { id: '4:3', w: 4, h: 3, n: 'Classic TV' },
+    { id: '21:9', w: 21, h: 9, n: 'Ultrawide cinema' },
+    { id: '2:1', w: 2, h: 1, n: 'Univisium' },
+    { id: '9:19.5', w: 9, h: 19.5, n: 'Tall phone' },
+    { id: '19.5:9', w: 19.5, h: 9, n: 'Wide phone' },
+    { id: '9:21', w: 9, h: 21, n: 'Extra tall' },
+    { id: '2:3', w: 2, h: 3, n: 'Pinterest' },
+    { id: '5:7', w: 5, h: 7, n: '5x7 print' },
+    { id: '5:4', w: 5, h: 4, n: '8x10 print' },
+    { id: '3:2', w: 3, h: 2, n: 'Camera photo' },
+    { id: '1.91:1', w: 1.91, h: 1, n: 'Link post' },
+    { id: '3:1', w: 3, h: 1, n: 'X header' },
+    { id: '32:9', w: 32, h: 9, n: 'Super wide' },
+    { id: '1.85:1', w: 1.85, h: 1, n: 'Movie flat' },
+    { id: '2.39:1', w: 2.39, h: 1, n: 'Movie scope' },
   ];
   /* A custom canvas is the id 'c:WIDTHxHEIGHT' (whole numbers, 16 to 8192), so undo, templates and export need no new field. */
   const CUSTOM = /^c:(\d{2,4})x(\d{2,4})$/;
@@ -162,7 +178,7 @@
 
   /* ---------- project ---------- */
   function newProject(name, ratio) {
-    return { v: 2, id: uid('p'), name: name || 'Untitled', ratio: ratio || '9:16', fps: 30, bg: { type: 'blur', color: '#000000' },
+    return { v: 2, id: uid('p'), name: name || 'Untitled', ratio: ratio || '9:16', fps: 30, bg: { type: 'color', color: '#000000' },
       assets: {}, tracks: [{ id: uid('t'), kind: 'main', clips: [] }], markers: [], created: Date.now(), updated: Date.now() };
   }
   function baseClip(o) {

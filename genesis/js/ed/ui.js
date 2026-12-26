@@ -120,6 +120,7 @@
           if (opt.audio || info.kind === 'audio') c = M.baseClip({ type: 'audio', assetId: id, start: t, dur: info.dur || 3, in: 0 });
           else if (info.kind === 'image') c = M.baseClip({ type: 'image', assetId: id, start: t, dur: anim ? Math.max(1, Math.min(10, anim.total)) : 3 });
           else c = M.baseClip({ type: 'video', assetId: id, start: t, dur: info.dur || 3 });
+          if (!opt.overlay && (c.type === 'video' || c.type === 'image')) c.fit = 'fill';
           if (opt.mark) opt.mark(c);
           if (opt.overlay && c.type !== 'audio') { c.tf.s = 0.5; c.tf.x = 0.2; c.tf.y = 0.22; M.addClip(S.p, c, { overlay: true }); } else M.addClip(S.p, c);
           if (empty && !firstNew && !S.p.ratioPicked && c.type !== 'audio' && info.w && info.h) {
