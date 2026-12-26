@@ -1,0 +1,52 @@
+/* The phone editor, calm: near-black, white glyphs, one accent (Export). Loaded last. Pairs with js/ed/phone-layout.js. */
+#phSearch,#phQuality,#phAi{display:none}
+@media (max-width:640px){
+  html body #studio#studio .top{background:none;border:0;gap:4px}
+  html body #studio#studio .top .pwrap{visibility:hidden;flex:1;min-width:0}
+  html body #studio#studio #phSearch{display:inline-flex;order:0}
+  html body #studio#studio #btnClose,html body #studio#studio #phSearch{background:none;border:0;box-shadow:none}
+  html body #studio#studio #phQuality{display:inline-flex;align-items:center;min-height:36px;padding:0 12px;border:0;border-radius:var(--r-1);background:var(--wb-2);color:inherit;font-size:13px;font-weight:600;white-space:nowrap}
+  html body #studio#studio #btnExport{min-height:36px;padding:0 16px;margin-right:4px}
+
+  /* one flat row of controls: full screen and compare on the left, a small play in the middle */
+  html body #studio#studio .trans{background:none;border:0;box-shadow:none;min-height:48px;padding:0 8px}
+  html body #studio#studio .trans .ibtn,html body #studio#studio .trans .cmp-btn{width:40px;height:44px;min-width:40px;background:none;border:0;box-shadow:none;color:inherit}
+  html body #studio#studio #btnPlay.ibtn.play{width:48px;background:none;box-shadow:none;border:0;color:inherit}
+  html body #studio#studio .trans .cmp-btn{grid-area:1/1;justify-self:start;margin-left:44px;position:static;display:flex;align-items:center;justify-content:center;padding:0}
+  html body #studio#studio #btnKey{margin-right:80px}
+  html body #studio#studio #btnUndo{margin-right:40px}
+
+  /* time sits at the left of the ruler */
+  html body #studio#studio #tl>.tc{position:absolute;left:0;top:0;z-index:9;display:flex;gap:4px;align-items:center;height:28px;margin:0;padding:0 12px;background:var(--bg,#0b0e10);font-size:11px;pointer-events:none}
+  html body #studio#studio .tl-add{right:8px;top:36px;width:40px;height:40px;border-radius:var(--r-1);background:var(--on-pic);color:var(--ink);box-shadow:0 2px 8px rgba(0,0,0,.4)}
+  html body #studio#studio .tl-add svg{width:22px;height:22px}
+  html body #studio#studio .tl-ph{background:var(--on-pic)}
+  html body #studio#studio .tl-ph::before{display:none}
+  html body #studio#studio .tl-ghost button{border:0;background:var(--wb-2);color:inherit}
+  html body #studio#studio .ph-start button{background:none}
+
+  /* tool row: thin white glyphs, no coloured boxes, room to breathe */
+  html body #studio#studio #tools{border:0;box-shadow:none;gap:0;padding-left:4px;padding-right:4px}
+  html body #studio#studio #tools#tools .tool{flex:0 0 66px;min-width:66px;background:none;border:0;box-shadow:none;color:inherit;font-size:11px;font-weight:500;gap:6px}
+  html body #studio#studio #tools#tools .tool>.ic,html body #studio#studio #tools#tools .tool svg{background:none;border:0;box-shadow:none;color:inherit;filter:none;width:22px;height:22px;padding:0}
+  html body #studio#studio #tools#tools .tool::before,html body #studio#studio #tools#tools .tool::after{display:none}
+  html body #studio#studio #tools#tools .tool.back{position:sticky;left:0;z-index:2;flex-basis:40px;min-width:40px;border-radius:var(--r-1);background:var(--wb-2)}
+  html body #studio#studio #tools#tools .tool.back span{display:none}
+
+  html body #studio#studio #phAi{display:grid;place-items:center;position:absolute;left:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));width:48px;height:48px;padding:0;border:0;border-radius:50%;background:var(--on-pic);box-shadow:0 4px 16px rgba(0,0,0,.5);z-index:20}
+  #phAi img{width:34px;height:34px}
+  body.sheet-open #studio#studio #phAi{display:none}
+}
+@media (max-width:640px){
+  html body #studio#studio #btnPlay#btnPlay.ibtn.play{background:transparent!important;background-image:none!important;box-shadow:none!important;border:0!important;color:var(--on-pic)!important}
+  html body #studio#studio #btnPlay#btnPlay svg{color:inherit;fill:currentColor}
+  html body #studio#studio #tl>.tc{flex-direction:row;flex-wrap:nowrap;white-space:nowrap;width:auto}
+  html body #studio#studio #tools#tools .tool.back span.ic{display:block}
+  html body #studio#studio #tools#tools .tool.back span:not(.ic){display:none}
+  html body #studio#studio #phAi{left:auto;right:8px}
+}
+@media (max-width:640px){
+  html body #studio#studio #tools#tools#tools .tool.back{flex:0 0 40px!important;width:40px!important;min-width:40px!important;max-width:40px!important;padding:0}
+  html body #studio#studio #phAi{width:44px;height:44px;bottom:calc(80px + env(safe-area-inset-bottom,0px))}
+  #phAi img{width:30px;height:30px}
+}

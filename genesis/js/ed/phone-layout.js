@@ -7,8 +7,8 @@
   if (!U || !U.hooks) return;
   const $ = U.$, h = U.h, S = U.S, M = U.M, phone = root.matchMedia('(max-width:640px)');
   /* the order of the row, by label; anything not listed keeps its place after these */
-  const HOME = ['Edit', 'Audio', 'Text', 'Captions', 'Overlay', 'Effects', 'Filters', 'Adjust', 'Ratio', 'Stickers', 'Media', 'Rejuvini AI'];
-  const CLIP = ['Back', 'Split', 'Speed', 'Volume', 'Animation', 'Delete', 'Edit', 'Style', 'Cutout', 'Filters', 'Adjust', 'Effects', 'Duplicate', 'Replace', 'Crop & mask', 'Reverse', 'Freeze', 'Rejuvini AI'];
+  const HOME = ['Edit', 'Audio', 'Text', 'Captions', 'Overlay', 'Effects', 'Filters', 'Adjust', 'Ratio', 'Stickers', 'Media'];
+  const CLIP = ['Back', 'Split', 'Delete', 'Edit', 'Style', 'Speed', 'Volume', 'Animation', 'Duplicate', 'Cutout', 'Filters', 'Adjust', 'Effects', 'Duplicate', 'Replace', 'Crop & mask', 'Reverse', 'Freeze', 'Rejuvini AI'];
   const MOVED = ['#topStrip button', '#stage .view-btn', '#stage .loop-pill', '.trans .tr button'];
 
   /* short names under the moved buttons */
@@ -69,7 +69,26 @@
     undo.parentNode.insertBefore(b, undo);
   }
 
-  U.hooks.afterTools.push(arrange);
-  U.hooks.afterTimeline.push(() => { keyButton(); timelineStart(); });
+  /* the frame around the picture, as calm as it can be: close and search, quality and Export; time over the ruler */
+  function frame() {
+    if (!phone.matches) return;
+    const top = $('#studio .top'), exp = $('#btnExport'), undo = $('#btnUndo'), tl = $('#tl'), time = document.querySelector('.tc'), cmp = document.querySelector('#stage .cmp-btn, .trans .cmp-btn');
+    if (top && exp && !$('#phSearch')) {
+      const search = h('button', { type: 'button', id: 'phSearch', class: 'ibtn', 'aria-label': 'Find a tool', onclick: (e) => { e.stopPropagation(); const b = $('#btnCmd'); if (b) b.click(); } });
+      search.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>';
+      $('#btnClose').after(search);
+      exp.before(h('button', { type: 'button', id: 'phQuality', onclick: () => exp.click() }, 'Quality ▾'));
+    }
+    if (tl && time && time.parentNode !== tl) tl.append(time);
+    if (undo && cmp && cmp.parentNode !== undo.parentNode.parentNode) { cmp.textContent = ''; cmp.append(U.I('layers', 20)); undo.parentNode.parentNode.append(cmp); }
+    if (!$('#phAi')) {
+      const ai = h('button', { type: 'button', id: 'phAi', 'aria-label': 'Ask Rejuvini', onclick: () => U.openTool('agent') });
+      ai.append(h('img', { src: 'assets/rejuvini-mark.svg', alt: '' }));
+      $('#studio').append(ai);
+    }
+  }
+
+  U.hooks.afterTools.push(() => { frame(); arrange(); });
+  U.hooks.afterTimeline.push(() => { keyButton(); frame(); timelineStart(); });
   phone.addEventListener('change', () => { if (S.p) { U.renderTools(); U.renderTimeline(); } });
 })(window);
