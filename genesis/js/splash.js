@@ -27,7 +27,7 @@
   var full = plan.mode === 'full', still = mm('(prefers-reduced-motion: reduce)');
   var lite = !!safe(function () { return Core.isLite({ saveData: !!(nav.connection || {}).saveData, deviceMemory: nav.deviceMemory, hardwareConcurrency: nav.hardwareConcurrency, coarsePointer: mm('(pointer:coarse)') }); });
   if (standalone) full = true;   // the installed app always gets the whole entrance
-  var END = still ? 0.9 : full ? 5.8 : 4, speed = still || full ? 1 : 1.2;
+  var HOLD = full ? 4.2 : 2.2, END = still ? 0.9 : HOLD + 3.6, speed = still || full ? 1 : 1.2;
   var el = d.createElement('div');
   el.className = 'g-splash';
   el.setAttribute('role', 'status'); el.setAttribute('aria-label', 'Genesis is starting');
@@ -56,17 +56,8 @@
   function out(v) { return 1 - Math.pow(1 - v, 3); }
   function both(v) { return v < .5 ? 4 * v * v * v : 1 - Math.pow(-2 * v + 2, 3) / 2; }
   var STARS = []; for (var i = 0; i < 150; i++) STARS.push({ a: i * 2.39996, r: .25 + ((i * 73) % 150) / 150, s: .6 + (i % 5) * .35 });
-  var ARC = 320 / 360, A0 = -40 * Math.PI / 180;
+  var mark = new Image(); mark.src = 'assets/genesis-q.svg';   // the Genesis logo itself
 
-  /* the G: centre, outer diameter, and how much of it has been drawn (0..1) */
-  function G(cx, cy, D, p) {
-    var R = D / 1.92, r = .85 * R, arc = 2 * Math.PI * r * ARC, bar = r - .12 * R, len = p * (arc + bar);
-    x.beginPath(); x.arc(cx, cy, r, A0, A0 - 2 * Math.PI * ARC * Math.min(1, len / arc), true);
-    if (len > arc) x.lineTo(cx + r - (len - arc), cy);
-    x.lineWidth = .22 * R; x.lineCap = 'butt'; x.lineJoin = 'miter'; x.stroke();
-    var a = A0 - 2 * Math.PI * ARC * Math.min(1, len / arc);
-    return len > arc ? [cx + r - (len - arc), cy] : [cx + r * Math.cos(a), cy + r * Math.sin(a)];
-  }
   function glow(px, py, rad, a) {
     var g = x.createRadialGradient(px, py, 0, px, py, rad);
     g.addColorStop(0, 'rgba(255,240,205,' + a + ')'); g.addColorStop(.25, 'rgba(232,196,138,' + a * .45 + ')'); g.addColorStop(1, 'rgba(232,196,138,0)');
@@ -113,13 +104,13 @@
   function frame(now) {
     if (done) return;
     if (!t0) t0 = now;
-    var t = still ? 3 : (now - t0) / 1000 * speed, q = Math.min(lite ? 1.25 : 2, window.devicePixelRatio || 1);
+    var t = still ? HOLD + 2.7 : (now - t0) / 1000 * speed, q = Math.min(lite ? 1.25 : 2, window.devicePixelRatio || 1);
     if (cv.width !== Math.round(cv.clientWidth * q) || cv.height !== Math.round(cv.clientHeight * q)) { cv.width = Math.round(cv.clientWidth * q); cv.height = Math.round(cv.clientHeight * q); }
     W = cv.clientWidth; H = cv.clientHeight; x.setTransform(q, 0, 0, q, 0, 0);
     x.globalAlpha = 1; x.fillStyle = '#000'; x.fillRect(0, 0, W, H);
     var cx = W / 2, cy = H / 2, F = Math.min(W * .17, 92), D = F * .74, big = Math.min(W, H) * .46;
     x.font = '700 ' + F + 'px ' + font; x.textBaseline = 'alphabetic'; x.textAlign = 'left';
-    var word = x.measureText('enesis').width, gap = F * .06, left = cx - (D + gap + word) / 2;
+    var word = x.measureText('enesis').width, gap = F * .15, left = cx - (D + gap + word) / 2;
 
     glow(cx, cy, Math.max(W, H) * .6, .1 * seg(t, .5, 1.8));
     sky(t, cx, cy); clouds(t); dust(t, cx);
@@ -137,35 +128,25 @@
       x.fillStyle = 'rgba(255,240,205,.9)'; x.fillRect(cx - half, cy - 1, half * 2, 2);
       glow(cx, cy, 26 + 40 * shut, seg(t, .1, .5));
     }
-    var draw = both(seg(t, .9, 1.95)), move = both(seg(t, 2.25, 2.85));
+    var appear = out(seg(t, .9, 1.6)), twist = both(seg(t, HOLD, HOLD + .9)), move = both(seg(t, HOLD + .9, HOLD + 1.5));
     if (t >= .9) {
-      var size = big + (D - big) * move, gx = cx + (left + D / 2 - cx) * move, baseline = cy + D / 2;
-      var gold = x.createLinearGradient(gx - size / 2, cy - size / 2, gx + size / 2, cy + size / 2);
-      gold.addColorStop(0, '#fff1cf'); gold.addColorStop(.5, '#e8c48a'); gold.addColorStop(1, '#b98a45');
-      /* depth: darker copies behind give the G a solid edge */
-      var deep = out(seg(t, 1.7, 2.3));
-      for (var k = 7; k > 0 && deep; k--) { x.strokeStyle = 'rgb(' + (150 - k * 12) + ',' + (108 - k * 9) + ',' + (56 - k * 5) + ')'; G(gx, cy + k * size * .006 * deep, size, draw); }
-      x.strokeStyle = gold;
-      var tip = G(gx, cy, size, draw);
-      if (draw < 1) glow(tip[0], tip[1], 34, .95);
-      /* a glint crosses the gold */
-      var glint = seg(t, 2.05, 2.75);
-      if (glint > 0 && glint < 1) {
-        var s0 = gx - size + glint * size * 2, sh = x.createLinearGradient(s0 - size * .18, cy - size * .1, s0 + size * .18, cy + size * .1);
-        sh.addColorStop(0, 'rgba(255,255,255,0)'); sh.addColorStop(.5, 'rgba(255,255,255,.95)'); sh.addColorStop(1, 'rgba(255,255,255,0)');
-        x.strokeStyle = sh; G(gx, cy, size, 1);
+      var size = big + (D * 1.05 - big) * move, gx = cx + (left + D / 2 - cx) * move, baseline = cy + D / 2;
+      /* the logo stands strong, then turns anti-clockwise until it reads as a G */
+      if (mark.complete && mark.naturalWidth) {
+        var h = size * (.82 + .18 * appear), w = h * 454 / 484;
+        x.save(); x.translate(gx, cy); x.rotate(-Math.PI / 4 * twist); x.globalAlpha = appear; x.drawImage(mark, -w / 2, -h / 2, w, h); x.restore();
       }
       /* the G closes: one ring of light leaves it */
-      var ring = seg(t, 1.95, 2.55);
+      var ring = seg(t, HOLD + .75, HOLD + 1.4);
       if (ring > 0 && ring < 1) { x.beginPath(); x.arc(cx, cy, big / 2 + out(ring) * big, 0, 7); x.lineWidth = 2 * (1 - ring); x.strokeStyle = 'rgba(255,236,196,' + (1 - ring) * .7 + ')'; x.stroke(); }
       /* the rest of the name comes out from behind the G */
-      var come = out(seg(t, 2.75, 3.35));
+      var come = out(seg(t, HOLD + 1.4, HOLD + 2));
       if (come > 0) {
         x.save(); x.beginPath(); x.rect(left + D + gap * .3, baseline - F, W, F * 1.4); x.clip();
         x.globalAlpha = come; x.fillStyle = '#f7f3ea'; x.fillText('enesis', left + D + gap - (1 - come) * F * .9, baseline);
         x.restore();
       }
-      var say = out(seg(t, 3.4, 4.1));
+      var say = out(seg(t, HOLD + 2, HOLD + 2.6));
       if (say > 0) { x.globalAlpha = say * .75; x.fillStyle = '#f3dcb0'; x.textAlign = 'center'; x.font = '400 ' + F * .22 + 'px ' + font; x.fillText('Your world begins here', cx, cy + D * .5 + F * .7 + (1 - say) * 8); x.textAlign = 'left'; x.globalAlpha = 1; }
     }
     var leave = seg(t * 1, END * speed - .7, END * speed);
