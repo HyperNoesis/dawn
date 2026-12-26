@@ -94,3 +94,36 @@
   #studio #selbox .cbh[data-edge=l]{left:-3px}#studio #selbox .cbh[data-edge=r]{right:-3px}#studio #selbox .cbh[data-edge=t]{top:-3px}#studio #selbox .cbh[data-edge=b]{bottom:-3px}
   #selbox .cbh::after{content:"";position:absolute;inset:-12px}
 }
+
+/* one flat black everywhere, solid fixed rows, keyframe only while editing */
+#btnKey{display:none}
+@media (max-width:640px){
+  html body #studio#studio,html body #studio#studio .top,html body #studio#studio #stage,html body #studio#studio .trans,html body #studio#studio #tl,html body #studio#studio #tools,html body #studio#studio #tl .tl-ruler,html body #studio#studio #tl>.tc{background:#141414!important;background-image:none!important;box-shadow:none}
+  html body #studio#studio #tl{border-top:0}
+  html body #studio#studio #stage{touch-action:none}
+  html body #studio#studio #btnKey{display:none}
+  html body #studio#studio #btnKey.ph-on{display:inline-flex}
+  html body #studio#studio #tl .tl-ruler{height:34px;border:0}
+  html body #studio#studio #tl>.tc{height:34px}
+  html body #studio#studio #tl>.tc>span{display:inline}
+  html body #studio#studio #tl .tl-ruler .tk::before{border:0;display:none}
+  html body #studio#studio #tl .tl-ruler .tk{border:0}
+  html body #studio#studio #tl .tl-ruler .tk::after{content:"\2022";position:absolute;left:var(--half,40px);top:0;border:0;background:none;width:auto;height:auto}
+  html body #studio#studio #tlScroll.ph-fixed{overflow-y:hidden;touch-action:pan-x}
+  html body #studio#studio #tlInner .tl-ghost{position:relative;height:44px;margin:0 0 4px;padding:0;border:0;background:none}
+  html body #studio#studio #tlInner .tl-ghost button{position:absolute;top:0;bottom:0;right:0;left:0;height:44px;margin-top:0;border:0;border-radius:0;background:none;text-align:left;padding:0}
+  html body #studio#studio #tlInner .tl-ghost button{width:auto;display:flex;align-items:center;font-size:13px}
+  html body #studio#studio #tlInner .tl-ghost button::after{content:none}
+  html body #studio#studio #tlInner .tl-ghost button{background:#222!important;box-sizing:border-box;padding-left:14px}
+  .ph-ico{position:absolute;top:0;width:44px;height:44px;display:grid;place-items:center;border-radius:4px;background:#222;color:#8a8a8a;pointer-events:none}
+  html body #studio#studio #tl #phAi{left:12px;right:auto;bottom:8px}
+  html body #studio#studio #selbox:not(.ph-box){border:2px solid #fff}
+  html body #studio#studio #selbox:not(.ph-box) .cbh,html body #studio#studio #selbox:not(.ph-box) .sbh{display:none}
+}
+@media (max-width:640px) and (orientation:portrait){
+  html[data-surface] body #studio#studio.studio{--tlh:clamp(236px,31dvh,280px)}
+}
+@media (max-width:640px){
+  html body #studio#studio #stage .cmp-btn{display:none!important}
+  html body #studio#studio #tl #tlScroll,html body #studio#studio #tl #tlInner,html body #studio#studio #tl .tl-lane{background:#141414!important;background-image:none!important;border-color:transparent}
+}

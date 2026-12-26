@@ -8,11 +8,11 @@
   const $ = U.$, h = U.h, S = U.S, M = U.M, phone = root.matchMedia('(max-width:640px)');
   /* the order of the row, by label; anything not listed keeps its place after these */
   const HOME = ['Edit', 'Audio', 'Text', 'Captions', 'Overlay', 'Effects', 'Filters', 'Adjust', 'Ratio', 'Stickers', 'Media'];
-  const CLIP = ['Back', 'Split', 'Delete', 'Edit', 'Style', 'Speed', 'Volume', 'Animation', 'Duplicate', 'Cutout', 'Filters', 'Adjust', 'Effects', 'Duplicate', 'Replace', 'Crop & mask', 'Reverse', 'Freeze', 'Rejuvini AI'];
-  const MOVED = ['#topStrip button', '#stage .view-btn', '#stage .loop-pill', '.trans .tr button'];
+  const CLIP = ['Back', 'Split', 'Volume', 'Animation', 'Effects', 'Delete', 'Edit', 'Style', 'Speed', 'Duplicate', 'Cutout', 'Filters', 'Adjust', 'Effects', 'Duplicate', 'Replace', 'Crop & mask', 'Reverse', 'Freeze', 'Rejuvini AI'];
+  const MOVED = ['#topStrip button', '#stage .view-btn', '#stage .loop-pill', '#stage .cmp-btn', '.trans .tr button'];
 
   /* short names under the moved buttons */
-  const SHORT = [[/version|history/i, 'History'], [/save project|share/i, 'Save as'], [/command/i, 'Search'], [/mix/i, 'Mix'], [/view/i, 'View'], [/loop/i, 'Loop'], [/timeline tools/i, 'Tracks'], [/magnet/i, 'Magnet'], [/marker/i, 'Marker'], [/fit/i, 'Fit'], [/snap/i, 'Snap'], [/zoom.*out/i, 'Zoom out'], [/zoom.*in/i, 'Zoom in']];
+  const SHORT = [[/version|history/i, 'History'], [/save project|share/i, 'Save as'], [/command/i, 'Search'], [/mix/i, 'Mix'], [/view/i, 'View'], [/loop/i, 'Loop'], [/compare|original/i, 'Compare'], [/timeline tools/i, 'Tracks'], [/magnet/i, 'Magnet'], [/marker/i, 'Marker'], [/fit/i, 'Fit'], [/snap/i, 'Snap'], [/zoom.*out/i, 'Zoom out'], [/zoom.*in/i, 'Zoom in']];
   const short = (n) => (SHORT.find((x) => x[0].test(n)) || [0, n])[1];
   /* the chosen clip, or else the one under the playhead on the main track */
   function current() {
@@ -72,7 +72,8 @@
   /* the frame around the picture, as calm as it can be: close and search, quality and Export; time over the ruler */
   function frame() {
     if (!phone.matches) return;
-    const top = $('#studio .top'), exp = $('#btnExport'), undo = $('#btnUndo'), tl = $('#tl'), time = document.querySelector('.tc'), cmp = document.querySelector('#stage .cmp-btn, .trans .cmp-btn');
+    const top = $('#studio .top'), exp = $('#btnExport'), tl = $('#tl'), time = document.querySelector('.tc'), close = $('#btnClose');
+    if (close && !close.dataset.x) { close.dataset.x = '1'; close.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>'; }
     if (top && exp && !$('#phSearch')) {
       const search = h('button', { type: 'button', id: 'phSearch', class: 'ibtn', 'aria-label': 'Find a tool', onclick: (e) => { e.stopPropagation(); const b = $('#btnCmd'); if (b) b.click(); } });
       search.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>';
@@ -80,13 +81,44 @@
       exp.before(h('button', { type: 'button', id: 'phQuality', onclick: () => exp.click() }, 'Quality ▾'));
     }
     if (tl && time && time.parentNode !== tl) tl.append(time);
-    if (undo && cmp && cmp.parentNode !== undo.parentNode.parentNode) { cmp.textContent = ''; cmp.append(U.I('layers', 20)); undo.parentNode.parentNode.append(cmp); }
     if (!$('#phAi')) {
       const ai = h('button', { type: 'button', id: 'phAi', 'aria-label': 'Ask Rejuvini', onclick: () => U.openTool('agent') });
       ai.append(h('img', { src: 'assets/rejuvini-mark.svg', alt: '' }));
       ai.addEventListener('pointerdown', (e) => e.stopPropagation());
-      $('#stage').append(ai);
+      $('#tl').append(ai);
     }
+  }
+
+  /* keyframe belongs to editing: shown only while a clip is selected, "-" when the playhead sits on a keyframe, otherwise "+" */
+  function keyState() {
+    const b = $('#btnKey'); if (!b) return;
+    const f = S.p && S.sel && M.findClip(S.p, S.sel), on = !!(f && f.c.type !== 'audio');
+    b.classList.toggle('ph-on', on); if (!on) return;
+    const has = M.hasKfAt(f.c, Math.min(Math.max(S.eng.t - f.c.start, 0), f.c.dur));
+    b.querySelector('i').textContent = has ? '\u2212' : '+';
+    b.setAttribute('aria-label', has ? 'Remove keyframe' : 'Add keyframe'); b.title = b.getAttribute('aria-label');
+  }
+
+  /* 00:13 / 00:31, and dots half way between the ruler times */
+  const pad = (n) => { if (n && /^\d:/.test(n.textContent)) n.textContent = '0' + n.textContent; };
+  function clockWatch() {
+    ['#tcur', '#ttot'].forEach((q) => { const n = $(q); if (!n || n.dataset.w) return; n.dataset.w = '1'; new MutationObserver(() => { if (!phone.matches) return; pad(n); if (q === '#tcur') keyState(); }).observe(n, { childList: true }); pad(n); });
+  }
+  function ruler() {
+    if (!phone.matches) return;
+    const tk = document.querySelectorAll('#tlInner .tl-ruler .tk'); tk.forEach((n) => { const m = /^(\d+)s$/.exec(n.textContent); if (m) n.textContent = '00:' + m[1].padStart(2, '0'); else pad(n); });
+    if (tk.length > 1) tk[0].parentNode.style.setProperty('--half', ((tk[1].offsetLeft - tk[0].offsetLeft) / 2) + 'px');
+  }
+
+  /* the rows under the main track are fixed: audio then text, each a solid bar with its icon before the playhead.
+     The timeline only scrolls up and down when there are more tracks than fit. */
+  function rows() {
+    const inner = $('#tlInner'), sc = $('#tlScroll'); if (!inner || !sc || !phone.matches) return;
+    const ghosts = Array.from(inner.querySelectorAll('.tl-ghost')), audio = ghosts.find((g) => /audio/i.test(g.textContent)), text = ghosts.find((g) => /text/i.test(g.textContent));
+    if (audio && text) inner.insertBefore(audio, text);
+    ghosts.forEach((g) => { const b = g.querySelector('button'); if (b) { b.style.marginLeft = '0'; b.style.left = (S.vw / 2 + 4) + 'px'; } if (b && !g.querySelector('.ph-ico')) g.prepend(h('i', { class: 'ph-ico', 'aria-hidden': 'true', style: 'left:' + (S.vw / 2 - 56) + 'px' }, U.I(g === audio ? 'music' : 'text', 20))); });
+    sc.classList.toggle('ph-fixed', inner.querySelectorAll(':scope > .tl-lane, :scope > .tl-ghost').length <= 3);
+    if (sc.classList.contains('ph-fixed')) sc.scrollTop = 0;
   }
 
   /* on the picture: remove, edit and copy sit on the corners of a selected text, sticker or overlay (resize is the fourth) */
@@ -111,7 +143,7 @@
   }
 
   frame(); keyButton(); /* the fixed parts of the screen are arranged before anything is shown */
-  U.hooks.afterTools.push(() => { frame(); arrange(); corners(); keepMainInView(); });
-  U.hooks.afterTimeline.push(() => { keyButton(); frame(); timelineStart(); });
+  U.hooks.afterTools.push(() => { frame(); arrange(); corners(); keyState(); keepMainInView(); });
+  U.hooks.afterTimeline.push(() => { keyButton(); frame(); clockWatch(); timelineStart(); rows(); ruler(); keyState(); });
   phone.addEventListener('change', () => { if (S.p) { U.renderTools(); U.renderTimeline(); } });
 })(window);

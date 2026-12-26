@@ -528,12 +528,14 @@
     return deg;
   }
   function initStage() {
-    const wrap = $('#cvWrap'), ptrs = new Map(); let g = null;
+    const wrap = $('#stage'), ptrs = new Map(); let g = null; /* the whole preview area, so a pinch can start beside the picture */
     const base = () => { const f = selClip(); if (!f) return null; const lt = clamp(S.eng.t - f.c.start, 0, f.c.dur); return { f, lt, x: M.propAt(f.c, 'x', lt), y: M.propAt(f.c, 'y', lt), s: M.propAt(f.c, 's', lt), r: M.propAt(f.c, 'r', lt) }; };
     wrap.addEventListener('pointerdown', (e) => {
-      if (e.target.closest('.sbh')) return; wrap.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (e.target.closest('button,a,input,.sbh,.cbh')) return; wrap.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (ptrs.size === 1) { const hit = hitTest(e); if (hit && hit !== S.sel) selectClip(hit); g = { mode: 'tap', x0: e.clientX, y0: e.clientY, hit, snap: M.snap(S.p), b: base(), changed: false }; }
-      else if (ptrs.size === 2 && g) { const p = Array.from(ptrs.values()); g.mode = 'pinch'; g.d0 = Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y); g.a0 = Math.atan2(p[1].y - p[0].y, p[1].x - p[0].x); g.b = base(); }
+      else if (ptrs.size === 2 && g) { const p = Array.from(ptrs.values()); g.mode = 'pinch'; g.d0 = Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y); g.a0 = Math.atan2(p[1].y - p[0].y, p[1].x - p[0].x);
+        if (!selClip()) { const tr = M.mainTrack(S.p), c = tr && tr.clips.find((k) => S.eng.t >= k.start && S.eng.t < k.start + k.dur); if (c) selectClip(c.id); }
+        g.b = base(); }
     });
     wrap.addEventListener('pointermove', (e) => {
       if (!ptrs.has(e.pointerId) || !g || !g.b) return; ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); const r = $('#cv').getBoundingClientRect(), c = g.b.f.c, lt = g.b.lt;
