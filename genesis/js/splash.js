@@ -56,7 +56,34 @@
   function out(v) { return 1 - Math.pow(1 - v, 3); }
   function both(v) { return v < .5 ? 4 * v * v * v : 1 - Math.pow(-2 * v + 2, 3) / 2; }
   var STARS = []; for (var i = 0; i < 150; i++) STARS.push({ a: i * 2.39996, r: .25 + ((i * 73) % 150) / 150, s: .6 + (i % 5) * .35 });
-  var mark = new Image(); mark.src = 'assets/genesis-q.svg';   // the Genesis logo itself
+  /* the Genesis logo itself, read from its own file as three pieces: gold curve, bar, ring */
+  var parts = null;
+  safe(function () {
+    fetch('assets/genesis-q.svg').then(function (r) { return r.text(); }).then(function (svg) {
+      var p = [], re = /<path[^>]*? d="([^"]+)"/g, m;
+      while ((m = re.exec(svg))) m[1].split(/(?=M)/).forEach(function (d) { p.push(new Path2D(d)); });
+      if (p.length === 3) parts = p;
+    }).catch(function () {});
+  });
+  function back(v) { var k = 1.4; return 1 + (k + 1) * Math.pow(v - 1, 3) + k * Math.pow(v - 1, 2); }
+  /* gx,cy: centre; h: height; a: turn; join: 0..1 pieces coming together; glint: 0..1 */
+  function logo(gx, cy, h, a, join, alpha, glint) {
+    if (!parts) return;
+    var from = [[-260, 190], [240, 230], [0, -300]], apart = 1 - back(join);
+    var gold = x.createLinearGradient(60, 220, 260, 484); gold.addColorStop(0, '#e0b97c'); gold.addColorStop(1, '#c6975a');
+    x.save(); x.translate(gx, cy); x.rotate(a); x.scale(h / 484, h / 484); x.translate(-227, -242);
+    parts.forEach(function (path, i) {
+      x.save(); x.translate(from[i][0] * apart, from[i][1] * apart); x.globalAlpha = alpha;
+      x.fillStyle = i ? '#f3efe7' : gold; x.fill(path, 'evenodd');
+      if (glint > 0 && glint < 1) {
+        var s0 = -200 + glint * 850, sh = x.createLinearGradient(s0 - 90, 0, s0 + 90, 90);
+        sh.addColorStop(0, 'rgba(255,255,255,0)'); sh.addColorStop(.5, 'rgba(255,255,255,.9)'); sh.addColorStop(1, 'rgba(255,255,255,0)');
+        x.fillStyle = sh; x.fill(path, 'evenodd');
+      }
+      x.restore();
+    });
+    x.restore();
+  }
 
   function glow(px, py, rad, a) {
     var g = x.createRadialGradient(px, py, 0, px, py, rad);
@@ -128,24 +155,26 @@
       x.fillStyle = 'rgba(255,240,205,.9)'; x.fillRect(cx - half, cy - 1, half * 2, 2);
       glow(cx, cy, 26 + 40 * shut, seg(t, .1, .5));
     }
-    var appear = out(seg(t, .9, 1.6)), twist = both(seg(t, HOLD, HOLD + .9)), move = both(seg(t, HOLD + .9, HOLD + 1.5));
+    var join = seg(t, .9, 2), twist = seg(t, HOLD, HOLD + 1), move = both(seg(t, HOLD + .9, HOLD + 1.5));
     if (t >= .9) {
       var size = big + (D * 1.05 - big) * move, gx = cx + (left + D / 2 - cx) * move, baseline = cy + D / 2;
-      /* the logo stands strong, then turns anti-clockwise until it reads as a G */
-      if (mark.complete && mark.naturalWidth) {
-        var h = size * (.82 + .18 * appear), w = h * 454 / 484;
-        x.save(); x.translate(gx, cy); x.rotate(-Math.PI / 4 * twist); x.globalAlpha = appear; x.drawImage(mark, -w / 2, -h / 2, w, h); x.restore();
-      }
+      var h = size * (1 + .025 * Math.sin((t - 2) * 2.4) * seg(t, 2, 2.6) * (1 - move));
+      glow(gx, cy, size * 1.2, .22 * join * (1 - move));
+      var turn = function (v) { return -Math.PI / 4 * back(both(v)); };
+      /* the logo assembles, stands strong, then turns anti-clockwise into the G, leaving a short trail */
+      if (twist > 0 && twist < 1) { logo(gx, cy, h, turn(clamp(twist - .2)), 1, .14, 0); logo(gx, cy, h, turn(clamp(twist - .1)), 1, .28, 0); }
+      logo(gx, cy, h, turn(twist), join, out(seg(t, .9, 1.4)), seg(t, 2.5, 3.4));
       /* the G closes: one ring of light leaves it */
-      var ring = seg(t, HOLD + .75, HOLD + 1.4);
+      var ring = seg(t, 1.9, 2.6);
       if (ring > 0 && ring < 1) { x.beginPath(); x.arc(cx, cy, big / 2 + out(ring) * big, 0, 7); x.lineWidth = 2 * (1 - ring); x.strokeStyle = 'rgba(255,236,196,' + (1 - ring) * .7 + ')'; x.stroke(); }
       /* the rest of the name comes out from behind the G */
-      var come = out(seg(t, HOLD + 1.4, HOLD + 2));
-      if (come > 0) {
-        x.save(); x.beginPath(); x.rect(left + D + gap * .3, baseline - F, W, F * 1.4); x.clip();
-        x.globalAlpha = come; x.fillStyle = '#f7f3ea'; x.fillText('enesis', left + D + gap - (1 - come) * F * .9, baseline);
-        x.restore();
-      }
+      var at = left + D + gap;
+      'enesis'.split('').forEach(function (ch, i) {
+        var in_ = seg(t, HOLD + 1.35 + i * .09, HOLD + 1.85 + i * .09);
+        if (in_ > 0) { x.globalAlpha = out(in_); x.fillStyle = '#f3efe7'; x.fillText(ch, at, baseline + (1 - back(in_)) * F * .45); }
+        at += x.measureText(ch).width;
+      });
+      x.globalAlpha = 1;
       var say = out(seg(t, HOLD + 2, HOLD + 2.6));
       if (say > 0) { x.globalAlpha = say * .75; x.fillStyle = '#f3dcb0'; x.textAlign = 'center'; x.font = '400 ' + F * .22 + 'px ' + font; x.fillText('Your world begins here', cx, cy + D * .5 + F * .7 + (1 - say) * 8); x.textAlign = 'left'; x.globalAlpha = 1; }
     }
