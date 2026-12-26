@@ -365,7 +365,7 @@
       said: (t) => { sub.textContent = t; },
       turn: (u, a) => { remember('user', u); remember('assistant', a); root.clearTimeout(soon); if (edits && u) edits.turn(u); },
       end: done,
-      token: () => root.GenesisAI.live((editing ? EDIT_VOICE : 'The person is on the ' + (page || 'home') + ' screen. ') + (P() ? 'What you know about this person: ' + P().memory().join('; ').slice(0, 400) : '') + outline() + '\nRecent text chat, for context:\n' + context().slice(-6).map((x) => x.role + ': ' + x.content.slice(0, 250)).join('\n'))
+      token: () => root.GenesisAI.live('Your name is said "ri-JOO-vee-nye"; hearing it means they want you. Understand Nigerian accents and Pidgin. Listen closely, answer exactly what was asked, remember what was said earlier, think before hard questions, and if you did not catch something ask one short question instead of guessing. ' + (editing ? EDIT_VOICE : 'The person is on the ' + (page || 'home') + ' screen. ') + (P() ? 'What you know about this person: ' + P().memory().join('; ').slice(0, 400) : '') + outline() + '\nRecent text chat, for context:\n' + context().slice(-6).map((x) => x.role + ': ' + x.content.slice(0, 250)).join('\n'))
     });
   }
 
@@ -554,8 +554,9 @@
       };
       root.setTimeout(() => { try { rec.start(); } catch (_) { go.disabled = false; status.textContent = 'The microphone is busy. Try again.'; } }, 400);
     }, 'mode');
-    teaching = true;
     over('Teach Rejuvini your voice', finish, el('div', { className: 'ga-list' }, status, heard, go, btn('Forget what you learned', () => { store(NAMES, '[]'); root.GenesisWake.learn([]); takes = 0; heard.textContent = ''; status.textContent = 'Forgotten.'; }, 'mode')));
+    teaching = true;   // after over(), which clears it when it closes whatever was open before
+    if (wakeEar) wakeEar.abort(); if (wakeMic) wakeMic.stop();
   }
   function cloudWake() {
     if (!Speech || wakeEar) return;
