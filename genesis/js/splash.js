@@ -25,7 +25,9 @@
   safe(function () { sessionStorage.setItem(K.seen, '1'); });
 
   var full = plan.mode === 'full', still = mm('(prefers-reduced-motion: reduce)');
-  var END = still ? 0.9 : full ? 4.6 : 3.5, speed = still || full ? 1 : 1.25;
+  var lite = !!safe(function () { return Core.isLite({ saveData: !!(nav.connection || {}).saveData, deviceMemory: nav.deviceMemory, hardwareConcurrency: nav.hardwareConcurrency, coarsePointer: mm('(pointer:coarse)') }); });
+  if (standalone) full = true;   // the installed app always gets the whole entrance
+  var END = still ? 0.9 : full ? 5.8 : 4, speed = still || full ? 1 : 1.2;
   var el = d.createElement('div');
   el.className = 'g-splash';
   el.setAttribute('role', 'status'); el.setAttribute('aria-label', 'Genesis is starting');
@@ -70,10 +72,48 @@
     g.addColorStop(0, 'rgba(255,240,205,' + a + ')'); g.addColorStop(.25, 'rgba(232,196,138,' + a * .45 + ')'); g.addColorStop(1, 'rgba(232,196,138,0)');
     x.fillStyle = g; x.fillRect(px - rad, py - rad, rad * 2, rad * 2);
   }
+  var N = lite ? 26 : 70, RAYS = lite ? 7 : 13;
+  /* heaven: a dawn sky, slow shafts of light behind the mark, and banks of cloud that part */
+  function sky(t, cx, cy) {
+    var a = seg(t, .9, 2.4); if (!a) return;
+    var g = x.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, 'rgba(34,28,72,' + .7 * a + ')'); g.addColorStop(.5, 'rgba(70,40,62,' + .35 * a + ')'); g.addColorStop(1, 'rgba(150,100,48,' + .38 * a + ')');
+    x.fillStyle = g; x.fillRect(0, 0, W, H);
+    var R = Math.max(W, H), ray = x.createRadialGradient(cx, cy, 0, cx, cy, R * .75);
+    ray.addColorStop(0, 'rgba(255,232,180,' + .2 * a + ')'); ray.addColorStop(1, 'rgba(255,232,180,0)');
+    x.fillStyle = ray;
+    for (var i = 0; i < RAYS; i++) {
+      var an = i / RAYS * 6.2832 + t * .09, w = .05 + .04 * Math.sin(i * 2.1 + t);
+      x.beginPath(); x.moveTo(cx, cy); x.arc(cx, cy, R, an - w, an + w); x.closePath(); x.fill();
+    }
+  }
+  function cloud(px, py, r, a) {
+    var g = x.createRadialGradient(px, py, 0, px, py, r);
+    g.addColorStop(0, 'rgba(255,226,196,' + a + ')'); g.addColorStop(1, 'rgba(255,226,196,0)');
+    x.fillStyle = g; x.fillRect(px - r, py - r, r * 2, r * 2);
+  }
+  function clouds(t) {
+    var a = seg(t, 1.2, 2.6), part = both(seg(t, 1.8, 5));
+    if (!a) return;
+    for (var i = 0; i < 12; i++) {
+      var side = i % 2 ? 1 : -1, r = W * (.26 + (i % 3) * .08);
+      cloud(W / 2 + side * (W * (.12 + (i % 4) * .08) + part * W * .2) + Math.sin(t * .5 + i) * 8, H * (.82 + (i % 5) * .045), r, .13 * a);
+    }
+  }
+  function dust(t, cx) {
+    var a = seg(t, 1.6, 2.8); if (!a) return;
+    x.fillStyle = '#ffe9bd';
+    for (var i = 0; i < N; i++) {
+      var y = H - ((t * (18 + i % 7 * 9) + i * 97) % H), px = (i * 137.5) % W + Math.sin(t + i) * 9;
+      x.globalAlpha = a * (.25 + .6 * Math.abs(Math.sin(t * 2 + i))) * (y / H);
+      x.beginPath(); x.arc(px, y, .6 + i % 3 * .6, 0, 7); x.fill();
+    }
+    x.globalAlpha = 1;
+  }
   function frame(now) {
     if (done) return;
     if (!t0) t0 = now;
-    var t = still ? 3 : (now - t0) / 1000 * speed, q = Math.min(2, window.devicePixelRatio || 1);
+    var t = still ? 3 : (now - t0) / 1000 * speed, q = Math.min(lite ? 1.25 : 2, window.devicePixelRatio || 1);
     if (cv.width !== Math.round(cv.clientWidth * q) || cv.height !== Math.round(cv.clientHeight * q)) { cv.width = Math.round(cv.clientWidth * q); cv.height = Math.round(cv.clientHeight * q); }
     W = cv.clientWidth; H = cv.clientHeight; x.setTransform(q, 0, 0, q, 0, 0);
     x.globalAlpha = 1; x.fillStyle = '#000'; x.fillRect(0, 0, W, H);
@@ -82,6 +122,7 @@
     var word = x.measureText('enesis').width, gap = F * .06, left = cx - (D + gap + word) / 2;
 
     glow(cx, cy, Math.max(W, H) * .6, .1 * seg(t, .5, 1.8));
+    sky(t, cx, cy); clouds(t); dust(t, cx);
     /* stars fall inward: everything gathering to make the mark */
     var pull = seg(t, 0, 1.3);
     if (pull < 1) STARS.forEach(function (s) {
@@ -101,9 +142,19 @@
       var size = big + (D - big) * move, gx = cx + (left + D / 2 - cx) * move, baseline = cy + D / 2;
       var gold = x.createLinearGradient(gx - size / 2, cy - size / 2, gx + size / 2, cy + size / 2);
       gold.addColorStop(0, '#fff1cf'); gold.addColorStop(.5, '#e8c48a'); gold.addColorStop(1, '#b98a45');
+      /* depth: darker copies behind give the G a solid edge */
+      var deep = out(seg(t, 1.7, 2.3));
+      for (var k = 7; k > 0 && deep; k--) { x.strokeStyle = 'rgb(' + (150 - k * 12) + ',' + (108 - k * 9) + ',' + (56 - k * 5) + ')'; G(gx, cy + k * size * .006 * deep, size, draw); }
       x.strokeStyle = gold;
       var tip = G(gx, cy, size, draw);
       if (draw < 1) glow(tip[0], tip[1], 34, .95);
+      /* a glint crosses the gold */
+      var glint = seg(t, 2.05, 2.75);
+      if (glint > 0 && glint < 1) {
+        var s0 = gx - size + glint * size * 2, sh = x.createLinearGradient(s0 - size * .18, cy - size * .1, s0 + size * .18, cy + size * .1);
+        sh.addColorStop(0, 'rgba(255,255,255,0)'); sh.addColorStop(.5, 'rgba(255,255,255,.95)'); sh.addColorStop(1, 'rgba(255,255,255,0)');
+        x.strokeStyle = sh; G(gx, cy, size, 1);
+      }
       /* the G closes: one ring of light leaves it */
       var ring = seg(t, 1.95, 2.55);
       if (ring > 0 && ring < 1) { x.beginPath(); x.arc(cx, cy, big / 2 + out(ring) * big, 0, 7); x.lineWidth = 2 * (1 - ring); x.strokeStyle = 'rgba(255,236,196,' + (1 - ring) * .7 + ')'; x.stroke(); }
@@ -114,9 +165,12 @@
         x.globalAlpha = come; x.fillStyle = '#f7f3ea'; x.fillText('enesis', left + D + gap - (1 - come) * F * .9, baseline);
         x.restore();
       }
+      var say = out(seg(t, 3.4, 4.1));
+      if (say > 0) { x.globalAlpha = say * .75; x.fillStyle = '#f3dcb0'; x.textAlign = 'center'; x.font = '400 ' + F * .22 + 'px ' + font; x.fillText('Your world begins here', cx, cy + D * .5 + F * .7 + (1 - say) * 8); x.textAlign = 'left'; x.globalAlpha = 1; }
     }
-    var leave = seg(t * 1, END * speed - .45, END * speed);
-    if (leave > 0) { el.style.opacity = String(1 - leave); if (!still) el.style.transform = 'scale(' + (1 + .35 * leave * leave) + ')'; reveal(); }
+    var leave = seg(t * 1, END * speed - .7, END * speed);
+    if (leave > 0 && !still) { glow(cx, cy, Math.max(W, H) * (.2 + leave), .9 * leave); }   // into the light
+    if (leave > 0) { el.style.opacity = String(1 - seg(leave, .35, 1)); if (!still) el.style.transform = 'scale(' + (1 + .35 * leave * leave) + ')'; reveal(); }
     if ((now - t0) / 1000 >= END) finish(); else requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
