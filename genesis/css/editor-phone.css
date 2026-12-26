@@ -50,3 +50,20 @@
   html body #studio#studio #phAi{width:44px;height:44px;bottom:calc(80px + env(safe-area-inset-bottom,0px))}
   #phAi img{width:30px;height:30px}
 }
+
+/* corner buttons on the picture */
+.ph-corner{display:none}
+@media (max-width:640px){
+  .selbox.ph-box .ph-corner{display:grid;place-items:center;position:absolute;width:30px;height:30px;min-width:0;min-height:0;padding:0;border:0;border-radius:50%;background:rgba(0,0,0,.82);color:var(--on-pic);pointer-events:auto;z-index:6}
+  .selbox .ph-corner::after{content:"";position:absolute;inset:-6px}
+  .selbox .ph-corner.tl{left:-15px;top:-15px}
+  .selbox .ph-corner.tr{right:-15px;top:-15px}
+  .selbox .ph-corner.bl{left:-15px;bottom:-15px}
+  html body #studio#studio .selbox.ph-box .sbh{right:-15px;bottom:-15px;width:30px;height:30px;background:rgba(0,0,0,.82);border:0}
+  .selbox.ph-box .sbh::before{content:"⤡";display:grid;place-items:center;height:100%;color:var(--on-pic);font-size:16px;font-style:normal}
+  html body #studio#studio #tl{min-height:176px}
+}
+@media (max-width:640px){
+  html body #studio#studio .cvwrap{overflow:visible}
+  html body #studio#studio .selbox.ph-box .cbh{display:none}
+}

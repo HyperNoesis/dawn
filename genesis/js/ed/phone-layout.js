@@ -88,7 +88,21 @@
     }
   }
 
-  U.hooks.afterTools.push(() => { frame(); arrange(); });
+  /* on the picture: remove, edit and copy sit on the corners of a selected text, sticker or overlay (resize is the fourth) */
+  function corners() {
+    const box = $('#selbox'); if (!box) return;
+    const f = S.p && S.sel && M.findClip(S.p, S.sel), on = !!(f && phone.matches && (f.c.type === 'text' || f.c.type === 'sticker' || f.tr.kind === 'overlay'));
+    box.classList.toggle('ph-box', on);
+    if (!on || box.querySelector('.ph-corner')) return;
+    const press = (names) => { const t = Array.from(document.querySelectorAll('#tools .tool')).find((b) => names.includes(b.textContent.trim())); if (t) t.click(); };
+    [['tl', 'Delete', '<path d="M7 7l10 10M17 7L7 17"/>', ['Delete']], ['tr', 'Edit', '<path d="M5 19l1-4L16 5l3 3L9 18z"/>', ['Edit', 'Style', 'Shape', 'Animation', 'Animate']], ['bl', 'Duplicate', '<path d="M9 9h10v10H9zM5 15V5h10"/>', ['Duplicate']]].forEach(([at, name, path, names]) => {
+      const b = h('button', { type: 'button', class: 'ph-corner ' + at, 'aria-label': name, onpointerdown: (e) => e.stopPropagation(), onclick: (e) => { e.stopPropagation(); press(names); } });
+      b.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + path + '</svg>';
+      box.append(b);
+    });
+  }
+
+  U.hooks.afterTools.push(() => { frame(); arrange(); corners(); });
   U.hooks.afterTimeline.push(() => { keyButton(); frame(); timelineStart(); });
   phone.addEventListener('change', () => { if (S.p) { U.renderTools(); U.renderTimeline(); } });
 })(window);
