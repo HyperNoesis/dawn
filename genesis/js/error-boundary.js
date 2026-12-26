@@ -48,3 +48,10 @@
   window.VS = window.VS || {};
   window.VS.reportError = showToast;
 })();
+
+/* Loads the "Get the app" invitation on the pages that use this file (Home, sign-up, Settings). */
+(function () {
+  var s = document.createElement('script');
+  s.src = 'js/install.js';
+  document.head.appendChild(s);
+})();
