@@ -45,6 +45,7 @@
       if (S.mediaTab === 'bin') { root.EdBin.build(body); return; }
       if (S.mediaTab === 'dev') {
         body.append(h('button', { class: 'btn key big', onclick: () => pick('video/*,image/*,audio/*', true, (f) => U.importBlobs(f.map((x) => ({ blob: x, name: x.name })), { overlay: S.mediaOverlay })) }, I('plus', 20), 'Choose photos, videos or audio'),
+          h('div', { class: 'chips ph-kinds' }, [['Videos', 'video/*'], ['Photos', 'image/*'], ['Audio', 'audio/*']].map((k) => h('button', { class: 'chip', onclick: () => pick(k[1], true, (f) => U.importBlobs(f.map((x) => ({ blob: x, name: x.name })), { overlay: S.mediaOverlay })) }, k[0]))),
           h('p', { class: 'mut' }, 'Files are copied into this project so it keeps working offline.')); return;
       }
       const wrap = h('div', { class: 'grid media' }), bar = h('div', { class: 'addbar' }), q = h('input', { class: 'txt', type: 'search', placeholder: S.mediaTab === 'env' ? 'Search backgrounds' : 'Search by name or tag', 'aria-label': 'Search' });

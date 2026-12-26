@@ -214,9 +214,11 @@
     const out = (type, ext) => view.toBlob((b) => (b ? save(b, fileBase(S.p.name) + '_cover.' + ext) : toast('Could not save the cover')), type, 0.92);
     drawRatios();
     m = U.modal([h('h3', null, 'Cover and thumbnail'), view, range('Frame', 't', 0, Math.max(0.1, full), 0.05, grab), txt, range('Text size', 'size', 4, 18, 0.5, paint), range('Text position', 'y', 8, 92, 1, paint), h('div', { class: 'chips' }, col), ratios,
-      h('div', { class: 'mbtns' }, h('button', { class: 'btn', onclick: () => m.close() }, 'Close'), h('button', { class: 'btn', 'data-act': 'cover-use', onclick: async () => { S.p.cover = view.toDataURL('image/jpeg', 0.82); try { await U.Store.putProject(S.p); toast('Set as the project cover'); } catch (_) { toast('Could not save. Storage may be full.'); } } }, 'Use for project'), h('button', { class: 'btn', onclick: () => out('image/png', 'png') }, 'PNG'), h('button', { class: 'btn key', onclick: () => out('image/jpeg', 'jpg') }, 'JPG'))]);
+      h('div', { class: 'mbtns' }, h('button', { class: 'btn', onclick: () => m.close() }, 'Close'), h('button', { class: 'btn', 'data-act': 'cover-use', onclick: async () => { U.edit(() => { S.p.cover = view.toDataURL('image/jpeg', 0.82); }); m.close(); try { await U.Store.putProject(S.p); toast('Set as the project cover'); } catch (_) { toast('Could not save. Storage may be full.'); } } }, 'Use for project'), h('button', { class: 'btn', onclick: () => out('image/png', 'png') }, 'PNG'), h('button', { class: 'btn key', onclick: () => out('image/jpeg', 'jpg') }, 'JPG'))]);
     m.card.classList.add('exsheet'); await grab();
   }
+
+  g.EdCover = coverEditor;
 
   /* ---------- the extra rows in the Export sheet ---------- */
   const gifOpt = { width: 480, fps: 10 }, picked = new Set(), support = {};

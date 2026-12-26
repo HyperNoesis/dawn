@@ -56,11 +56,13 @@
     const chip = (icon, text, fn) => h('button', { type: 'button', onpointerdown: stop, onclick: (e) => { e.stopPropagation(); fn(); } }, U.I(icon, 18), h('span', null, text));
     lane.append(h('div', { class: 'ph-start', style: 'left:' + (S.vw / 2 - 128) + 'px' },
       chip(main.muted ? 'mute' : 'volume', main.muted ? 'Unmute' : 'Mute', () => { U.edit(() => { main.muted = !main.muted; }); U.toast(main.muted ? 'Clip sound off' : 'Clip sound on'); }),
-      chip('image', 'Cover', () => {
-        const cv = $('#cv'), small = document.createElement('canvas'), k = 360 / Math.max(cv.width, cv.height);
-        small.width = Math.round(cv.width * k); small.height = Math.round(cv.height * k); small.getContext('2d').drawImage(cv, 0, 0, small.width, small.height);
-        U.edit(() => { S.p.cover = small.toDataURL('image/jpeg', 0.82); }); U.toast('This frame is now your cover');
-      })));
+      cover()));
+  }
+  /* the thumbnail: opens the cover editor; shows the chosen picture once there is one */
+  function cover() {
+    const b = h('button', { type: 'button', class: 'ph-cover' + (S.p.cover ? ' has' : ''), onpointerdown: (e) => e.stopPropagation(), onclick: (e) => { e.stopPropagation(); if (root.EdCover) root.EdCover(); } }, U.I('image', 18), h('span', null, S.p.cover ? 'Cover' : 'Add cover'));
+    if (S.p.cover) b.style.backgroundImage = 'linear-gradient(rgba(0,0,0,.45),rgba(0,0,0,.45)),url("' + S.p.cover + '")';
+    return b;
   }
 
   function keyButton() {
@@ -144,6 +146,11 @@
 
   frame(); keyButton(); /* the fixed parts of the screen are arranged before anything is shown */
   U.hooks.afterTools.push(() => { frame(); arrange(); corners(); keyState(); keepMainInView(); });
+  U.hooks.afterSheet = U.hooks.afterSheet || [];
+  const picker = () => document.body.classList.toggle('ph-picker', phone.matches && S.tool === 'media' && document.body.classList.contains('sheet-open'));
+  new MutationObserver(picker).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  new MutationObserver(picker).observe($('#sheet'), { childList: true, subtree: true });
+  const add = $('#btnAdd'); if (add) add.addEventListener('click', () => { if (phone.matches) S.mediaTab = 'dev'; }, true);
   U.hooks.afterTimeline.push(() => { keyButton(); frame(); clockWatch(); timelineStart(); rows(); ruler(); keyState(); });
   phone.addEventListener('change', () => { if (S.p) { U.renderTools(); U.renderTimeline(); } });
 })(window);

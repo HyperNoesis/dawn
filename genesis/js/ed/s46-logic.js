@@ -121,6 +121,6 @@
     return texts.map((t, i) => (t.length && t.join(' ') !== caps[i].text.str ? t.join(' ') : null));
   }
 
-  root.EdCaptionLogic = { norm, addEmoji, stripEmoji, hasEmoji, isBad, mask, maskText, badWordIndexes, wordTime, bleepWav, PALETTE, guessSpeakers, labelOf, setSpeaker, align, lyricLines, correctCaptions };
+  root.EdCaptionLogic = { EMO, norm, addEmoji, stripEmoji, hasEmoji, isBad, mask, maskText, badWordIndexes, wordTime, bleepWav, PALETTE, guessSpeakers, labelOf, setSpeaker, align, lyricLines, correctCaptions };
   if (typeof module !== 'undefined') module.exports = root.EdCaptionLogic;
 })(typeof window !== 'undefined' ? window : globalThis);

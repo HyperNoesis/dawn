@@ -345,7 +345,11 @@
   /* the Genesis ending sits after the last clip, like any other block; the cross takes it off this video */
   function endingBlock(inner, vw) {
     const end = M.contentEnd(S.p), lane = inner.querySelector('.tl-lane.k-main');
-    if (!lane || !(end > 0) || !(S.p.outro && S.p.outro.on)) return;
+    if (!lane || !(end > 0)) return;
+    if (!(S.p.outro && S.p.outro.on)) {
+      lane.append(h('button', { type: 'button', class: 'tl-ending add', style: 'left:' + (vw / 2 + end * S.pps) + 'px', onpointerdown: (e) => e.stopPropagation(), onclick: (e) => { e.stopPropagation(); edit(() => { S.p.outro = Object.assign({ style: 'gold', name: '' }, S.p.outro, { on: true }); }); S.eng.seek(M.contentEnd(S.p) + 1.9); updTime(); } }, '+ Add ending'));
+      return;
+    }
     lane.append(h('div', { class: 'tl-ending', style: 'left:' + (vw / 2 + end * S.pps) + 'px;width:' + ((M.duration(S.p) - end) * S.pps) + 'px', onpointerdown: (e) => e.stopPropagation(), onclick: (e) => { e.stopPropagation(); S.eng.seek(end + 1.9); } },
       h('button', { 'aria-label': 'Delete ending', title: 'Delete ending', onclick: (e) => { e.stopPropagation(); edit(() => { S.p.outro.on = false; }); toast('Ending removed. Undo brings it back'); } }, '✕'), h('span', null, 'Ending')));
   }

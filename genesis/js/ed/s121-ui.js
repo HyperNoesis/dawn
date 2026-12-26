@@ -75,14 +75,33 @@
   function openPalette() {
     if (!inStudio() || $('.modal')) return;
     const list = commands().filter((c) => c.id !== 'palette' && (!c.can || c.can())), m2 = map(); let found = list, sel = 0, m = null;
-    const input = h('input', { class: 'txt', type: 'search', placeholder: 'Type a command', 'aria-label': 'Search commands', role: 'combobox', 'aria-expanded': 'true', 'aria-controls': 'palList' });
+    const input = h('input', { class: 'txt', type: 'search', placeholder: 'Describe what you want to do', 'aria-label': 'Search commands', role: 'combobox', 'aria-expanded': 'true', 'aria-controls': 'palList' });
     const box = h('div', { class: 'pal-list', id: 'palList', role: 'listbox', 'aria-label': 'Commands' });
     const run = (c) => { m.close(); c.run(); };
+    /* under the commands: stickers and sounds that match the same words */
+    const stick = h('div', { class: 'grid em' }), sounds = h('div', { class: 'pal-sounds' }); let timer = 0, asked = null;
+    function extras(q) {
+      const emo = (root.EdCaptionLogic && root.EdCaptionLogic.EMO) || [];
+      const list = q ? emo.filter((x) => x[0].split(' ').some((k) => k.startsWith(q))).map((x) => x[1]) : root.EdModel.STICKERS.slice(0, 8);
+      stick.innerHTML = ''; list.slice(0, 8).forEach((ch) => stick.append(h('button', { class: 'tile e', onclick: () => { m.close(); U.edit(() => { const c = root.EdModel.stickerClip(U.S.eng.t, ch); root.EdModel.addClip(U.S.p, c); U.S.sel = c.id; }); } }, ch)));
+      if (!list.length) stick.append(h('p', { class: 'mut' }, 'No sticker matches.'));
+      if (q === asked) return; asked = q; clearTimeout(timer);
+      sounds.innerHTML = ''; sounds.append(h('p', { class: 'mut' }, 'Searching'));
+      timer = setTimeout(async () => {
+        try {
+          const items = root.EdMusicLogic ? await root.EdMusicLogic.searchTracks(q, '', 0) : [];
+          if (q !== asked) return; sounds.innerHTML = '';
+          items.slice(0, 4).forEach((t) => sounds.append(h('button', { class: 'pal-item', onclick: () => { m.close(); U.openTool('audio'); setTimeout(() => { const i = document.querySelector('#sheet input[type=search]'); if (i) { i.value = t.title; i.dispatchEvent(new Event('input', { bubbles: true })); } }, 200); } }, h('span', null, t.title), h('kbd', null, t.artist))));
+          if (!items.length) sounds.append(h('p', { class: 'mut' }, 'No music found.'));
+        } catch (_) { if (q === asked) { sounds.innerHTML = ''; sounds.append(h('p', { class: 'mut' }, 'Music needs a connection.')); } }
+      }, 400);
+    }
     const draw = () => {
       box.innerHTML = '';
       found.forEach((c, i) => box.append(h('button', { class: 'pal-item' + (i === sel ? ' on' : ''), role: 'option', id: 'pal' + i, 'aria-selected': String(i === sel), 'data-cmd': c.id, onclick: () => run(c) }, h('span', null, c.label), h('kbd', null, keyText(c.id, m2)))));
       if (!found.length) box.append(h('p', { class: 'mut' }, 'No command matches. Try another word, or select a clip for clip commands.'));
       input.setAttribute('aria-activedescendant', found.length ? 'pal' + sel : '');
+      extras(input.value.trim().toLowerCase());
       const on = box.children[sel]; if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest' });
     };
     input.addEventListener('input', () => { found = L.filterCommands(list, input.value); sel = 0; draw(); });
@@ -90,7 +109,7 @@
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (found.length) { sel = (sel + (e.key === 'ArrowDown' ? 1 : found.length - 1)) % found.length; draw(); } }
       else if (e.key === 'Enter') { e.preventDefault(); if (found[sel]) run(found[sel]); }
     });
-    m = U.modal([h('h3', null, 'Commands'), input, box]); draw(); setTimeout(() => input.focus(), 40);
+    m = U.modal([input, box, h('h4', null, 'Sounds'), sounds, h('h4', null, 'Stickers'), stick]); m.card.classList.add('palcard'); draw(); setTimeout(() => input.focus(), 40);
   }
 
   function openKeys() {

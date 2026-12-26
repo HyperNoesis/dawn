@@ -127,3 +127,14 @@
   html body #studio#studio #stage .cmp-btn{display:none!important}
   html body #studio#studio #tl #tlScroll,html body #studio#studio #tl #tlInner,html body #studio#studio #tl .tl-lane{background:#141414!important;background-image:none!important;border-color:transparent}
 }
+/* ending, cover, full-screen media picker, search, and no lag notices */
+.late-pill{display:none!important}
+.tl-ending.add{justify-content:center;min-width:120px;background:#222;border:0;color:#cfcfcf}
+.ph-kinds{justify-content:center}
+@media (max-width:640px){
+  html body #studio#studio #tlInner .ph-start .ph-cover.has{background-size:cover;background-position:center;color:#fff}
+  html body.ph-picker #studio#studio #sheet{position:fixed;inset:0;z-index:45;max-height:none;height:100dvh;border-radius:0;background:#0c0c0d}
+  html body .mcard.palcard{height:92dvh;max-height:92dvh;overflow:auto}
+  html body .mcard.palcard .pal-list{max-height:34dvh;overflow:auto;flex:none}
+}
+@media (max-width:640px){html body .mcard.palcard .pal-list .pal-item kbd{display:none}}
