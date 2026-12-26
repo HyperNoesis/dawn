@@ -19,7 +19,7 @@
   var can = function () { return !!prompt || ios || inApp || (android && !read().done); };
 
   if (ios && !d.querySelector('link[rel="apple-touch-icon"]')) {
-    var i = d.createElement('link'); i.rel = 'apple-touch-icon'; i.href = 'assets/icons/q-180.png'; d.head.appendChild(i);
+    var i = d.createElement('link'); i.rel = 'apple-touch-icon'; i.href = 'assets/icons/genesis-g-180.png'; d.head.appendChild(i);
   }
 
   var css = d.createElement('style');
@@ -39,7 +39,7 @@
     close();
     sheet = d.createElement('div'); sheet.className = 'ga-get';
     sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-label', title);
-    sheet.innerHTML = '<header><img src="assets/icons/q-192.png" alt=""><b>' + title + '</b></header>' + body + '<footer></footer>';
+    sheet.innerHTML = '<header><img src="assets/icons/genesis-g-192.png" alt=""><b>' + title + '</b></header>' + body + '<footer></footer>';
     var foot = sheet.querySelector('footer');
     function button(text, cls, fn) { var b = d.createElement('button'); b.type = 'button'; b.textContent = text; b.className = cls; b.onclick = fn; foot.appendChild(b); }
     button(no, '', function () { close(true); });
