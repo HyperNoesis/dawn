@@ -124,6 +124,12 @@ html body #sheet#sheet:has(:is(.ga,#_)){height:82dvh!important;max-height:82dvh!
 .gh-bar{height:8px;border-radius:99px;background:var(--accent-soft);overflow:hidden}
 .gh-bar i{display:block;height:100%;background:var(--accent);transform-origin:left;transition:transform .3s linear}
 :is(.ga,#_) .gh-done{font-weight:600}
+:is(.ga,#_) button.gh-chip{min-height:44px;margin-top:10px;padding:0 18px;border:1px solid var(--line);border-radius:99px;background:var(--surface);color:var(--link)}
+:is(.ga,#_) .ga-list.gh-teach{display:flex;flex-direction:column;justify-content:center;gap:16px;padding:24px;text-align:center}
+:is(.ga,#_) .gh-teach p{margin:0;min-height:1.6em}
+.gh-takes{display:flex;justify-content:center;gap:10px}
+.gh-takes i{width:14px;height:14px;border-radius:50%;background:var(--accent-soft);border:1px solid var(--accent)}
+.gh-takes i.on{background:var(--accent)}
 :is(.ga,#_) .ga-list.gh-set{display:flex;flex-direction:column;gap:24px;padding:16px 16px calc(32px + env(safe-area-inset-bottom,0px))}
 .gh-set>*{flex:none}
 .gh-hero{display:flex;align-items:center;gap:14px;padding:16px;border-radius:24px;color:#fff;background:radial-gradient(130% 160% at 0 0,#3b6cff,#1b2f8f 55%,#0a1238)}

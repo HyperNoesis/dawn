@@ -151,7 +151,7 @@
         } catch (e) { pn.textContent = 'Could not check.'; }
         document.getElementById('clearCacheBtn').onclick = async () => {
           const m = document.getElementById('cacheMsg');
-          try { const keys = (await caches.keys()).filter((k) => /^genesis-/.test(k)); await Promise.all(keys.map((k) => caches.delete(k))); m.textContent = keys.length ? 'Cache cleared. Files download again next time.' : 'Nothing to clear.'; } catch (e) { m.textContent = 'Could not clear the cache here.'; }
+          try { const keys = (await caches.keys()).filter((k) => /^genesis-(shell|runtime)-/.test(k)); await Promise.all(keys.map((k) => caches.delete(k))); m.textContent = keys.length ? 'Cache cleared. Your downloaded packs are kept.' : 'Nothing to clear.'; } catch (e) { m.textContent = 'Could not clear the cache here.'; }
         };
       })();
       document.getElementById('changePasswordBtn').addEventListener('click', async () => {

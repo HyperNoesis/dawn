@@ -37,7 +37,65 @@
     for (let i = 0; i < out.length; i++) out[i] = f32[Math.floor(i * step)];
     return out;
   }
+  /* A big model file on a weak network: when the data stops arriving, ask again for only the missing part.
+     It is also placed inside the worker below, so it must not use anything from outside itself. */
+  function steadyFetch(real, wait, tries) {
+    return async function (input, init) {
+      const url = String((input && input.url) || input);
+      if (!/\.onnx(\?|$)/.test(url)) return real(input, init);
+      let got = 0, total = 0, stop = null, reader = null, fails = 0;
+      const limit = (p) => new Promise((ok, no) => {
+        const t = setTimeout(() => { stop.abort(); no(new Error('stalled')); }, wait);
+        p.then((v) => { clearTimeout(t); ok(v); }, (e) => { clearTimeout(t); no(e); });
+      });
+      const open = async () => {
+        stop = new AbortController();
+        const headers = new Headers((init && init.headers) || {});
+        headers.set('Range', 'bytes=' + got + '-');   // a range request also skips the service worker, so the file is not stored twice
+        const res = await limit(real(url, Object.assign({}, init, { headers, signal: stop.signal })));
+        if (got && res.status !== 206) throw new Error('cannot resume');
+        return res;
+      };
+      const first = await open();
+      if (!first.ok) return first;
+      total = Number(first.headers.get('content-length')) || 0;
+      reader = first.body.getReader();
+      const body = new ReadableStream({
+        async pull(out) {
+          for (;;) {
+            try {
+              if (!reader) reader = (await open()).body.getReader();
+              const { done, value } = await limit(reader.read());
+              if (done) {
+                if (total && got < total) throw new Error('cut short');
+                out.close(); return;
+              }
+              got += value.length; fails = 0; out.enqueue(value); return;
+            } catch (e) {
+              if (stop) stop.abort();
+              reader = null;
+              if (++fails >= tries) { out.error(e); return; }
+              await new Promise((r) => setTimeout(r, Math.min(wait, 1000 * fails)));
+            }
+          }
+        }
+      });
+      const headers = { 'content-type': 'application/octet-stream' };
+      if (total) headers['content-length'] = String(total);
+      return new Response(body, { status: 200, headers });
+    };
+  }
+
+  /* true when both model files are already stored on this phone */
+  async function installed() {
+    try {
+      const keys = (await (await root.caches.open('transformers-cache')).keys()).map((r) => r.url);
+      return ['encoder_model_quantized.onnx', 'decoder_model_merged_quantized.onnx'].every((f) => keys.some((u) => u.includes('whisper-tiny.en') && u.endsWith(f)));
+    } catch (_) { return false; }
+  }
+
   const WORKER = `
+    self.fetch = (${steadyFetch.toString()})(self.fetch.bind(self), 20000, 8);
     let asr;
     onmessage = async (e) => {
       try {
@@ -133,6 +191,6 @@
     }
     return { start, stop, state: () => (ctx ? ctx.state : 'off') };
   }
-  const api = { create, match, download, learn, squash };
+  const api = { create, match, download, installed, steadyFetch, learn, squash };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.GenesisWake = api;
 })(typeof window !== 'undefined' ? window : globalThis);

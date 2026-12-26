@@ -6,7 +6,7 @@
 
 // Bump on every deploy that touches js/*, css/*, or SHELL_ASSETS — this is
 // what forces an already-installed client to drop stale cached files.
-const SHELL_CACHE = 'genesis-shell-v546-rejuvini-mark';
+const SHELL_CACHE = 'genesis-shell-v547-keep-downloads';
 const RUNTIME_CACHE = 'genesis-runtime-v17';
 
 const SHELL_ASSETS = [
@@ -90,12 +90,25 @@ self.addEventListener('install', (event) => {
   );
 });
 
-// Downloaded model weights live in 'genesis-models-v1' (model-store.js). They are keyed by hash, so they stay valid across app versions and must survive updates.
+// Downloads stay on the device. Updates only ever delete this app's own old shell and runtime caches, never anything else
+// (model packs live in 'genesis-models-v1' and in the speech library's 'transformers-cache').
+const MODEL_CACHE = 'genesis-models-v1';
+const PINNED = (url) => /(^|\.)(huggingface\.co|hf\.co|longpipe\.dev)$|^storage\.googleapis\.com$/.test(url.hostname) || /@\d+\.\d+\.\d+/.test(url.pathname);
+
+async function rescue(name) {   // an old runtime cache may hold engine files: move them somewhere permanent first
+  const from = await caches.open(name), to = await caches.open(MODEL_CACHE);
+  for (const req of await from.keys()) {
+    const url = new URL(req.url);
+    if (url.origin !== self.location.origin && PINNED(url)) await to.put(req, await from.match(req));
+  }
+}
+
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
       .then((names) => Promise.all(
-        names.filter((n) => n !== SHELL_CACHE && n !== RUNTIME_CACHE && n !== 'genesis-models-v1').map((n) => caches.delete(n))
+        names.filter((n) => /^genesis-(shell|runtime)-/.test(n) && n !== SHELL_CACHE && n !== RUNTIME_CACHE)
+          .map((n) => (n.startsWith('genesis-runtime-') ? rescue(n) : Promise.resolve()).then(() => caches.delete(n)))
       ))
       .then(() => self.clients.claim())
   );
@@ -157,7 +170,7 @@ self.addEventListener('fetch', (event) => {
 
   event.respondWith(
     caches.match(req).then((cached) => cached || fetch(req).then((res) => {
-      if (res && res.ok) caches.open(RUNTIME_CACHE).then((c) => c.put(req, res.clone()));
+      if (res && res.ok) { const copy = res.clone(); caches.open(PINNED(url) ? MODEL_CACHE : RUNTIME_CACHE).then((c) => c.put(req, copy)).catch(() => {}); }
       return res;
     }))
   );

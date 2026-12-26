@@ -23,6 +23,10 @@
         box.append(bar, el('p', { textContent: s.percent() >= 99 ? 'Almost done. Setting it up on your phone.' : 'Downloading, ' + s.percent() + '% done. Keep the app open.' }), btn('Cancel', () => s.off(), 'gh-plain'));
         return;
       }
+      if (s.has()) {
+        box.append(el('p', { className: 'gh-done', textContent: 'Downloaded and saved on this phone.' }), btn('Turn on beep-free listening', () => s.use(), 'gold gh-get'));
+        return;
+      }
       if (s.state() === 'failed') box.append(el('p', { textContent: 'The download stopped. Check your internet and try again.' }));
       box.append(btn(s.state() === 'failed' ? 'Try again' : 'Download (about 40 MB)', () => s.start(), 'gold gh-get'));
     };
@@ -35,7 +39,7 @@
 
   /* the card inside the chat; null when there is nothing to offer */
   function offer(h) {
-    if (h.silent.on() || !h.wakeOn() || !root.navigator.mediaDevices || !root.Worker) return null;
+    if (h.silent.on() || h.silent.has() || !h.wakeOn() || !root.navigator.mediaDevices || !root.Worker) return null;
     if (get(OFFER) === 'no' && h.silent.state() !== 'downloading') return null;
     const { el, btn } = h;
     const no = btn('No, keep it as it is', () => { put(OFFER, 'no'); card.remove(); }, 'gh-plain');

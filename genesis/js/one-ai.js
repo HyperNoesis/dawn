@@ -165,7 +165,7 @@
     if (!chat.msgs.length) {
       const h = new Date().getHours();
       const cards = IDEAS.map(([ic, label, q]) => el('button', { type: 'button', onclick: () => ask(q) }, svg(ic), el('span', { textContent: label })));
-      thread.append(el('div', { className: 'ga-hello' }, sphere(), el('p', { textContent: h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening' }), el('h2', { textContent: 'What are we making?' }), btn('Teach me how you say my name', teach, 'mode')), el('div', { className: 'ga-ideas' }, ...cards));
+      thread.append(el('div', { className: 'ga-hello' }, sphere(), el('p', { textContent: h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening' }), el('h2', { textContent: 'What are we making?' }), btn('Teach me how you say my name', teach, 'gh-chip')), el('div', { className: 'ga-ideas' }, ...cards));
       offerQuiet(); return;
     }
     chat.msgs.forEach((x) => { const m = add(x.role === 'user' ? 'me' : 'ai', x.content); if (x.role === 'assistant') replyActions(m, x.content); });
@@ -225,7 +225,7 @@
     if (store(ASKED)) return;
     const card = el('div', { className: 'ga-list' });
     const pick = (on) => { store(ASKED, '1'); store(CALLS, on ? '1' : '0'); callButton(); card.remove(); offerQuiet(); };
-    card.className = 'ga-list gh-ask'; card.append(el('p', { textContent: 'Talk to Rejuvini by saying its name?' }), btn('Turn on', () => pick(true), 'mode'), btn('Not now', () => pick(false), 'mode'));
+    card.className = 'ga-list gh-ask'; card.append(el('p', { textContent: 'Talk to Rejuvini by saying its name?' }), btn('Turn on', () => pick(true), 'gold gh-get'), btn('Not now', () => pick(false), 'gh-plain'));
     thread.prepend(card);
   }
 
@@ -483,24 +483,30 @@
   }
   /* "Rejuvini" on every screen. Normal way: the phone's speech service (nothing to download, some phones chime).
      Silent way, only if chosen: js/wake-local.js listens without a chime after a one-time model download. */
-  const WAKE = 'genesis.ai.wake2', SILENT = 'genesis.ai.silent', WANT = 'genesis.ai.silent.want', BACKUP = 'genesis.ai.wake.backup';
+  const WAKE = 'genesis.ai.wake2', SILENT = 'genesis.ai.silent', WANT = 'genesis.ai.silent.want', HAVE = 'genesis.ai.silent.have', BACKUP = 'genesis.ai.wake.backup';
   /* The one-time download for beep-free listening. Nothing changes until it has finished; a page change picks it up again. */
+  const keepForever = () => { const s = root.navigator.storage; if (s && s.persist) s.persist().catch(() => {}); };
   const quiet = (() => {
     let job = null, state = '', percent = 0; const seen = new Set();
     const tell = () => seen.forEach((f) => f());
     const start = () => {
       store(WANT, '1'); if (job || !root.GenesisWake) return;
+      keepForever();
       state = 'downloading'; percent = 0; tell();
       job = root.GenesisWake.download((s, p) => {
         state = s; percent = p;
         if (s !== 'downloading') { job = null; store(WANT, '0'); }
-        if (s === 'ready') { store(SILENT, '1'); store(WAKE, '1'); wakeState = ''; wake(); }
+        if (s === 'ready') { store(HAVE, '1'); store(SILENT, '1'); store(WAKE, '1'); wakeState = ''; wake(); }
         tell();
       });
     };
     return {
       start, resume: () => { if (store(WANT) === '1' && store(SILENT) !== '1') start(); },
       off: () => { if (job) job.cancel(); job = null; state = ''; store(WANT, '0'); store(SILENT, '0'); wakeState = ''; wake(); tell(); },
+      /* already on the phone: switching back on needs no download */
+      use: () => { store(SILENT, '1'); store(WAKE, '1'); wakeState = ''; wake(); tell(); },
+      has: () => store(HAVE) === '1',
+      check: () => root.GenesisWake.installed().then((yes) => { store(HAVE, yes ? '1' : '0'); if (yes) keepForever(); tell(); }),
       on: () => store(SILENT) === '1', state: () => state, percent: () => percent,
       watch: (node, fn) => { const f = () => { if (!node.isConnected && seen.has(f) && node.dataset.live) { seen.delete(f); return; } if (node.isConnected) node.dataset.live = '1'; fn(); }; seen.add(f); fn(); }
     };
@@ -523,7 +529,7 @@
     const c = root.navigator.connection;
     if (!Speech || !wakeOn() || !callsOn() || store(SILENT) === '1' || store(BACKUP) === '1' || offline() || (c && (c.saveData || (c.effectiveType && c.effectiveType !== '4g')))) return;
     if (backup || !root.GenesisWake) return;
-    backup = root.GenesisWake.download((s) => { if (s === 'ready') store(BACKUP, '1'); });
+    backup = root.GenesisWake.download((s) => { if (s === 'ready') { store(BACKUP, '1'); store(HAVE, '1'); keepForever(); } });
   };
   let backup = null;
   /* Say the name a few times; whatever the phone writes down is remembered as the name. Shows the reason when it hears nothing. */
@@ -531,6 +537,8 @@
     if (busy || call || teaching) return;
     const status = el('p', { textContent: 'Tap the button, then say “Rejuvini” your way.' }), heard = el('p', {});
     let takes = 0, rec = null;
+    const dots = el('div', { className: 'gh-takes' }, ...[0, 1, 2, 3, 4].map(() => el('i')));
+    const count = () => dots.querySelectorAll('i').forEach((x, i) => x.classList.toggle('on', i < takes));
     const finish = () => { teaching = false; if (rec) rec.abort(); closeOver(); };
     const go = btn('Say it now', () => {
       if (!Speech) { status.textContent = 'This browser cannot turn speech into text. Open Genesis in Chrome.'; return; }
@@ -541,7 +549,7 @@
         const all = Array.from(e.results[0], (x) => x.transcript.trim()).filter(Boolean);
         const keep = all.filter((t) => t.split(/\s+/).length <= 4 && root.GenesisWake.squash(t).length >= 5 && root.GenesisWake.squash(t).length <= 20);
         if (!keep.length) return;
-        got = true; takes++;
+        got = true; takes++; count();
         const list = Array.from(new Set(names().concat(keep))).slice(-40);
         store(NAMES, JSON.stringify(list)); root.GenesisWake.learn(list);
         heard.textContent = 'Your phone heard: ' + all[0];
@@ -553,8 +561,8 @@
         else status.textContent = why === 'not-allowed' ? 'The microphone is blocked. Allow it in your browser’s site settings.' : why === 'network' ? 'The speech service could not be reached. Check your internet.' : 'I heard nothing. Hold the phone closer and try again.';
       };
       root.setTimeout(() => { try { rec.start(); } catch (_) { go.disabled = false; status.textContent = 'The microphone is busy. Try again.'; } }, 400);
-    }, 'mode');
-    over('Teach Rejuvini your voice', finish, el('div', { className: 'ga-list' }, status, heard, go, btn('Forget what you learned', () => { store(NAMES, '[]'); root.GenesisWake.learn([]); takes = 0; heard.textContent = ''; status.textContent = 'Forgotten.'; }, 'mode')));
+    }, 'gold gh-get');
+    over('Teach Rejuvini your voice', finish, el('div', { className: 'ga-list gh-teach' }, dots, status, heard, go, btn('Forget what you learned', () => { store(NAMES, '[]'); root.GenesisWake.learn([]); takes = 0; count(); heard.textContent = ''; status.textContent = 'Forgotten.'; }, 'gh-plain')));
     teaching = true;   // after over(), which clears it when it closes whatever was open before
     if (wakeEar) wakeEar.abort(); if (wakeMic) wakeMic.stop();
   }
@@ -586,7 +594,7 @@
     if (!wakeMic) wakeMic = root.GenesisWake.create({ heard: called, wanted: () => wakeOn() && (silentOn() || ((!Speech || offline()) && store(BACKUP) === '1')) && !busyMic(), status: (x) => { wakeState = x; } });
     wakeMic.start();
   }
-  const wakeScript = el('script', { src: 'js/wake-local.js' }); wakeScript.onload = () => { root.GenesisWake.learn(names()); quiet.resume(); wake(); if (root.location.hash === '#teach') { open(); teach(); } }; d.head.append(wakeScript);
+  const wakeScript = el('script', { src: 'js/wake-local.js' }); wakeScript.onload = () => { root.GenesisWake.learn(names()); quiet.check(); quiet.resume(); wake(); if (root.location.hash === '#teach') { open(); teach(); } }; d.head.append(wakeScript);
   const orbScript = el('script', { src: 'js/voice-orb.js' }); d.head.append(orbScript);
   root.setInterval(wake, 1200);
   /* a "no" from before the person allowed the microphone must not stick: every tap checks again */
