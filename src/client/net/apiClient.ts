@@ -128,6 +128,11 @@ class ApiClient {
     }
   }
 
+  async accountToken(): Promise<string | null> {
+    await this.ensureFreshToken();
+    return this.refreshToken ? this.token : null;
+  }
+
   getToken(): string | null {
     return this.token;
   }
@@ -369,3 +374,6 @@ class ApiClient {
 }
 
 export const apiClient = new ApiClient();
+
+/* Rejuvini's voice (public/voice) needs the signed-in player's Genesis account. Guests have none. */
+if (typeof window !== 'undefined') (window as unknown as { districtToken: () => Promise<string | null> }).districtToken = () => apiClient.accountToken();

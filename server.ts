@@ -30,6 +30,22 @@ async function bootstrap(): Promise<void> {
       throw new Error('Production needs SUPABASE_URL plus SUPABASE_SERVICE_ROLE_KEY (or SUPABASE_ANON_KEY and DISTRICT_STATE_SECRET): without them player data is lost on every restart. Set ALLOW_EPHEMERAL_DATA=true only for throwaway tests.');
     }
   }
+  // Rejuvini live voice: passed on to Genesis's AI service, which checks the player's sign-in and daily limit.
+  app.post('/api/voice/live', async (req, res) => {
+    const auth = req.get('authorization');
+    if (!auth) return void res.status(401).json({ ok: false, code: 'sign_in' });
+    try {
+      const r = await fetch(`${process.env.SUPABASE_URL}/functions/v1/genesis-ai-v2/api/ai/live`, {
+        method: 'POST', signal: AbortSignal.timeout(28000),
+        headers: { 'Content-Type': 'application/json', Authorization: auth, apikey: process.env.SUPABASE_ANON_KEY ?? '' },
+        body: JSON.stringify({ context: String(req.body?.context ?? '').slice(0, 1500) }),
+      });
+      res.status(r.status).type('application/json').send(await r.text());
+    } catch {
+      res.status(502).json({ ok: false, code: 'failed', error: 'Voice did not start.' });
+    }
+  });
+
   const gameServer = new DistrictGameServer();
   await gameServer.initializeInfrastructure();
   gameServer.registerRoutes(app);
