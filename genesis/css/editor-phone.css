@@ -161,7 +161,7 @@ html body .modal .mcard.exporting{position:fixed;inset:0;max-width:none;width:10
   html body #home#home .pcard.new .plus{width:40px;height:40px;border:0;border-radius:10px;background:#141414;color:#F0CF8E;display:grid;place-items:center;margin:0}
   html body #home#home .pcard.new b{color:#1c1404;font-size:1.05rem}
   html body #home#home .pcard.new small{display:none}
-  html body #home#home #homeBody>.ph-quick{order:1;display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+  html body #home#home #homeBody>.ph-quick{order:1;display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
   .ph-q{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;background:none;border:0;padding:0;color:#e8e8e8;font-size:.75rem;cursor:pointer}
   .ph-q i{width:100%;height:62px;display:grid;place-items:center;border-radius:14px;background:#19191b;color:#D6AD70}
   .ph-q select{position:absolute;inset:0;opacity:0;width:100%;height:100%}
@@ -174,7 +174,7 @@ html body .modal .mcard.exporting{position:fixed;inset:0;max-width:none;width:10
   html body #home#home #homeBody>:not(.ph-quick):not(.ph-title):not(.pgrid):not(.empty):not(.mbtns):not(.btn):not(input):not(.chips){order:8}
 }
 @media (max-width:640px){
-  html body .ga-fab,html body #btnHelp{display:none!important}
+  html body .ga-fab{display:none!important}
   html body #home#home .pcard.new .plus,html body #home#home .pcard.new .plus svg{color:#F0CF8E!important;stroke:#F0CF8E}
   html body #home#home #homeBody>[data-ctl="sync-row"]{order:9;width:100%;justify-content:center;text-align:center;margin-top:20px!important;font-size:.8rem}
   html body #home#home #homeBody .mbtns .btn{background:none;border:1px solid #2c2c2e;color:#cfcfd2}

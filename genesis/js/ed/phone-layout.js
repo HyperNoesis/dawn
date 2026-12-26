@@ -163,7 +163,7 @@
     const tile = (icon, name, fn, extra) => h(extra ? 'label' : 'button', Object.assign({ class: 'ph-q' }, extra ? {} : { type: 'button', onclick: fn }), h('i', null, U.I(icon, 22)), h('span', null, name), extra || null);
     const src = $('#autoStyle'); let auto = null;
     if (src) { const sel = src.cloneNode(true); sel.removeAttribute('id'); sel.className = ''; sel.onchange = () => { src.value = sel.value; sel.value = ''; src.dispatchEvent(new Event('change')); }; auto = tile('sparkles', 'Auto edit', null, sel); }
-    const row = h('div', { class: 'ph-quick' }, auto, tile('film', 'Templates', press('btnTpl')), tile('download', 'Import', press('btnImport')), tile('smile', 'Help', press('btnHelp')));
+    const row = h('div', { class: 'ph-quick' }, auto, tile('film', 'Templates', press('btnTpl')), tile('download', 'Import', press('btnImport')));
     const grid = body.querySelector('.pgrid'), title = h('h2', { class: 'ph-title' }, 'Projects');
     grid.querySelector('.pcard.new b').textContent = 'New video';
     body.prepend(row); row.after(title);
