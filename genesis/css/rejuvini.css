@@ -223,3 +223,6 @@ html:has(dialog.ga[open]){overflow:hidden;overscroll-behavior:none}
 :is(.ga,#_) .ga-ideas button{flex-direction:row;align-items:center;justify-content:flex-start;gap:10px;min-height:60px;padding:10px 14px;text-align:left}
 @media(max-height:700px){:is(.ga,#_) .ga-hello .ga-sphere{width:88px;height:88px;margin-bottom:10px}:is(.ga,#_) .ga-hello h2{font-size:23px}:is(.ga,#_) .ga-ideas button{min-height:52px;line-height:1.25}}
 :is(.ga,#_):has(.gh-ask) .ga-hello .ga-sphere{display:none}
+
+.ga-lower{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:8px;font:500 12px system-ui,sans-serif;color:#93a0bf}
+:is(.ga,.gv,#_) .ga-lower button{width:28px;height:28px;min-width:0;min-height:0;padding:0;border:0;background:transparent;color:inherit;font-size:16px;cursor:pointer}

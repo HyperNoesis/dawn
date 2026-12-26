@@ -59,7 +59,7 @@
     src.connect(proc); proc.connect(ctx.destination);
     ui.state('Listening', 'listen');
     if (ui.first) { ws.send(JSON.stringify({ realtimeInput: { text: ui.first } })); ui.heard(ui.first); mine = ui.first; ui.first = ''; }
-    return { stop: close, tap: hush, see: (data) => { if (ws.readyState === 1) ws.send(JSON.stringify({ realtimeInput: { video: { data, mimeType: 'image/jpeg' } } })); } };
+    return { stop: close, tap: hush, busy: () => playing.size > 0, say: (text) => { if (!closed && ws.readyState === 1) ws.send(JSON.stringify({ realtimeInput: { text } })); }, see: (data) => { if (ws.readyState === 1) ws.send(JSON.stringify({ realtimeInput: { video: { data, mimeType: 'image/jpeg' } } })); } };
   }
 
   async function start(ui) {
@@ -80,13 +80,14 @@
     };
     const applyMute = () => { if (mic && mic.getAudioTracks) mic.getAudioTracks().forEach((x) => { x.enabled = !muted; }); };
     const free = () => { if (mic) mic.getTracks().forEach((t) => t.stop()); if (ctx && ctx.state !== 'closed') ctx.close().catch(() => {}); mic = ctx = null; };
-    const handle = { stop: () => { stopped = true; if (call) call.stop(); free(); }, tap: () => { if (call) call.tap(); }, see: (data) => { if (call && call.see) call.see(data); }, mute: (on) => { muted = !!on; applyMute(); } };
+    const handle = { stop: () => { stopped = true; if (call) call.stop(); free(); }, tap: () => { if (call) call.tap(); }, busy: () => !!(call && call.busy()), say: (text) => { if (call && call.say) call.say(text); }, see: (data) => { if (call && call.see) call.see(data); }, mute: (on) => { muted = !!on; applyMute(); } };
     const over = () => { free(); call = null; ui.state('Voice has reached its limit or is busy. Tap Type instead.', 'idle'); };
     /* another live voice model, or nothing: never a weaker stand-in */
     const connect = async () => {
       call = null;
       while (left.length && !stopped) {
-        try { const c = await live(ui, left.shift(), mic, ctx, () => { if (!stopped) { ui.state('Reconnecting', 'think'); again(); } }); if (stopped) c.stop(); else call = c; return; } catch (_) { /* try the next live model */ }
+        const session = left.shift();
+        try { let since = 0; const c = await live(ui, session, mic, ctx, () => { if (!stopped) { if (Date.now() - since > 60000) retries = 0; ui.state('Reconnecting', 'think'); again(); } }); since = Date.now(); if (stopped) c.stop(); else { call = c; if (ui.model && session.setup) ui.model(String(session.setup.model).replace('models/', '')); } return; } catch (_) { /* try the next live model */ }
       }
       if (!stopped) over();
     };

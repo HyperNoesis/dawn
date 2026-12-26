@@ -237,7 +237,7 @@
     return out;
   }
   const LEVELS = [['fast', 'Quick', 'Fast answers and small jobs'], ['balanced', 'Studio', 'Scripts, captions and everyday edits'], ['deep', 'Director', 'Thinks longer and plans bigger work. Limited each day']];
-  const level = () => { const m = store(MODE); return LEVELS.some((l) => l[0] === m) ? m : 'balanced'; };
+  const level = () => { const m = store(MODE); return LEVELS.some((l) => l[0] === m) ? m : 'deep'; };   // the strongest model unless the person picks another
   const levelName = () => LEVELS.find((l) => l[0] === level())[1];
   let stepped = false;
   const modeLabel = (m) => { m.textContent = levelName() + ' ▾'; m.setAttribute('aria-label', 'Mode: ' + levelName() + '. Tap to change.'); };
@@ -275,6 +275,22 @@
     }
     if (a.open && !a.room && !a.script) acts(m, btn('Open ' + a.open, () => { root.location.href = P().PAGES[a.open]; }, 'gold'));
     if (a.point) { const go = () => { if (dlg && dlg.open) dlg.close(); if (!P().point(a.point)) add('ai', 'I cannot see "' + a.point + '" on this screen.'); }; acts(m, btn('Show me', go, 'gold')); }
+  }
+
+  /* a quiet line, never a pop-up, when the best model is used up. Closing it keeps it away for the day. */
+  const LOWER = 'genesis.ai.lower.closed', VOICES = ['gemini-4-live', 'gemini-3.8-live', 'gemini-3.8-live-extended-thinking'], BEST = 'genesis.ai.voice.best';
+  function lowerNote(host) {
+    if (store(LOWER) === new Date().toDateString() || host.querySelector('.ga-lower')) return;
+    const x = el('button', { type: 'button', textContent: '×', onclick: () => { store(LOWER, new Date().toDateString()); note.remove(); } });
+    x.setAttribute('aria-label', 'Close');
+    const note = el('div', { className: 'ga-lower' }, el('span', { textContent: 'A lighter model has the mic for now.' }), x);
+    host.append(note);
+  }
+  /* only a drop from a model this phone has really had counts, so a model that is not out yet never shows the line */
+  function voiceRank(name, host) {
+    const rank = VOICES.indexOf(name), best = store(BEST) === null || store(BEST) === undefined || store(BEST) === '' ? NaN : Number(store(BEST));
+    if (rank < 0) return;
+    if (!(best <= rank)) store(BEST, String(rank)); else if (rank > best) lowerNote(host);
   }
 
   function endCall() { if (call) call.stop(); call = null; }
@@ -339,6 +355,7 @@
     await root.GenesisVoice.start({
       started: (h) => { if (dock.isConnected) { call = h; h.mute(muted); } else h.stop(); },
       first: typeof first === 'string' ? first : '',
+      model: (name) => voiceRank(name, head),
       level: (v) => { if (orbFx) orbFx.level(v); },
       state: (t, mode) => {
         now.textContent = t; orb.dataset.mode = mode; root.clearTimeout(idle);
@@ -417,7 +434,7 @@
         if (halt.signal.aborted) throw Object.assign(new Error('Stopped.'), { code: 'cancelled' });
         const raw = await complete(field, image), got = P() ? P().split(raw) : { text: raw, action: null }, text = got.text;
         remember('assistant', text); m.textContent = ''; m.append(rich(text)); perform(m, got.action); cite(m); replyActions(m, text);
-        if (stepped) m.append(el('small', { className: 'ga-note', textContent: 'Director is busy or used up for now, so Studio answered.' }));
+        if (stepped) lowerNote(m);
         thread.scrollTop = m.offsetTop - thread.offsetTop - 60;
       }
     } catch (e) {
