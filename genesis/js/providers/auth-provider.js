@@ -191,7 +191,7 @@ class SupabaseAuthProvider {
     // Ensure a profiles row exists even if signUp couldn't write one
     // earlier (email-confirmation-pending case above).
     const name = data.user.user_metadata?.name || email;
-    await this.client.from('profiles').upsert({ id: data.user.id, name, email: data.user.email }).select().maybeSingle().catch(() => {});
+    try { await this.client.from('profiles').upsert({ id: data.user.id, name, email: data.user.email }).select().maybeSingle(); } catch (e) { /* the profile row is best effort: never block sign-in */ }
     return { name, username: data.user.user_metadata?.username || '', email };
   }
 
