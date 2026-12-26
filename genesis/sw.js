@@ -6,7 +6,7 @@
 
 // Bump on every deploy that touches js/*, css/*, or SHELL_ASSETS — this is
 // what forces an already-installed client to drop stale cached files.
-const SHELL_CACHE = 'genesis-shell-v534-no-flash';
+const SHELL_CACHE = 'genesis-shell-v535-one-screen';
 const RUNTIME_CACHE = 'genesis-runtime-v17';
 
 const SHELL_ASSETS = [
@@ -139,7 +139,7 @@ self.addEventListener('fetch', (event) => {
     // Network-first, cache as fallback — an actively-developed multi-page
     // app needs correctness over instant offline-boot speed.
     event.respondWith(
-      fetch(req)
+      fetch(req, { cache: 'no-cache' }) // always revalidate: an old copy from the browser cache must never mix with new files
         .then((res) => {
           if (res && res.ok) { const copy = res.clone(); caches.open(SHELL_CACHE).then((c) => c.put(req, copy)).catch(() => {}); }
           return /\/auth\.html$/.test(url.pathname) ? res : iso(res);   // the sign-in page hosts the Cloudflare check: no isolation there

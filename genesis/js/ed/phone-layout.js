@@ -84,7 +84,8 @@
     if (!$('#phAi')) {
       const ai = h('button', { type: 'button', id: 'phAi', 'aria-label': 'Ask Rejuvini', onclick: () => U.openTool('agent') });
       ai.append(h('img', { src: 'assets/rejuvini-mark.svg', alt: '' }));
-      $('#studio').append(ai);
+      ai.addEventListener('pointerdown', (e) => e.stopPropagation());
+      $('#stage').append(ai);
     }
   }
 
@@ -102,8 +103,15 @@
     });
   }
 
+  /* with a panel open the timeline is short: keep the main track fully in view unless a clip on a lower track is chosen */
+  function keepMainInView() {
+    if (!phone.matches || !S.p || !S.tool) return;
+    const f = S.sel && M.findClip(S.p, S.sel); if (f && f.tr.kind !== 'main') return;
+    setTimeout(() => { const sc = $('#tlScroll'); if (sc) sc.scrollTop = 0; }, 350);
+  }
+
   frame(); keyButton(); /* the fixed parts of the screen are arranged before anything is shown */
-  U.hooks.afterTools.push(() => { frame(); arrange(); corners(); });
+  U.hooks.afterTools.push(() => { frame(); arrange(); corners(); keepMainInView(); });
   U.hooks.afterTimeline.push(() => { keyButton(); frame(); timelineStart(); });
   phone.addEventListener('change', () => { if (S.p) { U.renderTools(); U.renderTimeline(); } });
 })(window);

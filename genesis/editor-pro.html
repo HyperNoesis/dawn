@@ -11,7 +11,9 @@
 <link rel="stylesheet" href="css/editor-pro.css">
 <link rel="stylesheet" href="css/editor-layout.css">
 <script src="js/audio-safe.js"></script>
-<script>if(/[?&](project|rec)=/.test(location.search))document.documentElement.classList.add('ed-opening')</script>
+<!-- Nothing is shown until every part of the editor has loaded and the first screen is arranged, so no earlier layout can flash. -->
+<style>html.ed-boot{background:#0C0C0D}html.ed-boot .ed{visibility:hidden}html.ed-boot body::after{content:"";position:fixed;left:50%;top:50%;width:32px;height:32px;margin:-16px;border:3px solid #333;border-top-color:#D6AD70;border-radius:50%;animation:edspin .8s linear infinite}@keyframes edspin{to{transform:rotate(360deg)}}</style>
+<script>document.documentElement.classList.add('ed-boot');setTimeout(function(){document.documentElement.classList.remove('ed-boot')},30000)</script>
 <script>(function(){try{var d=document.documentElement,s={};try{s=JSON.parse(localStorage.getItem('genesis.appearance.v1')||'{}')}catch(e){}
 /* Workspaces default to charcoal so footage reads true; an explicit user choice wins. */
 var o=(s.screens||{})['editor-pro'],k=o?(o==='system'?matchMedia('(prefers-color-scheme: dark)').matches:o==='dark'):true;

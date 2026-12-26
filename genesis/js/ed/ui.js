@@ -739,8 +739,15 @@
     root.addEventListener('pagehide', () => { if (S.p) Store.putProject(S.p); });
     const hush = () => { if (S.eng && root.document.hidden) S.eng.silence(); };
     root.document.addEventListener('visibilitychange', hush); root.addEventListener('pagehide', () => { if (S.eng) S.eng.silence(); });
-    renderHome();
-    try { const q = new URLSearchParams(location.search), rid = q.get('rec'), pid = q.get('project'); if (rid || pid) history.replaceState(null, '', location.pathname); const shown = () => root.document.documentElement.classList.remove('ed-opening'), go = rid ? openFromRecording(rid, pid) : pid ? openById(pid) : null; if (go) go.finally(shown); else shown(); } catch (_) { /* ignore */ }
+    /* boot() runs before the later modules (home list, phone layout, tools) have loaded: wait for all of them, then show the screen once. */
+    let rid = null, pid = null;
+    try { const q = new URLSearchParams(location.search); rid = q.get('rec'); pid = q.get('project'); if (rid || pid) history.replaceState(null, '', location.pathname); } catch (_) { /* ignore */ }
+    const shown = () => root.document.documentElement.classList.remove('ed-boot');
+    const start = async () => {
+      try { if (rid) await openFromRecording(rid, pid); else if (!(pid && await openById(pid))) await renderHome(); }
+      finally { shown(); }
+    };
+    if (root.document.readyState === 'loading') root.document.addEventListener('DOMContentLoaded', start); else start();
   }
 
   /* F037 drag and drop files from the desktop: into the open project, or onto the home screen as a new project */

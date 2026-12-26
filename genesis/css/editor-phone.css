@@ -79,4 +79,18 @@
 }
 
 /* nothing half-built is ever shown: the editor appears once, already arranged */
-#studio.opening,html.ed-opening #home{visibility:hidden}
+#studio.opening{visibility:hidden}
+
+/* timeline room: main track plus the add-audio and add-text rows; with a panel open the whole main track stays visible */
+@media (max-width:640px) and (orientation:portrait){
+  html[data-surface] body #studio#studio.studio{--tlh:clamp(200px,30dvh,244px);grid-template-rows:auto minmax(120px,1fr) auto var(--tlh) auto!important}
+  html[data-surface] body.sheet-open #studio#studio.studio{--tlh:114px;grid-template-rows:max-content minmax(96px,1fr) max-content var(--tlh) minmax(0,46dvh)!important}
+  html body.sheet-open #studio#studio #tl{min-height:0}
+  html[data-surface] body #studio#studio #btnAdd.tl-add{top:56px}
+  /* the AI button sits on the picture area, never over the clips */
+  html body #studio#studio #stage #phAi{left:auto;right:8px;bottom:8px}
+  #studio #selbox .cbh[data-edge=l],#studio #selbox .cbh[data-edge=r]{top:calc(50% - 14px);bottom:auto;height:28px;width:5px}
+  #studio #selbox .cbh[data-edge=t],#studio #selbox .cbh[data-edge=b]{left:calc(50% - 14px);right:auto;width:28px;height:5px}
+  #studio #selbox .cbh[data-edge=l]{left:-3px}#studio #selbox .cbh[data-edge=r]{right:-3px}#studio #selbox .cbh[data-edge=t]{top:-3px}#studio #selbox .cbh[data-edge=b]{bottom:-3px}
+  #selbox .cbh::after{content:"";position:absolute;inset:-12px}
+}
