@@ -67,3 +67,13 @@
   html body #studio#studio .cvwrap{overflow:visible}
   html body #studio#studio .selbox.ph-box .cbh{display:none}
 }
+
+/* panels: one quiet surface, a short header, neutral buttons; white means selected, gold stays for Export */
+@media (max-width:640px){
+  html body #studio#studio #sheet .sh-head{min-height:44px;padding-top:0;padding-bottom:0;background:none;border:0}
+  html body #studio#studio #sheet .sh-body .btn{background:var(--wb-2);border:0;box-shadow:none;color:var(--on-pic)}
+  html body #studio#studio #sheet .sh-body .chip{background:var(--wb-2);border:0;box-shadow:none;color:var(--on-pic)}
+  html body #studio#studio #sheet .sh-body .chip.on,html body #studio#studio #sheet .sh-body .chip[aria-pressed="true"]{background:var(--on-pic);color:var(--ink)}
+  html body #studio#studio #sheet .sh-body .chip.on *,html body #studio#studio #sheet .sh-body .chip[aria-pressed="true"] *{color:inherit}
+  html body #studio#studio #sheet .sh-body input[type=search]{border:0;background:var(--wb-2);padding-left:40px}
+}
