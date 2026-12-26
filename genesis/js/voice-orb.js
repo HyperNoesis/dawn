@@ -1,12 +1,16 @@
-/* Rejuvini as a sphere of light: no frame around it. It draws in while you talk, swells and churns when it answers. */
+/* Rejuvini as a sphere of light: no frame around it. It draws in while you talk, swells and churns when it answers.
+   The Rejuvini mark lives inside it and moves with the same state and the same voice. */
 (function (root) {
   'use strict';
   const d = root.document, S = 260;
   const TONE = { listen: ['#8fe6ff', '#3b6cff', '#0b1a66', 0.92], think: ['#b3c5ff', '#4a5cf0', '#0e1458', 0.92], speak: ['#ffd998', '#4e7bff', '#172a7a', 1.08], idle: ['#9db5ff', '#2f55d4', '#0a1650', 0.92] };
+  const MARK = { listen: 'listening', think: 'thinking', speak: 'speaking', idle: 'idle' };
+  if (!d.querySelector('script[src$="rejuvini-mark.js"]')) { const s = d.createElement('script'); s.src = 'assets/brand/rejuvini/rejuvini-mark.js'; d.head.append(s); }
   function make(host, orb, opts) {
     const o = opts || {};
     let glow = null; if (o.edge !== false) { glow = d.createElement('div'); glow.className = 'gv-edge'; d.body.append(glow); }
     const cv = d.createElement('canvas'), dpr = Math.min(2, root.devicePixelRatio || 1); cv.width = cv.height = S * dpr; orb.replaceChildren(cv);
+    const mark = d.createElement('rejuvini-mark'); mark.setAttribute('aria-hidden', 'true'); if (o.edge === false) mark.setAttribute('size', '40'); orb.append(mark);
     const g = cv.getContext('2d'); g.scale(dpr, dpr);
     const still = root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let level = 0, shown = 0, size = 0.9, t = 0, seen = false;
@@ -18,6 +22,8 @@
       t += still ? 0 : mode === 'speak' ? 0.034 : mode === 'think' ? 0.045 : 0.014;
       const fake = mode === 'speak' ? 0.4 + 0.35 * Math.sin(t * 7) * Math.sin(t * 2.9) : 0.05 + 0.04 * Math.sin(t * 2.2);
       shown += ((level || fake) - shown) * 0.18; level *= 0.9;
+      if (mark.getAttribute('state') !== (MARK[mode] || 'idle')) mark.setAttribute('state', MARK[mode] || 'idle');
+      if (mark.render) mark.level = !still && (mode === 'speak' || mode === 'listen') ? shown : null;
       size += (c[3] + (mode === 'speak' ? shown * 0.2 : 0) - size) * 0.12;
       const R = 80 * size, m = S / 2;
       g.clearRect(0, 0, S, S); g.globalCompositeOperation = 'source-over';
@@ -46,7 +52,7 @@
       root.requestAnimationFrame(draw);
     }
     root.requestAnimationFrame(draw);
-    return { level: (v) => { level = Math.max(level, Math.min(1, v * 6)); }, remove: () => { if (glow) glow.remove(); cv.remove(); } };
+    return { level: (v) => { level = Math.max(level, Math.min(1, v * 6)); }, remove: () => { if (glow) glow.remove(); cv.remove(); mark.remove(); } };
   }
   root.GenesisOrb = { make };
 })(window);

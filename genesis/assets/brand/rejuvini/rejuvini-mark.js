@@ -12,7 +12,7 @@
 :host{display:inline-block;width:var(--rv-size,96px);height:var(--rv-size,96px);line-height:0;--rv-body:#F4EFE6;--rv-spark:#E9C27A}
 :host([theme="light"]:not([badge])){--rv-body:#0F1730;--rv-spark:#9A6A12}
 svg{display:block;width:100%;height:100%;overflow:visible}
-.b{fill:var(--rv-body)}.s{fill:var(--rv-spark)}
+.b{fill:var(--rv-body)}.s{fill:var(--rv-spark)}.eye{fill:var(--rv-eye,transparent)}
 .core{transform:scale(var(--rv-core,1));transition:transform 90ms linear}
 .w{fill:none;stroke:var(--rv-spark);stroke-width:18;opacity:0}
 .o{fill:none;stroke:var(--rv-spark);stroke-width:34;stroke-linecap:round;opacity:0}
@@ -33,7 +33,10 @@ svg{display:block;width:100%;height:100%;overflow:visible}
   class RejuviniMark extends HTMLElement {
     static get observedAttributes() { return ['size', 'badge']; }
     constructor() { super(); this.attachShadow({ mode: 'open' }); }
-    connectedCallback() { this.render(); }
+    connectedCallback() {
+      if (Object.prototype.hasOwnProperty.call(this, 'level')) { const v = this.level; delete this.level; this.level = v; } // set before this file loaded
+      this.render();
+    }
     attributeChangedCallback() { if (this.isConnected) this.render(); }
     set level(v) {
       const live = v !== null && v !== undefined && !Number.isNaN(+v);
@@ -49,7 +52,7 @@ svg{display:block;width:100%;height:100%;overflow:visible}
       const wave = (n) => `<circle class="w w${n}" r="${g.wave}"/>`;
       const mark = `<g transform="${at}">${wave(1)}${wave(2)}${wave(3)}</g>
 <path class="b" d="${g.body}"/><path class="s" d="${g.ray}"/>
-<g transform="${at}"><circle class="s core" r="${g.core}"/><circle class="o" r="${g.orbit}" stroke-dasharray="${(g.orbit * 1.55).toFixed(0)} ${(g.orbit * 4.74).toFixed(0)}"/></g>`;
+<g transform="${at}"><circle class="eye" r="${(g.core / 0.62 + 1).toFixed(1)}"/><circle class="s core" r="${g.core}"/><circle class="o" r="${g.orbit}" stroke-dasharray="${(g.orbit * 1.55).toFixed(0)} ${(g.orbit * 4.74).toFixed(0)}"/></g>`;
       const disc = `<defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#070B16"/><stop offset=".55" stop-color="#0C1546"/><stop offset="1" stop-color="#1F3399"/></linearGradient>
 <radialGradient id="h" cx=".5" cy="1.14" r=".62"><stop offset="0" stop-color="#FFE5AE"/><stop offset=".38" stop-color="#F4AE5C" stop-opacity=".92"/><stop offset=".64" stop-color="#B4609A" stop-opacity=".5"/><stop offset="1" stop-color="#5A45B0" stop-opacity="0"/></radialGradient>
 <clipPath id="c"><circle cx="500" cy="500" r="500"/></clipPath></defs><circle cx="500" cy="500" r="500" fill="url(#s)"/><circle cx="500" cy="500" r="500" fill="url(#h)"/>`;

@@ -254,3 +254,6 @@ html,body{touch-action:pan-x pan-y;-webkit-tap-highlight-color:transparent;scrol
 .app-install small{opacity:.7}
 .app-install button{min-height:44px;padding:0 14px;border:0;border-radius:12px;background:none;color:inherit;font:600 14px system-ui,sans-serif}
 .app-install button.yes{background:#F5C66B;color:#1a1206}
+/* the mark inside the voice sphere */
+.gv button.gv-orb{position:relative}
+.gv-orb rejuvini-mark{--rv-eye:rgba(6,10,34,.84);position:absolute;left:28.5%;top:27%;width:46%;height:46%;pointer-events:none;filter:drop-shadow(0 3px 10px rgba(4,7,28,.55))}
