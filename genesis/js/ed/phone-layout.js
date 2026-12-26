@@ -23,7 +23,8 @@
   function keyframe() {
     const c = S.p && current(); if (!c || c.type === 'audio') { U.toast('Add a clip first'); return; }
     U.edit(() => { M.toggleKf(c, Math.min(Math.max(S.eng.t - c.start, 0), c.dur)); });
-    U.toast(M.hasKf(c) ? 'Keyframe set. Move the playhead and change the clip' : 'Keyframe removed');
+    if (S.sel !== c.id) U.selectClip(c.id); /* stay on the clip: its diamond shows on the timeline */
+    keyState();
   }
 
   let watching = null;

@@ -320,7 +320,7 @@
     const body = $('#sheetBody'); S.refresh = null; document.body.classList.toggle('sheet-open', !!S.tool); body.innerHTML = '';
     const P = S.tool && PANELS[S.tool]; $('#sheetTitle').textContent = P ? (typeof P.title === 'function' ? P.title() : P.title) : '';
     if (P) P.build(body);
-    if (S.tool) requestAnimationFrame(() => { const m = $('.tl-lane.k-main'), sc = $('#tlScroll'); if (m && sc) sc.scrollTop = Math.max(0, m.offsetTop - 26); });
+    if (S.tool) requestAnimationFrame(() => { const m = $('.tl-lane.k-main'), sc = $('#tlScroll'); if (m && sc && !sc.classList.contains('ph-fixed')) sc.scrollTop = Math.max(0, m.offsetTop - 26); });
   }
 
   /* ---------- timeline ---------- */
@@ -347,11 +347,32 @@
     const end = M.contentEnd(S.p), lane = inner.querySelector('.tl-lane.k-main');
     if (!lane || !(end > 0)) return;
     if (!(S.p.outro && S.p.outro.on)) {
-      lane.append(h('button', { type: 'button', class: 'tl-ending add', style: 'left:' + (vw / 2 + end * S.pps) + 'px', onpointerdown: (e) => e.stopPropagation(), onclick: (e) => { e.stopPropagation(); edit(() => { S.p.outro = Object.assign({ style: 'gold', name: '' }, S.p.outro, { on: true }); }); S.eng.seek(M.contentEnd(S.p) + 1.9); updTime(); } }, '+ Add ending'));
+      lane.append(h('button', { type: 'button', class: 'tl-ending add', style: 'left:' + (vw / 2 + end * S.pps) + 'px', onpointerdown: (e) => e.stopPropagation(), onclick: (e) => { e.stopPropagation(); endingEditor(); } }, '+ Add ending'));
       return;
     }
-    lane.append(h('div', { class: 'tl-ending', style: 'left:' + (vw / 2 + end * S.pps) + 'px;width:' + ((M.duration(S.p) - end) * S.pps) + 'px', onpointerdown: (e) => e.stopPropagation(), onclick: (e) => { e.stopPropagation(); S.eng.seek(end + 1.9); } },
+    lane.append(h('div', { class: 'tl-ending', style: 'left:' + (vw / 2 + end * S.pps) + 'px;width:' + ((M.duration(S.p) - end) * S.pps) + 'px', onpointerdown: (e) => e.stopPropagation(), onclick: (e) => { e.stopPropagation(); if (S.p.outro.kind === 'text') endingEditor(); else S.eng.seek(end + 1.9); } },
       h('button', { 'aria-label': 'Delete ending', title: 'Delete ending', onclick: (e) => { e.stopPropagation(); edit(() => { S.p.outro.on = false; }); toast('Ending removed. Undo brings it back'); } }, '✕'), h('span', null, 'Ending')));
+  }
+  /* "Add ending": the person writes their own, or brings their own GIF or video. The Genesis card is never forced back. */
+  function endingEditor() {
+    if (S.eng.playing) { S.eng.pause(); updPlay(); }
+    const old = S.p.outro || {}, o = { on: true, kind: 'text', text: old.kind === 'text' ? old.text || '' : '', style: old.style || 'gold', name: old.name || '' };
+    const r = M.ratioOf(S.p.ratio), cv = h('canvas', { width: 360, height: Math.round(360 * r.h / r.w), 'aria-hidden': 'true' });
+    const paint = () => root.EdOutro.draw(cv.getContext('2d'), Object.assign({}, o, { text: o.text || 'Your ending' }), 2, cv.width, cv.height);
+    const input = h('textarea', { rows: 2, maxlength: 90, placeholder: 'Type your ending', 'aria-label': 'Ending words', oninput: (e) => { o.text = e.target.value; paint(); } });
+    input.value = o.text;
+    const chip = (text, fn) => h('button', { type: 'button', class: 'chip', onclick: fn }, text);
+    const close = () => box.remove();
+    const own = () => root.EdUI.ui.pick('image/gif,image/*,video/*', false, async (fl) => { close(); if (S.p.outro) S.p.outro.on = false; await importBlobs([{ blob: fl[0], name: fl[0].name }], { at: M.contentEnd(S.p) }); });
+    const done = () => { if (!o.text.trim()) { input.focus(); toast('Type your ending first'); return; } close(); edit(() => { S.p.outro = o; }); S.eng.seek(M.contentEnd(S.p) + 1.9); updTime(); };
+    const box = h('div', { class: 'end-ed', role: 'dialog', 'aria-label': 'Your ending' },
+      h('div', { class: 'end-bar' }, h('button', { type: 'button', class: 'ibtn', 'aria-label': 'Close', onclick: close }, '✕'), h('b', null, 'Your ending'), h('button', { type: 'button', class: 'btn key sm', 'data-act': 'end-done', onclick: done }, 'Done')),
+      input,
+      h('div', { class: 'chips' }, ['Subscribe on YouTube', 'Follow for more', 'Thanks for watching'].map((t) => chip(t, () => { o.text = input.value = t; paint(); }))),
+      h('div', { class: 'end-view' }, cv),
+      h('div', { class: 'chips' }, [['gold', 'Black'], ['night', 'Night'], ['light', 'Light']].map((v) => chip(v[1], () => { o.style = v[0]; paint(); }))),
+      h('button', { type: 'button', class: 'btn', 'data-act': 'end-own', onclick: own }, 'Use my own GIF or video'));
+    document.body.append(box); paint(); input.focus();
   }
   function laneCtl(tr) {
     const b = (key, on, off) => h('button', { class: 'lnb' + (tr[key] ? ' on' : ''), 'aria-label': tr[key] ? on[1] : off[1], title: tr[key] ? on[1] : off[1], onclick: (e) => { e.stopPropagation(); toggleTrack(tr, key); }, 'data-k': key }, I(tr[key] ? on[0] : off[0], 13));
@@ -371,7 +392,7 @@
     { const bd = []; if (c.disabled) bd.push('Off'); if (c.linkId) bd.push('Linked'); if (c.groupId) bd.push('Group'); if (Math.abs(c.speed - 1) > 0.005) bd.push((Math.round(c.speed * 100) / 100) + 'x'); if (c.rev) bd.push('Rev'); if (M.hasCurve(c)) bd.push('Curve'); if (M.maskOf(c).shape !== 'none') bd.push('Mask'); const cr = M.cropOf(c); if (cr.l + cr.t + cr.r + cr.b > 0.001) bd.push('Crop'); if (bd.length) inn.append(h('span', { class: 'bdg' }, bd.join(' · '))); }
     if (c.type === 'video' || c.type === 'image' || c.type === 'audio') inn.append(h('span', { class: 'len' }, c.dur < 60 ? (Math.round(c.dur * 10) / 10) + 's' : tkf(c.dur)));
     if (M.hasKf(c)) inn.append(h('span', { class: 'kfd' }, I('diamond', 10)));
-    if (sel && M.hasKf(c)) M.kfTimes(c).forEach((t) => el.append(h('i', { class: 'kfm', 'data-t': t, style: 'left:' + (t * S.pps) + 'px', title: 'Keyframe' })));
+    if (M.hasKf(c)) M.kfTimes(c).forEach((t) => el.append(h('i', { class: 'kfm', 'data-t': t, style: 'left:' + (t * S.pps) + 'px', title: 'Keyframe' })));
     el.append(inn);
     if (sel && !tr.locked) el.append(h('i', { class: 'hd l', 'data-h': 'l' }), h('i', { class: 'hd r', 'data-h': 'r' }));
     if (M.trPrev(S.p, c)) el.append(h('b', { class: 'trb' + (c.tr ? ' on' : ''), 'data-id': c.id }, I('trans', 14)));
@@ -417,11 +438,11 @@
   const hideSnap = () => { S.snapAt = null; snapGuide(); };
   addEventListener('pointerup', hideSnap); addEventListener('pointercancel', hideSnap);
   function startMove(e, f, el) {
-    const c = f.c, d = { id: c.id, x0: e.clientX, y0: e.clientY, s0: c.start, snap: M.snap(S.p), moved: false, ns: c.start, trk: f.tr.id }; el.setPointerCapture(e.pointerId); el.classList.add('drag');
-    el.onpointermove = (ev) => { const dx = ev.clientX - d.x0, dy = ev.clientY - d.y0; if (!d.moved && Math.hypot(dx, dy) < 6) return; d.moved = true; S.snapAt = null; d.ns = snapMove(Math.max(0, d.s0 + dx / S.pps), c); snapGuide(); el.style.left = (S.vw / 2 + d.ns * S.pps) + 'px'; el.style.transform = 'translateY(' + dy + 'px)'; };
+    const c = f.c, d = { id: c.id, x0: e.clientX, y0: e.clientY, s0: c.start, snap: M.snap(S.p), moved: false, ns: c.start, trk: f.tr.id }, flat = matchMedia('(max-width:640px)').matches; el.setPointerCapture(e.pointerId); el.classList.add('drag');
+    el.onpointermove = (ev) => { const dx = ev.clientX - d.x0, dy = ev.clientY - d.y0; if (!d.moved && Math.hypot(dx, dy) < 6) return; d.moved = true; S.snapAt = null; d.ns = snapMove(Math.max(0, d.s0 + dx / S.pps), c); snapGuide(); el.style.left = (S.vw / 2 + d.ns * S.pps) + 'px'; el.style.transform = flat ? '' : 'translateY(' + dy + 'px)'; };
     el.onpointerup = (ev) => {
       el.onpointermove = el.onpointerup = el.onpointercancel = null; el.classList.remove('drag'); if (!d.moved) return;
-      el.style.pointerEvents = 'none'; const under = document.elementFromPoint(ev.clientX, ev.clientY); el.style.pointerEvents = ''; const lane = under && under.closest('.tl-lane');
+      el.style.pointerEvents = 'none'; const under = document.elementFromPoint(ev.clientX, ev.clientY); el.style.pointerEvents = ''; const lane = !flat && under && under.closest('.tl-lane');
       const dl = lane && S.p.tracks.find((t) => t.id === lane.dataset.id); M.moveClip(S.p, d.id, dl && !dl.locked ? dl.id : d.trk, d.ns); M.tidy(S.p);
       const moved = M.findClip(S.p, d.id), by = moved.c.start - d.s0;
       partners([d.id]).forEach((id) => { const o = id !== d.id && M.findClip(S.p, id); if (o && !o.tr.locked && (o.tr.kind !== 'main' || S.p.magnet === false)) M.moveClip(S.p, id, o.tr.id, o.c.start + by); });
@@ -438,6 +459,7 @@
       const n = side === 'r' ? M.trimR(S.p, c0, snapPt(c0.start + c0.dur + dt, c.id) - c0.start) : M.trimL(S.p, c0, snapPt(c0.start + dt, c.id) - c0.start);
       snapGuide(); c.start = n.start; c.dur = n.dur; c.in = n.in; c.speed = n.speed; if (n.sc) c.sc = n.sc;
       el.style.left = (S.vw / 2 + c.start * S.pps) + 'px'; el.style.width = Math.max(8, c.dur * S.pps) + 'px';
+      const len = el.querySelector('.len'); if (len) len.textContent = c.dur < 60 ? c.dur.toFixed(1) + 's' : tkf(c.dur);
       const tt = side === 'l' ? c.start + 0.02 : Math.max(c.start, c.start + c.dur - 0.04); S.eng.t = tt; setScroll(tt); updTime(); throttleSeek(tt);
     };
     el.onpointerup = () => { el.onpointermove = el.onpointerup = el.onpointercancel = null; if (d.moved) { M.tidy(S.p); S.hist.push(d.snap); changed(); } };
@@ -499,7 +521,7 @@
   function panelTick() { if (S.refresh) S.refresh(); }
   function togglePlay() { if (root.EdProTools && root.EdProTools.stopShuttle()) { updPlay(); return; } if (S.eng.playing) S.eng.pause(); else S.eng.play(); updPlay(); }
   function fitStage() {
-    if (!S.eng) return; const st = $('#stage'), r = M.ratioOf(S.p.ratio), W = st.clientWidth - 16, Hh = st.clientHeight - 16; if (W <= 0 || Hh <= 0) return;
+    if (!S.eng) return; const st = $('#stage'), r = M.ratioOf(S.p.ratio), pad = matchMedia('(max-width:640px)').matches ? 4 : 16, W = st.clientWidth - pad, Hh = st.clientHeight - pad; if (W <= 0 || Hh <= 0) return;
     let w = W, hh = W * r.h / r.w; if (hh > Hh) { hh = Hh; w = Hh * r.w / r.h; } const wr = $('#cvWrap'); wr.style.width = Math.floor(w) + 'px'; wr.style.height = Math.floor(hh) + 'px'; onDrew();
   }
   function onDrew() {

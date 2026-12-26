@@ -284,10 +284,11 @@
     const preview = () => { if (S.p.outro && S.p.outro.on && M.contentEnd(S.p) > 0) S.eng.seek(M.contentEnd(S.p) + 1.9); };
     const draw = () => {
       box.innerHTML = ''; const o = S.p.outro || {}, on = !!o.on;
-      box.append(h('div', { class: 'chips' }, h('button', { class: 'chip' + (on ? ' on' : ''), 'aria-pressed': String(on), 'data-act': 'outro-toggle', onclick: () => set({ on: !on }) }, on ? 'Genesis end card: On' : 'Genesis end card: Off')));
+      box.append(h('div', { class: 'chips' }, h('button', { class: 'chip' + (on ? ' on' : ''), 'aria-pressed': String(on), 'data-act': 'outro-toggle', onclick: () => set({ on: !(on && o.kind !== 'text'), kind: 'genesis' }) }, on && o.kind !== 'text' ? 'Genesis end card: On' : 'Genesis end card: Off')));
       const always = localStorage.getItem('genesis.editor.ending') !== '0';
       box.append(h('div', { class: 'chips' }, h('button', { class: 'chip' + (always ? ' on' : ''), 'aria-pressed': String(always), 'data-act': 'outro-default', onclick: () => { localStorage.setItem('genesis.editor.ending', always ? '0' : '1'); draw(); } }, always ? 'Add default ending to new videos: On' : 'Add default ending to new videos: Off')));
       if (!on) { box.append(h('p', { class: 'mut' }, 'Your video ends where you end it. Turn this on for the Genesis ending.')); return; }
+      if (o.kind === 'text') { box.append(h('p', { class: 'mut' }, 'Your own ending is on. Tap it on the timeline to change the words.')); return; }
       box.append(h('input', { class: 'txt', value: o.name || '', maxlength: 32, placeholder: 'Your name or @handle', 'aria-label': 'Name on the end card', onchange: (e) => set({ name: e.target.value.trim() }) }),
         chips([['gold', 'Gold'], ['night', 'Night'], ['light', 'Light']], o.style || 'gold', (v) => set({ style: v })));
     };

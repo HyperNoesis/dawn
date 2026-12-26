@@ -303,6 +303,7 @@
   /* trim helpers return a modified copy of c0 (so a drag can re-run from the original every move) */
   function trimL(p, c0, dd) {
     const n = clone(c0), media = c0.type === 'video' || c0.type === 'audio' || c0.type === 'compound';
+    if (c0.type === 'image' && p.magnet !== false && p.tracks.some((t) => t.kind === 'main' && t.clips.some((x) => x.id === c0.id))) { n.dur = clamp(c0.dur - dd, 0.1, 600); refitMotion(n); return n; } /* the start stays put; the strip closes up behind it */
     if (!media) { dd = clamp(dd, -c0.start, c0.dur - 0.1); n.start = c0.start + dd; n.dur = c0.dur - dd; if (n.words) n.words = n.words.map((q) => [q[0] - dd, q[1] - dd]); return n; }
     let ext;
     if (hasCurve(c0)) ext = 0; else if (c0.rev) { const lim = srcLimit(p, c0); ext = lim === Infinity ? Infinity : Math.max(0, (lim - (c0.in + spanOf(c0))) / c0.speed); } else ext = c0.in / c0.speed;

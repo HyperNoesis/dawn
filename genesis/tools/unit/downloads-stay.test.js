@@ -28,6 +28,20 @@ const Wake = require(path.join(root, 'js/wake-local.js'));
   const got = new Uint8Array(await (await Wake.steadyFetch(real, 50, 3)('https://m.test/model.onnx')).arrayBuffer());
   assert.deepStrictEqual(asked, [0, 300]);
   assert.deepStrictEqual(got, data);
+
+  // 3. leaving part way and coming back carries on from the saved pieces
+  const store = new Map();
+  global.caches = { open: async () => ({ match: async (k) => (store.has(k) ? new Response(store.get(k)) : undefined), put: async (k, r) => store.set(k, await r.arrayBuffer()) }) };
+  const big = Uint8Array.from({ length: 600000 }, (_, i) => i % 251), from = [];
+  const net = (cut) => async (url, init) => {
+    const at = Number(/bytes=(\d+)-/.exec(init.headers.get('Range'))[1]); from.push(at); let sent = false;
+    return new Response(new ReadableStream({ pull(c) { if (!sent) { sent = true; c.enqueue(big.slice(at, cut || big.length)); if (!cut) c.close(); return; } return new Promise(() => {}); } }), { status: 206, headers: { 'content-length': String(big.length - at) } });
+  };
+  const first = (await Wake.steadyFetch(net(300000), 5000, 3)('https://m.test/big.onnx')).body.getReader();
+  await first.read();   // then the person leaves
+  const again = new Uint8Array(await (await Wake.steadyFetch(net(0), 50, 3)('https://m.test/big.onnx')).arrayBuffer());
+  assert.deepStrictEqual(from, [0, 300000]);
+  assert.ok(Buffer.from(again).equals(Buffer.from(big)));
   console.log('PASS downloads stay and resume');
   process.exit(0);
 })().catch((e) => { console.error(e); process.exit(1); });

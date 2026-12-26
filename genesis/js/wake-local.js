@@ -43,7 +43,21 @@
     return async function (input, init) {
       const url = String((input && input.url) || input);
       if (!/\.onnx(\?|$)/.test(url)) return real(input, init);
-      let got = 0, total = 0, stop = null, reader = null, fails = 0;
+      /* what has already arrived is kept on the phone in pieces, so leaving the page never sends the bar backwards */
+      let box = null; try { box = await caches.open('rejuvini-parts'); } catch (_) { box = null; }
+      const key = (at) => url + (url.indexOf('?') < 0 ? '?' : '&') + 'part=' + at;
+      const saved = []; let got = 0, total = 0;
+      if (box) {
+        for (let hit = await box.match(key(0)); hit; hit = await box.match(key(got))) { const b = new Uint8Array(await hit.arrayBuffer()); if (!b.length) break; saved.push(b); got += b.length; }
+        const t = await box.match(key('total')); if (t) total = Number(await t.text()) || 0;
+      }
+      let stop = null, reader = null, fails = 0, held = [], size = 0, kept = got;
+      const keep = async () => {
+        if (!box || !size) return;
+        const all = new Uint8Array(size); let at = 0; held.forEach((h) => { all.set(h, at); at += h.length; });
+        const from = kept; held = []; kept += size; size = 0;
+        try { await box.put(key(from), new Response(all)); } catch (_) { box = null; }   // phone is full: carry on without saving
+      };
       const limit = (p) => new Promise((ok, no) => {
         const t = setTimeout(() => { stop.abort(); no(new Error('stalled')); }, wait);
         p.then((v) => { clearTimeout(t); ok(v); }, (e) => { clearTimeout(t); no(e); });
@@ -52,29 +66,36 @@
         stop = new AbortController();
         const headers = new Headers((init && init.headers) || {});
         headers.set('Range', 'bytes=' + got + '-');   // a range request also skips the service worker, so the file is not stored twice
-        const res = await limit(real(url, Object.assign({}, init, { headers, signal: stop.signal })));
-        if (got && res.status !== 206) throw new Error('cannot resume');
-        return res;
+        return limit(real(url, Object.assign({}, init, { headers, signal: stop.signal })));
       };
-      const first = await open();
-      if (!first.ok) return first;
-      total = Number(first.headers.get('content-length')) || 0;
-      reader = first.body.getReader();
+      if (!(total && got >= total)) {
+        const first = await open();
+        if (!first.ok) return first;
+        if (got && first.status !== 206) { saved.length = 0; got = 0; kept = 0; }   // the server sent the whole file again
+        const rest = Number(first.headers.get('content-length')) || 0;
+        total = rest ? got + rest : 0;
+        if (box && total) { try { await box.put(key('total'), new Response(String(total))); } catch (_) { box = null; } }
+        reader = first.body.getReader();
+      }
       const body = new ReadableStream({
         async pull(out) {
+          if (saved.length) { out.enqueue(saved.shift()); return; }
+          if (total && got >= total) { out.close(); return; }
           for (;;) {
             try {
-              if (!reader) reader = (await open()).body.getReader();
+              if (!reader) { const res = await open(); if (got && res.status !== 206) throw new Error('cannot resume'); reader = res.body.getReader(); }
               const { done, value } = await limit(reader.read());
               if (done) {
                 if (total && got < total) throw new Error('cut short');
-                out.close(); return;
+                await keep(); out.close(); return;
               }
-              got += value.length; fails = 0; out.enqueue(value); return;
+              got += value.length; fails = 0; held.push(value.slice()); size += value.length;
+              if (size >= 262144 || (total && got >= total)) await keep();
+              out.enqueue(value); return;
             } catch (e) {
               if (stop) stop.abort();
               reader = null;
-              if (++fails >= tries) { out.error(e); return; }
+              if (++fails >= tries) { await keep(); out.error(e); return; }
               await new Promise((r) => setTimeout(r, Math.min(wait, 1000 * fails)));
             }
           }
@@ -121,17 +142,22 @@
   const SIZE = 41e6;   // about what the model weighs, so the bar does not jump as each file starts
   /* Fetch the model ahead of time, without touching the microphone. on(state, percent): 'downloading' | 'ready' | 'failed'. */
   function download(on) {
-    let worker = null, best = 0;
-    const end = (state) => { if (worker) worker.terminate(); worker = null; on(state, state === 'ready' ? 100 : best); };
+    const MARK = 'genesis.ai.silent.pct';   // the furthest the bar has reached, so it never goes back
+    let worker = null, best = 0; try { best = Number(root.localStorage.getItem(MARK)) || 0; } catch (_) { /* private mode */ }
+    const end = (state) => {
+      if (worker) worker.terminate(); worker = null;
+      if (state === 'ready') { try { root.localStorage.removeItem(MARK); root.caches.delete('rejuvini-parts'); } catch (_) { /* nothing kept */ } }
+      on(state, state === 'ready' ? 100 : best);
+    };
     try {
       worker = spawn();
       worker.onmessage = (e) => {
         if (e.data.ready) end('ready');
         else if (e.data.failed) end('failed');
-        else if (e.data.total) { best = Math.max(best, Math.min(99, Math.round((100 * e.data.loaded) / Math.max(SIZE, e.data.total)))); on('downloading', best); }
+        else if (e.data.total) { best = Math.max(best, Math.min(99, Math.round((100 * e.data.loaded) / Math.max(SIZE, e.data.total)))); try { root.localStorage.setItem(MARK, best); } catch (_) { /* private mode */ } on('downloading', best); }
       };
       worker.onerror = () => end('failed');
-      on('downloading', 0); worker.postMessage({});
+      on('downloading', best); worker.postMessage({});
     } catch (_) { end('failed'); }
     return { cancel: () => { if (worker) worker.terminate(); worker = null; } };
   }

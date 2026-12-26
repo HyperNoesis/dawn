@@ -9,7 +9,7 @@
   html body #studio#studio #btnExport{min-height:36px;padding:0 16px;margin-right:4px}
 
   /* one flat row of controls: full screen and compare on the left, a small play in the middle */
-  html body #studio#studio .trans{background:none;border:0;box-shadow:none;min-height:48px;padding:0 8px}
+  html body #studio#studio .trans{background:none;border:0;box-shadow:none;min-height:44px;padding:0 8px}
   html body #studio#studio .trans .ibtn,html body #studio#studio .trans .cmp-btn{width:40px;height:44px;min-width:40px;background:none;border:0;box-shadow:none;color:inherit}
   html body #studio#studio #btnPlay.ibtn.play{width:48px;background:none;box-shadow:none;border:0;color:inherit}
   html body #studio#studio .trans .cmp-btn{grid-area:1/1;justify-self:start;margin-left:44px;position:static;display:flex;align-items:center;justify-content:center;padding:0}
@@ -61,7 +61,8 @@
   .selbox .ph-corner.bl{left:-15px;bottom:-15px}
   html body #studio#studio .selbox.ph-box .sbh{right:-15px;bottom:-15px;width:30px;height:30px;background:rgba(0,0,0,.82);border:0}
   .selbox.ph-box .sbh::before{content:"⤡";display:grid;place-items:center;height:100%;color:var(--on-pic);font-size:16px;font-style:normal}
-  html body #studio#studio #tl{min-height:176px}
+  html body #studio#studio #tl{min-height:172px}
+  html body #studio#studio #stage{padding:0}
 }
 @media (max-width:640px){
   html body #studio#studio .cvwrap{overflow:visible}
@@ -83,7 +84,7 @@
 
 /* timeline room: main track plus the add-audio and add-text rows; with a panel open the whole main track stays visible */
 @media (max-width:640px) and (orientation:portrait){
-  html[data-surface] body #studio#studio.studio{--tlh:clamp(200px,30dvh,244px);grid-template-rows:auto minmax(120px,1fr) auto var(--tlh) auto!important}
+  html[data-surface] body #studio#studio.studio{--tlh:clamp(172px,22dvh,190px);grid-template-rows:auto minmax(120px,1fr) auto var(--tlh) auto!important}
   html[data-surface] body.sheet-open #studio#studio.studio{--tlh:114px;grid-template-rows:max-content minmax(96px,1fr) max-content var(--tlh) minmax(0,46dvh)!important}
   html body.sheet-open #studio#studio #tl{min-height:0}
   html[data-surface] body #studio#studio #btnAdd.tl-add{top:56px}
@@ -110,12 +111,12 @@
   html body #studio#studio #tl .tl-ruler .tk{border:0}
   html body #studio#studio #tl .tl-ruler .tk::after{content:"\2022";position:absolute;left:var(--half,40px);top:0;border:0;background:none;width:auto;height:auto}
   html body #studio#studio #tlScroll.ph-fixed{overflow-y:hidden;touch-action:pan-x}
-  html body #studio#studio #tlInner .tl-ghost{position:relative;height:44px;margin:0 0 4px;padding:0;border:0;background:none}
-  html body #studio#studio #tlInner .tl-ghost button{position:absolute;top:0;bottom:0;right:0;left:0;height:44px;margin-top:0;border:0;border-radius:0;background:none;text-align:left;padding:0}
+  html body #studio#studio #tlInner .tl-ghost{position:relative;height:36px;margin:0 0 2px;padding:0;border:0;background:none}
+  html body #studio#studio #tlInner .tl-ghost button{position:absolute;top:0;bottom:0;right:0;left:0;height:36px;margin-top:0;border:0;border-radius:0;background:none;text-align:left;padding:0}
   html body #studio#studio #tlInner .tl-ghost button{width:auto;display:flex;align-items:center;font-size:13px}
   html body #studio#studio #tlInner .tl-ghost button::after{content:none}
   html body #studio#studio #tlInner .tl-ghost button{background:#222!important;box-sizing:border-box;padding-left:14px}
-  .ph-ico{position:absolute;top:0;width:44px;height:44px;display:grid;place-items:center;border-radius:4px;background:#222;color:#8a8a8a;pointer-events:none}
+  .ph-ico{position:absolute;top:0;width:44px;height:36px;display:grid;place-items:center;border-radius:4px;background:#222;color:#8a8a8a;pointer-events:none}
   html body #studio#studio #tl #phAi{left:12px;right:auto;bottom:8px}
   html body #studio#studio #selbox:not(.ph-box){border:2px solid #fff}
   html body #studio#studio #selbox:not(.ph-box) .cbh,html body #studio#studio #selbox:not(.ph-box) .sbh{display:none}
@@ -179,3 +180,16 @@ html body .modal .mcard.exporting{position:fixed;inset:0;max-width:none;width:10
   html body #home#home #homeBody>[data-ctl="sync-row"]{order:9;width:100%;justify-content:center;text-align:center;margin-top:20px!important;font-size:.8rem}
   html body #home#home #homeBody .mbtns .btn{background:none;border:1px solid #2c2c2e;color:#cfcfd2}
 }
+
+/* your own ending: words on top, a live look under them */
+.end-ed{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:stretch;gap:12px;padding:8px 16px calc(16px + env(safe-area-inset-bottom,0px));background:#0c0c0d;color:#fff;overflow:auto}
+.end-ed .end-bar{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.end-ed textarea{flex:none;font:700 20px/1.35 system-ui,sans-serif;text-align:center;padding:12px;border:1px solid #3a3a3e;border-radius:12px;background:#19191b;color:#fff;resize:none}
+.end-ed .chips{justify-content:center}
+.end-ed .end-view{flex:1;min-height:180px;position:relative}
+.end-ed canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+/* keyframes: a clear diamond on the clip */
+html body #studio#studio .clip .kfm{width:13px;height:13px;margin-left:-6.5px;bottom:calc(50% - 7px);background:#fff;border:2px solid #c99a36;z-index:5;animation:kf-pop .25s ease-out}
+@keyframes kf-pop{from{scale:2.2}}
+/* the video is the main thing: the timeline keeps only the height its rows need */
+@media (max-width:640px){html[data-surface][data-surface] body:not(.sheet-open) #studio#studio#studio.studio{--tlh:clamp(180px,23dvh,192px)!important}}
