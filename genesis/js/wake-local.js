@@ -4,12 +4,27 @@
   'use strict';
   const NAME = /(re|ri|ray|ra|ree|le|li|de)?(ju|joo|jo|ja|du|dju)(v|b|w)(i|e|a|ee)+n(igh|ai|ay|ate|ile|ie|ee|i|y|e)?/;
   const squash = (t) => String(t).toLowerCase().replace(/[^a-z]/g, '');
+  /* Speech engines do not know the name, so near misses count too: up to two letters off "rejuvini" across one to three words. */
+  const TARGETS = ['rejuvini', 'rejuveni', 'rejovini', 'regivini', 'rejuvani'];
+  function distance(a, b) {
+    let row = Array.from({ length: b.length + 1 }, (_, j) => j);
+    for (let i = 1; i <= a.length; i++) {
+      const next = [i];
+      for (let j = 1; j <= b.length; j++) next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      row = next;
+    }
+    return row[b.length];
+  }
+  const near = (w) => w.length >= 6 && w.length <= 11 && /^[rl]/.test(w) && TARGETS.some((t) => distance(w, t) <= 2);
   /* -> null when the name was not said, else whatever was said after it */
   function match(text) {
     const words = String(text || '').trim().split(/\s+/);
-    if (!NAME.test(squash(words.join('')))) return null;
-    const end = words.findIndex((_, k) => NAME.test(squash(words.slice(0, k + 1).join(''))));
-    return words.slice(end + 1).join(' ').replace(/^[^a-z0-9]+/i, '');
+    for (let end = 0; end < words.length; end++) {
+      let hit = NAME.test(squash(words.slice(0, end + 1).join('')));
+      for (let from = Math.max(0, end - 2); !hit && from <= end; from++) hit = near(squash(words.slice(from, end + 1).join('')));
+      if (hit) return words.slice(end + 1).join(' ').replace(/^[^a-z0-9]+/i, '');
+    }
+    return null;
   }
   function resample(f32, from) {
     const step = from / 16000, out = new Float32Array(Math.floor(f32.length / step));
@@ -79,7 +94,7 @@
     function hear(e) {
       const data = new Float32Array(e.inputBuffer.getChannelData(0));
       let sum = 0; for (let i = 0; i < data.length; i++) sum += data[i] * data[i];
-      const level = Math.sqrt(sum / data.length), loud = level > Math.max(0.009, floor * 2.3), sec = data.length / ctx.sampleRate;
+      const level = Math.sqrt(sum / data.length), loud = level > Math.max(0.005, floor * 1.7), sec = data.length / ctx.sampleRate;
       if (!parts.length) {
         if (!loud) { floor = floor * 0.95 + level * 0.05; lead = [data]; return; }
         parts = lead.concat([data]); lead = []; voiced = sec; silent = 0; return;
@@ -88,7 +103,7 @@
       if (loud) { voiced += sec; silent = 0; } else silent += sec;
       if (silent < 0.45 && parts.length * sec < 4.5) return;   // a pause, or a long noisy stretch
       const clip = parts, long = voiced; parts = [];
-      if (long < 0.2) return;
+      if (long < 0.15) return;
       const all = new Float32Array(clip.reduce((n, a) => n + a.length, 0)); let at = 0; clip.forEach((a) => { all.set(a, at); at += a.length; });
       const audio = resample(all, ctx.sampleRate); if (waiting) { next = audio; return; } send(audio);
     }

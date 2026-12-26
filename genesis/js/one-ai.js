@@ -307,7 +307,7 @@
   }
 
   const EDIT_VOICE = 'The person is in the video Editor and can edit by voice. When they ask for a change (shape, colour look, brightness, speed, volume, fades, split, trim or cut a part, zoom, transitions, title, captions), a card appears on their screen: say in a few words what it will do and tell them to say apply. When they say apply or undo, just confirm briefly. Never claim an edit is already made before they say apply.\n';
-  async function startCall() {
+  async function startCall(first) {
     if (busy || call) return;
     if (ear) ear.abort(); if (wakeMic) wakeMic.stop(); if (wakeEar) wakeEar.abort();
     if (d.querySelector('.gv')) return;
@@ -334,10 +334,11 @@
     const edits = editing ? voiceEditor(card, done) : null;
     await voiceReady; await ready();
     if (!dock.isConnected) return;
-    if (!root.GenesisVoice) { now.textContent = 'Voice did not load. Check your connection.'; idle = root.setTimeout(done, 5000); return; }
+    if (!root.GenesisVoice || !root.GenesisAI) { now.textContent = 'I heard you. Voice needs the internet once to load.'; idle = root.setTimeout(done, 6000); return; }
     root.GenesisVoice.hush();
     await root.GenesisVoice.start({
       started: (h) => { if (dock.isConnected) { call = h; h.mute(muted); } else h.stop(); },
+      first: typeof first === 'string' ? first : '',
       level: (v) => { if (orbFx) orbFx.level(v); },
       state: (t, mode) => {
         now.textContent = t; orb.dataset.mode = mode; root.clearTimeout(idle);
@@ -465,7 +466,7 @@
   }
   /* "Rejuvini" on every screen. Normal way: the phone's speech service (nothing to download, some phones chime).
      Silent way, only if chosen: js/wake-local.js listens without a chime after a one-time model download. */
-  const WAKE = 'genesis.ai.wake2', SILENT = 'genesis.ai.silent', WANT = 'genesis.ai.silent.want';
+  const WAKE = 'genesis.ai.wake2', SILENT = 'genesis.ai.silent', WANT = 'genesis.ai.silent.want', BACKUP = 'genesis.ai.wake.backup';
   /* The one-time download for beep-free listening. Nothing changes until it has finished; a page change picks it up again. */
   const quiet = (() => {
     let job = null, state = '', percent = 0; const seen = new Set();
@@ -492,8 +493,19 @@
   let wakeMic = null, wakeEar = null, wakeState = '';
   function called(rest) {
     if (wakeMic) wakeMic.stop(); if (wakeEar) wakeEar.abort();
-    if (rest.split(' ').length > 2) { open(); ask(rest); } else if (callsOn()) startCall(); else open();
+    if (callsOn()) startCall(rest.trim().split(/\s+/).length > 2 ? rest : ''); else { open(); if (rest) ask(rest); }
   }
+  /* The browser's speech service needs the internet. When it cannot be reached, the phone listens by itself (once its model is stored). */
+  let netDown = 0;
+  const offline = () => root.navigator.onLine === false || Date.now() < netDown;
+  /* fetch that model early, only on a good connection with data saving off */
+  const prepare = () => {
+    const c = root.navigator.connection;
+    if (!Speech || !wakeOn() || !callsOn() || store(SILENT) === '1' || store(BACKUP) === '1' || offline() || (c && (c.saveData || (c.effectiveType && c.effectiveType !== '4g')))) return;
+    if (backup || !root.GenesisWake) return;
+    backup = root.GenesisWake.download((s) => { if (s === 'ready') store(BACKUP, '1'); });
+  };
+  let backup = null;
   function cloudWake() {
     if (!Speech || wakeEar) return;
     const w = new Speech(); wakeEar = w; w.lang = 'en-NG'; w.continuous = true; w.interimResults = true; w.maxAlternatives = 5;
@@ -506,25 +518,33 @@
         called(read() || '');
       }, e.results[e.results.length - 1].isFinal ? 0 : 350);
     };
-    w.onerror = (e) => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') wakeState = 'denied'; };
+    w.onerror = (e) => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') wakeState = 'denied'; if (e.error === 'network') netDown = Date.now() + 30000; };
     w.onend = () => { if (wakeEar === w) wakeEar = null; root.setTimeout(wake, 150); };
     try { w.start(); } catch (_) { wakeEar = null; }
   }
   function wake() {
     if (!root.GenesisWake) return;
-    const on = wakeOn() && !busyMic() && wakeState !== 'denied', silent = silentOn();
+    const on = wakeOn() && !busyMic() && wakeState !== 'denied';
+    const silent = silentOn() || ((!Speech || offline()) && store(BACKUP) === '1');
     if ((!on || (silent && wakeState !== 'failed')) && wakeEar) wakeEar.abort();
     if (wakeMic && (!on || !silent) && wakeMic.state() !== 'off') wakeMic.stop();
     if (!on) return;
     if (!silent) { cloudWake(); return; }
     if (wakeState === 'failed') { cloudWake(); return; }   // still answer to the name if the phone cannot run it
-    if (!wakeMic) wakeMic = root.GenesisWake.create({ heard: called, wanted: () => wakeOn() && silentOn() && !busyMic(), status: (x) => { wakeState = x; } });
+    if (!wakeMic) wakeMic = root.GenesisWake.create({ heard: called, wanted: () => wakeOn() && (silentOn() || ((!Speech || offline()) && store(BACKUP) === '1')) && !busyMic(), status: (x) => { wakeState = x; } });
     wakeMic.start();
   }
   const wakeScript = el('script', { src: 'js/wake-local.js' }); wakeScript.onload = () => { quiet.resume(); wake(); }; d.head.append(wakeScript);
   const orbScript = el('script', { src: 'js/voice-orb.js' }); d.head.append(orbScript);
   root.setInterval(wake, 1200);
-  d.addEventListener('pointerdown', () => wake(), { once: true });
+  /* a "no" from before the person allowed the microphone must not stick: every tap checks again */
+  d.addEventListener('pointerdown', () => {
+    if (wakeState !== 'denied') { wake(); return; }
+    const q = root.navigator.permissions && root.navigator.permissions.query({ name: 'microphone' });
+    if (q) q.then((p) => { if (p.state !== 'denied') { wakeState = ''; wake(); } }).catch(() => {});
+  });
+  root.addEventListener('online', () => { netDown = 0; });
+  root.setTimeout(prepare, 6000);
   d.addEventListener('visibilitychange', () => wake());
 
   /* A floating button wherever the bar's orb is not showing: Studio, tool pages, and the Editor before a project is open. */
