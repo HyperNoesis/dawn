@@ -84,7 +84,7 @@
     }
     if (tl && time && time.parentNode !== tl) tl.append(time);
     if (!$('#phAi')) {
-      const ai = h('button', { type: 'button', id: 'phAi', 'aria-label': 'Ask Rejuvini', onclick: () => U.openTool('agent') });
+      const ai = h('button', { type: 'button', id: 'phAi', 'aria-label': 'Ask Rejuvini', onclick: () => aiMenu() });
       ai.append(h('img', { src: 'assets/rejuvini-mark.svg', alt: '' }));
       ai.addEventListener('pointerdown', (e) => e.stopPropagation());
       $('#tl').append(ai);
@@ -145,6 +145,40 @@
     const f = S.sel && M.findClip(S.p, S.sel); if (f && f.tr.kind !== 'main') return;
     setTimeout(() => { const sc = $('#tlScroll'); if (sc) sc.scrollTop = 0; }, 350);
   }
+
+  /* the AI button: one short, clear list of what it can do */
+  function aiMenu() {
+    let m;
+    const go = (name, hint, tool) => (U.PANELS[tool] ? h('button', { type: 'button', class: 'ph-ai-item', 'data-ai': tool, onclick: () => { m.close(); U.openTool(tool); } }, h('b', null, name), h('small', null, hint)) : null);
+    m = U.modal([h('h3', null, 'Rejuvini AI'), h('div', { class: 'ph-ai-list' },
+      go('Ask Rejuvini', 'Say what to change and it edits', 'agent'), go('Captions', 'Words on screen from speech', 'captions'), go('Cut to the beat', 'Match cuts to the music', 'beats'),
+      go('Auto zoom', 'Punch in on your shots', 'punch'), go('AI video', 'Make a clip from words', 'aivideo'), go('Talking photo', 'Make a picture speak', 'talk'))]);
+    m.card.classList.add('ph-aicard');
+  }
+
+  /* the first screen: one big New video, four shortcuts, then the projects */
+  function home() {
+    const body = $('#homeBody'); if (!body || !phone.matches || body.querySelector('.ph-quick') || !body.querySelector('.pcard.new')) return;
+    const press = (id) => () => { const b = $('#' + id); if (b) b.click(); };
+    const tile = (icon, name, fn, extra) => h(extra ? 'label' : 'button', Object.assign({ class: 'ph-q' }, extra ? {} : { type: 'button', onclick: fn }), h('i', null, U.I(icon, 22)), h('span', null, name), extra || null);
+    const src = $('#autoStyle'); let auto = null;
+    if (src) { const sel = src.cloneNode(true); sel.removeAttribute('id'); sel.className = ''; sel.onchange = () => { src.value = sel.value; sel.value = ''; src.dispatchEvent(new Event('change')); }; auto = tile('sparkles', 'Auto edit', null, sel); }
+    const row = h('div', { class: 'ph-quick' }, auto, tile('film', 'Templates', press('btnTpl')), tile('download', 'Import', press('btnImport')), tile('smile', 'Help', press('btnHelp')));
+    const grid = body.querySelector('.pgrid'), title = h('h2', { class: 'ph-title' }, 'Projects');
+    grid.querySelector('.pcard.new b').textContent = 'New video';
+    body.prepend(row); row.after(title);
+    body.classList.toggle('ph-few', grid.querySelectorAll('.pcard:not(.new)').length < 6);
+  }
+  new MutationObserver(home).observe($('#homeBody'), { childList: true, subtree: true });
+
+  /* add media: the two choices people need; the rare importers sit behind one line */
+  function tidyPicker() {
+    const kinds = document.querySelector('#sheet .ph-kinds'); if (!kinds || !phone.matches) return;
+    const box = kinds.parentNode, note = kinds.nextElementSibling; if (!note || box.querySelector('.ph-more')) return;
+    const rest = []; let n = note.nextElementSibling; while (n) { rest.push(n); n = n.nextElementSibling; }
+    if (rest.length) box.append(h('details', { class: 'ph-more' }, h('summary', null, 'More ways to import'), ...rest));
+  }
+  new MutationObserver(() => setTimeout(tidyPicker, 0)).observe($('#sheet'), { childList: true, subtree: true });
 
   frame(); keyButton(); /* the fixed parts of the screen are arranged before anything is shown */
   U.hooks.afterTools.push(() => { frame(); arrange(); corners(); keyState(); keepMainInView(); });

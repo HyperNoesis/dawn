@@ -138,3 +138,44 @@
   html body .mcard.palcard .pal-list{max-height:34dvh;overflow:auto;flex:none}
 }
 @media (max-width:640px){html body .mcard.palcard .pal-list .pal-item kbd{display:none}}
+/* export: the picture's shape, filled round in gold */
+html body .modal .mcard.exporting{position:fixed;inset:0;max-width:none;width:100%;max-height:none;height:100dvh;border-radius:0;border:0;background:#000;display:flex;flex-direction:column;align-items:center;gap:14px;padding:48px 24px 24px;text-align:center;overflow:auto}
+.mcard.exporting .bar{display:none}
+.mcard.exporting>b{order:2;flex:none;display:grid;place-items:center;aspect-ratio:var(--ar);height:min(46dvh,420px);max-width:86vw;font-size:2.2rem;color:#fff;border:8px solid transparent;border-radius:6px;background:linear-gradient(#111,#111) padding-box,conic-gradient(#D6AD70 calc(var(--p) * 1%),#2c2c2e 0) border-box}
+.mcard.exporting>p{order:1;margin:0}
+.mcard.exporting>.mbtns{order:3;margin-top:auto}
+.ph-ai-list{display:grid;gap:8px}
+.ph-ai-item{display:block;text-align:left;min-height:56px;padding:10px 16px;border:0;border-radius:12px;background:#1d1d1f;color:#fff;cursor:pointer}
+.ph-ai-item small{display:block;color:#9a9a9e;margin-top:2px}
+.ph-quick,.ph-title{display:none}
+.ph-more summary{min-height:44px;display:flex;align-items:center;justify-content:center;color:#9a9a9e;cursor:pointer}
+@media (max-width:640px){
+  html body #home#home{background:#0c0c0d!important;background-image:none!important}
+  html body #home#home .htop{background:none;border:0}
+  html body #home#home .htop .hactions,html body #home#home .htop #btnNew,html body #home#home .htop #btnTpl,html body #home#home .htop #autoStyle,html body #home#home .htop .hbrand small{display:none!important}
+  html body #home#home #homeBody{display:flex;flex-direction:column;gap:14px;padding:12px 14px 32px}
+  html body #home#home #homeBody>*{order:3;margin:0}
+  html body #home#home #homeBody.ph-few>input[type=search],html body #home#home #homeBody.ph-few>.chips:empty{display:none}
+  html body #home#home #homeBody>.pgrid{display:contents}
+  html body #home#home #homeBody .pcard.new{order:0;width:100%;min-height:128px;aspect-ratio:auto;border:0;border-radius:16px;background:linear-gradient(135deg,#F0CF8E,#C99A36)!important;color:#1c1404;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+  html body #home#home .pcard.new .plus{width:40px;height:40px;border:0;border-radius:10px;background:#141414;color:#F0CF8E;display:grid;place-items:center;margin:0}
+  html body #home#home .pcard.new b{color:#1c1404;font-size:1.05rem}
+  html body #home#home .pcard.new small{display:none}
+  html body #home#home #homeBody>.ph-quick{order:1;display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+  .ph-q{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;background:none;border:0;padding:0;color:#e8e8e8;font-size:.75rem;cursor:pointer}
+  .ph-q i{width:100%;height:62px;display:grid;place-items:center;border-radius:14px;background:#19191b;color:#D6AD70}
+  .ph-q select{position:absolute;inset:0;opacity:0;width:100%;height:100%}
+  html body #home#home #homeBody>.ph-title{order:2;display:block;font-size:1.05rem;margin-top:8px}
+  html body #home#home #homeBody .pcard:not(.new){order:3;display:grid;grid-template-columns:76px 1fr;gap:12px;align-items:center;width:100%;background:none;border:0;box-shadow:none;border-radius:0;padding:0}
+  html body #home#home #homeBody .pcard:not(.new) .thumb{width:76px;height:76px;aspect-ratio:1;border-radius:10px;background-size:cover;background-position:center}
+  html body #home#home #homeBody .pcard:not(.new) .thumb .rt{display:none}
+  html body #home#home #homeBody>.empty{order:4;color:#8a8a8e;text-align:center}
+  html body #home#home #homeBody>.mbtns,html body #home#home #homeBody>.btn{order:5;align-self:center}
+  html body #home#home #homeBody>:not(.ph-quick):not(.ph-title):not(.pgrid):not(.empty):not(.mbtns):not(.btn):not(input):not(.chips){order:8}
+}
+@media (max-width:640px){
+  html body .ga-fab,html body #btnHelp{display:none!important}
+  html body #home#home .pcard.new .plus,html body #home#home .pcard.new .plus svg{color:#F0CF8E!important;stroke:#F0CF8E}
+  html body #home#home #homeBody>[data-ctl="sync-row"]{order:9;width:100%;justify-content:center;text-align:center;margin-top:20px!important;font-size:.8rem}
+  html body #home#home #homeBody .mbtns .btn{background:none;border:1px solid #2c2c2e;color:#cfcfd2}
+}

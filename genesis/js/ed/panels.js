@@ -752,8 +752,9 @@
     const bar = h('div', { class: 'bar' }, h('i')), pct = h('b', null, '0%'), note = h('p', { class: 'mut' }, 'Keep this screen open until it finishes.'); U.selectClip(null); const t0 = performance.now(), canResume = o.fmt === 'mp4' && !!(E && E.pendingJob);
     const m = U.modal([h('h3', null, resumeJob ? 'Resuming export…' : 'Exporting…'), bar, pct, note,
       h('div', { class: 'mbtns' }, canResume ? h('button', { class: 'btn', 'data-act': 'pause', onclick: () => { paused = true; if (opt.cancel) opt.cancel(true); } }, 'Pause & save') : '', h('button', { class: 'btn', 'data-act': 'cancel', onclick: () => { if (opt.cancel) opt.cancel(false); } }, 'Cancel'))], { lock: true });
+    m.card.classList.add('exporting'); m.card.style.setProperty('--ar', r.w + ' / ' + r.h); m.card.style.setProperty('--p', '0');
     let wl = null; try { wl = await navigator.wakeLock.request('screen'); } catch (e) { /* optional */ }
-    opt.onProgress = (p) => { bar.firstChild.style.width = (p * 100) + '%'; pct.textContent = Math.round(p * 100) + '%'; };
+    opt.onProgress = (p) => { bar.firstChild.style.width = (p * 100) + '%'; pct.textContent = Math.round(p * 100) + '%'; m.card.style.setProperty('--p', String(Math.round(p * 1000) / 10)); };
     opt.onStatus = (t) => { note.textContent = t; };
     S.eng.setProxy(false);
     try { const blob = o.fmt === 'mp4' ? await E.exportMp4(S.eng, opt) : await S.eng.exportVideo(opt); m.close(); if (!blob) { toast(paused ? 'Export paused. Open Export to resume it.' : 'Export cancelled'); return; } const ms = Math.round(performance.now() - t0), d = M.duration(S.p); S.lastExport = { fmt: o.fmt, ms, bytes: blob.size, res: o.res, rate: o.fmt === 'mp4' && d ? ms / 1000 / d : null, px: long * o.res * o.fps }; result(blob); }
