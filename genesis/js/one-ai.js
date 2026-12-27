@@ -86,7 +86,7 @@
 
   /* seeing the screen: a picture of what is behind the chat, made on the phone, sent only when asked */
   const SEE = /\b(screen|this page|what am i (looking at|seeing)|can you see|look at (this|my editor|the app)|where (do|can) i (tap|click|find))\b/i;
-  const mineEl = (n) => n.classList && (n.classList.contains('ga') || n.classList.contains('gv') || n.classList.contains('gv-edge') || n.classList.contains('ga-fab') || (n.id === 'sheet' && !!n.querySelector('.ga')));
+  const mineEl = (n) => n.classList && (n.classList.contains('ga') || n.classList.contains('gv') || n.classList.contains('ga-fab') || (n.id === 'sheet' && !!n.querySelector('.ga')));
   const shown = (n) => { const r = n.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < root.innerHeight && root.getComputedStyle(n).visibility !== 'hidden'; };
   function outline() {
     const seen = [];
@@ -323,49 +323,64 @@
   }
 
   const EDIT_VOICE = 'The person is in the video Editor and can edit by voice. When they ask for a change (shape, colour look, brightness, speed, volume, fades, split, trim or cut a part, zoom, transitions, title, captions), a card appears on their screen: say in a few words what it will do and tell them to say apply. When they say apply or undo, just confirm briefly. Never claim an edit is already made before they say apply.\n';
+  /* asked out loud to look: a picture of this screen goes with the question (the same promise as typed chat: only when asked) */
+  const LOOK = /\b(look at (this|my screen|the screen|my page|this page|my editor|the app)|(what('?s| is)|check|see) (on )?(my|the|this) screen|what am i (looking at|seeing)|can you see (this|my screen|the screen)|where (do|can) i (tap|click|find))\b/i;
+  /* a call is one circle of light on top of the page: it says everything by how it moves, and a tiny cross closes it */
   async function startCall(first) {
     if (busy || call) return;
     if (ear) ear.abort(); if (wakeMic) wakeMic.stop(); if (wakeEar) wakeEar.abort();
-    if (d.querySelector('.gv')) return;
+    if (d.querySelector('.gv:not(.gv-bye)')) return;
     if (dlg && dlg.open) dlg.close();   // closing the chat first: its close handler ends calls
     const editing = inEditor && !!(root.EdUI && root.EdUI.S.p);
-    let orbFx = null, idle = 0, soon = 0, muted = false;
-    const done = () => { root.clearTimeout(idle); root.clearTimeout(soon); endCall(); dock.remove(); if (orbFx) orbFx.remove(); };
+    let orbFx = null, idle = 0, soon = 0, quiet = 0, noteUntil = 0, looked = false, over = false;
+    const esc = (e) => { if (e.key === 'Escape') done(); };
+    const done = () => {
+      if (over) return; over = true;
+      root.clearTimeout(idle); root.clearTimeout(soon); root.clearTimeout(quiet); d.removeEventListener('keydown', esc);
+      endCall(); dock.classList.add('gv-bye'); if (orbFx) orbFx.leave();
+      root.setTimeout(() => { if (orbFx) orbFx.remove(); dock.remove(); }, 320);
+    };
     const type = () => { done(); if (editing) root.EdUI.openTool('agent'); else { open(); show(); } };
-    const orb = el('button', { type: 'button', className: 'gv-orb', onclick: () => { if (call) { root.clearTimeout(idle); call.tap(); } } }); orb.setAttribute('aria-label', 'Rejuvini. Tap to interrupt, or to talk again.');
-    const now = el('div', { className: 'gv-now', textContent: 'One moment…' }), you = el('div', { className: 'gv-you' }), sub = el('div', { className: 'gv-sub' }), card = el('div', { className: 'gv-card' });
-    now.setAttribute('aria-live', 'polite');
-    const ctl = (name, label, fn, cls) => { const b = el('button', { type: 'button', className: cls || '', onclick: fn }, el('i', null, svg(name)), el('span', { textContent: label })); b.setAttribute('aria-label', label); return b; };
-    const hushMic = ctl('mute', 'Mute', () => { muted = !muted; hushMic.setAttribute('aria-pressed', String(muted)); hushMic.lastChild.textContent = muted ? 'Muted' : 'Mute'; if (call) call.mute(muted); });
-    hushMic.setAttribute('aria-pressed', 'false');
-    const showIt = ctl('screen', 'Show screen', async () => {
-      if (!call) return;
-      try { call.see((await snap()).split(',')[1]); now.textContent = 'Screen sent to Google Gemini'; } catch (_) { now.textContent = 'I could not capture this screen'; }
-    });
-    const bar = el('div', { className: 'gv-bar' }, ctl('keys', 'Type', type), hushMic, showIt, ctl('close', 'End', done, 'gv-end'));
-    const head = el('div', { className: 'gv-head' }, el('b', null, el('img', { src: LOGO, alt: '' }), 'Rejuvini'), now);
-    const dock = el('div', { className: editing ? 'gv gv-dock' : 'gv' }, head, el('div', { className: 'gv-stage' }, orb, el('div', { className: 'gv-words' }, you, sub), card), bar);
-    dock.setAttribute('role', 'dialog'); dock.setAttribute('aria-label', 'Talking with Rejuvini');
-    d.body.append(dock); if (root.GenesisOrb) orbFx = root.GenesisOrb.make(dock, orb, { edge: !editing });
+    const orb = el('button', { type: 'button', className: 'gv-orb', onclick: () => { if (call) { root.clearTimeout(idle); call.tap(); } } }); orb.setAttribute('aria-label', 'Rejuvini. Tap to cut in.');
+    const x = el('button', { type: 'button', className: 'gv-x', onclick: done }, svg('close')); x.setAttribute('aria-label', 'End the call');
+    const now = el('div', { className: 'gv-now gv-hush' }), card = el('div', { className: 'gv-card' }); now.setAttribute('role', 'status');
+    /* words show only when something needs the person (ms); the rest is for screen readers, and never talks over a note */
+    const say = (text, ms) => {
+      if (!ms && Date.now() < noteUntil) return;
+      root.clearTimeout(quiet); noteUntil = ms ? Date.now() + ms : 0; now.textContent = text; now.classList.toggle('gv-hush', !ms);
+      if (ms) quiet = root.setTimeout(() => now.classList.add('gv-hush'), ms);
+    };
+    const dock = el('div', { className: editing ? 'gv gv-corner' : 'gv' }, card, el('div', { className: 'gv-pod' }, orb, x), now);
+    dock.setAttribute('role', 'dialog'); dock.setAttribute('aria-label', 'Talking with Rejuvini'); dock.gvEnd = done;
+    d.body.append(dock); d.addEventListener('keydown', esc); if (root.GenesisOrb) orbFx = root.GenesisOrb.make(dock, orb);
     const edits = editing ? voiceEditor(card, done) : null;
     await voiceReady; await ready();
-    if (!dock.isConnected) return;
-    if (!root.GenesisVoice || !root.GenesisAI) { now.textContent = 'I heard you. Voice needs the internet once to load.'; idle = root.setTimeout(done, 6000); return; }
+    if (over || !dock.isConnected) return;
+    if (!root.GenesisVoice || !root.GenesisAI) { orb.dataset.mode = 'idle'; say('I heard you. Voice needs the internet once to load.', 6000); idle = root.setTimeout(done, 6000); return; }
     root.GenesisVoice.hush();
     await root.GenesisVoice.start({
-      started: (h) => { if (dock.isConnected) { call = h; h.mute(muted); } else h.stop(); },
+      started: (h) => { if (!over && dock.isConnected) call = h; else h.stop(); },
       first: typeof first === 'string' ? first : '',
-      model: (name) => voiceRank(name, head),
+      model: (name) => voiceRank(name, dock),
       level: (v) => { if (orbFx) orbFx.level(v); },
       state: (t, mode) => {
-        now.textContent = t; orb.dataset.mode = mode; root.clearTimeout(idle);
-        if (mode === 'idle') idle = root.setTimeout(done, 8000);   // a resting call screen would stop the name being heard
+        if (over) return;
+        orb.dataset.mode = mode; root.clearTimeout(idle);
+        say(t, mode === 'idle' ? 10000 : /network|reconnect/i.test(t) ? 6000 : 0);
+        if (mode !== 'idle') return;
+        idle = root.setTimeout(done, 10000);   // a resting circle would stop the name being heard
+        if (!/internet/i.test(t)) now.append(btn('Type instead', type, 'gv-type'));
       },
-      heard: (t) => { you.textContent = t; sub.textContent = ''; if (edits) { root.clearTimeout(soon); soon = root.setTimeout(() => edits.hear(t), 900); } },
-      said: (t) => { sub.textContent = t; },
-      turn: (u, a) => { remember('user', u); remember('assistant', a); root.clearTimeout(soon); if (edits && u) edits.turn(u); },
+      heard: (t) => {
+        if (edits) { root.clearTimeout(soon); soon = root.setTimeout(() => edits.hear(t), 900); }
+        if (looked || !LOOK.test(t)) return;
+        looked = true;
+        snap().then((url) => { if (!over && call && call.see) { call.see(url.split(',')[1]); say('Screen sent to Google Gemini', 3500); } }).catch(() => say('I could not capture this screen', 3500));
+      },
+      said: () => {},
+      turn: (u, a) => { remember('user', u); remember('assistant', a); looked = false; root.clearTimeout(soon); if (edits && u) edits.turn(u); },
       end: done,
-      token: () => root.GenesisAI.live('Your name is said "ri-JOO-vee-nye"; hearing it means they want you. Understand Nigerian accents and Pidgin. Listen closely, answer exactly what was asked, remember what was said earlier, think before hard questions, and if you did not catch something ask one short question instead of guessing. ' + (editing ? EDIT_VOICE : 'The person is on the ' + (page || 'home') + ' screen. ') + (P() ? 'What you know about this person: ' + P().memory().join('; ').slice(0, 400) : '') + outline() + '\nRecent text chat, for context:\n' + context().slice(-6).map((x) => x.role + ': ' + x.content.slice(0, 250)).join('\n'))
+      token: () => root.GenesisAI.live('Your name is said "ri-JOO-vee-nye"; hearing it means they want you. Understand Nigerian accents and Pidgin. Listen closely, answer exactly what was asked, remember what was said earlier, think before hard questions, and if you did not catch something ask one short question instead of guessing. When they ask you to look at their screen, a picture of it reaches you: answer from what you see in it. ' + (editing ? EDIT_VOICE : 'The person is on the ' + (page || 'home') + ' screen. ') + (P() ? 'What you know about this person: ' + P().memory().join('; ').slice(0, 400) : '') + outline() + '\nRecent text chat, for context:\n' + context().slice(-6).map((x) => x.role + ': ' + x.content.slice(0, 250)).join('\n'))
     });
   }
 
@@ -469,7 +484,7 @@
   ['pointerup', 'pointercancel'].forEach((n) => d.addEventListener(n, () => root.clearTimeout(hold), true));
   d.addEventListener('click', (e) => { if (held && e.target.closest && e.target.closest('[data-open-ai], .ga-fab')) { held = false; e.preventDefault(); e.stopImmediatePropagation(); } }, true);
   d.addEventListener('contextmenu', (e) => { if (e.target.closest && e.target.closest('[data-open-ai], .ga-fab')) e.preventDefault(); });
-  d.addEventListener('visibilitychange', () => { if (d.hidden) { const x = d.querySelector('.gv'); if (x) { endCall(); x.remove(); } } });
+  d.addEventListener('visibilitychange', () => { if (d.hidden) { const x = d.querySelector('.gv:not(.gv-bye)'); if (x && x.gvEnd) x.gvEnd(); } });
 
   /* every older "Rejuvini AI" button on the page now opens this one */
   d.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('[data-open-ai]')) { e.preventDefault(); e.stopImmediatePropagation(); open(); } }, true);

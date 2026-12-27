@@ -28,14 +28,23 @@
     const ws = new root.WebSocket(WS + encodeURIComponent(session.token));
     let at = 0, mine = '', theirs = '', closed = false, proc = null, src = null;
     const playing = new Set();
+    /* the answer passes through a meter on its way to the speaker, so the circle moves with the real voice */
+    let meter = null, wave = null, metering = false;
+    try { if (ui.level && ctx.createAnalyser) { meter = ctx.createAnalyser(); meter.fftSize = 512; meter.connect(ctx.destination); wave = new Uint8Array(meter.fftSize); } } catch (_) { meter = null; }
+    const measure = () => {
+      if (closed || !playing.size) { metering = false; return; }
+      meter.getByteTimeDomainData(wave); let q = 0; for (let i = 0; i < wave.length; i++) { const v = (wave[i] - 128) / 128; q += v * v; }
+      ui.level(Math.sqrt(q / wave.length)); root.requestAnimationFrame(measure);
+    };
     const hush = () => { playing.forEach((s) => { try { s.stop(); } catch (_) { /* already ended */ } }); playing.clear(); at = 0; };
     const flush = () => { if (mine || theirs) ui.turn(mine.trim(), theirs.trim()); mine = ''; theirs = ''; };
     const close = () => { if (closed) return; closed = true; flush(); hush(); if (proc) { proc.disconnect(); src.disconnect(); } try { ws.close(); } catch (_) { /* closed */ } };
     function play(data) {
       const raw = root.atob(data), n = raw.length >> 1, buf = ctx.createBuffer(1, n, 24000), ch = buf.getChannelData(0);
       for (let i = 0; i < n; i++) { let v = raw.charCodeAt(i * 2) | (raw.charCodeAt(i * 2 + 1) << 8); if (v > 32767) v -= 65536; ch[i] = v / 32768; }
-      const s = ctx.createBufferSource(); s.buffer = buf; s.connect(ctx.destination); at = Math.max(at, ctx.currentTime + 0.05); s.start(at); at += buf.duration;
+      const s = ctx.createBufferSource(); s.buffer = buf; s.connect(meter || ctx.destination); at = Math.max(at, ctx.currentTime + 0.05); s.start(at); at += buf.duration;
       playing.add(s); ui.state('Speaking. Just talk to cut in.', 'speak');
+      if (meter && !metering) { metering = true; root.requestAnimationFrame(measure); }
       s.onended = () => { playing.delete(s); if (!playing.size && !closed) ui.state('Listening', 'listen'); };
     }
     await new Promise((ok, no) => {
@@ -81,7 +90,7 @@
     const applyMute = () => { if (mic && mic.getAudioTracks) mic.getAudioTracks().forEach((x) => { x.enabled = !muted; }); };
     const free = () => { if (mic) mic.getTracks().forEach((t) => t.stop()); if (ctx && ctx.state !== 'closed') ctx.close().catch(() => {}); mic = ctx = null; };
     const handle = { stop: () => { stopped = true; if (call) call.stop(); free(); }, tap: () => { if (call) call.tap(); }, busy: () => !!(call && call.busy()), say: (text) => { if (call && call.say) call.say(text); }, see: (data) => { if (call && call.see) call.see(data); }, mute: (on) => { muted = !!on; applyMute(); } };
-    const over = () => { free(); call = null; ui.state('Voice has reached its limit or is busy. Tap Type instead.', 'idle'); };
+    const over = () => { free(); call = null; ui.state('Voice is busy or at its limit right now.', 'idle'); };
     /* another live voice model, or nothing: never a weaker stand-in */
     const connect = async () => {
       call = null;
