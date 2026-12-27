@@ -1,9 +1,11 @@
-/* Screen appearance: the default mode (genesis.appearance.v1), one choice for every screen. Games are left alone. */
+/* Screen appearance: the default mode (genesis.appearance.v1), one choice for every screen unless a screen has its own. Games are left alone. */
 (function () {
   if (/game|arcade|play/i.test(location.pathname.split('/').pop())) return;
   var root = document.documentElement, mq = window.matchMedia('(prefers-color-scheme: dark)');
   function read(k) { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch (e) { return {}; } }
-  function mode() { var m = read('genesis.appearance.v1').mode || 'dark'; return m === 'system' ? (mq.matches ? 'dark' : 'light') : m; }
+  var page = location.pathname.split('/').pop().replace('.html', '') || 'home';
+  /* a screen's own choice (Configure) wins over the main one */
+  function mode() { var s = read('genesis.appearance.v1'), m = (s.screens || {})[page] || s.mode || 'dark'; return m === 'system' ? (mq.matches ? 'dark' : 'light') : m; }
   var turned = false, done = new WeakSet();
   /* These screens were drawn dark only: for light, turn their greys over and keep accent colours and the picture itself. */
   function flip(all, hex, fn) {
@@ -62,6 +64,7 @@
   fix.textContent = 'html body .gx-tools button{color:#fff!important;background:rgba(10,12,18,.72)!important}' +
     'html[data-theme="light"] body :is(.btn.key,.btn.primary,.d-btn-p){color:#17130b!important}' +
     'html[data-theme="light"] body .u-orb span{color:#5a45c8!important}' +
+    'html[data-theme="light"] body .hbrand b{background-image:linear-gradient(95deg,#8a5a00,#6b4600)!important}' +
     '@media(max-width:700px){html[data-theme="light"] body #envGrid .env-card .env-name{color:#171a22!important}}';
   document.head.appendChild(fix);
   apply();
