@@ -1,0 +1,752 @@
+{
+"licence":"CC0-1.0",
+"tracks":[
+{
+"id":"gm-be-chillin",
+"title":"Be Chillin",
+"artist":"Alexander Nakarada",
+"mood":"chill",
+"duration":202.6,
+"file":"gm-be-chillin.mp3",
+"source":"https://github.com/0lhi/FreePD"
+},
+{
+"id":"gm-doodles",
+"title":"Doodles",
+"artist":"HoliznaCC0",
+"mood":"chill",
+"duration":138.3,
+"file":"gm-doodles.mp3",
+"source":"https://freemusicarchive.org/music/holiznacc0/public-domain-lofi/",
+"bpm":86
+},
+{
+"id":"gm-going-home",
+"title":"Going Home",
+"artist":"HoliznaCC0",
+"mood":"chill",
+"duration":150.0,
+"file":"gm-going-home.mp3",
+"source":"https://freemusicarchive.org/music/holiznacc0/public-domain-lofi/",
+"bpm":65
+},
+{
+"id":"gm-infinite-echoes",
+"title":"Infinite Echoes",
+"artist":"HoliznaCC0",
+"mood":"chill",
+"duration":140.3,
+"file":"gm-infinite-echoes.mp3",
+"source":"https://freemusicarchive.org/music/holiznacc0/public-domain-lofi/",
+"bpm":129
+},
+{
+"id":"gm-one-night-in-france",
+"title":"One Night In France",
+"artist":"HoliznaCC0",
+"mood":"chill",
+"duration":194.8,
+"file":"gm-one-night-in-france.mp3",
+"source":"https://freemusicarchive.org/music/holiznacc0/public-domain-lofi/",
+"bpm":86
+},
+{
+"id":"gm-roof-tops",
+"title":"Roof Tops",
+"artist":"HoliznaCC0",
+"mood":"chill",
+"duration":214.5,
+"file":"gm-roof-tops.mp3",
+"source":"https://freemusicarchive.org/music/holiznacc0/summer-air-lo-fi/",
+"bpm":81
+},
+{
+"id":"gm-saturation",
+"title":"Saturation",
+"artist":"HoliznaCC0",
+"mood":"chill",
+"duration":156.0,
+"file":"gm-saturation.mp3",
+"source":"https://freemusicarchive.org/music/holiznacc0/public-domain-lofi/",
+"bpm":185
+},
+{
+"id":"gm-slice-of-life",
+"title":"Slice of Life",
+"artist":"Bryan Teoh",
+"mood":"chill",
+"duration":140.8,
+"file":"gm-slice-of-life.mp3",
+"source":"https://github.com/0lhi/FreePD"
+},
+{
+"id":"gm-tranquil-mindscape",
+"title":"Tranquil Mindscape",
+"artist":"HoliznaCC0",
+"mood":"chill",
+"duration":153.6,
+"file":"gm-tranquil-mindscape.mp3",
+"source":"https://freemusicarchive.org/music/holiznacc0/public-domain-lofi/",
+"bpm":144
+},
+{
+"id":"gm-travelers-notebook",
+"title":"Travelers Notebook",
+"artist":"Public domain",
+"mood":"chill",
+"duration":123.1,
+"file":"gm-travelers-notebook.mp3",
+"source":"https://github.com/0lhi/FreePD"
+},
+{
+"id":"gm-walking-away",
+"title":"Walking Away",
+"artist":"HoliznaCC0",
+"mood":"chill",
+"duration":156.1,
+"file":"gm-walking-away.mp3",
+"source":"https://freemusicarchive.org/music/holiznacc0/public-domain-lofi/",
+"bpm":81
+},
+{
+"id":"gm-action-strike",
+"title":"Action Strike",
+"artist":"Public domain",
+"mood":"cinematic",
+"duration":134.6,
+"file":"gm-action-strike.mp3",
+"source":"https://freepd.com/scoring.php",
+"bpm":118
+},
+{
+"id":"gm-adventure",
+"title":"Adventure",
+"artist":"Public domain",
+"mood":"cinematic",
+"duration":84.8,
+"file":"gm-adventure.mp3",
+"source":"https://github.com/0lhi/FreePD"
+},
+{
+"id":"gm-adventures-of-flying-jack",
+"title":"Adventures of Flying Jack",
+"artist":"Alexander Nakarada",
+"mood":"cinematic",
+"duration":73.0,
+"file":"gm-adventures-of-flying-jack.mp3",
+"source":"https://github.com/0lhi/FreePD"
+},
+{
+"id":"gm-battle-ready",
+"title":"Battle Ready",
+"artist":"Public domain",
+"mood":"cinematic",
+"duration":77.7,
+"file":"gm-battle-ready.mp3",
+"source":"https://github.com/0lhi/FreePD"
+},
+{
+"id":"gm-big-eyes",
+"title":"Big Eyes",
+"artist":"Public domain",
+"mood":"cinematic",
+"duration":149.1,
+"file":"gm-big-eyes.mp3",
+"source":"https://freepd.com/epic.php",
+"bpm":74
+},
+{
+"id":"gm-cornfield-chase",
+"title":"Cornfield Chase",
+"artist":"Public domain",
+"mood":"cinematic",
+"duration":137.8,
+"file":"gm-cornfield-chase.mp3",
+"source":"https://github.com/0lhi/FreePD"
+},
+{
+"id":"gm-emotional-blockbuster-2",
+"title":"Emotional Blockbuster 2",
+"artist":"Public domain",
+"mood":"cinematic",
+"duration":131.9,
+"file":"gm-emotional-blockbuster-2.mp3",
+"source":"https://freepd.com/epic.php",
+"bpm":96
+},
+{
+"id":"gm-heroic-adventure",
+"title":"Heroic Adventure",
+"artist":"Public domain",
+"mood":"cinematic",
+"duration":143.0,
+"file":"gm-heroic-adventure.mp3",
+"source":"https://github.com/0lhi/FreePD"
+},
+{
+"id":"gm-honor-bound",
+"title":"Honor Bound",
+"artist":"Bryan Teoh",
+"mood":"cinematic",
+"duration":170.6,
+"file":"gm-honor-bound.mp3",
+"source":"https://github.com/0lhi/FreePD"
+},
+{
+"id":"gm-ice-and-snow",
+"title":"Ice and Snow",
+"artist":"Public domain",
+"mood":"cinematic",
+"duration":141.5,
+"file":"gm-ice-and-snow.mp3",
+"source":"https://freepd.com/scoring.php",
+"bpm":152
+},
+{
+"id":"gm-kings-trailer",
+"title":"Kings Trailer",
+"artist":"Public domain",
+"mood":"cinematic",
+"duration":163.1,
+"file":"gm-kings-trailer.mp3",
+"source":"https://github.com/0lhi/FreePD"
+},
+{
+"id":"gm-lonely-mountain",
+"title":"Lonely Mountain",
+"artist":"Public domain",
+"mood":"cinematic",
+"duration":190.4,
+"file":"gm-lonely-mountain.mp3",
+"source":"https://github.com/0lhi/FreePD"
+},
+{
+"id":"gm-magical-transition",
+"title":"Magical Transition",
+"artist":"Kevin MacLeod",
+"mood":"cinematic",
+"duration":30.9,
+"file":"gm-magical-transition.mp3",
+"source":"https://freepd.com/misc.php",
+"bpm":152
+},
+{
+"id":"gm-motions",
+"title":"Motions",
+"artist":"Orchestralis",
+"mood":"cinematic",
+"duration":117.1,
+"file":"gm-motions.mp3",
+"source":"https://freepd.com/upbeat.php",
+"bpm":123
+},
+{
+"id":"gm-new-hero-in-town",
+"title":"New Hero in Town",
+"artist":"Kevin MacLeod",
+"mood":"cinematic",
+"duration":56.6,
+"file":"gm-new-hero-in-town.mp3",
+"source":"https://github.com/0lhi/FreePD"
+},
+{
+"id":"gm-strength-of-the-titans",
+"title":"Strength of the Titans",
+"artist":"Kevin MacLeod",
+"mood":"cinematic",
+"duration":61.9,
+"file":"gm-strength-of-the-titans.mp3",
+"source":"https://github.com/0lhi/FreePD"
+},
+{
+"id":"gm-3-am-west-end",
+"title":"3 am West End",
+"artist":"statusq",
+"mood":"electronic",
+"duration":291.1,
+"file":"gm-3-am-west-end.mp3",
+"source":"https://freepd.com/electronic.php",
+"bpm":123
+},
+{
+"id":"gm-aquarium",
+"title":"Aquarium",
+"artist":"Kevin MacLeod",
+"mood":"electronic",
+"duration":144.0,
+"file":"gm-aquarium.mp3",
+"source":"https://freepd.com/misc.php",
+"bpm":136
+},
+{
+"id":"gm-backbeat",
+"title":"Backbeat",
+"artist":"Kevin MacLeod",
+"mood":"electronic",
+"duration":46.2,
+"file":"gm-backbeat.mp3",
+"source":"https://github.com/0lhi/FreePD"
+},
+{
+"id":"gm-beat-one",
+"title":"Beat One",
+"artist":"Kevin MacLeod",
+"mood":"electronic",
+"duration":180.0,
+"file":"gm-beat-one.mp3",
+"source":"https://github.com/0lhi/FreePD"
+},
+{
+"id":"gm-energizing",
+"title":"Energizing",
+"artist":"Kevin MacLeod",
+"mood":"electronic",
+"duration":133.4,
+"file":"gm-energizing.mp3",
+"source":"https://freepd.com/misc.php",
+"bpm":89
+},
+{
+"id":"gm-fireworks",
+"title":"Fireworks",
+"artist":"Alexander Nakarada",
+"mood":"electronic",
+"duration":191.0,
+"file":"gm-fireworks.mp3",
+"source":"https://github.com/0lhi/FreePD"
+},
+{
+"id":"gm-meditating-beat",
+"title":"Meditating Beat",
+"artist":"Kevin MacLeod",
+"mood":"electronic",
+"duration":157.3,
+"file":"gm-meditating-beat.mp3",
+"source":"https://freepd.com/electronic.php",
+"bpm":92
+},
+{
+"id":"gm-pond",
+"title":"Pond",
+"artist":"Public domain",
+"mood":"electronic",
+"duration":152.4,
+"file":"gm-pond.mp3",
+"source":"https://freepd.com/romantic.php",
+"bpm":118
+},
+{
+"id":"gm-space-ambience",
+"title":"Space Ambience",
+"artist":"Alexander Nakarada",
+"mood":"electronic",
+"duration":275.7,
+"file":"gm-space-ambience.mp3",
+"source":"https://github.com/0lhi/FreePD"
+},
+{
+"id":"gm-la-citadelle",
+"title":"La Citadelle",
+"artist":"Komiku",
+"mood":"emotional",
+"duration":161.9,
+"file":"gm-la-citadelle.mp3",
+"source":"https://github.com/0lhi/FreePD"
+},
+{
+"id":"gm-landra-s-dream",
+"title":"Landra's Dream",
+"artist":"Jason Shaw",
+"mood":"emotional",
+"duration":88.9,
+"file":"gm-landra-s-dream.mp3",
+"source":"https://github.com/0lhi/FreePD"
+},
+{
+"id":"gm-lovely-piano-song",
+"title":"Lovely Piano Song",
+"artist":"Public domain",
+"mood":"emotional",
+"duration":95.9,
+"file":"gm-lovely-piano-song.mp3",
+"source":"https://github.com/0lhi/FreePD"
+},
+{
+"id":"gm-lucky-break",
+"title":"Lucky Break",
+"artist":"Bryan Teoh",
+"mood":"emotional",
+"duration":286.1,
+"file":"gm-lucky-break.mp3",
+"source":"https://github.com/0lhi/FreePD"
+},
+{
+"id":"gm-night-in-venice",
+"title":"Night in Venice",
+"artist":"Kevin MacLeod",
+"mood":"emotional",
+"duration":218.2,
+"file":"gm-night-in-venice.mp3",
+"source":"https://github.com/0lhi/FreePD"
+},
+{
+"id":"gm-nostalgic-piano",
+"title":"Nostalgic Piano",
+"artist":"Public domain",
+"mood":"emotional",
+"duration":196.4,
+"file":"gm-nostalgic-piano.mp3",
+"source":"https://github.com/0lhi/FreePD"
+},
+{
+"id":"gm-romantic-inspiration",
+"title":"Romantic Inspiration",
+"artist":"Public domain",
+"mood":"emotional",
+"duration":149.8,
+"file":"gm-romantic-inspiration.mp3",
+"source":"https://github.com/0lhi/FreePD"
+},
+{
+"id":"gm-shining-stars",
+"title":"Shining Stars",
+"artist":"Public domain",
+"mood":"emotional",
+"duration":140.2,
+"file":"gm-shining-stars.mp3",
+"source":"https://github.com/0lhi/FreePD"
+},
+{
+"id":"gm-finally-see-the-light",
+"title":"Finally See The Light",
+"artist":"Bryan Teoh",
+"mood":"happy",
+"duration":200.6,
+"file":"gm-finally-see-the-light.mp3",
+"source":"https://freepd.com/misc.php",
+"bpm":92
+},
+{
+"id":"gm-from-page-to-practice",
+"title":"From Page to Practice",
+"artist":"Bryan Teoh",
+"mood":"happy",
+"duration":136.6,
+"file":"gm-from-page-to-practice.mp3",
+"source":"https://freepd.com/upbeat.php",
+"bpm":162
+},
+{
+"id":"gm-going-bananas",
+"title":"Going Bananas",
+"artist":"Bryan Teoh",
+"mood":"happy",
+"duration":140.6,
+"file":"gm-going-bananas.mp3",
+"source":"https://github.com/0lhi/FreePD"
+},
+{
+"id":"gm-happy-whistling-ukulele",
+"title":"Happy Whistling Ukulele",
+"artist":"Public domain",
+"mood":"happy",
+"duration":123.4,
+"file":"gm-happy-whistling-ukulele.mp3",
+"source":"https://github.com/0lhi/FreePD"
+},
+{
+"id":"gm-holiday-weasel",
+"title":"Holiday Weasel",
+"artist":"Kevin MacLeod",
+"mood":"happy",
+"duration":85.0,
+"file":"gm-holiday-weasel.mp3",
+"source":"https://github.com/0lhi/FreePD"
+},
+{
+"id":"gm-inspiration",
+"title":"Inspiration",
+"artist":"Public domain",
+"mood":"happy",
+"duration":138.4,
+"file":"gm-inspiration.mp3",
+"source":"https://freepd.com/upbeat.php",
+"bpm":118
+},
+{
+"id":"gm-llama-in-pajama",
+"title":"Llama in Pajama",
+"artist":"Rafael Krux",
+"mood":"happy",
+"duration":97.5,
+"file":"gm-llama-in-pajama.mp3",
+"source":"https://github.com/0lhi/FreePD"
+},
+{
+"id":"gm-silly-boy",
+"title":"Silly Boy",
+"artist":"Rafael Krux",
+"mood":"happy",
+"duration":95.6,
+"file":"gm-silly-boy.mp3",
+"source":"https://github.com/0lhi/FreePD"
+},
+{
+"id":"gm-still-pickin",
+"title":"Still Pickin",
+"artist":"Kevin MacLeod",
+"mood":"happy",
+"duration":297.7,
+"file":"gm-still-pickin.mp3",
+"source":"https://github.com/0lhi/FreePD"
+},
+{
+"id":"gm-ukulele-song",
+"title":"Ukulele Song",
+"artist":"Public domain",
+"mood":"happy",
+"duration":138.7,
+"file":"gm-ukulele-song.mp3",
+"source":"https://github.com/0lhi/FreePD"
+},
+{
+"id":"gm-wakka-wakka",
+"title":"Wakka Wakka",
+"artist":"Bryan Teoh",
+"mood":"happy",
+"duration":121.7,
+"file":"gm-wakka-wakka.mp3",
+"source":"https://github.com/0lhi/FreePD"
+},
+{
+"id":"gm-dawn-of-the-apocalypse",
+"title":"Dawn of the Apocalypse",
+"artist":"Public domain",
+"mood":"suspense",
+"duration":143.9,
+"file":"gm-dawn-of-the-apocalypse.mp3",
+"source":"https://github.com/0lhi/FreePD"
+},
+{
+"id":"gm-footsteps-in-the-attic",
+"title":"Footsteps in the Attic",
+"artist":"Arthur Fordsworthy",
+"mood":"suspense",
+"duration":55.0,
+"file":"gm-footsteps-in-the-attic.mp3",
+"source":"https://github.com/0lhi/FreePD"
+},
+{
+"id":"gm-hidden-truth",
+"title":"Hidden Truth",
+"artist":"Rafael Krux",
+"mood":"suspense",
+"duration":98.8,
+"file":"gm-hidden-truth.mp3",
+"source":"https://github.com/0lhi/FreePD"
+},
+{
+"id":"gm-horror-suspense",
+"title":"Horror Suspense",
+"artist":"Public domain",
+"mood":"suspense",
+"duration":140.0,
+"file":"gm-horror-suspense.mp3",
+"source":"https://github.com/0lhi/FreePD"
+},
+{
+"id":"gm-the-abyss",
+"title":"The Abyss",
+"artist":"Alexander Nakarada",
+"mood":"suspense",
+"duration":171.0,
+"file":"gm-the-abyss.mp3",
+"source":"https://github.com/0lhi/FreePD"
+},
+{
+"id":"gm-abstract-anxiety",
+"title":"Abstract Anxiety",
+"artist":"Severed Personality",
+"mood":"upbeat",
+"duration":268.9,
+"file":"gm-abstract-anxiety.mp3",
+"source":"https://freepd.com/misc.php",
+"bpm":152
+},
+{
+"id":"gm-advertime",
+"title":"Advertime",
+"artist":"Public domain",
+"mood":"upbeat",
+"duration":134.2,
+"file":"gm-advertime.mp3",
+"source":"https://github.com/0lhi/FreePD"
+},
+{
+"id":"gm-and-just-like-that",
+"title":"And Just Like That",
+"artist":"Bryan Teoh",
+"mood":"upbeat",
+"duration":114.3,
+"file":"gm-and-just-like-that.mp3",
+"source":"https://github.com/0lhi/FreePD"
+},
+{
+"id":"gm-arpent",
+"title":"Arpent",
+"artist":"Kevin MacLeod",
+"mood":"upbeat",
+"duration":162.1,
+"file":"gm-arpent.mp3",
+"source":"https://freepd.com/electronic.php",
+"bpm":118
+},
+{
+"id":"gm-city-run",
+"title":"City Run",
+"artist":"Public domain",
+"mood":"upbeat",
+"duration":37.1,
+"file":"gm-city-run.mp3",
+"source":"https://github.com/0lhi/FreePD"
+},
+{
+"id":"gm-city-sunshine",
+"title":"City Sunshine",
+"artist":"Kevin MacLeod",
+"mood":"upbeat",
+"duration":185.0,
+"file":"gm-city-sunshine.mp3",
+"source":"https://github.com/0lhi/FreePD"
+},
+{
+"id":"gm-driving-concern",
+"title":"Driving Concern",
+"artist":"Kevin MacLeod",
+"mood":"upbeat",
+"duration":200.4,
+"file":"gm-driving-concern.mp3",
+"source":"https://freepd.com/scoring.php",
+"bpm":112
+},
+{
+"id":"gm-fresh-focus",
+"title":"Fresh Focus",
+"artist":"Public domain",
+"mood":"upbeat",
+"duration":124.1,
+"file":"gm-fresh-focus.mp3",
+"source":"https://freepd.com/upbeat.php",
+"bpm":103
+},
+{
+"id":"gm-funky-energy-loop",
+"title":"Funky Energy Loop",
+"artist":"Kevin MacLeod",
+"mood":"upbeat",
+"duration":202.5,
+"file":"gm-funky-energy-loop.mp3",
+"source":"https://github.com/0lhi/FreePD"
+},
+{
+"id":"gm-funshine",
+"title":"Funshine",
+"artist":"Kevin MacLeod",
+"mood":"upbeat",
+"duration":165.1,
+"file":"gm-funshine.mp3",
+"source":"https://github.com/0lhi/FreePD"
+},
+{
+"id":"gm-inventing-flight",
+"title":"Inventing Flight",
+"artist":"Bryan Teoh",
+"mood":"upbeat",
+"duration":141.9,
+"file":"gm-inventing-flight.mp3",
+"source":"https://github.com/0lhi/FreePD"
+},
+{
+"id":"gm-release-the-hybrids",
+"title":"Release the Hybrids",
+"artist":"Public domain",
+"mood":"upbeat",
+"duration":124.2,
+"file":"gm-release-the-hybrids.mp3",
+"source":"https://freepd.com/epic.php",
+"bpm":92
+},
+{
+"id":"gm-screen-saver",
+"title":"Screen Saver",
+"artist":"Kevin MacLeod",
+"mood":"upbeat",
+"duration":182.1,
+"file":"gm-screen-saver.mp3",
+"source":"https://github.com/0lhi/FreePD"
+},
+{
+"id":"gm-ambient-bongos",
+"title":"Ambient Bongos",
+"artist":"Alexander Nakarada",
+"mood":"world",
+"duration":87.7,
+"file":"gm-ambient-bongos.mp3",
+"source":"https://github.com/0lhi/FreePD"
+},
+{
+"id":"gm-be-jammin",
+"title":"Be Jammin",
+"artist":"Alexander Nakarada",
+"mood":"world",
+"duration":167.1,
+"file":"gm-be-jammin.mp3",
+"source":"https://github.com/0lhi/FreePD"
+},
+{
+"id":"gm-bollywood-groove",
+"title":"Bollywood Groove",
+"artist":"Kevin MacLeod",
+"mood":"world",
+"duration":150.1,
+"file":"gm-bollywood-groove.mp3",
+"source":"https://github.com/0lhi/FreePD"
+},
+{
+"id":"gm-bonfire",
+"title":"Bonfire",
+"artist":"Alexander Nakarada",
+"mood":"world",
+"duration":98.7,
+"file":"gm-bonfire.mp3",
+"source":"https://github.com/0lhi/FreePD"
+},
+{
+"id":"gm-nomadic-sunset",
+"title":"Nomadic Sunset",
+"artist":"Alexander Nakarada",
+"mood":"world",
+"duration":190.7,
+"file":"gm-nomadic-sunset.mp3",
+"source":"https://github.com/0lhi/FreePD"
+},
+{
+"id":"gm-shenzhen-nightlife",
+"title":"Shenzhen Nightlife",
+"artist":"Kevin MacLeod",
+"mood":"world",
+"duration":263.1,
+"file":"gm-shenzhen-nightlife.mp3",
+"source":"https://github.com/0lhi/FreePD"
+},
+{
+"id":"gm-sunny-rasta",
+"title":"Sunny Rasta",
+"artist":"Alexander Nakarada",
+"mood":"world",
+"duration":140.2,
+"file":"gm-sunny-rasta.mp3",
+"source":"https://github.com/0lhi/FreePD"
+}
+]
+}

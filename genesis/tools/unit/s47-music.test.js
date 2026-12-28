@@ -128,4 +128,26 @@ assert.ok(credits.includes('https://ccmixter.org/files/ada/70881'));
 assert.ok(credits.includes('Licensed under: Creative Commons Attribution 3.0: https://creativecommons.org/licenses/by/3.0/'));
 assert.ok(credits.includes('Changes: trimmed, edited or mixed'));
 
+/* built-in library: every catalogue entry has a file, no credit card is drawn for it, search and moods work */
+const fs = require('fs'), path = require('path'), root = path.join(__dirname, '../..');
+const data = require('../../assets/library/music/catalog.json');
+assert.ok(data.tracks.length >= 60, 'the library ships with enough tracks');
+const local = data.tracks.map(L.fromCatalog);
+assert.ok(local.every(Boolean), 'every catalogue entry is usable');
+assert.strictEqual(new Set(local.map((t) => t.providerId)).size, local.length, 'ids are unique');
+for (const t of local) {
+  assert.ok(fs.statSync(path.join(root, t.downloadUrl)).size > 10000, 'file present: ' + t.title);
+  assert.strictEqual(L.exportEligibility(t).allowed, true);
+  assert.ok(L.LOCAL_MOODS.some((m) => m.value === t.mood), 'mood has a chip: ' + t.mood);
+}
+assert.strictEqual(L.safeLocalUrl('assets/library/music/../../x.mp3'), '');
+assert.strictEqual(L.safeLocalUrl('https://evil.example/a.mp3'), '');
+assert.strictEqual(L.filterCatalog(local, '', '').length, local.length);
+assert.ok(new Set(L.filterCatalog(local, '', '').slice(0, 7).map((t) => t.mood)).size === 7, 'first screen mixes moods');
+assert.ok(L.filterCatalog(local, '', 'suspense').every((t) => t.mood === 'suspense'));
+assert.ok(L.filterCatalog(local, 'lofi', '').length > 0);
+assert.ok(L.filterCatalog(local, 'piano', '').length > 0);
+assert.strictEqual(L.filterCatalog(local, 'zzzzqqq', '').length, 0);
+assert.strictEqual(L.creditsForProject({ assets: { a: { music: { licence: 'CC0' } } } }).length, 0, 'CC0 music draws no credit card');
+
 console.log('PASS ccMixter music logic: API query, CC BY filtering, safe downloads, metadata and export attribution');

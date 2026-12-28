@@ -1,7 +1,8 @@
 /* Genesis Music: the royalty-free soundtrack library inside the Editor Audio panel.
-   Browse by mood, preview, save, and add to the timeline. Adding downloads the audio into the
-   project, so editing, saving and export never depend on a stream. The creator credit is stored
-   with the track and can be copied in one tap. No catalogue brand is shown in the interface. */
+   "Library" is built into the app (public domain, no credit needed). "Online" searches a larger
+   catalogue whose tracks need a credit, which is stored with the track and can be copied in one tap.
+   Browse by mood, preview, save, and add to the timeline. Adding copies the audio into the project,
+   so editing, saving and export never depend on a stream. No catalogue brand is shown. */
 (function (root) {
   'use strict';
   const U = root.EdUI, L = root.EdMusicLogic;
@@ -14,7 +15,7 @@
   const STORE_KEY = 'genesis.ccmixter.music-library.v1';   // key kept so existing saved tracks survive the redesign
   const library = readLibrary();
 
-  const MOODS = [
+  const ONLINE_MOODS = [
     { value: '', label: 'For you' }, { value: 'afrobeats', label: 'Afrobeats' }, { value: 'cinematic', label: 'Cinematic' },
     { value: 'chill', label: 'Chill' }, { value: 'lofi', label: 'Lo-fi' }, { value: 'hip_hop', label: 'Hip-hop' },
     { value: 'electronic', label: 'Electronic' }, { value: 'dance', label: 'Dance' }, { value: 'ambient', label: 'Ambient' },
@@ -50,6 +51,7 @@
     catch (_) { U.toast('Your saved music could not be stored on this device.'); }
   }
   function compact(track) {
+    if (track.provider === 'Genesis') return Object.assign({}, track);
     return {
       providerId: String(track.providerId), title: track.title, artist: track.artist,
       artistHandle: track.artistHandle || '', cover: track.cover || '',
@@ -62,6 +64,7 @@
   }
   function restoreTrack(item) {
     if (!item || !item.providerId) return null;
+    if (item.provider === 'Genesis') return L.safeLocalUrl(item.downloadUrl) ? item : null;
     return Object.assign({ provider: 'ccMixter', id: 'ccmixter:' + item.providerId,
       previewUrl: item.downloadUrl, downloadable: !!item.downloadUrl, videoExportEligible: true }, item);
   }
@@ -158,7 +161,7 @@
     const head = h('header', { class: 'mx-head' },
       h('span', { class: 'mx-eyebrow' }, 'GENESIS MUSIC'),
       h('b', { class: 'mx-title' }, 'Find your soundtrack'),
-      h('span', { class: 'mx-sub' }, 'Royalty-free tracks for your videos. Preview, add, and they play in your export.')
+      h('span', { class: 'mx-sub' }, 'Free music for your videos. Preview, add, and it is in your export.')
     );
     const search = h('input', {
       class: 'mx-input', type: 'search', placeholder: 'Search songs, artists or moods',
@@ -188,17 +191,22 @@
         h('div', { class: 'mx-p-copy' }, pTitle, pArtist),
         h('div', { class: 'mx-p-bar' }, pCurrent, pSeek, pDuration)),
       pToggle, pStop);
-    const foot = h('p', { class: 'mx-foot' },
-      'Every track here is free for commercial video. Credit the creator when you publish: open ⋯ on any track to copy a ready-made credit line.');
+    const FOOT = {
+      discover: 'Public domain music: free for any video, including ones you sell. No credit needed.',
+      online: 'Online tracks are free for commercial video. Credit the creator when you publish: open ⋯ on a track to copy the line.'
+    };
+    const foot = h('p', { class: 'mx-foot' }, FOOT.discover);
     shell.append(head, field, moods, tabs, heading, status, list, sentinel, more, foot, player);
 
+    const browsing = () => view.tab === 'discover' || view.tab === 'online';
+    const moodList = () => (view.tab === 'online' ? ONLINE_MOODS : L.LOCAL_MOODS);
     function renderMoods() {
       moods.textContent = '';
-      MOODS.forEach((m) => {
+      moodList().forEach((m) => {
         const on = view.mood === m.value;
         const b = h('button', { class: 'mx-mood' + (on ? ' on' : ''), type: 'button', 'aria-pressed': String(on), 'data-mood': m.value || 'all' }, m.label);
         b.addEventListener('click', () => {
-          view.mood = m.value; view.offset = 0; view.tab = 'discover';
+          view.mood = m.value; view.offset = 0; if (!browsing()) view.tab = 'discover';
           renderMoods(); renderTabs(); renderHeading(); load(true);
         });
         moods.append(b);
@@ -206,22 +214,23 @@
     }
     function renderTabs() {
       tabs.textContent = '';
-      [['discover', 'Discover'], ['saved', 'Saved' + (library.saved.length ? ' · ' + library.saved.length : '')], ['recent', 'Recent']].forEach(([id, label]) => {
+      [['discover', 'Library'], ['online', 'Online'], ['saved', 'Saved' + (library.saved.length ? ' · ' + library.saved.length : '')], ['recent', 'Recent']].forEach(([id, label]) => {
         const b = h('button', { class: 'mx-tab' + (view.tab === id ? ' on' : ''), type: 'button', role: 'tab', 'aria-selected': String(view.tab === id), 'data-tab': id }, label);
         b.addEventListener('click', () => {
           view.tab = id; view.offset = 0;
-          if (id !== 'discover') { search.value = ''; view.query = ''; clear.hidden = true; }
-          renderTabs(); renderHeading(); load(true);
+          if (browsing()) view.mood = ''; else { search.value = ''; view.query = ''; clear.hidden = true; }
+          if (FOOT[id]) foot.textContent = FOOT[id];
+          renderMoods(); renderTabs(); renderHeading(); load(true);
         });
         tabs.append(b);
       });
-      moods.hidden = view.tab !== 'discover';
-      field.hidden = view.tab !== 'discover';
+      moods.hidden = !browsing();
+      field.hidden = !browsing();
     }
     function renderHeading() {
-      const mood = MOODS.find((m) => m.value === view.mood);
+      const mood = moodList().find((m) => m.value === view.mood);
       heading.textContent = view.tab === 'saved' ? 'Your saved music' : view.tab === 'recent' ? 'Recently played' :
-        view.query ? 'Results for “' + view.query + '”' : (view.mood && mood ? mood.label : 'Fresh tracks');
+        view.query ? 'Results for “' + view.query + '”' : (view.mood && mood ? mood.label : (view.tab === 'online' ? 'Fresh tracks' : 'Picked for your video'));
     }
     function skeleton(n) {
       list.textContent = '';
@@ -266,7 +275,9 @@
       copy.addEventListener('click', () => copyText(creditText(track)).then(
         () => { status.textContent = 'Credit line copied. Paste it in your video description.'; },
         (error) => { status.textContent = friendly(error && error.message) || 'Could not copy the credit.'; }));
-      const detail = h('div', { class: 'mx-detail' },
+      const free = track.provider === 'Genesis';
+      const detail = free ? h('div', { class: 'mx-detail' },
+        h('p', null, 'Public domain. Use it in any video, including ones you sell. No credit needed.')) : h('div', { class: 'mx-detail' },
         h('p', null, 'Free for commercial video. Credit the creator when you publish. The credit stays saved with this track in your project.'),
         h('div', { class: 'mx-detail-actions' }, copy,
           h('a', { class: 'mx-link', href: track.page, target: '_blank', rel: 'noopener noreferrer' }, 'Track & licence ↗')));
@@ -291,10 +302,10 @@
       if (!items.length && !append) {
         const msg = view.tab === 'saved' ? ['No saved tracks yet', 'Tap the heart on any track to keep it here.'] :
           view.tab === 'recent' ? ['Nothing played yet', 'Tracks you preview or add show up here.'] :
-          ['No tracks found', 'Try another word, or pick a different style.'];
+          ['No tracks found', view.tab === 'online' ? 'Try another word, or pick a different style.' : 'Try another word, or look under Online.'];
         list.append(h('div', { class: 'mx-empty' }, icon('note', 28), h('b', null, msg[0]), h('span', null, msg[1])));
       } else items.forEach((track) => list.append(row(track)));
-      const paged = view.tab === 'discover';
+      const paged = browsing();
       more.hidden = !(paged && items.length >= PAGE) || !!root.IntersectionObserver;
       sentinel.hidden = !(paged && items.length >= PAGE);
       tick();
@@ -307,7 +318,7 @@
       view.loading = true;
       controller = new AbortController();
       more.hidden = true; sentinel.hidden = true;
-      if (tab !== 'discover') {
+      if (!browsing()) {
         const rows = (tab === 'saved' ? library.saved : library.recent).map(restoreTrack).filter(Boolean);
         renderTracks(rows, false);
         status.textContent = rows.length ? rows.length + (rows.length === 1 ? ' track' : ' tracks') : '';
@@ -317,7 +328,7 @@
       if (reset || offset === 0) skeleton(5);
       status.textContent = '';
       try {
-        const items = await L.searchTracks(query, mood, offset, { signal: controller.signal });
+        const items = await (tab === 'online' ? L.searchOnline : L.searchTracks)(query, mood, offset, { signal: controller.signal });
         if (mine !== ticket) return;
         renderTracks(items, !reset && offset > 0);
         status.textContent = '';
@@ -334,7 +345,7 @@
     }
 
     function nextPage() {
-      if (view.loading || view.tab !== 'discover') return;
+      if (view.loading || !browsing()) return;
       view.offset += PAGE;
       load(false);
     }
@@ -345,7 +356,7 @@
     more.addEventListener('click', nextPage);
 
     function applySearch() {
-      view.query = search.value.trim(); view.offset = 0; view.tab = 'discover';
+      view.query = search.value.trim(); view.offset = 0; if (!browsing()) view.tab = 'discover';
       clear.hidden = !search.value;
       renderTabs(); renderHeading(); load(true);
     }

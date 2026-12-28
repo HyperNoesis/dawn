@@ -1,4 +1,6 @@
-/* ccMixter-only music library logic for Genesis Editor.
+/* Music library logic for Genesis Editor. Two sources:
+   1. The built-in library (assets/library/music): CC0 / public-domain tracks shipped with the app. No credit needed.
+   2. Online: the ccMixter Attribution catalogue described below. Credit needed.
    Search is constrained to the ccMixter Query API's Attribution (lic=by) catalogue.
    A selected track is re-checked, downloaded into Genesis project storage, and then
    edited/exported as an ordinary local audio asset. No remote music stream is used
@@ -270,8 +272,77 @@
     };
   }
 
+  /* ---- built-in library: CC0 files served by the app itself ---- */
+  const LOCAL_DIR = 'assets/library/music/';
+  const CC0 = 'https://creativecommons.org/publicdomain/zero/1.0/';
+  const LOCAL_MOODS = [
+    { value: '', label: 'For you' }, { value: 'upbeat', label: 'Upbeat' }, { value: 'cinematic', label: 'Cinematic' },
+    { value: 'chill', label: 'Chill' }, { value: 'happy', label: 'Happy' }, { value: 'emotional', label: 'Emotional' },
+    { value: 'electronic', label: 'Electronic' }, { value: 'world', label: 'World' }, { value: 'suspense', label: 'Suspense' }
+  ];
+  const WORDS = {
+    upbeat: 'energetic dance fast promo', cinematic: 'epic trailer film orchestral action', chill: 'calm relax lofi lo-fi soft study',
+    happy: 'fun playful comedy kids ukulele', emotional: 'romantic sad love piano wedding', electronic: 'tech synth beat',
+    world: 'afro bongos reggae bollywood culture', suspense: 'horror dark scary tension'
+  };
+  const isLocal = (track) => !!track && track.provider === 'Genesis';
+  const safeLocalUrl = (value) => (/^assets\/library\/music\/[a-z0-9-]+\.mp3$/.test(String(value || '')) ? String(value) : '');
+
+  function fromCatalog(row) {
+    const url = row && safeLocalUrl(LOCAL_DIR + row.file);
+    if (!url || !row.id || !row.title) return null;
+    const mood = LOCAL_MOODS.find((m) => m.value === row.mood);
+    return {
+      provider: 'Genesis', id: 'genesis:' + row.id, providerId: String(row.id), title: clean(row.title, 140),
+      artist: clean(row.artist, 100) || 'Public domain', artistHandle: '', cover: '', duration: seconds(row.duration),
+      genre: mood ? mood.label : '', mood: row.mood || '', tags: [], bpm: Number(row.bpm) || 0, description: '', page: '',
+      downloadUrl: url, previewUrl: url, licence: 'CC0', licenceUrl: CC0, licenceVersion: 1, licenceCode: 'cc0',
+      downloadable: true, videoExportEligible: true, rightsReason: 'Public domain (CC0): free for any video, no credit needed.'
+    };
+  }
+
+  /* One track from each mood in turn, so the first screen shows the range instead of thirteen of a kind. */
+  function mixed(tracks) {
+    const groups = LOCAL_MOODS.filter((m) => m.value).map((m) => tracks.filter((t) => t.mood === m.value));
+    const out = [];
+    for (let i = 0; groups.some((g) => i < g.length); i++) groups.forEach((g) => { if (g[i]) out.push(g[i]); });
+    return out.concat(tracks.filter((t) => out.indexOf(t) < 0));
+  }
+
+  function filterCatalog(tracks, query, mood) {
+    const words = clean(query, 100).toLowerCase().split(' ').filter(Boolean);
+    const found = tracks.filter((t) => (!mood || t.mood === mood) && words.every((w) =>
+      (t.title + ' ' + t.artist + ' ' + t.genre + ' ' + (WORDS[t.mood] || '')).toLowerCase().includes(w)));
+    return mood || words.length ? found : mixed(found);
+  }
+
+  let catalog = null;
+  function loadCatalog() {
+    if (!catalog) {
+      catalog = fetch(LOCAL_DIR + 'catalog.json').then((r) => {
+        if (!r.ok) throw new Error('The music library could not be loaded (' + r.status + ').');
+        return r.json();
+      }).then((data) => (data.tracks || []).map(fromCatalog).filter(Boolean)).catch((error) => { catalog = null; throw error; });
+    }
+    return catalog;
+  }
+
+  async function downloadLocal(track) {
+    const url = safeLocalUrl(track.downloadUrl);
+    if (!url) throw new Error('This track is not part of the library.');
+    const response = await fetch(url);
+    if (!response.ok) throw new Error('Audio download failed (' + response.status + '). Check your connection.');
+    const raw = await response.blob();
+    if (!raw || !raw.size || /text\/html/i.test(raw.type || '')) throw new Error('The audio file could not be read.');
+    return { track, blob: /^audio\//i.test(raw.type || '') ? raw : new Blob([raw], { type: 'audio/mpeg' }), name: clean(track.title, 100) + '.mp3' };
+  }
+
   function exportEligibility(track) {
     if (!track || !track.providerId) return { allowed: false, reason: 'Track metadata is incomplete.' };
+    if (isLocal(track)) {
+      return safeLocalUrl(track.downloadUrl) ? { allowed: true, reason: 'Public domain (CC0): free for any video, no credit needed.' }
+        : { allowed: false, reason: 'This track is not part of the library.' };
+    }
     const licence = licenceFacts(track, track.queryLicence === 'by');
     if (!licence.allowed) return { allowed: false, reason: 'This track is not verified as CC BY.' };
     if (!absoluteDownload(track.downloadUrl)) return { allowed: false, reason: 'No safe direct audio download is available for this track.' };
@@ -322,7 +393,14 @@
     return payload;
   }
 
-  async function searchTracks(query, genre, offset, options) {
+  /* The default search: the built-in library. */
+  async function searchTracks(query, mood, offset) {
+    if (typeof mood === 'number') { offset = mood; mood = ''; }
+    const from = offset || 0;
+    return filterCatalog(await loadCatalog(), query || '', mood || '').slice(from, from + PAGE_SIZE);
+  }
+
+  async function searchOnline(query, genre, offset, options) {
     if (typeof genre === 'number') { options = offset; offset = genre; genre = ''; }
     const url = queryUrl(query || '', genre || '', offset || 0, PAGE_SIZE);
     const payload = await requestUrl(url, options);
@@ -357,6 +435,7 @@
     options = options || {};
     const rights = exportEligibility(track);
     if (!rights.allowed) throw new Error(rights.reason);
+    if (isLocal(track)) return downloadLocal(track);
     const fresh = await getTrack(track.providerId, options);
     const checked = exportEligibility(fresh);
     if (!checked.allowed) throw new Error(checked.reason);
@@ -433,10 +512,14 @@
     const clip = found && (found.c || found.clip || null);
     const asset = clip && S.p.assets && S.p.assets[clip.assetId];
     if (!asset) throw new Error('The audio was imported, but its attribution metadata could not be attached.');
-    const metadata = assetMeta(download.track);
-    asset.ccmixter = metadata;
+    // Only tracks that require a credit go under `ccmixter`: that field drives the credit card drawn on exported videos.
+    const local = isLocal(download.track);
+    const metadata = local ? { provider: 'Genesis', providerId: String(download.track.providerId), title: download.track.title,
+      artist: download.track.artist, licence: 'CC0', licenceUrl: CC0, addedAt: Date.now() } : assetMeta(download.track);
+    const field = local ? 'music' : 'ccmixter';
+    asset[field] = metadata;
     const engineAsset = S.eng.assets && S.eng.assets[clip.assetId];
-    if (engineAsset) engineAsset.ccmixter = metadata;
+    if (engineAsset) engineAsset[field] = metadata;
     if (U.queueSave) U.queueSave();
     return { assetId: clip.assetId, clipId: clip.id, metadata };
   }
@@ -478,7 +561,8 @@
     API, SITE, CC_BY_25, CC_BY_3, CC_BY_4, PAGE_SIZE, MAX_AUDIO_BYTES, GENRES, clean,
     safeSiteUrl, safeProxyAudioUrl, safeImageUrl, safeLicenceUrl, licenceText, licenceFacts, nestedRows, fromCcMixter,
     exportEligibility, queryUrl, requestUrl, searchTracks, getTrack, downloadTrack, extensionFromMime,
-    assetMeta, addToTimeline, audibleClips, creditsForProject, extensionOf, time, PROXY_BASE
+    assetMeta, addToTimeline, audibleClips, creditsForProject, extensionOf, time, PROXY_BASE,
+    searchOnline, LOCAL_DIR, LOCAL_MOODS, CC0, fromCatalog, filterCatalog, loadCatalog, safeLocalUrl
   };
   root.EdMusicLogic = api;
   if (typeof module !== 'undefined') module.exports = api;

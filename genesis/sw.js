@@ -6,7 +6,7 @@
 
 // Bump on every deploy that touches js/*, css/*, or SHELL_ASSETS — this is
 // what forces an already-installed client to drop stale cached files.
-const SHELL_CACHE = 'genesis-shell-v562-song';
+const SHELL_CACHE = 'genesis-shell-v563-music';
 const RUNTIME_CACHE = 'genesis-runtime-v17';
 
 const SHELL_ASSETS = [
@@ -136,7 +136,7 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(req.url);
 
-  if (url.origin === self.location.origin && /\/(vendor|models\/longpipe|assets\/textfonts|assets\/library\/(sfx|music|stickers|stickers3d|motion|animated))\//.test(url.pathname)) {
+  if (url.origin === self.location.origin && !url.pathname.endsWith('/music/catalog.json') && /\/(vendor|models\/longpipe|assets\/textfonts|assets\/library\/(sfx|music|stickers|stickers3d|motion|animated))\//.test(url.pathname)) {
     // Self-hosted engine files (MediaPipe wasm + model, ~11 MB): CACHE-FIRST. They are versioned by path and never
     // change in place, so after the first visit Studio starts without downloading anything.
     event.respondWith(

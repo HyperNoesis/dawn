@@ -68,6 +68,7 @@
     h('button', { type: 'button', class: 'chip' + (on === v ? ' on' : ''), 'aria-pressed': String(on === v), onclick: () => { pick(v); paint(); } }, t)));
   function paint() {
     if (!card) return;
+    card.hidden = st.ready !== true;   // the card only shows once the server side is switched on
     const box = (name, value, placeholder, rows) => {
       const t = h('textarea', { class: 'song-in', rows, placeholder, 'aria-label': placeholder, maxlength: name === 'text' ? 400 : 2000, oninput: (e) => { st[name] = e.target.value; } });
       t.value = value; return t;
@@ -89,7 +90,7 @@
   }
 
   if (!document.getElementById('s73-css')) document.head.append(h('style', { id: 's73-css' },
-    '.song{display:flex;flex-direction:column;gap:10px;padding:14px;margin:0 0 20px;border:1px solid var(--line);border-radius:14px;background:var(--raised)}' +
+    '.song[hidden]{display:none}.song{display:flex;flex-direction:column;gap:10px;padding:14px;margin:0 0 20px;border:1px solid var(--line);border-radius:14px;background:var(--raised)}' +
     '.song-head{display:flex;align-items:center;gap:8px;font-size:1.05rem}.song-ai{font-size:.75rem;font-weight:700;padding:1px 7px;border-radius:6px;border:1px solid var(--key);color:var(--text)}' +
     '.song-chips{display:flex;flex-wrap:wrap;gap:6px}.song-chips .chip{min-height:44px}' +
     '.song-in{width:100%;box-sizing:border-box;resize:vertical;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--text);font:inherit}' +

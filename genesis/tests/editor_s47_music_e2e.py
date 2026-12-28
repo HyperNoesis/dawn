@@ -96,6 +96,11 @@ with sync_playwright() as p:
     page.click(".mcard .btn.key:has-text('Create')")
     page.wait_for_selector("#studio:not([hidden])")
     page.evaluate("()=>EdUI.openTool('audio')")
+    # the built-in library is first; the checks below are for the Online tab
+    page.wait_for_selector(".mx-row[data-track-id^='genesis:']", timeout=15000)
+    check("built-in tracks show first, with no outside request",
+          not any("/api/tracks" in url for url in calls))
+    page.click(".mx-tab[data-tab='online']")
     page.wait_for_selector(ROW, timeout=15000)
 
     panel_text = page.locator(".mx").inner_text()
@@ -140,7 +145,7 @@ with sync_playwright() as p:
     page.click(".mx-tab[data-tab='saved']")
     page.wait_for_selector(ROW, timeout=5000)
     check("saved tracks are kept in the Saved tab", page.locator(ROW).count() == 1)
-    page.click(".mx-tab[data-tab='discover']")
+    page.click(".mx-tab[data-tab='online']")
     page.wait_for_selector(ROW, timeout=5000)
 
     before_add = page.evaluate(clip_count)
