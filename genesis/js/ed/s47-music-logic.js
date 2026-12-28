@@ -1,5 +1,6 @@
 /* Music library logic for Genesis Editor. Two sources:
-   1. The built-in library (assets/library/music): CC0 / public-domain tracks shipped with the app. No credit needed.
+   1. The library: CC0 / public-domain tracks shipped with the app (no credit needed), plus the Kevin MacLeod
+      catalogue (CC BY 4.0, credit needed), whose audio is downloaded when a track is used.
    2. Online: the ccMixter Attribution catalogue described below. Credit needed.
    Search is constrained to the ccMixter Query API's Attribution (lic=by) catalogue.
    A selected track is re-checked, downloaded into Genesis project storage, and then
@@ -276,7 +277,7 @@
   const LOCAL_DIR = 'assets/library/music/';
   const CC0 = 'https://creativecommons.org/publicdomain/zero/1.0/';
   const LOCAL_MOODS = [
-    { value: '', label: 'For you' }, { value: 'upbeat', label: 'Upbeat' }, { value: 'cinematic', label: 'Cinematic' },
+    { value: '', label: 'For you' }, { value: 'free', label: 'No credit' }, { value: 'upbeat', label: 'Upbeat' }, { value: 'cinematic', label: 'Cinematic' },
     { value: 'chill', label: 'Chill' }, { value: 'happy', label: 'Happy' }, { value: 'emotional', label: 'Emotional' },
     { value: 'electronic', label: 'Electronic' }, { value: 'world', label: 'World' }, { value: 'suspense', label: 'Suspense' }
   ];
@@ -286,6 +287,31 @@
     world: 'afro bongos reggae bollywood culture', suspense: 'horror dark scary tension'
   };
   const isLocal = (track) => !!track && track.provider === 'Genesis';
+  const BIG_BASE = 'https://incompetech.com/music/royalty-free/mp3-royaltyfree/';
+  const BIG_PAGE = 'https://incompetech.com/music/royalty-free/';
+  const BIG_ARTIST = 'Kevin MacLeod (incompetech.com)';
+  const SPARE = 'KevinMacLeod_2019-04_Discography';   // an Internet Archive copy, used if the first source refuses
+  const isBig = (track) => !!track && track.provider === 'Incompetech';
+  const safeBigUrl = (value) => {
+    const url = String(value || '');
+    return url.startsWith(BIG_BASE) && /^[^/?#]+\.mp3$/i.test(url.slice(BIG_BASE.length)) ? url : '';
+  };
+
+  function fromBig(row) {
+    if (!row || !row[0]) return null;
+    const title = clean(row[0], 140), url = safeBigUrl(BIG_BASE + encodeURIComponent(row[1] || row[0] + '.mp3'));
+    if (!url) return null;
+    const moods = String(row[4] || '').split(' ').filter(Boolean);
+    const first = LOCAL_MOODS.find((m) => m.value === moods[0]);
+    const id = 'km-' + String(row[1] || row[0]).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    return {
+      provider: 'Incompetech', id: 'big:' + id, providerId: id, title, artist: 'Kevin MacLeod', creditArtist: BIG_ARTIST, artistHandle: '', cover: '',
+      duration: seconds(row[2]), genre: first ? first.label : '', mood: moods[0] || '', moods, words: String(row[5] || ''), tags: [],
+      bpm: Number(row[3]) || 0, description: '', page: BIG_PAGE, downloadUrl: url, previewUrl: url, licence: 'CC BY', licenceUrl: CC_BY_4,
+      licenceVersion: 4, licenceCode: 'by', downloadable: true, videoExportEligible: true,
+      rightsReason: 'Free for any video with credit, which is added to your export.'
+    };
+  }
   const safeLocalUrl = (value) => (/^assets\/library\/music\/[a-z0-9-]+\.mp3$/.test(String(value || '')) ? String(value) : '');
 
   function fromCatalog(row) {
@@ -303,28 +329,75 @@
 
   /* One track from each mood in turn, so the first screen shows the range instead of thirteen of a kind. */
   function mixed(tracks) {
-    const groups = LOCAL_MOODS.filter((m) => m.value).map((m) => tracks.filter((t) => t.mood === m.value));
+    const groups = LOCAL_MOODS.filter((m) => m.value && m.value !== 'free').map((m) => tracks.filter((t) => t.mood === m.value));
     const out = [];
     for (let i = 0; groups.some((g) => i < g.length); i++) groups.forEach((g) => { if (g[i]) out.push(g[i]); });
     return out.concat(tracks.filter((t) => out.indexOf(t) < 0));
   }
 
+  /* Take turns, so both kinds are on the first screen. */
+  function alternate(a, b) {
+    const out = [];
+    for (let i = 0; i < a.length || i < b.length; i++) { if (i < a.length) out.push(a[i]); if (i < b.length) out.push(b[i]); }
+    return out;
+  }
+
   function filterCatalog(tracks, query, mood) {
     const words = clean(query, 100).toLowerCase().split(' ').filter(Boolean);
-    const found = tracks.filter((t) => (!mood || t.mood === mood) && words.every((w) =>
-      (t.title + ' ' + t.artist + ' ' + t.genre + ' ' + (WORDS[t.mood] || '')).toLowerCase().includes(w)));
-    return mood || words.length ? found : mixed(found);
+    const inMood = (t) => !mood || (mood === 'free' ? isLocal(t) : (t.moods ? t.moods.includes(mood) : t.mood === mood));
+    const found = tracks.filter((t) => inMood(t) && words.every((w) => (t.title + ' ' + t.artist + ' ' + t.genre + ' ' +
+      (t.moods || [t.mood]).map((m) => m + ' ' + (WORDS[m] || '')).join(' ') + ' ' + (t.words || '')).toLowerCase().includes(w)));
+    // a search for a title should put that title first
+    if (words.length) {
+      const q = words.join(' '), rank = (t) => (t.title.toLowerCase().startsWith(q) ? 0 : (t.title.toLowerCase().includes(q) ? 1 : 2));
+      return found.sort((a, b) => rank(a) - rank(b));
+    }
+    const free = found.filter(isLocal), big = found.filter((t) => !isLocal(t));
+    return alternate(mood ? free : mixed(free), big);
   }
 
   let catalog = null;
+  const readList = (name, make) => fetch(LOCAL_DIR + name).then((r) => {
+    if (!r.ok) throw new Error('The music library could not be loaded (' + r.status + ').');
+    return r.json();
+  }).then((data) => (data.tracks || []).map(make).filter(Boolean));
   function loadCatalog() {
     if (!catalog) {
-      catalog = fetch(LOCAL_DIR + 'catalog.json').then((r) => {
-        if (!r.ok) throw new Error('The music library could not be loaded (' + r.status + ').');
-        return r.json();
-      }).then((data) => (data.tracks || []).map(fromCatalog).filter(Boolean)).catch((error) => { catalog = null; throw error; });
+      // the built-in tracks must load; the big list is extra, so its failure does not empty the library
+      catalog = Promise.all([readList('catalog.json', fromCatalog), readList('big.json', fromBig).catch(() => null)])
+        .then(([free, big]) => { if (!big) catalog = null; return free.concat(big || []); })
+        .catch((error) => { catalog = null; throw error; });
     }
     return catalog;
+  }
+
+  const audioBlob = async (url) => {
+    const response = await fetch(url, { credentials: 'omit', referrerPolicy: 'no-referrer' });
+    if (!response.ok) throw new Error('refused');
+    const raw = await response.blob();
+    if (!raw || raw.size < 1000 || /text|json|html/i.test(raw.type || '')) throw new Error('not audio');
+    return /^audio\//i.test(raw.type || '') ? raw : new Blob([raw], { type: 'audio/mpeg' });
+  };
+
+  /* The path of this title inside the Internet Archive copy, or ''. */
+  function sparePath(files, title) {
+    const want = String(title || '').toLowerCase();
+    const hit = (files || []).find((f) => /\.mp3$/i.test(f.name || '') &&
+      f.name.split('/').pop().replace(/\.mp3$/i, '').replace(/^kevin macleod - (\d+ - )?/i, '').toLowerCase() === want);
+    return hit ? hit.name : '';
+  }
+
+  async function downloadBig(track) {
+    const url = safeBigUrl(track.downloadUrl);
+    if (!url) throw new Error('This track is not part of the library.');
+    const done = (blob) => ({ track, blob, name: clean(track.title, 100) + '.mp3' });
+    try { return done(await audioBlob(url)); } catch (_) { /* try the spare copy */ }
+    try {
+      const list = await (await fetch('https://archive.org/metadata/' + SPARE, { credentials: 'omit' })).json();
+      const path = sparePath(list.files, track.title);
+      if (path) return done(await audioBlob('https://archive.org/download/' + SPARE + '/' + path.split('/').map(encodeURIComponent).join('/')));
+    } catch (_) { /* reported below */ }
+    throw new Error('This track could not be downloaded. Check your connection, or pick one under No credit.');
   }
 
   async function downloadLocal(track) {
@@ -339,6 +412,10 @@
 
   function exportEligibility(track) {
     if (!track || !track.providerId) return { allowed: false, reason: 'Track metadata is incomplete.' };
+    if (isBig(track)) {
+      return safeBigUrl(track.downloadUrl) ? { allowed: true, reason: 'Free for any video with credit, which is added to your export.' }
+        : { allowed: false, reason: 'This track is not part of the library.' };
+    }
     if (isLocal(track)) {
       return safeLocalUrl(track.downloadUrl) ? { allowed: true, reason: 'Public domain (CC0): free for any video, no credit needed.' }
         : { allowed: false, reason: 'This track is not part of the library.' };
@@ -436,6 +513,7 @@
     const rights = exportEligibility(track);
     if (!rights.allowed) throw new Error(rights.reason);
     if (isLocal(track)) return downloadLocal(track);
+    if (isBig(track)) return downloadBig(track);
     const fresh = await getTrack(track.providerId, options);
     const checked = exportEligibility(fresh);
     if (!checked.allowed) throw new Error(checked.reason);
@@ -515,7 +593,8 @@
     // Only tracks that require a credit go under `ccmixter`: that field drives the credit card drawn on exported videos.
     const local = isLocal(download.track);
     const metadata = local ? { provider: 'Genesis', providerId: String(download.track.providerId), title: download.track.title,
-      artist: download.track.artist, licence: 'CC0', licenceUrl: CC0, addedAt: Date.now() } : assetMeta(download.track);
+      artist: download.track.artist, licence: 'CC0', licenceUrl: CC0, addedAt: Date.now() }
+      : Object.assign(assetMeta(download.track), isBig(download.track) ? { provider: 'Incompetech', artist: BIG_ARTIST, attribution: download.track.title + ' by ' + BIG_ARTIST, licenceFilter: 'CC BY 4.0' } : {});
     const field = local ? 'music' : 'ccmixter';
     asset[field] = metadata;
     const engineAsset = S.eng.assets && S.eng.assets[clip.assetId];
@@ -562,7 +641,7 @@
     safeSiteUrl, safeProxyAudioUrl, safeImageUrl, safeLicenceUrl, licenceText, licenceFacts, nestedRows, fromCcMixter,
     exportEligibility, queryUrl, requestUrl, searchTracks, getTrack, downloadTrack, extensionFromMime,
     assetMeta, addToTimeline, audibleClips, creditsForProject, extensionOf, time, PROXY_BASE,
-    searchOnline, LOCAL_DIR, LOCAL_MOODS, CC0, fromCatalog, filterCatalog, loadCatalog, safeLocalUrl
+    searchOnline, isBig, safeBigUrl, fromBig, sparePath, BIG_BASE, LOCAL_DIR, LOCAL_MOODS, CC0, fromCatalog, filterCatalog, loadCatalog, safeLocalUrl
   };
   root.EdMusicLogic = api;
   if (typeof module !== 'undefined') module.exports = api;

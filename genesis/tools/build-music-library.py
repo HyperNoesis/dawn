@@ -4,9 +4,10 @@
   - HoliznaCC0 and FreePD picks listed in the release manifest of github.com/OlegTestov/clipwright-music
 AI-generated entries in that manifest are skipped. Needs ffmpeg and network access to GitHub.
 Usage (from genesis/):  python3 tools/build-music-library.py
+It also writes big.json, the list of Kevin MacLeod's catalogue (CC BY 4.0, credit required); "big" rebuilds only that.
 To add a FreePD track, add its "Folder/Name" to FREEPD below and run again."""
 import concurrent.futures as cf
-import hashlib, json, os, re, subprocess, tempfile, urllib.parse, urllib.request
+import hashlib, json, os, re, subprocess, sys, tempfile, urllib.parse, urllib.request
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets', 'library', 'music')
 MANIFEST = 'https://github.com/OlegTestov/clipwright-music/releases/download/v2/manifest.json'
@@ -78,6 +79,39 @@ def encode(job):
         return entry
 
 
+BIG_PACK = 'https://raw.githubusercontent.com/digitalforgeca/incompetech-royalty-free/master/pack.json'
+# the ones people already know from videos, shown first
+FAMILIAR = ['Monkeys Spinning Monkeys', 'Sneaky Snitch', 'Carefree', 'Fluffing a Duck', 'Wallpaper', 'Scheming Weasel faster', 'Investigations',
+            'Local Forecast - Elevator', 'Itty Bitty 8 Bit', 'Pixel Peeker Polka - faster', 'Life of Riley', 'Cipher', 'Sneaky Adventure',
+            'Hyperfun', 'Volatile Reaction', 'Run Amok', 'The Builder', 'Inspired', 'Wholesome', 'Touching Moments', 'Call to Adventure',
+            'Impact Moderato', 'Lobby Time', 'Bossa Antigua', 'Dreamy Flashback', 'Quirky Dog', 'Amazing Plan', 'Thinking Music']
+FEELS = {'upbeat': {'bouncy', 'driving', 'uplifting', 'grooving'}, 'cinematic': {'epic', 'action', 'intense'},
+         'chill': {'relaxed', 'calming', 'calm'}, 'happy': {'bright', 'humorous'}, 'emotional': {'somber'},
+         'suspense': {'dark', 'eerie', 'unnerving', 'suspenseful', 'mysterious'}}
+INSTRUMENTS = {'electronic': ('synth', '808', '909'), 'world': ('djembe', 'conga', 'bongo', 'sitar', 'kora', 'shamisen', 'erhu', 'oud',
+                                                              'tabla', 'marimba', 'kalimba', 'steel drum', 'pan flute', 'bagpipe', 'koto')}
+
+
+def build_big():
+    """Writes big.json: titles and facts only. The audio is downloaded by the app when a track is used (CC BY 4.0)."""
+    rows = []
+    for t in json.loads(get(BIG_PACK))['tracks']:
+        name, title, seconds = t.get('filename') or '', (t.get('title') or '').strip(), t.get('duration_seconds') or 0
+        if not title or not name.lower().endswith('.mp3') or '/' in name or seconds < 10:
+            continue
+        feels = [f.strip() for f in t.get('feel') or []]
+        inst = (t.get('instruments') or '').strip()
+        moods = [m for m, words in FEELS.items() if words & {f.lower() for f in feels}]
+        moods += [m for m, words in INSTRUMENTS.items() if any(w in inst.lower() for w in words)]
+        rows.append([title, '' if name == title + '.mp3' else name, int(seconds), int(t.get('bpm') or 0), ' '.join(moods),
+                     ', '.join(feels) + ('; ' + inst if inst else '')])
+    order = {title.lower(): i for i, title in enumerate(FAMILIAR)}
+    rows.sort(key=lambda r: (order.get(r[0].lower(), len(order)), r[0].lower()))
+    with open(os.path.join(OUT, 'big.json'), 'w') as fh:
+        json.dump({'licence': 'CC-BY-4.0', 'artist': 'Kevin MacLeod', 'tracks': rows}, fh, separators=(',', ':'), ensure_ascii=False)
+    print('big catalogue', len(rows), 'familiar found', sum(1 for r in rows if r[0].lower() in order), 'of', len(FAMILIAR))
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     jobs, seen = [], set()
@@ -112,4 +146,8 @@ def main():
     print('tracks', len(done), 'failed', failed)
 
 
-main()
+if 'big' in sys.argv[1:]:
+    build_big()
+else:
+    main()
+    build_big()

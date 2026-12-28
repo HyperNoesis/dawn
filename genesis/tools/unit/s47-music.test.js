@@ -150,4 +150,19 @@ assert.ok(L.filterCatalog(local, 'piano', '').length > 0);
 assert.strictEqual(L.filterCatalog(local, 'zzzzqqq', '').length, 0);
 assert.strictEqual(L.creditsForProject({ assets: { a: { music: { licence: 'CC0' } } } }).length, 0, 'CC0 music draws no credit card');
 
+/* the big catalogue: every row is usable, needs credit, and only downloads from its own source */
+const big = require('../../assets/library/music/big.json').tracks.map(L.fromBig);
+assert.ok(big.length > 1300 && big.every(Boolean), 'every big catalogue row is usable');
+assert.strictEqual(new Set(big.map((t) => t.providerId)).size, big.length, 'big ids are unique');
+assert.ok(big.every((t) => L.safeBigUrl(t.downloadUrl) && L.exportEligibility(t).allowed));
+assert.strictEqual(L.safeBigUrl('https://evil.example/a.mp3'), '');
+assert.strictEqual(L.safeBigUrl(L.BIG_BASE + 'x/../a.mp3'), '');
+const everything = local.concat(big);
+assert.strictEqual(L.filterCatalog(everything, '', 'free').length, local.length, 'No credit shows only the built-in tracks');
+assert.strictEqual(L.filterCatalog(everything, '', '').length, everything.length);
+assert.strictEqual(L.filterCatalog(everything, 'monkeys spinning', '')[0].title, 'Monkeys Spinning Monkeys');
+assert.strictEqual(L.sparePath([{ name: 'Kevin MacLeod/Action Cuts/Kevin MacLeod - 02 - Action.mp3' }, { name: 'cover.jpg' }], 'Action'),
+  'Kevin MacLeod/Action Cuts/Kevin MacLeod - 02 - Action.mp3');
+assert.strictEqual(L.sparePath([], 'Action'), '');
+
 console.log('PASS ccMixter music logic: API query, CC BY filtering, safe downloads, metadata and export attribution');

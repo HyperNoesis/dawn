@@ -51,7 +51,7 @@
     catch (_) { U.toast('Your saved music could not be stored on this device.'); }
   }
   function compact(track) {
-    if (track.provider === 'Genesis') return Object.assign({}, track);
+    if (track.provider === 'Genesis' || L.isBig(track)) return Object.assign({}, track);
     return {
       providerId: String(track.providerId), title: track.title, artist: track.artist,
       artistHandle: track.artistHandle || '', cover: track.cover || '',
@@ -65,6 +65,7 @@
   function restoreTrack(item) {
     if (!item || !item.providerId) return null;
     if (item.provider === 'Genesis') return L.safeLocalUrl(item.downloadUrl) ? item : null;
+    if (item.provider === 'Incompetech') return L.safeBigUrl(item.downloadUrl) ? item : null;
     return Object.assign({ provider: 'ccMixter', id: 'ccmixter:' + item.providerId,
       previewUrl: item.downloadUrl, downloadable: !!item.downloadUrl, videoExportEligible: true }, item);
   }
@@ -99,7 +100,7 @@
   function creditText(track) {
     const v = track.licenceVersion === 2.5 ? '2.5' : (track.licenceVersion === 4 ? '4.0' : '3.0');
     return [
-      'Music: ' + track.title + ' by ' + track.artist,
+      'Music: ' + track.title + ' by ' + (track.creditArtist || track.artist),
       'Source: ' + track.page,
       'Licensed under: Creative Commons Attribution ' + v + ': ' +
         (track.licenceUrl || (track.licenceVersion === 2.5 ? L.CC_BY_25 : (track.licenceVersion === 4 ? L.CC_BY_4 : L.CC_BY_3))),
@@ -161,7 +162,7 @@
     const head = h('header', { class: 'mx-head' },
       h('span', { class: 'mx-eyebrow' }, 'GENESIS MUSIC'),
       h('b', { class: 'mx-title' }, 'Find your soundtrack'),
-      h('span', { class: 'mx-sub' }, 'Free music for your videos. Preview, add, and it is in your export.')
+      h('span', { class: 'mx-sub' }, '1,500 free tracks for your videos. Preview, add, and it is in your export.')
     );
     const search = h('input', {
       class: 'mx-input', type: 'search', placeholder: 'Search songs, artists or moods',
@@ -192,7 +193,7 @@
         h('div', { class: 'mx-p-bar' }, pCurrent, pSeek, pDuration)),
       pToggle, pStop);
     const FOOT = {
-      discover: 'Public domain music: free for any video, including ones you sell. No credit needed.',
+      discover: 'Every track is free for videos, including ones you sell. Where credit is needed, it is added to the end of your export.',
       online: 'Online tracks are free for commercial video. Credit the creator when you publish: open ⋯ on a track to copy the line.'
     };
     const foot = h('p', { class: 'mx-foot' }, FOOT.discover);
@@ -276,12 +277,16 @@
         () => { status.textContent = 'Credit line copied. Paste it in your video description.'; },
         (error) => { status.textContent = friendly(error && error.message) || 'Could not copy the credit.'; }));
       const free = track.provider === 'Genesis';
-      const detail = free ? h('div', { class: 'mx-detail' },
+      const big = L.isBig(track);
+      const detail = big ? h('div', { class: 'mx-detail' },
+        h('p', null, 'Free for any video, with credit. The credit is added to the end of your export. Paste it in your description too.'),
+        h('div', { class: 'mx-detail-actions' }, copy,
+          h('a', { class: 'mx-link', href: track.licenceUrl, target: '_blank', rel: 'noopener noreferrer' }, 'Licence ↗'))) : free ? h('div', { class: 'mx-detail' },
         h('p', null, 'Public domain. Use it in any video, including ones you sell. No credit needed.')) : h('div', { class: 'mx-detail' },
         h('p', null, 'Free for commercial video. Credit the creator when you publish. The credit stays saved with this track in your project.'),
         h('div', { class: 'mx-detail-actions' }, copy,
           h('a', { class: 'mx-link', href: track.page, target: '_blank', rel: 'noopener noreferrer' }, 'Track & licence ↗')));
-      const meta = [track.genre, L.time(track.duration)].filter(Boolean).join(' · ');
+      const meta = [track.genre, L.time(track.duration), free ? 'No credit' : ''].filter(Boolean).join(' · ');
       const tags = (track.tags || []).filter((t) => t.toLowerCase() !== (track.genre || '').toLowerCase()).slice(0, 2);
       const row_ = h('article', { class: 'mx-row', 'data-track-id': track.id },
         art,

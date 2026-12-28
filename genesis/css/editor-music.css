@@ -41,7 +41,8 @@
 .mx-art:not(.is-playing) .mx-i-pause,.is-playing .mx-i-play,.mx-p-toggle:not(.is-playing) .mx-i-pause{display:none}
 .mx-p-toggle.is-playing .mx-i-play{display:none}
 .mx-copy{display:flex;flex-direction:column;gap:2px;min-width:0}
-.mx-name,.mx-by,.mx-meta{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mx-by{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mx-name,.mx-meta{overflow-wrap:anywhere}
 .mx-name{font-size:.875rem;font-weight:680;line-height:1.25}
 .mx-by{font-size:.75rem;color:var(--text);opacity:.78;line-height:1.25}
 .mx-meta{font-size:.6875rem;color:var(--mut);line-height:1.25}.mx-meta em{font-style:normal;opacity:.8}

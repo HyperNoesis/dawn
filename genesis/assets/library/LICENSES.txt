@@ -122,3 +122,8 @@ CC0 1.0 (public domain). No credit required. Rebuild with tools/build-music-libr
 - FreePD tracks, from https://github.com/0lhi/FreePD and the picks in https://github.com/OlegTestov/clipwright-music
 - HoliznaCC0 lo-fi tracks (Free Music Archive), from the same picks list
 AI-generated entries in that list are not included.
+
+## Music by Kevin MacLeod (listed in assets/library/music/big.json)
+CC BY 4.0, https://creativecommons.org/licenses/by/4.0/ . Credit required: "Title" Kevin MacLeod (incompetech.com).
+The audio is not stored in this repository; the app downloads a track when someone uses it. The editor adds the credit to exports.
+Track list from https://github.com/digitalforgeca/incompetech-royalty-free
