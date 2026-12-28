@@ -284,7 +284,7 @@
   const WORDS = {
     upbeat: 'energetic dance fast promo', cinematic: 'epic trailer film orchestral action', chill: 'calm relax lofi lo-fi soft study',
     happy: 'fun playful comedy kids ukulele', emotional: 'romantic sad love piano wedding', electronic: 'tech synth beat',
-    world: 'afro bongos reggae bollywood culture', suspense: 'horror dark scary tension'
+    world: 'bongos reggae bollywood culture', suspense: 'horror dark scary tension'
   };
   const isLocal = (track) => !!track && track.provider === 'Genesis';
   const BIG_BASE = 'https://incompetech.com/music/royalty-free/mp3-royaltyfree/';
