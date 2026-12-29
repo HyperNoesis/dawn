@@ -287,4 +287,4 @@ dl.meta{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0;font-s
 }
 
 /* the Genesis loader in place of the plain circle */
-.spin{border:0;border-radius:22%;background:#000 url(../assets/genesis-loader.svg) center/88% no-repeat;animation:none;min-width:20px;min-height:20px}
+.spin{border:0;border-radius:50%;background:black url(../assets/genesis-loader.svg) center/76% no-repeat;animation:none;min-width:20px;min-height:20px}

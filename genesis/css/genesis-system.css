@@ -2732,4 +2732,4 @@ input::placeholder,textarea::placeholder{color:var(--g-quiet)!important;opacity:
 .ux-chip[data-tone="good"], .ux-chip[data-tone="idle"] { display: none; }
 
 /* the Genesis loader in place of the plain circle */
-.btn.loading::after,#genBtn:disabled::before,.g-btn.is-loading::after{border:0;border-radius:22%;background:#000 url(../assets/genesis-loader.svg) center/88% no-repeat;animation:none;min-width:20px;min-height:20px}
+.btn.loading::after,#genBtn:disabled::before,.g-btn.is-loading::after{border:0;border-radius:50%;background:black url(../assets/genesis-loader.svg) center/76% no-repeat;animation:none;min-width:20px;min-height:20px}

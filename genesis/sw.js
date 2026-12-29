@@ -6,7 +6,7 @@
 
 // Bump on every deploy that touches js/*, css/*, or SHELL_ASSETS — this is
 // what forces an already-installed client to drop stale cached files.
-const SHELL_CACHE = 'genesis-shell-v565-bigmusic';
+const SHELL_CACHE = 'genesis-shell-v566-loader';
 const RUNTIME_CACHE = 'genesis-runtime-v17';
 
 const SHELL_ASSETS = [
@@ -48,7 +48,7 @@ const SHELL_ASSETS = [
   'assets/scenes/scene-premium-talkshow/scene.json', 'assets/scenes/scene-premium-tech/scene.json', 'assets/scenes/scene-premium-terrace/scene.json', 'assets/scenes/scene-sports-desk/scene.json',
   'assets/scenes/scene-stage-hall/scene.json', 'assets/scenes/scene-talk-show/scene.json', 'assets/scenes/scene-tech-review/scene.json', 'assets/scenes/scene-terrace/scene.json',
   'audio.html', 'auth.html',
-  'call.html', 'css/studio-pages-stage.css', 'js/create-pick.js', 'css/pages-stage.css', 'css/library-stage.css', 'css/flow-stage.css', 'js/call-code.js', 'css/screens-stage.css', 'cam.html', 'css/genesis-system.css', 'css/atelier-tokens.css', 'css/ui.css', 'css/landing-atelier.css', 'css/prelaunch.css', 'js/prelaunch.js', 'css/splash.css', 'css/door.css', 'css/room-stage.css', 'js/room-stage.js', 'assets/environments/scene-premium-podcast.jpg', 'assets/landing/midnight.webp', 'js/splash.js', 'js/splash-core.js', 'js/splash-route.js', 'assets/genesis-q-ivory.svg', 'assets/genesis-q-gold.svg', 'assets/genesis-q.svg',
+  'call.html', 'css/studio-pages-stage.css', 'js/create-pick.js', 'css/pages-stage.css', 'css/library-stage.css', 'css/flow-stage.css', 'js/call-code.js', 'css/screens-stage.css', 'cam.html', 'css/genesis-system.css', 'css/atelier-tokens.css', 'css/ui.css', 'css/landing-atelier.css', 'css/prelaunch.css', 'js/prelaunch.js', 'css/splash.css', 'css/door.css', 'css/room-stage.css', 'js/room-stage.js', 'assets/environments/scene-premium-podcast.jpg', 'assets/landing/midnight.webp', 'js/splash.js', 'js/splash-core.js', 'js/splash-route.js', 'js/genesis-nav.js', 'assets/genesis-loader.svg', 'assets/genesis-q-ivory.svg', 'assets/genesis-q-gold.svg', 'assets/genesis-q.svg',
   'docs/PRIVACY.md', 'docs/TERMS.md',
   'video.html', 'js/video-create.js', 'js/services/video-engine.js', 'js/services/video-online.js', 'css/video-create.css',
   'image.html', 'css/ai-image-studio.css', 'css/create-polish.css', 'css/editor-redesign.css', 'css/editor-workbench.css', 'css/editor-signature.css', 'css/editor-detail-system.css', 'css/editor-atelier.css', 'css/editor-experience.css', 'css/editor-craft.css', 'css/editor-stage.css', 'js/services/image-studio.js', 'js/services/image-consent.js',
@@ -150,16 +150,27 @@ self.addEventListener('fetch', (event) => {
   }
 
   if (url.origin === self.location.origin) {
-    // Network-first, cache as fallback — an actively-developed multi-page
-    // app needs correctness over instant offline-boot speed.
-    event.respondWith(
-      fetch(req, { cache: 'no-cache' }) // always revalidate: an old copy from the browser cache must never mix with new files
-        .then((res) => {
-          if (res && res.ok) { const copy = res.clone(); caches.open(SHELL_CACHE).then((c) => c.put(req, copy)).catch(() => {}); }
-          return /\/auth\.html$/.test(url.pathname) ? res : iso(res);   // the sign-in page hosts the Cloudflare check: no isolation there
-        })
-        .catch(() => caches.match(req, { ignoreSearch: req.mode === 'navigate' }).then(iso)) // ?next= and ?rec= pages must open offline too
-    );
+    // Network-first, but a weak connection must not leave a blank screen: after 3.5 s the cached copy is used
+    // and the network carries on refreshing it for next time.
+    const wrap = (res) => (/\/auth\.html$/.test(url.pathname) ? res : iso(res));   // the sign-in page hosts the Cloudflare check: no isolation there
+    event.respondWith((async () => {
+      const net = fetch(req, { cache: 'no-cache' }).then((res) => {
+        if (res && res.ok) { const copy = res.clone(); caches.open(SHELL_CACHE).then((c) => c.put(req, copy)).catch(() => {}); }
+        return res;
+      });
+      event.waitUntil(net.catch(() => {}));
+      const cached = await caches.match(req, { ignoreSearch: req.mode === 'navigate' }); // ?next= and ?rec= pages must open offline too
+      if (cached) {
+        // the loader script itself is served at once: it has to be on screen before anything slow
+        if (url.pathname.endsWith('/js/genesis-nav.js')) return wrap(cached);
+        const fresh = await Promise.race([net.catch(() => null), new Promise((done) => setTimeout(done, 3500, null))]);
+        return wrap(fresh || cached);
+      }
+      try { return wrap(await net); } catch (err) {
+        if (req.mode !== 'navigate') throw err;
+        return new Response('<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>Genesis</title><body style="margin:0;background:#000;color:#f3efe7;font:16px system-ui;display:grid;place-content:center;justify-items:center;gap:18px;height:100vh"><img src="assets/genesis-loader.svg" width="76" alt=""><p>No connection yet.</p><button onclick="location.reload()" style="font:inherit;padding:12px 22px;border:0;border-radius:10px;background:#d2a565;color:#000">Try again</button>', { headers: { 'content-type': 'text/html; charset=utf-8' } });
+      }
+    })());
     return;
   }
 

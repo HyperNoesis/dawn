@@ -63,4 +63,4 @@ body.image-studio-page{background:var(--u-bg,#f5f3ef);color:var(--u-text,#191d23
 @media(prefers-reduced-motion:reduce){.is-spinner{animation:none}}
 
 /* the Genesis loader in place of the plain circle */
-.is-spinner{border:0;border-radius:22%;background:#000 url(../assets/genesis-loader.svg) center/88% no-repeat;animation:none;min-width:20px;min-height:20px}
+.is-spinner{border:0;border-radius:50%;background:black url(../assets/genesis-loader.svg) center/76% no-repeat;animation:none;min-width:20px;min-height:20px}

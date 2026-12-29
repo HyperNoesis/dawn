@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en" data-surface="workbench" data-theme="dark">
 <head>
-<meta charset="UTF-8"><script src="js/guard.js"></script>
+<meta charset="UTF-8"><script src="js/genesis-nav.js"></script><script src="js/guard.js"></script>
 <script src="js/screen-theme.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=yes">
 <title>Genesis Editor</title>
@@ -12,7 +12,7 @@
 <link rel="stylesheet" href="css/editor-layout.css">
 <script src="js/audio-safe.js"></script>
 <!-- Nothing is shown until every part of the editor has loaded and the first screen is arranged, so no earlier layout can flash. -->
-<style>html.ed-boot{background:#0C0C0D}html.ed-boot .ed{visibility:hidden}html.ed-boot body::after{content:"";position:fixed;left:50%;top:50%;width:32px;height:32px;margin:-16px;border:3px solid #333;border-top-color:#D6AD70;border-radius:50%;animation:edspin .8s linear infinite}@keyframes edspin{to{transform:rotate(360deg)}}html.ed-boot body::after{border:0;border-radius:22%;width:48px;height:48px;margin:-24px;background:#000 url(assets/genesis-loader.svg) center/contain no-repeat;animation:none}</style>
+<style>html.ed-boot{background:black}html.ed-boot .ed{visibility:hidden}html.ed-boot body::after{content:"";position:fixed;left:50%;top:50%;width:48px;height:48px;margin:-24px;border-radius:50%;background:black url(assets/genesis-loader.svg) center/76% no-repeat}</style>
 <script>document.documentElement.classList.add('ed-boot');setTimeout(function(){document.documentElement.classList.remove('ed-boot')},30000)</script>
 <script>(function(){try{var d=document.documentElement,s={};try{s=JSON.parse(localStorage.getItem('genesis.appearance.v1')||'{}')}catch(e){}
 /* Workspaces default to charcoal so footage reads true; an explicit user choice wins. */

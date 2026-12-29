@@ -86,4 +86,4 @@
 .paywall-head{display:flex;align-items:center;gap:8px}.paywall-items{margin:0;padding-left:20px;display:grid;gap:4px}.paywall-price{font-weight:600}
 
 /* the Genesis loader in place of the plain circle */
-.gk-spin{border:0;border-radius:22%;background:#000 url(../assets/genesis-loader.svg) center/88% no-repeat;animation:none;min-width:20px;min-height:20px}
+.gk-spin{border:0;border-radius:50%;background:black url(../assets/genesis-loader.svg) center/76% no-repeat;animation:none;min-width:20px;min-height:20px}

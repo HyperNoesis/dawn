@@ -135,4 +135,4 @@ html,body{background:#0b0b0c}
 }
 
 /* the Genesis loader in place of the plain circle */
-.stage-starting::before{border:0;border-radius:22%;background:#000 url(../assets/genesis-loader.svg) center/88% no-repeat;animation:none;min-width:20px;min-height:20px}
+.stage-starting::before{border:0;border-radius:50%;background:black url(../assets/genesis-loader.svg) center/76% no-repeat;animation:none;min-width:20px;min-height:20px}
