@@ -6,7 +6,7 @@
 
 // Bump on every deploy that touches js/*, css/*, or SHELL_ASSETS — this is
 // what forces an already-installed client to drop stale cached files.
-const SHELL_CACHE = 'genesis-shell-v568-audio';
+const SHELL_CACHE = 'genesis-shell-v569-complete';
 const RUNTIME_CACHE = 'genesis-runtime-v17';
 
 const SHELL_ASSETS = [
@@ -150,7 +150,7 @@ self.addEventListener('fetch', (event) => {
   }
 
   if (url.origin === self.location.origin) {
-    // Network-first, but a weak connection must not leave a blank screen: after 3.5 s the cached copy is used
+    // Network-first, but a weak connection must not leave a blank screen: after 0.7 s the cached copy is used
     // and the network carries on refreshing it for next time.
     const wrap = (res) => (/\/auth\.html$/.test(url.pathname) ? res : iso(res));   // the sign-in page hosts the Cloudflare check: no isolation there
     event.respondWith((async () => {
@@ -166,7 +166,7 @@ self.addEventListener('fetch', (event) => {
           const quick = await Promise.race([net.catch(() => null), new Promise((done) => setTimeout(done, 700, null))]);
           return wrap(quick || cached);
         }
-        const fresh = await Promise.race([net.catch(() => null), new Promise((done) => setTimeout(done, 3500, null))]);
+        const fresh = await Promise.race([net.catch(() => null), new Promise((done) => setTimeout(done, 700, null))]);
         return wrap(fresh || cached);
       }
       try { return wrap(await net); } catch (err) {
