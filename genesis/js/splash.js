@@ -24,14 +24,10 @@
   if (!plan.show && !door) { window.__gsHold = false; return; }
   safe(function () { sessionStorage.setItem(K.seen, '1'); });
 
-  var still = mm('(prefers-reduced-motion: reduce)'), full = plan.mode === 'full';
-  if (standalone) {   // the installed app: the whole signature on the first open of the day, a quick one after that
-    var today = new Date().toDateString();
-    full = safe(function () { return localStorage.getItem('gs:intro'); }) !== today;
-    safe(function () { localStorage.setItem('gs:intro', today); });
-  }
-  /* LEAD: in a browser the mark first unfolds; the installed app already shows it on the phone's launch screen */
-  var LEAD = standalone ? 0 : .45, END = still ? .9 : LEAD + 2.7, speed = still || full ? 1 : 1.8;
+  var still = mm('(prefers-reduced-motion: reduce)');
+  /* Every opening gets the whole intro at its real speed (a tap skips it). In a browser the mark first unfolds;
+     the installed app already shows it on the phone's launch screen. */
+  var LEAD = standalone ? 0 : .45, END = still ? .9 : LEAD + 2.9, speed = 1;
   var el = d.createElement('div');
   el.className = 'g-splash';
   el.setAttribute('role', 'status'); el.setAttribute('aria-label', 'Genesis is starting');

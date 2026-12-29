@@ -6,7 +6,7 @@
 
 // Bump on every deploy that touches js/*, css/*, or SHELL_ASSETS — this is
 // what forces an already-installed client to drop stale cached files.
-const SHELL_CACHE = 'genesis-shell-v566-loader';
+const SHELL_CACHE = 'genesis-shell-v567-intro';
 const RUNTIME_CACHE = 'genesis-runtime-v17';
 
 const SHELL_ASSETS = [
@@ -162,7 +162,10 @@ self.addEventListener('fetch', (event) => {
       const cached = await caches.match(req, { ignoreSearch: req.mode === 'navigate' }); // ?next= and ?rec= pages must open offline too
       if (cached) {
         // the loader script itself is served at once: it has to be on screen before anything slow
-        if (url.pathname.endsWith('/js/genesis-nav.js')) return wrap(cached);
+        if (/\/js\/(genesis-nav|splash|splash-core|splash-route)\.js$/.test(url.pathname)) {   // wait only briefly: these must be on screen first
+          const quick = await Promise.race([net.catch(() => null), new Promise((done) => setTimeout(done, 700, null))]);
+          return wrap(quick || cached);
+        }
         const fresh = await Promise.race([net.catch(() => null), new Promise((done) => setTimeout(done, 3500, null))]);
         return wrap(fresh || cached);
       }
