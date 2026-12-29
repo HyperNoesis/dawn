@@ -285,3 +285,6 @@ dl.meta{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0;font-s
   .ph-start{display:flex;gap:4px;position:absolute;top:2px;bottom:2px;width:120px;z-index:2}
   .ph-start button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:0;min-width:0;border:0;border-radius:var(--r-1);background:var(--wb-2);color:inherit;font-size:12px;cursor:pointer}
 }
+
+/* the Genesis loader in place of the plain circle */
+.spin{border:0;border-radius:22%;background:#000 url(../assets/genesis-loader.svg) center/88% no-repeat;animation:none;min-width:20px;min-height:20px}

@@ -61,3 +61,6 @@ body.image-studio-page{background:var(--u-bg,#f5f3ef);color:var(--u-text,#191d23
 @media(max-width:900px){.is-layout{grid-template-columns:1fr}.is-preview{position:static}.is-stage{min-height:290px}.is-hero{align-items:flex-start;flex-direction:column}.is-beta{align-self:flex-start}}
 @media(max-width:480px){.is-controls{grid-template-columns:1fr}.is-footer{align-items:stretch;flex-direction:column}.is-make{width:100%}.is-stage{min-height:245px}.is-refs{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(prefers-reduced-motion:reduce){.is-spinner{animation:none}}
+
+/* the Genesis loader in place of the plain circle */
+.is-spinner{border:0;border-radius:22%;background:#000 url(../assets/genesis-loader.svg) center/88% no-repeat;animation:none;min-width:20px;min-height:20px}

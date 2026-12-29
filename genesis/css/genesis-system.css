@@ -2730,3 +2730,6 @@ input::placeholder,textarea::placeholder{color:var(--g-quiet)!important;opacity:
 #previewFrame[data-stage-msg]:not([data-stage-msg="none"]) .preview-hint { opacity: 0; transition: opacity .2s; }
 /* chips: only what needs attention; "Good" and "Measuring" are noise */
 .ux-chip[data-tone="good"], .ux-chip[data-tone="idle"] { display: none; }
+
+/* the Genesis loader in place of the plain circle */
+.btn.loading::after,#genBtn:disabled::before,.g-btn.is-loading::after{border:0;border-radius:22%;background:#000 url(../assets/genesis-loader.svg) center/88% no-repeat;animation:none;min-width:20px;min-height:20px}

@@ -133,3 +133,6 @@ html,body{background:#0b0b0c}
   html body #studioShell #atDock button.at-start,html body #studioShell #atDock #recordBtn{width:56px!important;height:56px!important;font-size:10px}
   html body #studioShell #atDock #recordBtn::before{width:36px;height:36px}
 }
+
+/* the Genesis loader in place of the plain circle */
+.stage-starting::before{border:0;border-radius:22%;background:#000 url(../assets/genesis-loader.svg) center/88% no-repeat;animation:none;min-width:20px;min-height:20px}
