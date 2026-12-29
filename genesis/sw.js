@@ -6,7 +6,7 @@
 
 // Bump on every deploy that touches js/*, css/*, or SHELL_ASSETS — this is
 // what forces an already-installed client to drop stale cached files.
-const SHELL_CACHE = 'genesis-shell-v569-complete';
+const SHELL_CACHE = 'genesis-shell-v570-oneversion';
 const RUNTIME_CACHE = 'genesis-runtime-v17';
 
 const SHELL_ASSETS = [
@@ -85,7 +85,7 @@ const SHELL_ASSETS = [
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(SHELL_CACHE)
-      .then((cache) => cache.addAll([...new Set(SHELL_ASSETS)])) // addAll rejects the whole list on one repeat, which silently disables offline
+      .then((cache) => cache.addAll([...new Set(SHELL_ASSETS)].map((u) => new Request(u, { cache: 'reload' })))) // fresh from the server, so one release lands together // addAll rejects the whole list on one repeat
       .then(() => self.skipWaiting())
       .catch((err) => { console.error('Genesis SW: shell precache failed; install aborted', err); throw err; })
   );
@@ -150,7 +150,8 @@ self.addEventListener('fetch', (event) => {
   }
 
   if (url.origin === self.location.origin) {
-    // Network-first, but a weak connection must not leave a blank screen: after 0.7 s the cached copy is used
+    // Network-first, code must all come from the same release (a mix of old and new files breaks screens), so it
+    // waits for the network; only pictures, fonts and sounds fall back to the cache quickly
     // and the network carries on refreshing it for next time.
     const wrap = (res) => (/\/auth\.html$/.test(url.pathname) ? res : iso(res));   // the sign-in page hosts the Cloudflare check: no isolation there
     event.respondWith((async () => {
@@ -166,7 +167,7 @@ self.addEventListener('fetch', (event) => {
           const quick = await Promise.race([net.catch(() => null), new Promise((done) => setTimeout(done, 700, null))]);
           return wrap(quick || cached);
         }
-        const fresh = await Promise.race([net.catch(() => null), new Promise((done) => setTimeout(done, 700, null))]);
+        const fresh = await Promise.race([net.catch(() => null), new Promise((done) => setTimeout(done, /\.(js|mjs|css|html|json)$/.test(url.pathname) || req.mode === 'navigate' ? 20000 : 700, null))]);
         return wrap(fresh || cached);
       }
       try { return wrap(await net); } catch (err) {

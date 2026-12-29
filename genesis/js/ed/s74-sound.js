@@ -145,7 +145,8 @@
   }
 
   function build(body) {
-    const tools = U.audioTools;
+    // an out-of-date cached file lacks these: reload for the current ones instead of crashing
+    const tools = U.audioTools || { pick: () => location.reload(), record: () => location.reload() };
     body.classList.add('au-body');
     if (S.rec) {
       body.append(h('div', { class: 'au-rec' }, h('p', null, 'Recording your voice'),
