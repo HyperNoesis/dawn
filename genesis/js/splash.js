@@ -31,7 +31,7 @@
     safe(function () { localStorage.setItem('gs:intro', today); });
   }
   /* LEAD: in a browser the mark first unfolds; the installed app already shows it on the phone's launch screen */
-  var LEAD = standalone ? 0 : .45, END = still ? .9 : LEAD + 2.15, speed = still || full ? 1 : 1.8;
+  var LEAD = standalone ? 0 : .45, END = still ? .9 : LEAD + 2.7, speed = still || full ? 1 : 1.8;
   var el = d.createElement('div');
   el.className = 'g-splash';
   el.setAttribute('role', 'status'); el.setAttribute('aria-label', 'Genesis is starting');
@@ -88,23 +88,93 @@
       x.fillStyle = g; x.fillRect(-h / 2, -1.25, h, 2.5); x.restore();
     }
   }
+  /* the shape-shift: each turned piece flows into its part of a true letter G (gold foot, crossbar, bowl) */
+  var N = 160, FROM = null, TO = null;
+  function resample(p) {
+    var len = [0], i, k = 0, o = [];
+    for (i = 1; i <= p.length; i++) len[i] = len[i - 1] + Math.hypot(p[i % p.length][0] - p[i - 1][0], p[i % p.length][1] - p[i - 1][1]);
+    for (i = 0; i < N; i++) {
+      var at = i / N * len[p.length]; while (len[k + 1] < at) k++;
+      var f = (at - len[k]) / (len[k + 1] - len[k] || 1), a = p[k], b = p[(k + 1) % p.length];
+      o.push([a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]);
+    }
+    return o;
+  }
+  function area(p) { return p.reduce(function (s, a, i) { var b = p[(i + 1) % p.length]; return s + a[0] * b[1] - b[0] * a[1]; }, 0); }
+  function at(deg, r) { return [227 + r * Math.cos(deg * Math.PI / 180), 242 + r * Math.sin(deg * Math.PI / 180)]; }
+  function arc(a, b, r) { var o = []; for (var i = 0; i <= 40; i++) o.push(at(a + (b - a) * i / 40, r)); return o; }
+  safe(function () {
+    var R = 200, r = 128;
+    var shapes = [
+      arc(40, 140, R).concat(arc(140, 40, r)),
+      [[235, 238], [427, 238]].concat(arc(0, 40, R), [at(40, r), [235, 324]]),
+      arc(140, 320, R).concat(arc(320, 140, r))
+    ];
+    var from = PARTS.map(function (path) {
+      var el = document.createElementNS('http://www.w3.org/2000/svg', 'path'); el.setAttribute('d', path);
+      var total = el.getTotalLength(), pts = [];
+      for (var i = 0; i < N; i++) {
+        var q = el.getPointAtLength(i / N * total), dx = q.x - 227, dy = q.y - 242, k = Math.SQRT1_2;
+        pts.push([227 + (dx + dy) * k, 242 + (dy - dx) * k]);
+      }
+      return pts;
+    });
+    TO = shapes.map(function (shape, n) {
+      var p = resample(shape), a = from[n];
+      if ((area(p) > 0) !== (area(a) > 0)) p.reverse();
+      var best = 0, low = Infinity;
+      for (var o = 0; o < N; o++) {
+        var sum = 0;
+        for (var i = 0; i < N; i++) { var b = p[(i + o) % N]; sum += (a[i][0] - b[0]) * (a[i][0] - b[0]) + (a[i][1] - b[1]) * (a[i][1] - b[1]); }
+        if (sum < low) { low = sum; best = o; }
+      }
+      return p.slice(best).concat(p.slice(0, best));
+    });
+    FROM = from;
+  });
+  /* k: 0 = the turned logo, 1 = the letter; s: screen units per logo unit */
+  function morph(gx, cy, s, k, alpha) {
+    x.save(); x.translate(gx, cy); x.scale(s, s); x.translate(-227, -242); x.globalAlpha = alpha;
+    FROM.forEach(function (a, n) {
+      x.beginPath();
+      a.forEach(function (p, i) { var b = TO[n][i]; x[i ? 'lineTo' : 'moveTo'](p[0] + (b[0] - p[0]) * k, p[1] + (b[1] - p[1]) * k); });
+      x.closePath(); x.fillStyle = n ? '#f3efe7' : '#d2a565'; x.fill();
+    });
+    x.restore();
+  }
+  /* the real G of the lettering, keeping the gold foot */
+  function letter(px, py, mx, my, F, alpha) {
+    x.save(); x.globalAlpha = alpha; x.fillStyle = '#f3efe7'; x.fillText('G', px, py);
+    var cut = my + F * .19;   // one straight cut, as in the logo
+    x.beginPath(); x.rect(mx - F, cut, F * 2, F); x.clip();
+    x.fillStyle = '#000'; x.fillRect(mx - F, cut, F * 2, F); x.fillStyle = '#d2a565'; x.fillText('G', px, py + 0);
+    x.fillStyle = '#000'; x.fillRect(mx - F, cut, F * 2, F * .035); x.restore();
+  }
   function frame(now) {
     if (done) return;
     if (!t0) t0 = now;
-    var real = (now - t0) / 1000, t = still ? LEAD + 1.7 : real * speed, u = t - LEAD, q = Math.min(2, window.devicePixelRatio || 1);
+    var real = (now - t0) / 1000, t = still ? LEAD + 2.35 : real * speed, u = t - LEAD, q = Math.min(2, window.devicePixelRatio || 1);
     if (cv.width !== Math.round(cv.clientWidth * q) || cv.height !== Math.round(cv.clientHeight * q)) { cv.width = Math.round(cv.clientWidth * q); cv.height = Math.round(cv.clientHeight * q); }
     var W = cv.clientWidth, H = cv.clientHeight; x.setTransform(q, 0, 0, q, 0, 0);
     x.fillStyle = '#000'; x.fillRect(0, 0, W, H);
-    var cx = W / 2, cy = H / 2, F = Math.min(W * .15, 80), D = F * .8, big = Math.min(W, H) * .43;
+    var cx = W / 2, cy = H / 2, F = Math.min(W * .17, 92), big = Math.min(W, H) * .43;
     x.font = '700 ' + F + 'px ' + font; x.textBaseline = 'alphabetic'; x.textAlign = 'left';
-    var word = x.measureText('enesis').width, gap = F * .15, left = cx - (D + gap + word) / 2;
-    /* fold, turn while shut, open as a G, then step aside for the name */
-    var turn = -Math.PI / 4 * both(seg(u, .4, .75)), move = both(seg(u, .95, 1.45));
-    logo(cx + (left + D / 2 - cx) * move, cy, big + (D - big) * move, turn, u);
-    var come = out(seg(u, 1.1, 1.55));
+    var G = x.measureText('G'), whole = x.measureText('Genesis').width, rest = x.measureText('enesis').width;
+    var asc = G.actualBoundingBoxAscent || F * .7, desc = G.actualBoundingBoxDescent || 0;
+    var left = cx - whole / 2, base = cy + F * .34;
+    var mx = left + ((G.actualBoundingBoxRight || G.width) - (G.actualBoundingBoxLeft || 0)) / 2, my = base + (desc - asc) / 2;
+    /* fold, turn while shut, open, reshape into the letter, then take its place in the name */
+    var turn = -Math.PI / 4 * both(seg(u, .4, .75)), shift = both(seg(u, 1.15, 1.65)), move = both(seg(u, 1.7, 2.1));
+    if (!FROM || u < 1.15) logo(cx, cy, big, turn, u);
+    else {
+      var s0 = big / 484, s1 = (asc + desc) / 400, swap = seg(move, .6, 1);
+      if (swap < 1) morph(cx + (mx - cx) * move, cy + (my - cy) * move, s0 + (s1 - s0) * move, shift, 1 - seg(swap, .5, 1));
+      if (swap > 0) letter(left, base, mx, my, F, Math.min(1, swap * 2));
+    }
+    var come = out(seg(u, 1.95, 2.35)), start = left + whole - rest;
     if (come > 0) {
-      x.save(); x.beginPath(); x.rect(left + D + gap * .4, cy - F, (word + gap) * come, F * 2); x.clip();
-      x.fillStyle = '#f3efe7'; x.fillText('enesis', left + D + gap - (1 - come) * F * .25, cy + D / 2); x.restore();
+      x.save(); x.beginPath(); x.rect(start - 1, cy - F, (rest + 4) * come, F * 2); x.clip();
+      x.fillStyle = '#f3efe7'; x.fillText('enesis', start - (1 - come) * F * .25, base); x.restore();
     }
     var leave = still ? 0 : seg(t, END - .25, END);
     if (leave > 0) { el.style.opacity = String(1 - leave); reveal(); }
