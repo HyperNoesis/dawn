@@ -1,36 +1,11 @@
-/* Step 3.11 UI: mood + length music search (F353), auto montage (F359), fit music to video (F360),
+/* Step 3.11 UI: auto montage (F359), fit music to video (F360),
    echo reduction (F372), vocal isolation (F381), vocal removal (F382). Logic lives in s49-audio-ai-logic.js. */
 (function (root) {
   'use strict';
   const U = root.EdUI, A = root.EdAudioAiLogic; if (!U || !A || !U.PANELS) return;
   const S = U.S, M = U.M, h = U.h, edit = U.edit, toast = U.toast, sect = U.ui && U.ui.sect, slider = U.ui && U.ui.slider;
-  const st = { length: 'any', mood: '', amount: 0.7 };
+  const st = { amount: 0.7 };
   const busy = (msg) => (U.busy ? U.busy(msg) : (toast(msg), () => {}));
-
-  /* ---- F353: mood and length. Length filters whatever the library search returns. ---- */
-  const L = root.EdMusicLogic;
-  if (L && !L.__s49) {
-    L.__s49 = true; const base = L.searchTracks;
-    L.searchTracks = async function () { const rows = await base.apply(this, arguments); return A.filterByLength(rows, st.length, Math.max(0, A.videoEnd(S.p || { tracks: [] }))); };
-  }
-  function moodSection() {
-    const chip = (label, on, fn) => h('button', { class: 'chip' + (on ? ' on' : ''), type: 'button', 'aria-pressed': String(!!on), onclick: fn }, label);
-    const search = (q) => { const i = document.querySelector('.genesis-music input[type=search]'); if (!i) return; i.value = q; i.dispatchEvent(new Event('input', { bubbles: true })); };
-    const wrap = h('div', { class: 'music-mood' });
-    const draw = () => {
-      wrap.textContent = '';
-      wrap.append(h('div', { class: 'chips', role: 'group', 'aria-label': 'Mood' }, A.MOODS.map((m) => chip(m.label, st.mood === m.id, () => { st.mood = st.mood === m.id ? '' : m.id; search(st.mood ? m.query : ''); draw(); }))),
-        h('div', { class: 'chips', role: 'group', 'aria-label': 'Length' }, A.LENGTHS.map((l) => chip(l.label, st.length === l.id, () => { st.length = l.id; draw(); search((A.MOODS.find((m) => m.id === st.mood) || {}).query || ''); }))));
-    };
-    draw(); return wrap;
-  }
-  const baseAudio = U.PANELS.audio.build;
-  U.PANELS.audio.build = function (body) {
-    const r = baseAudio.apply(this, arguments);
-    const music = body.querySelector('.genesis-music'), mood = h('div', null, sect ? sect('Mood and length') : null, moodSection());
-    if (music) { const top = music.querySelector('.music-controls'); (top || music).after(mood); }
-    return r;
-  };
 
   /* ---- shared: decode a clip's source, process, import the result in place of the clip ---- */
   async function decode(blob) {

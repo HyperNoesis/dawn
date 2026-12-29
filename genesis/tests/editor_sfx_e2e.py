@@ -9,7 +9,7 @@ with sync_playwright() as p:
     b=p.chromium.launch(args=["--no-sandbox","--autoplay-policy=no-user-gesture-required"]); pg=b.new_context(viewport={"width":390,"height":844},has_touch=True,is_mobile=True).new_page()
     pg.on("pageerror",lambda e:errs.append("PAGEERR "+str(e)))
     pg.goto("http://localhost:8765/editor-pro.html"); pg.wait_for_selector(".pcard.new"); pg.click(".pcard.new"); pg.click(".mcard .btn.key:has-text('Create')"); pg.wait_for_selector("#studio:not([hidden])")
-    pg.evaluate("()=>EdUI.openTool('audio')"); pg.wait_for_selector("[data-sfx]",timeout=8000)
+    pg.evaluate("()=>EdUI.openTool('audio')"); pg.click("[data-audio-tab='effects']"); pg.wait_for_selector("[data-sfx]",timeout=8000)
     n=pg.eval_on_selector_all("[data-sfx]","e=>e.length"); ok(n==40,"first page lists 40 of the library: %d"%n)
     pg.fill("[aria-label='Search sounds']","notification e"); pg.wait_for_timeout(300)
     pg.click("[data-sfx='Notification E'] [data-act=add-sfx]"); pg.wait_for_selector(".clip.t-audio",timeout=15000); pg.wait_for_timeout(500)

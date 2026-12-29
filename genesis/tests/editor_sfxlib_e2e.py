@@ -13,7 +13,7 @@ with sync_playwright() as p:
     pg.wait_for_selector("#studio:not([hidden])")
     pg.evaluate("async()=>{const m=EdSfxLib.blob('impact-deep-boom');await EdUI.importBlobs([{blob:m.blob,name:m.name}])}"); pg.wait_for_timeout(800)
     pg.evaluate("()=>{const c=EdUI.S.p.tracks.flatMap(t=>t.clips)[0];EdUI.selectClip(c.id);EdUI.S.tool='audio';EdUI.renderSheet()}")
-    pg.wait_for_selector("[data-lib='sounds'] .sfxrow")
+    pg.click("[data-audio-tab='effects']"); pg.wait_for_selector("[data-lib='sounds'] .sfxrow")
     txt = pg.inner_text("body")
     check("library lists hundreds of sounds", "sounds" in txt and pg.evaluate("EdSfxLib.all().length") >= 200)
     check("old short list is gone", pg.query_selector(".chip.sfx") is None)
@@ -23,6 +23,8 @@ with sync_playwright() as p:
     pg.click("[data-lib='sounds'] [data-act='add-sfx']"); pg.wait_for_timeout(1500)
     n1 = pg.evaluate("()=>EdUI.S.p.tracks.reduce((s,t)=>s+t.clips.length,0)")
     check("Add puts a sound clip on the timeline", n1 == n0 + 1, (n0, n1))
+    check("the screen closes so the new clip is seen on the timeline", pg.evaluate("()=>EdUI.S.tool") is None)
+    pg.evaluate("()=>EdUI.openTool('audio')"); pg.wait_for_selector("[data-lib='sounds'] .sfxrow")
     pg.click("[data-lib='sounds'] .sfxrow button[aria-label^='Play']"); pg.wait_for_timeout(400)
     check("preview button shows stop", pg.query_selector("[data-lib='sounds'] button[aria-label^='Stop']") is not None)
     pg.click("[aria-label='Favourite Coin']") if pg.query_selector("[aria-label='Favourite Coin']") else None

@@ -15,7 +15,7 @@ with sync_playwright() as p:
     pg.goto("http://localhost:8765/editor-pro.html"); pg.wait_for_selector(".pcard.new"); pg.click(".pcard.new"); pg.click(".mcard .btn.key:has-text('Create')"); pg.wait_for_selector("#studio:not([hidden])"); pg.click(".seg button:has-text('This device')")
     with pg.expect_file_chooser() as fc: pg.click("button:has-text('Choose photos')")
     fc.value.set_files(["/tmp/media/noisy.webm"]); pg.wait_for_selector(".clip.t-video",timeout=20000); pg.wait_for_timeout(1500)
-    pg.click(".clip.t-video"); pg.evaluate("()=>EdUI.openTool('audio')"); pg.wait_for_selector("text=Reduce noise",timeout=8000)
+    pg.click(".clip.t-video"); pg.evaluate("()=>EdUI.openTool('audio')"); pg.click("[data-audio-tab='voice']"); pg.wait_for_selector("text=Reduce noise",timeout=8000)
     def export(**kw):
         pg.evaluate("(k)=>{EdUI.edit(()=>{const c=EdUI.M.mainTrack(EdUI.S.p).clips[0];delete c.denoise;c.rev=false;c.speed=1;Object.assign(c,k)})}", kw)
         d=pg.evaluate("""async()=>{const blob=await EdExport.exportMp4(EdUI.S.eng,{long:360,fps:30,persist:false});const u=new Uint8Array(await blob.arrayBuffer());let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s)}""")

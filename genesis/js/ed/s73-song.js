@@ -3,7 +3,7 @@
 (function (root) {
   'use strict';
   const U = root.EdUI;
-  if (!U || !U.PANELS || !U.PANELS.audio) return;
+  if (!U) return;
   const h = U.h, CONSENT = 'genesis.song.consent.v1';
   const STYLES = ['Afrobeats', 'Amapiano', 'Gospel', 'Highlife', 'Hip-hop', 'Cinematic', 'Lo-fi', 'Dance'];
   const LENGTHS = [['video', 'My video'], ['30', '30 s'], ['60', '1 min'], ['120', '2 min']];
@@ -96,11 +96,11 @@
     '.song-in{width:100%;box-sizing:border-box;resize:vertical;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--text);font:inherit}' +
     '.song-go,.song-out .btn{min-height:48px;background:var(--key)!important;color:var(--ink)!important;font-weight:700}.song-go[disabled]{opacity:.5}.song-out{display:flex;flex-direction:column;gap:8px}.song-out audio{width:100%}'));
 
-  const base = U.PANELS.audio.build;
-  U.PANELS.audio.build = function (body) {
-    const result = base.apply(this, arguments);
-    card = h('section', { class: 'song' }); body.prepend(card); paint();
-    if (!st.ready) check();
-    return result;
+  root.EdSongMaker = {
+    card() {
+      card = h('section', { class: 'song' }); paint();
+      if (!st.ready) check();
+      return card;
+    }
   };
 })(window);

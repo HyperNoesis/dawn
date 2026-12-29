@@ -30,7 +30,7 @@ with sync_playwright() as p:
     check("search sends the words", any("/TESTKEY/gifs/search" in u and "q=mr+bean" in u for u in asked), asked[-1:])
     check("20 results shown with attribution", pg.locator("[data-lib='gifs'] button").count() == 20 and "Powered by KLIPY" in pg.inner_text("[data-box='gifs']"))
     pg.click("[data-lib='gifs'] button >> nth=0"); pg.wait_for_function(f"({count})() === 1", timeout=20000); check("a GIF lands on the timeline", True)
-    tool("audio"); pg.set_input_files("[data-act='song-files']", song); pg.wait_for_selector("[data-song='Test Song']")
+    tool("audio"); pg.click("[data-audio-tab='mine']"); pg.set_input_files("[data-act='song-files']", song); pg.wait_for_selector("[data-song='Test Song']")
     row = pg.locator("[data-song='Test Song']")
     check("title, artist and cover come from the file", "Test Artist" in row.inner_text() and row.locator("img[src^='data:image/jpeg']").count() == 1, row.inner_text())
     pg.click("[data-act='add-song']"); pg.wait_for_function(f"({count})() === 2", timeout=20000); check("the song lands on the timeline", True)

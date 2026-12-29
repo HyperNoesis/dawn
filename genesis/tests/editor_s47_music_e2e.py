@@ -96,12 +96,19 @@ with sync_playwright() as p:
     page.click(".mcard .btn.key:has-text('Create')")
     page.wait_for_selector("#studio:not([hidden])")
     page.evaluate("()=>EdUI.openTool('audio')")
-    # the built-in library is first; the checks below are for the Online tab
+    # the built-in library is first; the online catalogue joins it for a style or a search
     page.wait_for_selector(".mx-row[data-track-id^='genesis:']", timeout=15000)
     check("built-in tracks show first, with no outside request",
           not any("/api/tracks" in url for url in calls))
-    page.click(".mx-tab[data-tab='online']")
+    with page.expect_response(
+        lambda response: "genesis-signaling.onrender.com/api/tracks" in response.url and
+        "lic=by" in response.url and "tags=afrobeats" in response.url,
+        timeout=10000
+    ):
+        page.click(".mx-mood[data-mood='afrobeats']")
     page.wait_for_selector(ROW, timeout=15000)
+    check("style chip requests Attribution-licensed music",
+          any("lic=by" in url and "tags=afrobeats" in url and "/api/tracks" in url for url in calls))
 
     panel_text = page.locator(".mx").inner_text()
     check("one music library appears inside Audio", page.locator(".mx").count() == 1)
@@ -128,24 +135,15 @@ with sync_playwright() as p:
           any(urlparse(url).netloc == "genesis-signaling.onrender.com" and
               urlparse(url).path == "/api/audio/70881" for url in calls))
 
-    with page.expect_response(
-        lambda response: "genesis-signaling.onrender.com/api/tracks" in response.url and
-        "lic=by" in response.url and "tags=afrobeats" in response.url,
-        timeout=10000
-    ):
-        page.click(".mx-mood[data-mood='afrobeats']")
-    check("style chip requests Attribution-licensed music",
-          any("lic=by" in url and "tags=afrobeats" in url and "/api/tracks" in url for url in calls))
-
     page.fill("input[aria-label='Search music']", "lagos")
-    page.wait_for_function("()=>document.querySelectorAll('.mx-row[data-track-id]').length===1", timeout=5000)
-    check("music search returns relevant results", page.locator(".mx-row[data-track-id]").count() == 1)
+    page.wait_for_function("()=>[...document.querySelectorAll('.mx-row[data-track-id]')].every(r=>/lagos/i.test(r.textContent))&&document.querySelector(\".mx-row[data-track-id='ccmixter:70881']\")", timeout=5000)
+    check("one search covers the built-in and online music", page.locator(ROW).count() == 1)
 
     page.locator(ROW + " .mx-save").click()
-    page.click(".mx-tab[data-tab='saved']")
-    page.wait_for_selector(ROW, timeout=5000)
-    check("saved tracks are kept in the Saved tab", page.locator(ROW).count() == 1)
-    page.click(".mx-tab[data-tab='online']")
+    page.click("[data-audio-tab='mine']")
+    page.wait_for_selector("[data-mine='saved'] " + ROW, timeout=5000)
+    check("saved tracks are kept under My audio", page.locator("[data-mine='saved'] " + ROW).count() == 1)
+    page.click("[data-audio-tab='music']")
     page.wait_for_selector(ROW, timeout=5000)
 
     before_add = page.evaluate(clip_count)
@@ -199,10 +197,10 @@ with sync_playwright() as p:
           bool(mix and mix["length"] > 0 and mix["peak"] > 0.01), mix)
 
     page.evaluate("()=>{EdUI.S.tool='audio';EdUI.renderSheet()}")
-    page.wait_for_selector("button:has-text('Import audio file')")
+    page.wait_for_selector("[data-act='audio-import']")
     check("native local audio import and voiceover remain available",
-          page.locator("button:has-text('Import audio file')").count() == 1 and
-          page.locator("button:has-text('Record voiceover')").count() == 1)
+          page.locator("[data-act='audio-import']").count() == 1 and
+          page.locator("[data-act='audio-record']").count() == 1)
     check("no Audius API or stream calls", not any("audius" in url.lower() for url in calls))
     check("no browser page errors", not errors, errors[:3])
     browser.close()

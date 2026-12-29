@@ -1,12 +1,11 @@
-/* Genesis Music: the royalty-free soundtrack library inside the Editor Audio panel.
-   "Library" is built into the app (public domain, no credit needed). "Online" searches a larger
-   catalogue whose tracks need a credit, which is stored with the track and can be copied in one tap.
-   Browse by mood, preview, save, and add to the timeline. Adding copies the audio into the project,
-   so editing, saving and export never depend on a stream. No catalogue brand is shown. */
+/* Genesis Music: one soundtrack library for the Editor's Audio screen (s74-sound.js mounts it).
+   The tracks built into the app show at once; the online catalogue joins the same list when it answers,
+   so there is one search box and one list. Licence and credit details stay on each track (the ⋯ button).
+   Adding copies the audio into the project, so editing, saving and export never depend on a stream. */
 (function (root) {
   'use strict';
   const U = root.EdUI, L = root.EdMusicLogic;
-  if (!U || !U.PANELS || !U.PANELS.audio || !L) return;
+  if (!U || !L) return;
 
   const h = U.h, PAGE = L.PAGE_SIZE || 20;
   const audio = new Audio();
@@ -15,13 +14,37 @@
   const STORE_KEY = 'genesis.ccmixter.music-library.v1';   // key kept so existing saved tracks survive the redesign
   const library = readLibrary();
 
-  const ONLINE_MOODS = [
-    { value: '', label: 'For you' }, { value: 'afrobeats', label: 'Afrobeats' }, { value: 'cinematic', label: 'Cinematic' },
-    { value: 'chill', label: 'Chill' }, { value: 'lofi', label: 'Lo-fi' }, { value: 'hip_hop', label: 'Hip-hop' },
-    { value: 'electronic', label: 'Electronic' }, { value: 'dance', label: 'Dance' }, { value: 'ambient', label: 'Ambient' },
-    { value: 'piano', label: 'Piano' }, { value: 'acoustic', label: 'Acoustic' }, { value: 'orchestral', label: 'Orchestral' },
-    { value: 'jazz', label: 'Jazz' }, { value: 'rock', label: 'Rock' }
+  /* One set of styles. `local` is a mood of the built-in tracks, `online` a tag of the online catalogue,
+     `hue` colours the artwork. A style with both shows the built-in tracks first. */
+  const STYLES = [
+    { value: '', label: 'For you', local: '', hue: 38 },
+    { value: 'afrobeats', label: 'Afrobeats', online: 'afrobeats', hue: 18 },
+    { value: 'hip_hop', label: 'Hip-hop', online: 'hip_hop', hue: 268 },
+    { value: 'upbeat', label: 'Upbeat', local: 'upbeat', hue: 8 },
+    { value: 'chill', label: 'Chill', local: 'chill', online: 'chill', hue: 196 },
+    { value: 'cinematic', label: 'Cinematic', local: 'cinematic', online: 'cinematic', hue: 222 },
+    { value: 'happy', label: 'Happy', local: 'happy', hue: 46 },
+    { value: 'emotional', label: 'Emotional', local: 'emotional', hue: 336 },
+    { value: 'dance', label: 'Dance', online: 'dance', hue: 312 },
+    { value: 'electronic', label: 'Electronic', local: 'electronic', online: 'electronic', hue: 176 },
+    { value: 'lofi', label: 'Lo-fi', online: 'lofi', hue: 250 },
+    { value: 'acoustic', label: 'Acoustic', online: 'acoustic', hue: 92 },
+    { value: 'piano', label: 'Piano', online: 'piano', hue: 210 },
+    { value: 'jazz', label: 'Jazz', online: 'jazz', hue: 28 },
+    { value: 'rock', label: 'Rock', online: 'rock', hue: 356 },
+    { value: 'world', label: 'World', local: 'world', hue: 142 },
+    { value: 'suspense', label: 'Suspense', local: 'suspense', hue: 232 },
+    { value: 'free', label: 'No credit', local: 'free', hue: 160 }
   ];
+  const styleOf = (value) => STYLES.find((m) => m.value === value) || STYLES[0];
+  function hueOf(track) {
+    const word = String(track.genre || track.mood || (track.tags || [])[0] || '').toLowerCase().replace(/[^a-z]/g, '');
+    const hit = STYLES.find((m) => m.value && word.indexOf(m.value.replace('_', '')) >= 0);
+    let n = hit ? hit.hue : 0;
+    if (!hit) for (const c of String(track.artist || '')) n = (n * 31 + c.charCodeAt(0)) % 360;
+    let turn = 0; for (const c of String(track.title || '')) turn = (turn * 17 + c.charCodeAt(0)) % 36;
+    return (n + turn) % 360;
+  }
   const ICONS = {
     play: '<path d="M8 5.2v13.6a.6.6 0 0 0 .9.5l11-6.8a.6.6 0 0 0 0-1l-11-6.8a.6.6 0 0 0-.9.5z" fill="currentColor"/>',
     pause: '<path d="M7 5h3.4v14H7zM13.6 5H17v14h-3.4z" fill="currentColor"/>',
@@ -154,30 +177,11 @@
     root.EdEngine.prototype.__musicPreviewSync = true;
   }
 
-  function section() {
-    const view = { tab: 'discover', query: '', mood: '', offset: 0, loading: false };
-    let searchTimer = 0, ticket = 0, controller = null, observer = null;
+  /* The search box, style and list position survive the panel being redrawn. */
+  const view = { query: '', mood: '' };
+  let status = null, list = null, player = null, onMine = null;
 
-    const shell = h('section', { class: 'mx' });
-    const head = h('header', { class: 'mx-head' },
-      h('span', { class: 'mx-eyebrow' }, 'GENESIS MUSIC'),
-      h('b', { class: 'mx-title' }, 'Find your soundtrack'),
-      h('span', { class: 'mx-sub' }, '1,500 free tracks for your videos. Preview, add, and it is in your export.')
-    );
-    const search = h('input', {
-      class: 'mx-input', type: 'search', placeholder: 'Search songs, artists or moods',
-      'aria-label': 'Search music', autocomplete: 'off', enterkeyhint: 'search'
-    });
-    const clear = h('button', { class: 'mx-clear', type: 'button', 'aria-label': 'Clear search', hidden: true }, icon('close', 14));
-    const field = h('div', { class: 'mx-search' }, icon('search', 18, 'mx-search-ic'), search, clear);
-    const moods = h('div', { class: 'mx-moods', role: 'group', 'aria-label': 'Music style' });
-    const tabs = h('div', { class: 'mx-tabs', role: 'tablist', 'aria-label': 'Music library sections' });
-    const heading = h('div', { class: 'mx-heading' });
-    const status = h('p', { class: 'mx-status', role: 'status', 'aria-live': 'polite' });
-    const list = h('div', { class: 'mx-list' });
-    const sentinel = h('div', { class: 'mx-sentinel', 'aria-hidden': 'true' });
-    const more = h('button', { class: 'mx-more-btn', type: 'button', hidden: true }, 'Load more');
-
+  function makePlayer() {
     const pArt = h('div', { class: 'mx-p-art', 'aria-hidden': 'true' }, icon('note', 20));
     const pTitle = h('b', { class: 'mx-p-title' }, 'Nothing playing');
     const pArtist = h('span', { class: 'mx-p-artist' }, '');
@@ -186,192 +190,12 @@
     const pCurrent = h('span', { class: 'mx-time' }, '0:00');
     const pDuration = h('span', { class: 'mx-time' }, '0:00');
     const pSeek = h('input', { class: 'mx-seek', type: 'range', min: 0, max: 1000, value: 0, 'aria-label': 'Preview position' });
-    const player = h('div', { class: 'mx-player', hidden: true },
+    const box = h('div', { class: 'mx-player', hidden: true },
       pArt,
       h('div', { class: 'mx-p-main' },
         h('div', { class: 'mx-p-copy' }, pTitle, pArtist),
         h('div', { class: 'mx-p-bar' }, pCurrent, pSeek, pDuration)),
       pToggle, pStop);
-    const FOOT = {
-      discover: 'Every track is free for videos, including ones you sell. Where credit is needed, it is added to the end of your export.',
-      online: 'Online tracks are free for commercial video. Credit the creator when you publish: open ⋯ on a track to copy the line.'
-    };
-    const foot = h('p', { class: 'mx-foot' }, FOOT.discover);
-    shell.append(head, field, moods, tabs, heading, status, list, sentinel, more, foot, player);
-
-    const browsing = () => view.tab === 'discover' || view.tab === 'online';
-    const moodList = () => (view.tab === 'online' ? ONLINE_MOODS : L.LOCAL_MOODS);
-    function renderMoods() {
-      moods.textContent = '';
-      moodList().forEach((m) => {
-        const on = view.mood === m.value;
-        const b = h('button', { class: 'mx-mood' + (on ? ' on' : ''), type: 'button', 'aria-pressed': String(on), 'data-mood': m.value || 'all' }, m.label);
-        b.addEventListener('click', () => {
-          view.mood = m.value; view.offset = 0; if (!browsing()) view.tab = 'discover';
-          renderMoods(); renderTabs(); renderHeading(); load(true);
-        });
-        moods.append(b);
-      });
-    }
-    function renderTabs() {
-      tabs.textContent = '';
-      [['discover', 'Library'], ['online', 'Online'], ['saved', 'Saved' + (library.saved.length ? ' · ' + library.saved.length : '')], ['recent', 'Recent']].forEach(([id, label]) => {
-        const b = h('button', { class: 'mx-tab' + (view.tab === id ? ' on' : ''), type: 'button', role: 'tab', 'aria-selected': String(view.tab === id), 'data-tab': id }, label);
-        b.addEventListener('click', () => {
-          view.tab = id; view.offset = 0;
-          if (browsing()) view.mood = ''; else { search.value = ''; view.query = ''; clear.hidden = true; }
-          if (FOOT[id]) foot.textContent = FOOT[id];
-          renderMoods(); renderTabs(); renderHeading(); load(true);
-        });
-        tabs.append(b);
-      });
-      moods.hidden = !browsing();
-      field.hidden = !browsing();
-    }
-    function renderHeading() {
-      const mood = moodList().find((m) => m.value === view.mood);
-      heading.textContent = view.tab === 'saved' ? 'Your saved music' : view.tab === 'recent' ? 'Recently played' :
-        view.query ? 'Results for “' + view.query + '”' : (view.mood && mood ? mood.label : (view.tab === 'online' ? 'Fresh tracks' : 'Picked for your video'));
-    }
-    function skeleton(n) {
-      list.textContent = '';
-      for (let i = 0; i < n; i++) list.append(h('div', { class: 'mx-row mx-skel', 'aria-hidden': 'true' }, h('i', { class: 'mx-skel-art' }), h('div', { class: 'mx-skel-copy' }, h('i'), h('i'))));
-    }
-
-    function row(track) {
-      const rights = L.exportEligibility(track);
-      const cover = safeCover(track.cover);
-      const art = h('button', {
-        class: 'mx-art', type: 'button', 'data-play-track': track.id, 'aria-label': 'Play preview',
-        disabled: !track.previewUrl, onclick: () => play(track)
-      }, cover ? h('img', { src: cover, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' }) : h('span', { class: 'mx-art-fallback' }, icon('note', 22)),
-        h('span', { class: 'mx-art-ov' }, icon('play', 20, 'mx-i-play'), icon('pause', 20, 'mx-i-pause')));
-      const save = h('button', { class: 'mx-save' + (isSaved(track.providerId) ? ' on' : ''), type: 'button', 'aria-label': 'Save track', 'aria-pressed': String(isSaved(track.providerId)) }, icon('heart', 18));
-      save.addEventListener('click', () => {
-        const yes = toggleSaved(track);
-        save.classList.toggle('on', yes); save.setAttribute('aria-pressed', String(yes));
-        status.textContent = yes ? 'Saved to your music.' : 'Removed from saved music.';
-        renderTabs();
-        if (view.tab === 'saved' && !yes) { row_.remove(); if (!list.children.length) renderTracks([], false); }
-      });
-      const add = h('button', { class: 'mx-add', type: 'button', 'aria-label': 'Add to timeline', disabled: !rights.allowed, title: rights.allowed ? 'Add to timeline' : rights.reason },
-        icon('plus', 16), h('span', null, 'Add'));
-      add.addEventListener('click', async () => {
-        add.disabled = true; add.classList.add('busy');
-        status.textContent = 'Adding to your project…';
-        try {
-          stopPreview();
-          await L.addToTimeline(track);
-          remember(track);
-          status.textContent = 'Added. It is now an audio clip on your timeline: trim, fade and export it like any other.';
-          add.classList.remove('busy'); add.classList.add('done'); add.lastChild.textContent = 'Added';
-          setTimeout(() => { add.classList.remove('done'); add.lastChild.textContent = 'Add'; add.disabled = !rights.allowed; }, 2200);
-        } catch (error) {
-          status.textContent = friendly(error && error.message) || 'This track could not be added.';
-          add.classList.remove('busy'); add.disabled = false;
-        }
-      });
-      const more_ = h('button', { class: 'mx-more', type: 'button', 'aria-label': 'More about this track', 'aria-expanded': 'false' }, icon('more', 18));
-      const copy = h('button', { class: 'mx-credit', type: 'button' }, 'Copy credit');
-      copy.addEventListener('click', () => copyText(creditText(track)).then(
-        () => { status.textContent = 'Credit line copied. Paste it in your video description.'; },
-        (error) => { status.textContent = friendly(error && error.message) || 'Could not copy the credit.'; }));
-      const free = track.provider === 'Genesis';
-      const big = L.isBig(track);
-      const detail = big ? h('div', { class: 'mx-detail' },
-        h('p', null, 'Free for any video, with credit. The credit is added to the end of your export. Paste it in your description too.'),
-        h('div', { class: 'mx-detail-actions' }, copy,
-          h('a', { class: 'mx-link', href: track.licenceUrl, target: '_blank', rel: 'noopener noreferrer' }, 'Licence ↗'))) : free ? h('div', { class: 'mx-detail' },
-        h('p', null, 'Public domain. Use it in any video, including ones you sell. No credit needed.')) : h('div', { class: 'mx-detail' },
-        h('p', null, 'Free for commercial video. Credit the creator when you publish. The credit stays saved with this track in your project.'),
-        h('div', { class: 'mx-detail-actions' }, copy,
-          h('a', { class: 'mx-link', href: track.page, target: '_blank', rel: 'noopener noreferrer' }, 'Track & licence ↗')));
-      const meta = [track.genre, L.time(track.duration), free ? 'No credit' : ''].filter(Boolean).join(' · ');
-      const tags = (track.tags || []).filter((t) => t.toLowerCase() !== (track.genre || '').toLowerCase()).slice(0, 2);
-      const row_ = h('article', { class: 'mx-row', 'data-track-id': track.id },
-        art,
-        h('div', { class: 'mx-copy' },
-          h('b', { class: 'mx-name' }, track.title),
-          h('span', { class: 'mx-by' }, track.artist),
-          h('span', { class: 'mx-meta' }, meta, tags.length ? h('em', null, ' ' + tags.join(' · ')) : '')),
-        h('div', { class: 'mx-actions' }, save, add, more_),
-        detail);
-      more_.addEventListener('click', () => {
-        const open = row_.classList.toggle('open');
-        more_.setAttribute('aria-expanded', String(open));
-      });
-      return row_;
-    }
-    function renderTracks(items, append) {
-      if (!append) list.textContent = '';
-      if (!items.length && !append) {
-        const msg = view.tab === 'saved' ? ['No saved tracks yet', 'Tap the heart on any track to keep it here.'] :
-          view.tab === 'recent' ? ['Nothing played yet', 'Tracks you preview or add show up here.'] :
-          ['No tracks found', view.tab === 'online' ? 'Try another word, or pick a different style.' : 'Try another word, or look under Online.'];
-        list.append(h('div', { class: 'mx-empty' }, icon('note', 28), h('b', null, msg[0]), h('span', null, msg[1])));
-      } else items.forEach((track) => list.append(row(track)));
-      const paged = browsing();
-      more.hidden = !(paged && items.length >= PAGE) || !!root.IntersectionObserver;
-      sentinel.hidden = !(paged && items.length >= PAGE);
-      tick();
-    }
-
-    async function load(reset) {
-      if (view.loading && !reset) return;
-      if (reset) { view.offset = 0; if (controller) controller.abort(); }
-      const mine = ++ticket, tab = view.tab, query = view.query, mood = view.mood, offset = view.offset;
-      view.loading = true;
-      controller = new AbortController();
-      more.hidden = true; sentinel.hidden = true;
-      if (!browsing()) {
-        const rows = (tab === 'saved' ? library.saved : library.recent).map(restoreTrack).filter(Boolean);
-        renderTracks(rows, false);
-        status.textContent = rows.length ? rows.length + (rows.length === 1 ? ' track' : ' tracks') : '';
-        view.loading = false;
-        return;
-      }
-      if (reset || offset === 0) skeleton(5);
-      status.textContent = '';
-      try {
-        const items = await (tab === 'online' ? L.searchOnline : L.searchTracks)(query, mood, offset, { signal: controller.signal });
-        if (mine !== ticket) return;
-        renderTracks(items, !reset && offset > 0);
-        status.textContent = '';
-      } catch (error) {
-        if (mine !== ticket || (error && error.name === 'AbortError')) return;
-        list.textContent = '';
-        const retry = h('button', { class: 'mx-retry', type: 'button' }, 'Try again');
-        retry.addEventListener('click', () => load(true));
-        list.append(h('div', { class: 'mx-empty' }, icon('note', 28), h('b', null, 'Music could not load'),
-          h('span', null, friendly(error && error.message) || 'Check your connection and try again.'), retry));
-      } finally {
-        if (mine === ticket) view.loading = false;
-      }
-    }
-
-    function nextPage() {
-      if (view.loading || !browsing()) return;
-      view.offset += PAGE;
-      load(false);
-    }
-    if (root.IntersectionObserver) {
-      observer = new root.IntersectionObserver((entries) => { if (entries.some((e) => e.isIntersecting) && !sentinel.hidden) nextPage(); }, { rootMargin: '240px' });
-      observer.observe(sentinel);
-    }
-    more.addEventListener('click', nextPage);
-
-    function applySearch() {
-      view.query = search.value.trim(); view.offset = 0; if (!browsing()) view.tab = 'discover';
-      clear.hidden = !search.value;
-      renderTabs(); renderHeading(); load(true);
-    }
-    search.addEventListener('input', () => {
-      clear.hidden = !search.value;
-      clearTimeout(searchTimer); searchTimer = setTimeout(applySearch, 320);
-    });
-    search.addEventListener('keydown', (event) => { if (event.key === 'Enter') { clearTimeout(searchTimer); applySearch(); search.blur(); } });
-    clear.addEventListener('click', () => { search.value = ''; applySearch(); search.focus(); });
-
     pToggle.addEventListener('click', async () => {
       if (!current) return;
       if (audio.paused) { try { await audio.play(); } catch (_) { U.toast('The preview could not be resumed.'); } } else audio.pause();
@@ -382,11 +206,11 @@
       if (Number.isFinite(audio.duration) && audio.duration > 0) audio.currentTime = audio.duration * Number(pSeek.value) / 1000;
     });
     tick = () => {
-      player.hidden = !current;
-      shell.classList.toggle('has-player', !!current);
+      box.hidden = !current;
       const playing = !!current && !audio.paused;
       pToggle.classList.toggle('is-playing', playing);
-      list.querySelectorAll('[data-play-track]').forEach((button) => {
+      const scope = box.parentNode;
+      if (scope) scope.querySelectorAll('[data-play-track]').forEach((button) => {
         const active = !!current && button.dataset.playTrack === current.id && !audio.paused;
         button.classList.toggle('is-playing', active);
         button.setAttribute('aria-label', active ? 'Pause preview' : 'Play preview');
@@ -404,18 +228,253 @@
         pSeek.value = String(Math.round(audio.currentTime / audio.duration * 1000));
       }
     };
+    return box;
+  }
 
-    renderMoods(); renderTabs(); renderHeading(); load(true); tick();
+  const say = (text) => { if (status) status.textContent = text; };
+
+  function row(track) {
+    const rights = L.exportEligibility(track);
+    const cover = safeCover(track.cover);
+    const art = h('button', {
+      class: 'mx-art', type: 'button', 'data-play-track': track.id, 'aria-label': 'Play preview',
+      style: '--hue:' + hueOf(track), disabled: !track.previewUrl, onclick: () => play(track)
+    }, cover ? h('img', { src: cover, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' }) : h('span', { class: 'mx-art-fallback' }, icon('note', 22)),
+      h('span', { class: 'mx-art-ov' }, icon('play', 18, 'mx-i-play'), icon('pause', 18, 'mx-i-pause')));
+    const save = h('button', { class: 'mx-save' + (isSaved(track.providerId) ? ' on' : ''), type: 'button', 'aria-label': 'Save track', 'aria-pressed': String(isSaved(track.providerId)) }, icon('heart', 18));
+    save.addEventListener('click', () => {
+      const yes = toggleSaved(track);
+      save.classList.toggle('on', yes); save.setAttribute('aria-pressed', String(yes));
+      say(yes ? 'Saved. Find it under My audio.' : 'Removed from saved music.');
+      if (onMine) onMine();
+    });
+    const add = h('button', { class: 'mx-add', type: 'button', 'aria-label': 'Add to timeline', disabled: !rights.allowed, title: rights.allowed ? 'Add to timeline' : rights.reason },
+      icon('plus', 16), h('span', null, 'Add'));
+    add.addEventListener('click', async () => {
+      add.disabled = true; add.classList.add('busy');
+      say('Adding to your project…');
+      try {
+        stopPreview();
+        await L.addToTimeline(track);
+        remember(track);
+        say('Added to your timeline.');
+        add.classList.remove('busy'); add.classList.add('done'); add.lastChild.textContent = 'Added';
+        setTimeout(() => { add.classList.remove('done'); add.lastChild.textContent = 'Add'; add.disabled = !rights.allowed; }, 2200);
+      } catch (error) {
+        const why = friendly(error && error.message) || 'This track could not be added.';
+        say(why); U.toast(why);
+        add.classList.remove('busy'); add.disabled = false;
+      }
+    });
+    const more_ = h('button', { class: 'mx-more', type: 'button', 'aria-label': 'Licence and credit', 'aria-expanded': 'false' }, icon('more', 18));
+    const copy = h('button', { class: 'mx-credit', type: 'button' }, 'Copy credit');
+    copy.addEventListener('click', () => copyText(creditText(track)).then(
+      () => say('Credit line copied. Paste it in your video description.'),
+      (error) => say(friendly(error && error.message) || 'Could not copy the credit.')));
+    const free = track.provider === 'Genesis';
+    const big = L.isBig(track);
+    const detail = big ? h('div', { class: 'mx-detail' },
+      h('p', null, 'Free for any video, with credit. The credit is added to the end of your export. Paste it in your description too.'),
+      h('div', { class: 'mx-detail-actions' }, copy,
+        h('a', { class: 'mx-link', href: track.licenceUrl, target: '_blank', rel: 'noopener noreferrer' }, 'Licence ↗'))) : free ? h('div', { class: 'mx-detail' },
+      h('p', null, 'Public domain. Use it in any video, including ones you sell. No credit needed.')) : h('div', { class: 'mx-detail' },
+      h('p', null, 'Free for commercial video. Credit the creator when you publish. The credit stays saved with this track in your project.'),
+      h('div', { class: 'mx-detail-actions' }, copy,
+        h('a', { class: 'mx-link', href: track.page, target: '_blank', rel: 'noopener noreferrer' }, 'Track & licence ↗')));
+    const meta = [L.time(track.duration), free ? 'No credit' : track.genre].filter(Boolean).join(' · ');
+    const row_ = h('article', { class: 'mx-row', 'data-track-id': track.id },
+      art,
+      h('div', { class: 'mx-copy', onclick: () => play(track) },
+        h('b', { class: 'mx-name' }, track.title),
+        h('span', { class: 'mx-by' }, track.artist),
+        h('span', { class: 'mx-meta' }, meta)),
+      h('div', { class: 'mx-actions' }, save, add, more_),
+      detail);
+    more_.addEventListener('click', () => {
+      const open = row_.classList.toggle('open');
+      more_.setAttribute('aria-expanded', String(open));
+    });
+    return row_;
+  }
+
+  const empty = (title, text, extra) => h('div', { class: 'mx-empty' }, icon('note', 26), h('b', null, title), h('span', null, text), extra || '');
+
+  /* The library: search, styles, one list. `slot(query)` lets the screen put its own card above the list. */
+  function section(options) {
+    const slot = (options && options.slot) || (() => null);
+    let searchTimer = 0, ticket = 0, controller = null, observer = null;
+    const page = { local: 0, localDone: false, online: 0, onlineDone: false, loading: false };
+
+    const shell = h('section', { class: 'mx' });
+    const search = h('input', {
+      class: 'mx-input', type: 'search', placeholder: 'Search music', value: view.query,
+      'aria-label': 'Search music', autocomplete: 'off', enterkeyhint: 'search'
+    });
+    const clear = h('button', { class: 'mx-clear', type: 'button', 'aria-label': 'Clear search', hidden: !view.query }, icon('close', 14));
+    const field = h('div', { class: 'mx-search' }, icon('search', 18, 'mx-search-ic'), search, clear);
+    const moods = h('div', { class: 'mx-moods', role: 'group', 'aria-label': 'Music style' });
+    const extra = h('div', { class: 'mx-slot' });
+    status = h('p', { class: 'mx-status', role: 'status', 'aria-live': 'polite' });
+    list = h('div', { class: 'mx-list' });
+    const mine_ = list;
+    const sentinel = h('div', { class: 'mx-sentinel', 'aria-hidden': 'true' });
+    const more = h('button', { class: 'mx-more-btn', type: 'button', hidden: true }, 'Load more');
+    const foot = h('p', { class: 'mx-foot' }, 'Every track is free to use in videos, including ones you sell. Where a creator asks for credit, ⋯ has the line to copy.');
+    player = makePlayer();
+    shell.append(field, moods, extra, status, list, sentinel, more, foot, player);
+
+    function renderMoods() {
+      moods.textContent = '';
+      STYLES.forEach((m) => {
+        const on = view.mood === m.value;
+        const b = h('button', { class: 'mx-mood' + (on ? ' on' : ''), type: 'button', 'aria-pressed': String(on), 'data-mood': m.value || 'all', style: '--hue:' + m.hue }, m.label);
+        b.addEventListener('click', () => {
+          view.mood = m.value;
+          moods.querySelectorAll('.mx-mood').forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', String(x === b)); });
+          load();
+        });
+        moods.append(b);
+      });
+    }
+
+    const tracksIn = () => mine_.querySelectorAll('.mx-row[data-track-id]').length;
+    function append(items) {
+      items.forEach((track) => { if (!Array.from(mine_.children).some((n) => n.dataset.trackId === track.id)) mine_.append(row(track)); });
+      tick();
+    }
+    function paging() {
+      const open = !page.localDone || !page.onlineDone;
+      sentinel.hidden = !open;
+      more.hidden = !open || !!root.IntersectionObserver;
+    }
+    function skeleton(n) {
+      mine_.textContent = '';
+      for (let i = 0; i < n; i++) mine_.append(h('div', { class: 'mx-row mx-skel', 'aria-hidden': 'true' }, h('i', { class: 'mx-skel-art' }), h('div', { class: 'mx-skel-copy' }, h('i'), h('i'))));
+    }
+
+    async function localPage(mine) {
+      const style = styleOf(view.mood);
+      const items = await L.searchTracks(view.query, style.local || '', page.local);
+      if (mine !== ticket) return;
+      page.local += PAGE; page.localDone = items.length < PAGE;
+      mine_.querySelectorAll('.mx-skel').forEach((n) => n.remove());
+      append(items);
+    }
+    async function onlinePage(mine) {
+      const style = styleOf(view.mood);
+      const items = await L.searchOnline(view.query, style.online || '', page.online, { signal: controller.signal });
+      if (mine !== ticket) return;
+      page.online += PAGE; page.onlineDone = items.length < PAGE;
+      mine_.querySelectorAll('.mx-skel').forEach((n) => n.remove());
+      append(items);
+    }
+
+    function failed(error) {
+      mine_.textContent = '';
+      const retry = h('button', { class: 'mx-retry', type: 'button' }, 'Try again');
+      retry.addEventListener('click', load);
+      const why = error && error.name !== 'TypeError' ? friendly(error.message) : '';
+      mine_.append(empty('Music could not load', why || 'Check your connection and try again.', retry));
+    }
+    function nothing() {
+      mine_.querySelectorAll('.mx-skel').forEach((n) => n.remove());
+      if (!tracksIn() && !mine_.querySelector('.mx-empty')) mine_.append(empty('No tracks found', 'Try another word, or pick a different style.'));
+    }
+
+    /* A new search or style: built-in tracks first, then the online catalogue when there is something to ask it. */
+    async function load() {
+      if (controller) controller.abort();
+      controller = new AbortController();
+      const mine = ++ticket, style = styleOf(view.mood);
+      const useLocal = style.local != null;
+      const useOnline = !!view.query || !!style.online;
+      Object.assign(page, { local: 0, localDone: !useLocal, online: 0, onlineDone: !useOnline, loading: true });
+      clear.hidden = !view.query;
+      extra.textContent = '';
+      const card = slot(view.query); if (card) extra.append(card);
+      say(''); skeleton(4); more.hidden = true; sentinel.hidden = true;
+      let localError = null;
+      if (useLocal) { try { await localPage(mine); } catch (error) { localError = error; page.localDone = true; } }
+      if (mine !== ticket) return;
+      if (useOnline) {
+        if (tracksIn()) say('Finding more…');
+        try { await onlinePage(mine); if (mine === ticket) say(''); }
+        catch (error) {
+          if (mine !== ticket || (error && error.name === 'AbortError')) return;
+          page.onlineDone = true; say('');
+          if (!tracksIn()) {
+            // the built-in tracks answered and had nothing: say that, and still offer the online search again
+            if (useLocal && !localError) {
+              const retry = h('button', { class: 'mx-retry', type: 'button' }, 'Search again');
+              retry.addEventListener('click', load);
+              mine_.textContent = '';
+              mine_.append(empty('No free track by that name', 'Online music could not be reached. Check your connection.', retry));
+            } else failed(error);
+            page.loading = false; return;
+          }
+        }
+      }
+      if (mine !== ticket) return;
+      if (localError && !tracksIn()) failed(localError); else nothing();
+      page.loading = false; paging();
+    }
+
+    async function nextPage() {
+      if (page.loading || (page.localDone && page.onlineDone)) return;
+      const mine = ticket; page.loading = true;
+      try { if (!page.localDone) await localPage(mine); else await onlinePage(mine); }
+      catch (_) { if (mine === ticket) { page.onlineDone = true; page.localDone = true; } }
+      if (mine === ticket) { page.loading = false; paging(); }
+    }
+    if (root.IntersectionObserver) {
+      observer = new root.IntersectionObserver((entries) => {
+        if (!shell.isConnected) { observer.disconnect(); return; }
+        if (entries.some((e) => e.isIntersecting) && !sentinel.hidden) nextPage();
+      }, { rootMargin: '240px' });
+      observer.observe(sentinel);
+    }
+    more.addEventListener('click', nextPage);
+
+    /* a typed search looks through everything, not just the style that was open */
+    function applySearch() {
+      const next = search.value.trim();
+      if (next && !view.query) { view.mood = ''; renderMoods(); }
+      view.query = next; load();
+    }
+    search.addEventListener('input', () => {
+      clear.hidden = !search.value;
+      clearTimeout(searchTimer); searchTimer = setTimeout(applySearch, 320);
+    });
+    search.addEventListener('keydown', (event) => { if (event.key === 'Enter') { clearTimeout(searchTimer); applySearch(); search.blur(); } });
+    clear.addEventListener('click', () => { search.value = ''; applySearch(); search.focus(); });
+
+    onMine = null;
+    renderMoods(); load(); tick();
     return shell;
   }
 
-  const base = U.PANELS.audio.build;
-  U.PANELS.audio.build = function (body) {
-    const result = base.apply(this, arguments);
-    body.prepend(section());
-    return result;
-  };
-  root.EdMusicLibrary = { stopPreview, play, get current() { return current; } };
+  /* Saved and recently used tracks, for the My audio tab. */
+  function mine() {
+    const shell = h('section', { class: 'mx mx-mine' });
+    status = h('p', { class: 'mx-status', role: 'status', 'aria-live': 'polite' });
+    const boxes = [['Saved music', 'saved', 'Tap the heart on a track to keep it here.'], ['Recently used', 'recent', 'Music you play or add shows up here.']]
+      .map(([title, key, hint]) => ({ key, hint, list: h('div', { class: 'mx-list', 'data-mine': key }), head: h('div', { class: 'au-sect' }, title) }));
+    const fill = () => boxes.forEach((box) => {
+      const tracks = library[box.key].map(restoreTrack).filter(Boolean).slice(0, box.key === 'recent' ? 12 : 150);
+      box.list.textContent = '';
+      if (tracks.length) tracks.forEach((t) => box.list.append(row(t)));
+      else box.list.append(h('p', { class: 'au-hint' }, box.hint));
+    });
+    fill();
+    player = makePlayer();
+    boxes.forEach((box) => shell.append(box.head, box.list));
+    shell.append(status, player);
+    onMine = () => { fill(); tick(); };
+    tick();
+    return shell;
+  }
+
+  root.EdMusicLibrary = { section, mine, stopPreview, play, styles: STYLES, view, get current() { return current; } };
   root.EdCcMixterMusic = root.EdMusicLibrary;   // older name kept for any caller that still uses it
   root.addEventListener('pagehide', stopPreview);
 })(window);

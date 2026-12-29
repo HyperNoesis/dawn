@@ -197,10 +197,6 @@
 
   /* ---------- ways in ---------- */
   const open = (text) => { if (text != null) st.text = text; st.msg = ''; U.openTool('speech'); };
-  if (PANELS.audio && !PANELS.audio._s47) {
-    const b = PANELS.audio.build; PANELS.audio._s47 = true;
-    PANELS.audio.build = function (body) { b.apply(this, arguments); body.append(h('button', { class: 'btn big', 'data-act': 'open-tts', onclick: () => open() }, 'Text to speech'), h('p', { class: 'mut small' }, 'Type words and a voice reads them. Works without a connection after the first download.')); };
-  }
   if (PANELS.captions && !PANELS.captions._s47) {
     const b = PANELS.captions.build; PANELS.captions._s47 = true;
     PANELS.captions.build = function (body) { b.apply(this, arguments); if (capList().length) body.append(sect('Read aloud'), h('button', { class: 'chip', 'data-act': 'captions-to-speech', onclick: () => open() }, 'Speak the captions')); };

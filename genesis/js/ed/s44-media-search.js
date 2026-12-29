@@ -119,11 +119,9 @@
       return h('div', { class: 'sfxrow', 'data-song': s.title }, art(s.title, s.artist, s.cover), h('div', { class: 'nm' }, h('b', null, s.title), h('span', { class: 'mut small' }, s.artist)), play,
         h('button', { class: 'btn', 'data-act': 'add-song', onclick: async () => { try { await U.importBlobs([{ blob: await blob(), name: clean(s.title) + '.mp3' }], { at: U.S.eng.t, audio: true }); } catch (e) { U.toast(e.message); } } }, 'Add'));
     });
-    return h('div', { 'data-box': 'songs' }, h('div', { class: 'sect' }, 'Your songs'), h('button', { class: 'chip', onclick: () => input.click() }, 'Add songs from your phone'), input,
-      h('p', { class: 'mut small' }, 'Only post songs you have the right to use.'), rows);
+    return h('div', { 'data-box': 'songs' }, h('div', { class: 'au-sect' }, 'Your songs'),
+      h('button', { class: 'au-add', type: 'button', onclick: () => input.click() }, '+ Add songs from your phone'), input,
+      rows.length ? rows : h('p', { class: 'au-hint' }, 'Songs you add stay on this phone, ready for every video. Only post songs you have the right to use.'));
   }
-  if (U.PANELS.audio) {
-    const base = U.PANELS.audio.build;
-    U.PANELS.audio.build = function (body) { const r = base.apply(this, arguments); body.prepend(songSection(() => U.renderSheet())); return r; };
-  }
+  root.EdCovers.songs = songSection;
 })(window);

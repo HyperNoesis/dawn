@@ -11,7 +11,7 @@ with sync_playwright() as p:
     pg.goto("http://localhost:8765/editor-pro.html"); pg.wait_for_selector(".pcard.new"); pg.click(".pcard.new"); pg.click(".mcard .btn.key:has-text('Create')"); pg.wait_for_selector("#studio:not([hidden])"); pg.click(".seg button:has-text('This device')")
     with pg.expect_file_chooser() as fc: pg.click("button:has-text('Choose photos')")
     fc.value.set_files(["/tmp/media/sil.webm"]); pg.wait_for_selector(".clip.t-video",timeout=20000); pg.wait_for_timeout(1500)
-    pg.click(".clip.t-video"); pg.evaluate("()=>EdUI.openTool('audio')"); pg.wait_for_selector("text=Voice changer",timeout=8000)
+    pg.click(".clip.t-video"); pg.evaluate("()=>EdUI.openTool('audio')"); pg.click("[data-audio-tab='voice']"); pg.wait_for_selector("text=Voice changer",timeout=8000)
     labels=pg.eval_on_selector_all(".chip","e=>e.map(x=>x.textContent)"); has=all(n in labels for n in ["Telephone","Robot","Echo","Cave","Megaphone"]); print("PASS" if has else "FAIL","voice presets listed")
     def export(v):
         pg.evaluate("(v)=>{EdUI.edit(()=>{const c=EdUI.M.mainTrack(EdUI.S.p).clips[0];if(v)c.voice=v;else delete c.voice})}", v)

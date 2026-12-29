@@ -127,20 +127,9 @@
       S.rec = mr; mr.start(); S.eng.play(); U.updPlay(); U.renderSheet();
     } catch (e) { toast('Allow microphone access to record a voiceover'); }
   }
-  PANELS.audio = {
-    title: 'Audio',
-    build(body) {
-      body.append(
-        sect('Add audio to your edit'),
-        h('button', { class: 'btn key big', type: 'button', onclick: () =>
-          pick('audio/*', true, (files) => U.importBlobs(files.map((file) => ({ blob: file, name: file.name })), { audio: true }))
-        }, I('music', 20), 'Import audio file'),
-        h('button', { class: 'btn big' + (S.rec ? ' rec' : ''), type: 'button', onclick: toggleRec },
-          I('mic', 20), S.rec ? 'Stop voiceover' : 'Record voiceover'),
-        h('p', { class: 'mut small' }, 'Imported files and recorded voiceovers are added to the timeline. Use audio you own or have permission to synchronize with your video.')
-      );
-    }
-  };
+  /* the screen itself is built in s74-sound.js */
+  PANELS.audio = { title: 'Audio', build() {} };
+  U.audioTools = { record: toggleRec, recChips, pick: () => pick('audio/*', true, (files) => U.importBlobs(files.map((file) => ({ blob: file, name: file.name })), { audio: true })) };
 
   /* ---------- text ---------- */
   function useFont(T, id, name) { edit(() => { S.p.assets[id] = { id, kind: 'font', name, dur: 0 }; T.font = root.EdText.userCss(id); }); U.renderSheet(); }
@@ -729,6 +718,7 @@
       if (missing.length) pre.append(line('warn', 'Missing media: ' + missing.join(', ') + '. It will be left out.'));
       if (clips.some((c) => M.cutoutOn ? M.cutoutOn(c) : c.cutout && c.cutout.on)) pre.append(line('ai', 'Cutout is rendered again at export quality, so it takes longer.'));
       if (loud) pre.append(line(loud[0], loud[1]));
+      if (S.p.postSong) pre.append(line('warn', '“' + S.p.postSong.name + '” is not in this file. Add it in TikTok or Instagram when you post.'));
       if (root.Ed42UI) pre.append(line('warn', 'Look for clipping, black frames, missing media, soft pictures and cut-off text.', h('button', { class: 'chip', 'data-act': 'export-quality', onclick: () => { m.close(); root.Ed42UI.openQuality({ back: U.openExport }); } }, 'Quality check')));
       pre.append(line('ok', S.p.outro && S.p.outro.on ? 'Genesis ending plays after your video. Switch it off above if you do not want it.' : S.p.watermark && S.p.watermark.enabled ? 'Only your own watermark. No Genesis watermark or end card.' : 'No watermark and no end card are added.'));
     };
@@ -788,6 +778,7 @@
     }
     btns.push(h('button', { class: 'btn', onclick: () => sendFrameToStudio() }, 'Use a frame in Studio'));
     if (navigator.canShare && navigator.canShare({ files: [new File([blob], name, { type: blob.type })] })) btns.push(h('button', { class: 'btn', onclick: () => navigator.share({ files: [new File([blob], name, { type: blob.type })], title: S.p.name }).catch(() => {}) }, I('share', 18), 'Share'));
+    if (root.EdSound) btns.push(h('button', { class: 'btn', 'data-act': 'add-hit', onclick: () => root.EdSound.openPostSteps(new File([blob], name, { type: blob.type })) }, I('music', 18), S.p.postSong ? 'Add your song' : 'Add a hit song'));
     if (root.EdTeamShare) btns.push(root.EdTeamShare.reviewButton(blob), root.EdTeamShare.teamButton());
     const credits = root.EdMusicLogic && root.EdMusicLogic.creditsForProject ? root.EdMusicLogic.creditsForProject(S.p) : '';
     const parts = [h('h3', null, 'Your video is ready'),
