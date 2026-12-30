@@ -90,6 +90,10 @@
     return 0.45 * Math.min(1, f.sharp / 0.2) + 0.25 * exposure + 0.15 * Math.min(1, f.contrast / 0.25) + 0.15 * move;
   }
 
+  /* Frames to look at in one video: one every 0.75 s, up to 40. With many videos they share a budget, so a
+     big batch still finishes quickly on a phone. */
+  const sampleCount = (duration, videos) => Math.max(4, Math.min(40, Math.max(8, Math.floor(280 / Math.max(1, videos))), Math.round(duration / 0.75)));
+
   /* The best non-overlapping stretches of one video, best first. samples: [{ t, score }] */
   function windows(samples, duration, length, max) {
     if (duration <= length + 0.05) return [{ in: 0, dur: duration, score: mean(samples) }];
@@ -208,7 +212,7 @@
     M.tidy(p);
   }
 
-  const api = { STYLES, RATIOS, LOOK_KEYS, defaults, readBrief, frame, score, windows, plan, lookOf, validate, build, restyle };
+  const api = { STYLES, RATIOS, LOOK_KEYS, defaults, readBrief, frame, score, sampleCount, windows, plan, lookOf, validate, build, restyle };
   root.EdDirectLogic = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

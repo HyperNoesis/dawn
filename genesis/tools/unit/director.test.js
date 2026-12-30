@@ -65,4 +65,10 @@ const ids = main().map((c) => c.id);
 D.restyle(M, p, { style: 'film', warm: 20, cuts: 0 });
 assert.deepStrictEqual(main().map((c) => c.id), ids);
 assert.ok(main().every((c) => c.adj.te === 20 && !c.tr));
+/* many videos share a frame budget, a few keep the full detail */
+assert.strictEqual(D.sampleCount(60, 1), 40);
+assert.strictEqual(D.sampleCount(60, 7), 40);
+assert.strictEqual(D.sampleCount(60, 20), 14);
+assert.strictEqual(D.sampleCount(60, 100), 8);
+assert.strictEqual(D.sampleCount(1, 20), 4);
 console.log('PASS director logic');

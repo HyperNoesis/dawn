@@ -75,6 +75,9 @@ on its own. Do not start a step until the one before it passes its "done when".
 - Add a cancel button and a progress ring (today it is a bare spinner).
 - Save each file's measurements with the project (today they are lost on reload). Files: `s75-director.js`.
 - Done when: 20 clips finish in under a minute, the tab survives, and cancel leaves the timeline untouched.
+- Status (30 Dec): ring, cancel, saved measurements and a shared frame budget for big batches are built. Cancel is
+  tested. 20 synthetic 720p clips took under a minute in headless Chromium at 4x CPU slowdown.
+  **Open: the run on a real phone. Step 2 waits for it.**
 
 ### Step 2. Better cuts and framing, still free
 - Keep a shot inside one scene: a big jump between sampled frames is a boundary (`windows()` must not cross it).
