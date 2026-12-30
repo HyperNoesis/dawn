@@ -55,6 +55,9 @@ their own terms. Genesis is not responsible for their availability,
 content, or policies. Links: **[PLACEHOLDER: links to Groq's ToS,
 Cloudflare's service terms, Supabase's ToS]**.
 
+Online music search is made with Openverse. Genesis is not endorsed or certified by Openverse, and Openverse
+does not check the licence of each track.
+
 ## No warranty
 
 Genesis is provided "as is." Free-tier features depend on third-party

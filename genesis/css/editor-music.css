@@ -128,7 +128,6 @@ body[data-tool="audio"] #studio .sheet .sh-body.au-body{padding:0 14px calc(18px
 .mx-retry,.mx-more-btn{margin-top:8px;height:38px;padding:0 20px;border-radius:999px;border:1px solid var(--line);background:var(--raised);color:var(--text);font-weight:650}
 .mx-more-btn{align-self:center}
 .mx-sentinel{height:1px}
-.mx-foot{margin:6px 2px 0;font-size:.6875rem;line-height:1.5;color:var(--mut)}
 
 .mx-player{position:sticky;bottom:0;z-index:5;display:flex;align-items:center;gap:12px;margin:4px -6px -6px;padding:10px 10px 10px 12px;border-radius:14px;border:1px solid rgba(214,173,112,.5);background:color-mix(in srgb,var(--panel) 88%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 8px 28px rgba(0,0,0,.45)}
 .mx-p-art{width:44px;height:44px;flex:none;border-radius:9px;display:grid;place-items:center;background:var(--raised) center/cover no-repeat;color:var(--mut);overflow:hidden}

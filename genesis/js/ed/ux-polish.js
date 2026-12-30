@@ -8,7 +8,7 @@
 
   function homeRow() {
     const top = document.querySelector('#home .htop'); if (!top || top.querySelector('.hactions')) return;
-    const ids = ['btnNew', 'btnTpl', 'btnImport', 'btnContent', 'autoStyle']; const els = ids.map($).filter(Boolean); if (!els.length) return;
+    const ids = ['btnNew', 'btnTpl', 'btnImport', 'btnContent', 'btnDirect']; const els = ids.map($).filter(Boolean); if (!els.length) return;
     const row = document.createElement('div'); row.className = 'hactions'; row.setAttribute('role', 'toolbar'); row.setAttribute('aria-label', 'Start');
     els.forEach((e) => row.appendChild(e)); const help = $('btnHelp'); top.insertBefore(row, help ? help.nextSibling : null);
     const pick = $('autoPick'); if (pick && pick.parentNode === top) row.appendChild(pick);

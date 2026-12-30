@@ -7,7 +7,7 @@
   if (!U || !U.hooks) return;
   const $ = U.$, h = U.h, S = U.S, M = U.M, phone = root.matchMedia('(max-width:640px)');
   /* the order of the row, by label; anything not listed keeps its place after these */
-  const HOME = ['Edit', 'Audio', 'Text', 'Captions', 'Overlay', 'Effects', 'Filters', 'Adjust', 'Ratio', 'Stickers', 'Media'];
+  const HOME = ['Edit', 'Direct', 'Audio', 'Text', 'Captions', 'Overlay', 'Effects', 'Filters', 'Adjust', 'Ratio', 'Stickers', 'Media'];
   const CLIP = ['Back', 'Split', 'Volume', 'Animation', 'Effects', 'Delete', 'Edit', 'Style', 'Speed', 'Duplicate', 'Cutout', 'Filters', 'Adjust', 'Effects', 'Duplicate', 'Replace', 'Crop & mask', 'Reverse', 'Freeze', 'Rejuvini AI'];
   const MOVED = ['#topStrip button', '#stage .view-btn', '#stage .loop-pill', '.trans .tr button'];
 
@@ -162,9 +162,7 @@
     const body = $('#homeBody'); if (!body || !phone.matches || body.querySelector('.ph-quick') || !body.querySelector('.pcard.new')) return;
     const press = (id) => () => { const b = $('#' + id); if (b) b.click(); };
     const tile = (icon, name, fn, extra) => h(extra ? 'label' : 'button', Object.assign({ class: 'ph-q' }, extra ? {} : { type: 'button', onclick: fn }), h('i', null, U.I(icon, 22)), h('span', null, name), extra || null);
-    const src = $('#autoStyle'); let auto = null;
-    if (src) { const sel = src.cloneNode(true); sel.removeAttribute('id'); sel.className = ''; sel.onchange = () => { src.value = sel.value; sel.value = ''; src.dispatchEvent(new Event('change')); }; auto = tile('sparkles', 'Auto edit', null, sel); }
-    const row = h('div', { class: 'ph-quick' }, auto, tile('film', 'Templates', press('btnTpl')), tile('download', 'Import', press('btnImport')));
+    const row = h('div', { class: 'ph-quick' }, $('#btnDirect') ? tile('wand', 'Direct', press('btnDirect')) : null, tile('film', 'Templates', press('btnTpl')), tile('download', 'Import', press('btnImport')));
     const grid = body.querySelector('.pgrid'), title = h('h2', { class: 'ph-title' }, 'Projects');
     grid.querySelector('.pcard.new b').textContent = 'New video';
     body.prepend(row); row.after(title);

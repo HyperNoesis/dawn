@@ -140,7 +140,7 @@ with sync_playwright() as p:
     check("style chips are shown", page.locator(".mx-mood").count() >= 8)
     row = page.locator(ROW)
     check("credit guidance is available on the track",
-          "commercial video" in (row.text_content() or "").lower())
+          "credit added on export" in (row.text_content() or "").lower())
     check("only a verified downloadable track can be added",
           not row.locator(".mx-add").is_disabled() and row.locator(".mx-add").inner_text().strip() == "Add")
 
@@ -232,7 +232,8 @@ with sync_playwright() as p:
           not any(t in titles for t in ["Not For Video", "Not For Sale", "Unknown Host"]), titles[:300])
     check("only video-safe licences are asked for",
           any("api.openverse.org" in u and "license=by%2Ccc0%2Cpdm" in u and "category=music" in u for u in calls))
-    check("Openverse is named, without claiming its endorsement", "not endorsed" in page.locator(".mx-foot").inner_text())
+    check("an Openverse track says where it came from", "via Openverse" in page.locator(".mx-row[data-track-id='%s']" % OPEN_ID).text_content()
+          and "not endorsed" in open("docs/TERMS.md").read())
 
     # music added under a video is trimmed to it, and Undo gives the whole track back
     page.evaluate("""()=>{const M=EdModel,S=EdUI.S;

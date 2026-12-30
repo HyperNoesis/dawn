@@ -280,19 +280,11 @@
     const free = track.provider === 'Genesis' || (L.isOpen(track) && track.licenceCode !== 'by');
     const big = L.isBig(track);
     const open = L.isOpen(track);
-    const detail = open ? h('div', { class: 'mx-detail' },
-      h('p', null, (free ? 'Its source lists it as public domain: no credit needed.'
-        : 'Its source lists it as CC BY: free for commercial video with credit. The credit is added to the end of your export.') +
-        ' Found with Openverse. If money depends on the video, check the track page first.'),
-      h('div', { class: 'mx-detail-actions' }, free ? '' : copy,
-        h('a', { class: 'mx-link', href: track.page, target: '_blank', rel: 'noopener noreferrer' }, 'Track & licence ↗'))) : big ? h('div', { class: 'mx-detail' },
-      h('p', null, 'Free for any video, with credit. The credit is added to the end of your export. Paste it in your description too.'),
-      h('div', { class: 'mx-detail-actions' }, copy,
-        h('a', { class: 'mx-link', href: track.licenceUrl, target: '_blank', rel: 'noopener noreferrer' }, 'Licence ↗'))) : free ? h('div', { class: 'mx-detail' },
-      h('p', null, 'Public domain. Use it in any video, including ones you sell. No credit needed.')) : h('div', { class: 'mx-detail' },
-      h('p', null, 'Free for commercial video. Credit the creator when you publish. The credit stays saved with this track in your project.'),
-      h('div', { class: 'mx-detail-actions' }, copy,
-        h('a', { class: 'mx-link', href: track.page, target: '_blank', rel: 'noopener noreferrer' }, 'Track & licence ↗')));
+    const note = (text) => h('p', null, text);
+    const licence = (href) => h('a', { class: 'mx-link', href, target: '_blank', rel: 'noopener noreferrer' }, 'Licence ↗');
+    const detail = h('div', { class: 'mx-detail' },
+      note((free ? 'No credit needed' : 'Credit added on export') + (open ? ' · via Openverse' : '')),
+      free && !open ? '' : h('div', { class: 'mx-detail-actions' }, free ? '' : copy, licence(big ? track.licenceUrl : track.page)));
     const meta = [L.time(track.duration), free ? 'No credit' : track.genre].filter(Boolean).join(' · ');
     const row_ = h('article', { class: 'mx-row', 'data-track-id': track.id },
       art,
@@ -331,9 +323,8 @@
     const mine_ = list;
     const sentinel = h('div', { class: 'mx-sentinel', 'aria-hidden': 'true' });
     const more = h('button', { class: 'mx-more-btn', type: 'button', hidden: true }, 'Load more');
-    const foot = h('p', { class: 'mx-foot' }, 'Every track here is listed as free to use in videos, including ones you sell. Where a creator asks for credit, ⋯ has the line to copy. Some online results are made with Openverse; Genesis is not endorsed or certified by Openverse.');
     player = makePlayer();
-    shell.append(field, moods, extra, status, list, sentinel, more, foot, player);
+    shell.append(field, moods, extra, status, list, sentinel, more, player);
 
     function renderMoods() {
       moods.textContent = '';
