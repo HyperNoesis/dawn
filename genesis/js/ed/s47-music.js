@@ -14,11 +14,12 @@
   const STORE_KEY = 'genesis.ccmixter.music-library.v1';   // key kept so existing saved tracks survive the redesign
   const library = readLibrary();
 
-  /* One set of styles. `local` is a mood of the built-in tracks, `online` a tag of the online catalogue,
-     `hue` colours the artwork. A style with both shows the built-in tracks first. */
+  /* One set of styles. `local` is a mood of the built-in tracks, `online` a tag of the ccMixter catalogue,
+     `hue` colours the artwork. A style with a built-in mood shows those tracks first. Every named style
+     also searches Openverse, using its name (or `find`). */
   const STYLES = [
     { value: '', label: 'For you', local: '', hue: 38 },
-    { value: 'afrobeats', label: 'Afrobeats', online: 'afrobeats', hue: 18 },
+    { value: 'afrobeats', label: 'Afrobeats', online: 'afrobeats', find: 'afrobeat', hue: 18 },
     { value: 'hip_hop', label: 'Hip-hop', online: 'hip_hop', hue: 268 },
     { value: 'upbeat', label: 'Upbeat', local: 'upbeat', hue: 8 },
     { value: 'chill', label: 'Chill', local: 'chill', online: 'chill', hue: 196 },
@@ -37,6 +38,7 @@
     { value: 'free', label: 'No credit', local: 'free', hue: 160 }
   ];
   const styleOf = (value) => STYLES.find((m) => m.value === value) || STYLES[0];
+  const findWords = (style) => style.find || (style.value && style.value !== 'free' ? style.label.toLowerCase().replace(/-/g, style.value === 'lofi' ? '' : ' ') : '');
   function hueOf(track) {
     const word = String(track.genre || track.mood || (track.tags || [])[0] || '').toLowerCase().replace(/[^a-z]/g, '');
     const hit = STYLES.find((m) => m.value && word.indexOf(m.value.replace('_', '')) >= 0);
@@ -74,7 +76,7 @@
     catch (_) { U.toast('Your saved music could not be stored on this device.'); }
   }
   function compact(track) {
-    if (track.provider === 'Genesis' || L.isBig(track)) return Object.assign({}, track);
+    if (track.provider === 'Genesis' || L.isBig(track) || L.isOpen(track)) return Object.assign({}, track);
     return {
       providerId: String(track.providerId), title: track.title, artist: track.artist,
       artistHandle: track.artistHandle || '', cover: track.cover || '',
@@ -89,6 +91,7 @@
     if (!item || !item.providerId) return null;
     if (item.provider === 'Genesis') return L.safeLocalUrl(item.downloadUrl) ? item : null;
     if (item.provider === 'Incompetech') return L.safeBigUrl(item.downloadUrl) ? item : null;
+    if (item.provider === 'Openverse') return L.safeOpenUrl(item.downloadUrl) ? item : null;
     return Object.assign({ provider: 'ccMixter', id: 'ccmixter:' + item.providerId,
       previewUrl: item.downloadUrl, downloadable: !!item.downloadUrl, videoExportEligible: true }, item);
   }
@@ -121,7 +124,7 @@
     return ok ? Promise.resolve() : Promise.reject(new Error('Clipboard access is unavailable.'));
   }
   function creditText(track) {
-    const v = track.licenceVersion === 2.5 ? '2.5' : (track.licenceVersion === 4 ? '4.0' : '3.0');
+    const v = (Number(track.licenceVersion) || 3).toFixed(1);
     return [
       'Music: ' + track.title + ' by ' + (track.creditArtist || track.artist),
       'Source: ' + track.page,
@@ -241,6 +244,8 @@
       style: '--hue:' + hueOf(track), disabled: !track.previewUrl, onclick: () => play(track)
     }, cover ? h('img', { src: cover, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' }) : h('span', { class: 'mx-art-fallback' }, icon('note', 22)),
       h('span', { class: 'mx-art-ov' }, icon('play', 18, 'mx-i-play'), icon('pause', 18, 'mx-i-pause')));
+    const img = art.querySelector('img');
+    if (img) img.addEventListener('error', () => img.replaceWith(h('span', { class: 'mx-art-fallback' }, icon('note', 22))));
     const save = h('button', { class: 'mx-save' + (isSaved(track.providerId) ? ' on' : ''), type: 'button', 'aria-label': 'Save track', 'aria-pressed': String(isSaved(track.providerId)) }, icon('heart', 18));
     save.addEventListener('click', () => {
       const yes = toggleSaved(track);
@@ -255,9 +260,10 @@
       say('Adding to your project…');
       try {
         stopPreview();
-        await L.addToTimeline(track);
+        const added = await L.addToTimeline(track);
         remember(track);
-        say('Added to your timeline.');
+        const done = added && added.fitted ? 'Added and trimmed to your video, with a soft fade. Undo gives you the full track.' : 'Added to your timeline.';
+        say(done); if (added && added.fitted) U.toast(done);
         add.classList.remove('busy'); add.classList.add('done'); add.lastChild.textContent = 'Added';
         setTimeout(() => { add.classList.remove('done'); add.lastChild.textContent = 'Add'; add.disabled = !rights.allowed; }, 2200);
       } catch (error) {
@@ -271,9 +277,15 @@
     copy.addEventListener('click', () => copyText(creditText(track)).then(
       () => say('Credit line copied. Paste it in your video description.'),
       (error) => say(friendly(error && error.message) || 'Could not copy the credit.')));
-    const free = track.provider === 'Genesis';
+    const free = track.provider === 'Genesis' || (L.isOpen(track) && track.licenceCode !== 'by');
     const big = L.isBig(track);
-    const detail = big ? h('div', { class: 'mx-detail' },
+    const open = L.isOpen(track);
+    const detail = open ? h('div', { class: 'mx-detail' },
+      h('p', null, (free ? 'Its source lists it as public domain: no credit needed.'
+        : 'Its source lists it as CC BY: free for commercial video with credit. The credit is added to the end of your export.') +
+        ' Found with Openverse. If money depends on the video, check the track page first.'),
+      h('div', { class: 'mx-detail-actions' }, free ? '' : copy,
+        h('a', { class: 'mx-link', href: track.page, target: '_blank', rel: 'noopener noreferrer' }, 'Track & licence ↗'))) : big ? h('div', { class: 'mx-detail' },
       h('p', null, 'Free for any video, with credit. The credit is added to the end of your export. Paste it in your description too.'),
       h('div', { class: 'mx-detail-actions' }, copy,
         h('a', { class: 'mx-link', href: track.licenceUrl, target: '_blank', rel: 'noopener noreferrer' }, 'Licence ↗'))) : free ? h('div', { class: 'mx-detail' },
@@ -303,7 +315,7 @@
   function section(options) {
     const slot = (options && options.slot) || (() => null);
     let searchTimer = 0, ticket = 0, controller = null, observer = null;
-    const page = { local: 0, localDone: false, online: 0, onlineDone: false, loading: false };
+    const page = { local: 0, localDone: false, online: 0, onlineDone: false, open: 0, openDone: false, loading: false };
 
     const shell = h('section', { class: 'mx' });
     const search = h('input', {
@@ -319,7 +331,7 @@
     const mine_ = list;
     const sentinel = h('div', { class: 'mx-sentinel', 'aria-hidden': 'true' });
     const more = h('button', { class: 'mx-more-btn', type: 'button', hidden: true }, 'Load more');
-    const foot = h('p', { class: 'mx-foot' }, 'Every track is free to use in videos, including ones you sell. Where a creator asks for credit, ⋯ has the line to copy.');
+    const foot = h('p', { class: 'mx-foot' }, 'Every track here is listed as free to use in videos, including ones you sell. Where a creator asks for credit, ⋯ has the line to copy. Some online results are made with Openverse; Genesis is not endorsed or certified by Openverse.');
     player = makePlayer();
     shell.append(field, moods, extra, status, list, sentinel, more, foot, player);
 
@@ -343,7 +355,7 @@
       tick();
     }
     function paging() {
-      const open = !page.localDone || !page.onlineDone;
+      const open = !page.localDone || !page.onlineDone || !page.openDone;
       sentinel.hidden = !open;
       more.hidden = !open || !!root.IntersectionObserver;
     }
@@ -365,8 +377,31 @@
       const items = await L.searchOnline(view.query, style.online || '', page.online, { signal: controller.signal });
       if (mine !== ticket) return;
       page.online += PAGE; page.onlineDone = items.length < PAGE;
-      mine_.querySelectorAll('.mx-skel').forEach((n) => n.remove());
+      if (items.length) mine_.querySelectorAll('.mx-skel, .mx-empty').forEach((n) => n.remove());
       append(items);
+    }
+    async function openPage(mine) {
+      const result = await L.searchOpen(view.query, findWords(styleOf(view.mood)), page.open, { signal: controller.signal });
+      if (mine !== ticket) return;
+      page.open += PAGE; page.openDone = result.done;
+      if (result.items.length) mine_.querySelectorAll('.mx-skel, .mx-empty').forEach((n) => n.remove());
+      append(result.items);
+    }
+    /* Both catalogues at once, each added as it answers, so a slow one never holds back the other.
+       Resolves with an error only when every catalogue that was asked failed. */
+    async function morePages(mine) {
+      let asked = 0;
+      const errors = [];
+      const run = (get, doneKey) => {
+        if (page[doneKey]) return null;
+        asked++;
+        return get(mine).catch((error) => {
+          if (mine !== ticket) return;
+          page[doneKey] = true; errors.push(error);
+        });
+      };
+      await Promise.all([run(openPage, 'openDone'), run(onlinePage, 'onlineDone')]);
+      return asked && errors.length === asked ? errors[0] : null;
     }
 
     function failed(error) {
@@ -388,7 +423,8 @@
       const mine = ++ticket, style = styleOf(view.mood);
       const useLocal = style.local != null;
       const useOnline = !!view.query || !!style.online;
-      Object.assign(page, { local: 0, localDone: !useLocal, online: 0, onlineDone: !useOnline, loading: true });
+      const useOpen = !!view.query || !!findWords(style);
+      Object.assign(page, { local: 0, localDone: !useLocal, online: 0, onlineDone: !useOnline, open: 0, openDone: !useOpen, loading: true });
       clear.hidden = !view.query;
       extra.textContent = '';
       const card = slot(view.query); if (card) extra.append(card);
@@ -396,34 +432,31 @@
       let localError = null;
       if (useLocal) { try { await localPage(mine); } catch (error) { localError = error; page.localDone = true; } }
       if (mine !== ticket) return;
-      if (useOnline) {
+      if (useOnline || useOpen) {
         if (tracksIn()) say('Finding more…');
-        try { await onlinePage(mine); if (mine === ticket) say(''); }
-        catch (error) {
-          if (mine !== ticket || (error && error.name === 'AbortError')) return;
-          page.onlineDone = true; say('');
-          if (!tracksIn()) {
-            // the built-in tracks answered and had nothing: say that, and still offer the online search again
-            if (useLocal && !localError) {
-              const retry = h('button', { class: 'mx-retry', type: 'button' }, 'Search again');
-              retry.addEventListener('click', load);
-              mine_.textContent = '';
-              mine_.append(empty('No free track by that name', 'Online music could not be reached. Check your connection.', retry));
-            } else failed(error);
-            page.loading = false; return;
-          }
+        const error = await morePages(mine);
+        if (mine !== ticket) return;
+        say('');
+        if (error && !tracksIn()) {
+          // the built-in tracks answered and had nothing: say that, and still offer the online search again
+          if (useLocal && !localError) {
+            const retry = h('button', { class: 'mx-retry', type: 'button' }, 'Search again');
+            retry.addEventListener('click', load);
+            mine_.textContent = '';
+            mine_.append(empty('No free track by that name', 'Online music could not be reached. Check your connection.', retry));
+          } else failed(error);
+          page.loading = false; return;
         }
       }
-      if (mine !== ticket) return;
       if (localError && !tracksIn()) failed(localError); else nothing();
       page.loading = false; paging();
     }
 
     async function nextPage() {
-      if (page.loading || (page.localDone && page.onlineDone)) return;
+      if (page.loading || (page.localDone && page.onlineDone && page.openDone)) return;
       const mine = ticket; page.loading = true;
-      try { if (!page.localDone) await localPage(mine); else await onlinePage(mine); }
-      catch (_) { if (mine === ticket) { page.onlineDone = true; page.localDone = true; } }
+      try { if (!page.localDone) await localPage(mine); else await morePages(mine); }
+      catch (_) { if (mine === ticket) page.localDone = page.onlineDone = page.openDone = true; }
       if (mine === ticket) { page.loading = false; paging(); }
     }
     if (root.IntersectionObserver) {

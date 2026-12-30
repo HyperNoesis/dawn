@@ -1,7 +1,9 @@
-/* Music library logic for Genesis Editor. Two sources:
+/* Music library logic for Genesis Editor. Three sources:
    1. The library: CC0 / public-domain tracks shipped with the app (no credit needed), plus the Kevin MacLeod
       catalogue (CC BY 4.0, credit needed), whose audio is downloaded when a track is used.
    2. Online: the ccMixter Attribution catalogue described below. Credit needed.
+   3. Online: Openverse, a search over openly licensed catalogues. Only CC BY, CC0 and public-domain
+      marks are asked for and accepted, because music under a video is an adaptation and the video may be sold.
    Search is constrained to the ccMixter Query API's Attribution (lic=by) catalogue.
    A selected track is re-checked, downloaded into Genesis project storage, and then
    edited/exported as an ordinary local audio asset. No remote music stream is used
@@ -273,6 +275,111 @@
     };
   }
 
+  /* ---- Openverse ---- */
+  const OPEN_API = 'https://api.openverse.org/v1/audio/';
+  const OPEN_PAGE = 20;            // the largest page an anonymous caller may ask for
+  const OPEN_LAST_PAGE = 12;       // and the deepest it may go
+  const OPEN_LICENCES = ['by', 'cc0', 'pdm'];
+  const OPEN_HOSTS = /(^|\.)jamendo\.com$|^upload\.wikimedia\.org$|^cdn\.freesound\.org$/;
+  const isOpen = (track) => !!track && track.provider === 'Openverse';
+  function httpsUrl(value) {
+    if (typeof value !== 'string' || !value.trim()) return '';
+    try {
+      const u = new URL(value.trim().replace(/^http:\/\//i, 'https://'));
+      return u.protocol === 'https:' && !u.username && !u.password ? u.href : '';
+    } catch (_) { return ''; }
+  }
+  const safeOpenUrl = (value) => {
+    const url = httpsUrl(value);
+    return url && OPEN_HOSTS.test(new URL(url).hostname) ? url : '';
+  };
+
+  function fromOpenverse(row) {
+    if (!row || typeof row !== 'object' || row.mature) return null;
+    const code = String(row.license || '').toLowerCase();
+    const url = safeOpenUrl(row.url);
+    const title = clean(row.title, 140);
+    const id = clean(row.id, 64).replace(/[^a-z0-9-]/gi, '');
+    if (!OPEN_LICENCES.includes(code) || !url || !title || !id || /^midi?$/i.test(row.filetype || '')) return null;
+    const length = Number(row.duration) > 0 ? Math.round(Number(row.duration) / 1000) : 0;
+    if (length && length < 15) return null;   // stings and jingles, not music to put under a video
+    const version = code === 'by' ? (Number(row.license_version) || 4) : 1;
+    const page = httpsUrl(row.foreign_landing_url);
+    let licenceUrl = httpsUrl(row.license_url);
+    if (!licenceUrl || new URL(licenceUrl).hostname !== 'creativecommons.org') {
+      licenceUrl = code === 'by' ? 'https://creativecommons.org/licenses/by/' + version.toFixed(1) + '/'
+        : (code === 'cc0' ? CC0 : 'https://creativecommons.org/publicdomain/mark/1.0/');
+    }
+    const genre = clean((Array.isArray(row.genres) && row.genres[0]) || '', 48);
+    return {
+      provider: 'Openverse', id: 'open:' + id, providerId: id, title, artist: clean(row.creator, 100) || 'Unknown artist',
+      artistHandle: '', cover: httpsUrl(row.thumbnail), duration: length,
+      genre: genre ? genre.charAt(0).toUpperCase() + genre.slice(1) : '', tags: [], bpm: 0, description: '',
+      page: page || licenceUrl, downloadUrl: url, previewUrl: url, licenceCode: code,
+      licence: code === 'by' ? 'CC BY' : (code === 'cc0' ? 'CC0' : 'Public domain'), licenceUrl, licenceVersion: version,
+      downloadable: true, videoExportEligible: true
+    };
+  }
+
+  const openCache = new Map();
+  /* One page of results: { items, done }. `done` comes from the catalogue, because rows that fail the checks
+     above make a short page look like the last one. */
+  async function searchOpen(query, style, offset, options) {
+    const terms = clean([query, style].filter(Boolean).join(' '), 100);
+    const page = Math.floor((offset || 0) / OPEN_PAGE) + 1;
+    if (!terms || page > OPEN_LAST_PAGE) return { items: [], done: true };
+    const u = new URL(OPEN_API);
+    u.searchParams.set('q', terms);
+    u.searchParams.set('license', OPEN_LICENCES.join(','));
+    u.searchParams.set('category', 'music');
+    u.searchParams.set('page_size', String(OPEN_PAGE));
+    u.searchParams.set('page', String(page));
+    if (openCache.has(u.href)) return openCache.get(u.href);
+    const response = await fetch(u.href, { headers: { Accept: 'application/json' }, mode: 'cors', credentials: 'omit',
+      signal: options && options.signal });
+    if (!response.ok) throw new Error(response.status === 429 || response.status === 401
+      ? 'Online music is busy right now. Try again in a few minutes.' : 'Online music could not be searched.');
+    const payload = await response.json();
+    const rows = payload && Array.isArray(payload.results) ? payload.results : [];
+    const result = { items: rows.map(fromOpenverse).filter(Boolean),
+      done: !rows.length || page >= OPEN_LAST_PAGE || page >= Number(payload.page_count || 0) };
+    if (openCache.size >= 40) openCache.delete(openCache.keys().next().value);
+    openCache.set(u.href, result);
+    return result;
+  }
+
+  async function downloadOpen(track, options) {
+    const url = safeOpenUrl(track.downloadUrl);
+    const controller = new AbortController();
+    const abortExternal = () => controller.abort();
+    if (options.signal) {
+      if (options.signal.aborted) controller.abort();
+      else options.signal.addEventListener('abort', abortExternal, { once: true });
+    }
+    const timeout = setTimeout(() => controller.abort(), 45000);
+    try {
+      const response = await fetch(url, { mode: 'cors', credentials: 'omit', cache: 'no-store',
+        referrerPolicy: 'no-referrer', signal: controller.signal });
+      if (!response.ok) throw new Error('refused');
+      const type = response.headers.get('content-type') || '';
+      if (/text\/html|application\/json/i.test(type)) throw new Error('not audio');
+      if (Number(response.headers.get('content-length') || 0) > MAX_AUDIO_BYTES) throw new Error('This track is too large to import on this device.');
+      const raw = await response.blob();
+      if (!raw || raw.size < 1000 || raw.size > MAX_AUDIO_BYTES) throw new Error('not audio');
+      const named = extensionOf(url);
+      const extension = extensionFromMime(type) || (Object.prototype.hasOwnProperty.call(MIME_BY_EXT, named) ? named : 'mp3');
+      const blob = /^audio\//i.test(raw.type || '') ? raw : new Blob([raw], { type: MIME_BY_EXT[extension] });
+      return { track, blob, name: clean(track.title, 100) + '.' + extension };
+    } catch (error) {
+      if (error && /too large/.test(error.message)) throw error;
+      if (options.signal && options.signal.aborted) throw new Error('Audio import was cancelled.');
+      throw new Error('This track could not be downloaded. Try another one, or open its page under ⋯ and import the file.');
+    } finally {
+      clearTimeout(timeout);
+      if (options.signal) options.signal.removeEventListener('abort', abortExternal);
+    }
+  }
+
   /* ---- built-in library: CC0 files served by the app itself ---- */
   const LOCAL_DIR = 'assets/library/music/';
   const CC0 = 'https://creativecommons.org/publicdomain/zero/1.0/';
@@ -420,6 +527,10 @@
       return safeLocalUrl(track.downloadUrl) ? { allowed: true, reason: 'Public domain (CC0): free for any video, no credit needed.' }
         : { allowed: false, reason: 'This track is not part of the library.' };
     }
+    if (isOpen(track)) {
+      if (!OPEN_LICENCES.includes(track.licenceCode) || !safeOpenUrl(track.downloadUrl)) return { allowed: false, reason: 'This track is not cleared for video.' };
+      return { allowed: true, reason: track.licenceCode === 'by' ? 'CC BY: free for any video with credit.' : 'Public domain: free for any video.' };
+    }
     const licence = licenceFacts(track, track.queryLicence === 'by');
     if (!licence.allowed) return { allowed: false, reason: 'This track is not verified as CC BY.' };
     if (!absoluteDownload(track.downloadUrl)) return { allowed: false, reason: 'No safe direct audio download is available for this track.' };
@@ -514,6 +625,7 @@
     if (!rights.allowed) throw new Error(rights.reason);
     if (isLocal(track)) return downloadLocal(track);
     if (isBig(track)) return downloadBig(track);
+    if (isOpen(track)) return downloadOpen(track, options);
     const fresh = await getTrack(track.providerId, options);
     const checked = exportEligibility(fresh);
     if (!checked.allowed) throw new Error(checked.reason);
@@ -577,6 +689,23 @@
     };
   }
 
+  /* Music added under a video ends with the video, with a soft fade. It is its own undo step,
+     so one Undo gives the whole track back. */
+  function fitToVideo(U, clipId) {
+    const M = U.M, S = U.S;
+    const found = M.findClip(S.p, clipId);
+    if (!found || !U.edit) return false;
+    let end = 0;
+    S.p.tracks.forEach((lane) => { if (lane.kind !== 'audio') lane.clips.forEach((c) => { end = Math.max(end, c.start + c.dur); }); });
+    const room = end - found.c.start;
+    if (room < 2 || found.c.dur <= room + 0.5) return false;   // no video to fit, or already short enough
+    U.edit(() => {
+      const c = M.findClip(S.p, clipId).c;
+      c.dur = room; c.fadeOut = Math.min(1.5, room / 4);
+    });
+    return true;
+  }
+
   async function addToTimeline(track, options) {
     const U = root.EdUI, M = U && U.M, S = U && U.S;
     if (!U || !M || !S || !S.p || !S.eng) throw new Error('Open a Genesis Editor project first.');
@@ -591,16 +720,19 @@
     const asset = clip && S.p.assets && S.p.assets[clip.assetId];
     if (!asset) throw new Error('The audio was imported, but its attribution metadata could not be attached.');
     // Only tracks that require a credit go under `ccmixter`: that field drives the credit card drawn on exported videos.
-    const local = isLocal(download.track);
-    const metadata = local ? { provider: 'Genesis', providerId: String(download.track.providerId), title: download.track.title,
-      artist: download.track.artist, licence: 'CC0', licenceUrl: CC0, addedAt: Date.now() }
-      : Object.assign(assetMeta(download.track), isBig(download.track) ? { provider: 'Incompetech', artist: BIG_ARTIST, attribution: download.track.title + ' by ' + BIG_ARTIST, licenceFilter: 'CC BY 4.0' } : {});
-    const field = local ? 'music' : 'ccmixter';
+    const got = download.track;
+    const needsCredit = !isLocal(got) && !(isOpen(got) && got.licenceCode !== 'by');
+    const metadata = needsCredit ? Object.assign(assetMeta(got), isBig(got) ? { provider: 'Incompetech', artist: BIG_ARTIST, attribution: got.title + ' by ' + BIG_ARTIST, licenceFilter: 'CC BY 4.0' }
+      : (isOpen(got) ? { provider: 'Openverse', licenceFilter: 'Openverse license=by,cc0,pdm' } : {}))
+      : { provider: isOpen(got) ? 'Openverse' : 'Genesis', providerId: String(got.providerId), title: got.title, artist: got.artist,
+        permalink: got.page || '', licence: isOpen(got) ? got.licence : 'CC0', licenceUrl: isOpen(got) ? got.licenceUrl : CC0, addedAt: Date.now() };
+    const field = needsCredit ? 'ccmixter' : 'music';
     asset[field] = metadata;
     const engineAsset = S.eng.assets && S.eng.assets[clip.assetId];
     if (engineAsset) engineAsset[field] = metadata;
+    const fitted = fitToVideo(U, clip.id);
     if (U.queueSave) U.queueSave();
-    return { assetId: clip.assetId, clipId: clip.id, metadata };
+    return { assetId: clip.assetId, clipId: clip.id, metadata, fitted };
   }
 
   function audibleClips(project) {
@@ -625,7 +757,7 @@
       if (!meta || seen.has(clip.assetId)) return;
       seen.add(clip.assetId);
       const version = Number(meta.licenceVersion) || 3;
-      const versionLabel = version === 2.5 ? '2.5' : (version === 4 ? '4.0' : '3.0');
+      const versionLabel = version.toFixed(1);
       const licenceUrl = meta.licenceUrl || (version === 2.5 ? CC_BY_25 : (version === 4 ? CC_BY_4 : CC_BY_3));
       lines.push('Music: ' + meta.title + ' by ' + meta.artist);
       lines.push('Source: ' + (meta.permalink || SITE));
@@ -641,7 +773,7 @@
     safeSiteUrl, safeProxyAudioUrl, safeImageUrl, safeLicenceUrl, licenceText, licenceFacts, nestedRows, fromCcMixter,
     exportEligibility, queryUrl, requestUrl, searchTracks, getTrack, downloadTrack, extensionFromMime,
     assetMeta, addToTimeline, audibleClips, creditsForProject, extensionOf, time, PROXY_BASE,
-    searchOnline, isBig, safeBigUrl, fromBig, sparePath, BIG_BASE, LOCAL_DIR, LOCAL_MOODS, CC0, fromCatalog, filterCatalog, loadCatalog, safeLocalUrl
+    searchOnline, searchOpen, fromOpenverse, safeOpenUrl, isOpen, OPEN_API, isBig, safeBigUrl, fromBig, sparePath, BIG_BASE, LOCAL_DIR, LOCAL_MOODS, CC0, fromCatalog, filterCatalog, loadCatalog, safeLocalUrl
   };
   root.EdMusicLogic = api;
   if (typeof module !== 'undefined') module.exports = api;

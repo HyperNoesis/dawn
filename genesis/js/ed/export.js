@@ -209,7 +209,7 @@
     ctx.font = '600 ' + font + 'px system-ui, sans-serif';
     let y = startY + titleSize * 0.65;
     blocks.forEach((block) => {
-      const title = block.title || 'Music by credited ccMixter artist';
+      const title = block.title || 'Music by the credited artist';
       ctx.fillStyle = '#f4f5f7';
       ctx.font = '600 ' + font + 'px system-ui, sans-serif';
       ctx.fillText(title, margin, y, maxW);
