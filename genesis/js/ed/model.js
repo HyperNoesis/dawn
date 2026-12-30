@@ -248,7 +248,38 @@
     for (const t of p.tracks) if (t.kind === kind && !overlaps(t, start, dur, ignore)) return t;
     const t = { id: uid('t'), kind, clips: [] }; p.tracks.push(t); return t;
   }
+  /* A clip framed on a point of interest keeps it in view. c.aim = { x, y: 0..1 of the source, src: source width/height,
+     ratio: the shape it was last framed for }. The offset lives in tf and x / y keyframes, so it is an ordinary clip;
+     a manual nudge is kept when the shape changes. */
+  function aimClip(p, c) {
+    const a = c.aim;
+    if (!a || a.ratio === p.ratio || c.fit !== 'fill' || !(a.src > 0)) return;
+    const shift = (ratio, k, s) => {
+      if (!ratio) return 0;
+      const r = ratioOf(ratio), R = a.src / (r.w / r.h), over = Math.max(1, k === 'x' ? R : 1 / R) * s;
+      return over > 1 ? clamp((0.5 - a[k]) * over, -(over - 1) / 2, (over - 1) / 2) : 0;
+    };
+    const now = ratioOf(p.ratio), R = a.src / (now.w / now.h);
+    ['x', 'y'].forEach((k) => {
+      const reach = Math.max(1, k === 'x' ? R : 1 / R);
+      const move = (s, v) => {
+        const was = shift(a.ratio, k, s), next = shift(p.ratio, k, s);
+        if (!was && !next) return v;
+        const edge = Math.max(0, (reach * s - 1) / 2);
+        return clamp(v - was + next, -edge, edge);
+      };
+      const at = (lt) => propAt(c, 's', lt);
+      if (c.kf[k] && c.kf[k].length) c.kf[k].forEach((q) => { q.v = move(at(q.t), q.v); });
+      else if (c.kf.s && c.kf.s.length) {
+        const keys = c.kf.s.map((q) => ({ t: q.t, v: move(q.v, c.tf[k]) }));
+        if (keys.some((q) => q.v !== c.tf[k])) c.kf[k] = keys;
+      } else c.tf[k] = move(c.tf.s, c.tf[k]);
+    });
+    a.ratio = p.ratio;
+  }
+  const reaim = (p) => { p.tracks.forEach((t) => t.clips.forEach((c) => aimClip(p, c))); return p; };
   function tidy(p) {
+    reaim(p);
     p.tracks.forEach((t) => { if (t.kind === 'main') repack(t, p.magnet === false); else t.clips.sort((a, b) => a.start - b.start); });
     p.tracks = p.tracks.filter((t) => t.kind === 'main' || t.clips.length);
     mainTrack(p);
@@ -674,7 +705,7 @@
 
   const fmt = (s) => { s = Math.max(0, s || 0); const m = Math.floor(s / 60), r = s - m * 60; return m + ':' + (r < 10 ? '0' : '') + r.toFixed(1); };
 
-  root.EdModel = { boomerang, loopClip, setRemap, DECO_COLORS, FX_PARAMS, fxParams, fxParam, fxVal, setFxParam, resetFxParams, setFxKind, fxStackAt, fxTargetsAt, fxOrphan, setFxTarget, stackFx, moveFxInStack, uid, clamp, clone, RATIOS, ratioOf, customId, FILTERS, ADJ, ADJ_KEYS, FX, TRANSITIONS, pickCuts, cutAt, findSilences, findHighlights, cutRanges, reframeOffset, TEXT_PRESETS, TEXT_TEMPLATES, templateClip, FONTS, ANIM_IN, ANIM_OUT, ANIM_LOOP, STICKERS, BLENDS, MASKS, CK_COLORS, ckOf, cutoutOn, CROP_RATIOS, SPEED_CURVES, KF_PROPS, KF_PRESETS, KF_TRACKS, CLIP_IN, CLIP_OUT, COMBOS, toggleVolKf, moveKf, kfNear, clearMotion, autoMotion, autoMotionAll,
+  root.EdModel = { boomerang, loopClip, setRemap, DECO_COLORS, FX_PARAMS, fxParams, fxParam, fxVal, setFxParam, resetFxParams, setFxKind, fxStackAt, fxTargetsAt, fxOrphan, setFxTarget, stackFx, moveFxInStack, uid, clamp, clone, RATIOS, ratioOf, customId, FILTERS, ADJ, ADJ_KEYS, FX, TRANSITIONS, pickCuts, cutAt, findSilences, findHighlights, cutRanges, reframeOffset, reaim, TEXT_PRESETS, TEXT_TEMPLATES, templateClip, FONTS, ANIM_IN, ANIM_OUT, ANIM_LOOP, STICKERS, BLENDS, MASKS, CK_COLORS, ckOf, cutoutOn, CROP_RATIOS, SPEED_CURVES, KF_PROPS, KF_PRESETS, KF_TRACKS, CLIP_IN, CLIP_OUT, COMBOS, toggleVolKf, moveKf, kfNear, clearMotion, autoMotion, autoMotionAll,
     hasCurve, mAt, srcAt, rateAt, ltAt, cut, trimL, trimR, toggleReverse, setCurve, pasteClip, duckGain, copyGrade, COMPS, masterOf, lufsOf, toggleMarker, detachAudio, reattachAudio, eqOf, VOICES, voiceOf, DENOISE, denoiseOf, EQ_BANDS, cropOf, maskOf, parseSRT, toSRT, cropToRatio,
     newProject, baseClip, textClip, stickerClip, shapeClip, SHAPE_GLYPH, WM_POS, fxClip, kindOfClip, findClip, duration, contentEnd, OUTRO_S, trackAudible, audible, mainTrack, repack, overlaps, laneFor, tidy, displayLanes, addClip, removeClip, dupClip, splitAt, moveClip,
     srcLimit, setSpeed, setLength, stretch, MIN_SPEED, MAX_SPEED, MAX_PLAY_RATE, maxDur, ease, propAt, EASINGS, parseBz, bezier, easeFn, trPrev, setEase, easeAt, kfTimes, upsertKf, hasKf, hasKfAt, setProp, toggleKf, applyKfPreset, effAdj, cssFilter, plan, activeOf, detectBeats, snap, History, restore, fmt };

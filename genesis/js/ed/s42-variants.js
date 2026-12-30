@@ -26,6 +26,7 @@
   /* The project as that ratio exports it. Never changes p. */
   function variantProject(p, ratio) {
     const q = clone(p); delete q.variants; q.ratio = ratio;
+    if (g.EdModel) g.EdModel.reaim(q);
     if (ratio === p.ratio || !p.variants || !p.variants[ratio]) return q;
     eachClip(q, (c) => { const o = layoutOf(p, ratio, c); if (!o) return;
       if (o.tf) c.tf = Object.assign({}, c.tf || {}, o.tf); if (o.fit) c.fit = o.fit; if (o.tsize != null && c.text) c.text.size = o.tsize; });

@@ -36,7 +36,7 @@ words / pieces ─► 2 Creative
 
 | # | System | Job | Today | Next |
 |---|--------|-----|-------|------|
-| 1 | Media intelligence | What is in each file | On device: sharpness, light, contrast, movement, whether clips have sound | Shot boundaries, faces, speech to text; optional full-video model |
+| 1 | Media intelligence | What is in each file | On device: sharpness, light, contrast, movement, scene cuts, where the detail is, whether clips have sound | Faces, speech to text; optional full-video model |
 | 2 | Creative intelligence | Turn a wish into settings | Local reader for feel, shape, length, pace, colour, order, transitions, music, title | Multimodal model for story and anything the local reader misses |
 | 3 | Edit planner | Which moments, what order, how long | Best non-overlapping moments, coverage of every source, strongest first, cuts on music hits | Story arcs, speech-aware cuts, several drafts |
 | 4 | Executor | Build it | Native clips, transitions, filter, camera moves, title, music with fade and ducking | Captions, speed ramps, sound effects |
@@ -77,12 +77,14 @@ on its own. Do not start a step until the one before it passes its "done when".
 - Done when: 20 clips finish in under a minute, the tab survives, and cancel leaves the timeline untouched.
 - Status (30 Dec): ring, cancel, saved measurements and a shared frame budget for big batches are built. Cancel is
   tested. 20 synthetic 720p clips took under a minute in headless Chromium at 4x CPU slowdown.
-  **Open: the run on a real phone. Step 2 waits for it.**
+  **Open: the run on a real phone.** The owner asked for Step 2 before it was done.
 
 ### Step 2. Better cuts and framing, still free
 - Keep a shot inside one scene: a big jump between sampled frames is a boundary (`windows()` must not cross it).
 - Choose the crop from where the detail is, per shot, instead of the centre.
 - Done when: unit tests show no window crosses a boundary and an off-centre subject stays in a 9:16 frame.
+- Status (30 Dec): built and passing those tests. A jump between frames is halved down to 0.15 s to tell a cut from
+  movement. The framing is kept on the clip (`aim`) and follows a change of shape, including export in another shape.
 
 ### Step 3. Seeing
 - Send the middle frame of each candidate moment, 8 per request (the server's limit), at most 3 requests per edit.
@@ -114,5 +116,7 @@ on its own. Do not start a step until the one before it passes its "done when".
 ## Known gaps in phase 1
 
 - It judges picture quality, not meaning: it cannot tell a cake from a car.
-- Framing is a centre crop. Subject-aware reframing comes with Seeing.
+- Framing follows fine detail, not people: a busy background can win over a face. Seeing improves this.
+- One framing per shot; it does not pan after a moving subject.
+- Two cuts between the same pair of sampled frames can be missed.
 - Music hits are found from loudness peaks, so quiet or smooth tracks cut on time, not on the beat.

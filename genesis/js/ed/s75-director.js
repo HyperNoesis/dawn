@@ -8,7 +8,7 @@
   const PIECES = [['film', 'Film', '🎬'], ['pulse', 'Pulse', '⚡'], ['memory', 'Memory', '🌅'], ['clean', 'Clean', '✨']];
   const LENGTHS = [15, 30, 60];
   const measured = new Map();
-  const MEASURE = 1;                                 // bump when the way a frame is measured changes
+  const MEASURE = 2;                                 // bump when the way a frame is measured changes
   const STOPPED = { name: 'AbortError' };
   let draft = null, draftFor = '', running = false;
 
@@ -33,39 +33,60 @@
     const kept = (S.p.director && S.p.director.sources) || [], used = (S.p.director && S.p.director.used) || [];
     const now = picture().map((c) => c.assetId);
     return Array.from(new Set(kept.concat(now))).filter((id) => S.p.assets[id] && S.blobs[id] && (now.includes(id) || !used.includes(id)))
-      .map((id) => ({ assetId: id, kind: S.p.assets[id].kind === 'image' ? 'image' : 'video', dur: Number(S.p.assets[id].dur) || 3 }));
+      .map((id) => ({ assetId: id, kind: S.p.assets[id].kind === 'image' ? 'image' : 'video', dur: Number(S.p.assets[id].dur) || 3, w: S.p.assets[id].w, h: S.p.assets[id].h }));
   }
 
   /* What was measured is saved on the asset, so it survives a reload. Assets are outside Undo. */
   function saved(assetId) {
     const m = S.p.assets[assetId] && S.p.assets[assetId].measure;
-    return m && m.v === MEASURE && Array.isArray(m.s) && m.s.length ? m.s.map((p) => ({ t: p[0], score: p[1] })) : null;
+    return m && m.v === MEASURE && Array.isArray(m.s) && m.s.length ? { samples: m.s.map((p) => ({ t: p[0], score: p[1], x: p[2], y: p[3] })), cuts: m.c || [] } : null;
   }
   const known = (assetId) => saved(assetId) || measured.get(assetId);
   const stepsFor = (src, videos) => (known(src.assetId) || src.kind === 'image' ? 1 : D.sampleCount(src.dur, videos));
 
+  /* Answers { samples, cuts } */
   async function measure(src, videos, signal, tick) {
     check(signal);
     const ready = known(src.assetId);
     if (ready) { tick(1); return ready; }
     const size = 48, cv = d.createElement('canvas'); cv.width = cv.height = size;
-    const g = cv.getContext('2d', { willReadFrequently: true }), url = URL.createObjectURL(S.blobs[src.assetId]), samples = [];
-    let previous = null, video = null, clean = true;
-    const take = (el, t) => { g.drawImage(el, 0, 0, size, size); const f = D.frame(g.getImageData(0, 0, size, size).data, size, size, previous); previous = f.lum; samples.push({ t, score: D.score(f) }); tick(1); };
+    const g = cv.getContext('2d', { willReadFrequently: true }), url = URL.createObjectURL(S.blobs[src.assetId]), samples = [], lums = [], cuts = [];
+    let video = null, clean = true;
+    const look = (el, previous) => { g.drawImage(el, 0, 0, size, size); return D.frame(g.getImageData(0, 0, size, size).data, size, size, previous); };
+    const take = (el, t) => { const f = look(el, lums[lums.length - 1]); lums.push(f.lum); samples.push({ t, score: D.score(f), x: f.x, y: f.y }); tick(1); };
     try {
       if (src.kind === 'image') { const img = new Image(); const loaded = wait(img, 'load'); img.src = url; clean = await until(signal, loaded); take(img, 0); }
       else {
         const v = video = d.createElement('video'); v.muted = true; v.preload = 'auto';
         const loaded = wait(v, 'loadeddata', 8000); v.src = url; clean = await until(signal, loaded);
+        const seek = async (t) => { const seeked = wait(v, 'seeked', 3000); v.currentTime = t; if (!await until(signal, seeked)) clean = false; };
+        const lumAt = async (t) => { await seek(t); return look(v).lum; };
         const n = D.sampleCount(src.dur, videos);
-        for (let i = 0; i < n; i++) { const t = src.dur * (i + 0.5) / n, seeked = wait(v, 'seeked', 3000); v.currentTime = t; if (!await until(signal, seeked)) clean = false; take(v, t); }
+        for (let i = 0; i < n; i++) { const t = src.dur * (i + 0.5) / n; await seek(t); take(v, t); }
+        /* boundaries: the ends are looked at too, so a cut near the start or finish is not missed */
+        const first = Math.min(0.05, samples[0].t / 2), last = Math.max(src.dur - 0.1, samples[n - 1].t);
+        const times = [first].concat(samples.map((p) => p.t), last), seen = [await lumAt(first)].concat(lums, [await lumAt(last)]);
+        const jumps = [];
+        for (let i = 1; i < times.length; i++) { const by = D.change(seen[i - 1], seen[i]); if (by > D.JUMP) jumps.push({ i, by }); }
+        jumps.sort((a, b) => b.by - a.by);
+        const most = Math.max(2, Math.min(12, Math.floor(48 / Math.max(1, videos))));
+        for (let k = 0; k < jumps.length; k++) {
+          const i = jumps[k].i;
+          if (k < most) { const found = await D.findCut(times[i - 1], seen[i - 1], times[i], seen[i], lumAt); if (found) cuts.push(found); }
+          else if (jumps[k].by > D.JUMP * 2) cuts.push([times[i - 1], times[i]]);       // no time to narrow it: keep clear of the whole gap
+        }
       }
     } catch (e) { if (e === STOPPED) throw e; clean = false; /* an unreadable file still gets a place, with an average score */ }
     finally { if (video) { video.removeAttribute('src'); video.load(); } URL.revokeObjectURL(url); }
-    measured.set(src.assetId, samples);
+    const result = { samples, cuts };
+    measured.set(src.assetId, result);
     /* a file that stalled is not saved, so a later session measures it again */
-    if (clean && samples.length) { S.p.assets[src.assetId].measure = { v: MEASURE, s: samples.map((p) => [+p.t.toFixed(3), +p.score.toFixed(3)]) }; U.queueSave(); }
-    return samples;
+    if (clean && samples.length) {
+      const r = (v) => +v.toFixed(3);
+      S.p.assets[src.assetId].measure = { v: MEASURE, s: samples.map((p) => [r(p.t), r(p.score), r(p.x), r(p.y)]), c: cuts.map((c) => c.map(r)) };
+      U.queueSave();
+    }
+    return result;
   }
   const peaksOf = async (assetId) => { try { return await U.Store.peaks(assetId, S.blobs[assetId]); } catch (_) { return null; } };
   const audible = async (src) => { if (src.kind !== 'video') return false; const pk = await peaksOf(src.assetId); return !!pk && pk.length > 0 && Array.prototype.reduce.call(pk, (n, v) => n + Math.abs(v), 0) / pk.length > 0.04; };
@@ -135,7 +156,7 @@
     let built = false;
     running = true;
     try {
-      for (const src of list) src.samples = await measure(src, videos, signal, tick);
+      for (const src of list) Object.assign(src, await measure(src, videos, signal, tick));
       const music = await soundtrack(st, signal); tick(extra - 1);
       check(signal);
       const made = D.validate(D.plan(st, list, music ? music.beats : []), list);

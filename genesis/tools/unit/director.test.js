@@ -67,8 +67,56 @@ assert.deepStrictEqual(main().map((c) => c.id), ids);
 assert.ok(main().every((c) => c.adj.te === 20 && !c.tr));
 /* many videos share a frame budget, a few keep the full detail */
 assert.strictEqual(D.sampleCount(60, 1), 40);
-assert.strictEqual(D.sampleCount(60, 7), 40);
-assert.strictEqual(D.sampleCount(60, 20), 14);
+assert.strictEqual(D.sampleCount(60, 6), 40);
+assert.strictEqual(D.sampleCount(60, 20), 12);
 assert.strictEqual(D.sampleCount(60, 100), 8);
 assert.strictEqual(D.sampleCount(1, 20), 4);
-console.log('PASS director logic');
+
+/* no window, and no stretched shot, crosses a scene boundary */
+const flat = Array.from({ length: 20 }, (_, i) => ({ t: i + 0.5, score: 0.5, x: 0.5, y: 0.5 }));
+const cuts = [[6, 6.1], [13, 13.1]];
+const inside = (from, to) => cuts.every(([a, b]) => to <= a + 0.001 || from >= b - 0.001);
+for (const length of [1.4, 3.2, 8]) D.windows(flat, 20, length, 20, cuts).forEach((c) => assert.ok(inside(c.in, c.in + c.dur), JSON.stringify(c)));
+const oneFile = [{ assetId: 'a', kind: 'video', dur: 20, samples: flat, cuts }];
+for (const style of Object.keys(D.STYLES)) for (const slow of [false, true]) {
+  const made = D.validate(D.plan({ style, len: 60, slow, tail: 1.8 }, oneFile, beats), oneFile);
+  made.shots.forEach((s) => assert.ok(inside(s.in, s.in + s.dur * s.speed), style + ' ' + JSON.stringify(s)));
+}
+
+/* an off-centre subject stays in a 9:16 frame cut from 16:9 footage */
+const scene = (cx) => { const a = new Uint8ClampedArray(48 * 48 * 4); for (let i = 0; i < 48 * 48; i++) { const x = i % 48, y = Math.floor(i / 48); const on = Math.abs(x / 48 - cx) < 0.07 && y > 12 && y < 36; const v = on ? ((x + y) % 2 ? 230 : 20) : 110; a.set([v, v, v, 255], i * 4); } return D.frame(a, 48, 48); };
+for (const cx of [0.15, 0.5, 0.82]) {
+  const f = scene(cx);
+  assert.ok(Math.abs(f.x - cx) < 0.06, 'detail at ' + cx + ' read as ' + f.x);
+  const media1 = [{ assetId: 'a', kind: 'video', dur: 20, w: 1920, h: 1080, samples: flat.map((q) => Object.assign({}, q, { x: f.x })) }];
+  for (const style of Object.keys(D.STYLES)) {
+    const q = M.newProject('t', '9:16');
+    D.build(M, q, D.validate(D.plan({ style, len: 15 }, media1, []), media1), media1);
+    for (const c of M.mainTrack(q).clips) for (const lt of [0, c.dur / 2, c.dur]) {
+      const over = (1920 / 1080) / (9 / 16) * M.propAt(c, 's', lt), shift = M.propAt(c, 'x', lt);
+      const seen = 0.5 - shift / over;                       // source position in the middle of the screen
+      assert.ok(Math.abs(seen - cx) < 0.5 / over, style + ': subject at ' + cx + ' left the frame');
+      assert.ok(Math.abs(shift) <= (over - 1) / 2 + 1e-9, 'no black edge');
+    }
+  }
+}
+
+/* changing the shape re-frames, and going back restores it */
+const s9 = M.newProject('t', '9:16');
+const wide = [{ assetId: 'a', kind: 'video', dur: 20, w: 1920, h: 1080, samples: flat.map((q) => Object.assign({}, q, { x: 0.8 })) }];
+D.build(M, s9, D.validate(D.plan({ style: 'clean', len: 6 }, wide, []), wide), wide);
+const first = () => M.mainTrack(s9).clips[0], before9 = first().tf.x;
+assert.ok(before9 < -0.5);
+s9.ratio = '16:9'; M.tidy(s9);
+assert.ok(Math.abs(first().tf.x) < 1e-9, 'same shape as the footage needs no shift');
+s9.ratio = '9:16'; M.tidy(s9);
+assert.ok(Math.abs(first().tf.x - before9) < 1e-9);
+
+/* a jump that stays when the gap is halved is a cut; one that fades is movement */
+(async () => {
+  const solid = (v) => new Float32Array(16).fill(v);
+  const hard = await D.findCut(0, solid(0.2), 4, solid(0.7), async (t) => solid(t < 2.3 ? 0.2 : 0.7));
+  assert.ok(hard && hard[0] < 2.3 && hard[1] >= 2.3 && hard[1] - hard[0] <= 0.15, JSON.stringify(hard));
+  assert.strictEqual(await D.findCut(0, solid(0.2), 4, solid(0.7), async (t) => solid(0.2 + t * 0.125)), null);
+  console.log('PASS director logic');
+})().catch((e) => { console.error(e); process.exit(1); });

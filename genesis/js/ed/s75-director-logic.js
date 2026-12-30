@@ -76,12 +76,44 @@
     const n = w * h, lum = new Float32Array(n); let sum = 0;
     for (let i = 0; i < n; i++) { const k = i * 4; lum[i] = (0.21 * px[k] + 0.72 * px[k + 1] + 0.07 * px[k + 2]) / 255; sum += lum[i]; }
     const light = sum / n; let dev = 0, edge = 0, move = 0;
+    const cols = new Array(w).fill(0), rows = new Array(h).fill(0);
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       const i = y * w + x; dev += (lum[i] - light) ** 2;
-      if (x > 0 && y > 0 && x < w - 1 && y < h - 1) edge += Math.abs(4 * lum[i] - lum[i - 1] - lum[i + 1] - lum[i - w] - lum[i + w]);
+      if (x > 0 && y > 0 && x < w - 1 && y < h - 1) {
+        const e = Math.abs(4 * lum[i] - lum[i - 1] - lum[i + 1] - lum[i - w] - lum[i + w]);
+        edge += e; cols[x] += e; rows[y] += e;
+      }
       if (previous) move += Math.abs(lum[i] - previous[i]);
     }
-    return { light, contrast: Math.sqrt(dev / n), sharp: edge / ((w - 2) * (h - 2)), move: previous ? move / n : 0, lum };
+    return { light, contrast: Math.sqrt(dev / n), sharp: edge / ((w - 2) * (h - 2)), move: previous ? move / n : 0, x: centre(cols), y: centre(rows), lum };
+  }
+  /* Where along one axis the detail is, 0..1. The middle value is taken off first, so even background texture
+     does not pull the answer to the centre. A flat frame answers 0.5. */
+  function centre(profile) {
+    const inner = profile.slice(1, -1), mid = inner.slice().sort((a, b) => a - b)[inner.length >> 1];
+    let total = 0, at = 0;
+    inner.forEach((v, i) => { const extra = Math.max(0, v - mid); total += extra; at += extra * (i + 1.5); });
+    return total > 0.5 ? at / total / profile.length : 0.5;
+  }
+
+  /* ---- scene boundaries ---- */
+  const JUMP = 0.1, MIN_SHOT = 0.6;
+  const change = (a, b) => { let n = 0; for (let i = 0; i < a.length; i++) n += Math.abs(a[i] - b[i]); return n / a.length; };
+  /* Two sampled frames differ a lot. Halve the gap to see whether it is a cut (the jump stays) or only movement
+     (the jump fades). Answers [last time of the old scene, first of the new], or null. lumAt: async (t) => lum */
+  async function findCut(a, la, b, lb, lumAt) {
+    while (b - a > 0.15) {
+      const m = (a + b) / 2, lm = await lumAt(m);
+      if (change(la, lm) >= change(lm, lb)) { b = m; lb = lm; } else { a = m; la = lm; }
+    }
+    return change(la, lb) > JUMP ? [a, b] : null;
+  }
+  /* The stretches between boundaries. cuts: [[from, to]] spans that no shot may cross. */
+  function scenes(duration, cuts) {
+    const out = []; let from = 0;
+    (cuts || []).slice().sort((a, b) => a[0] - b[0]).forEach((c) => { if (c[0] - from >= MIN_SHOT) out.push([from, c[0]]); from = Math.max(from, c[1]); });
+    if (duration - from >= MIN_SHOT) out.push([from, duration]);
+    return out.length ? out : [[0, duration]];       // cuts everywhere: no scene is long enough to hold a shot
   }
   function score(f) {
     if (f.light < 0.06 || f.light > 0.97) return 0;                    // black or blown out
@@ -92,19 +124,36 @@
 
   /* Frames to look at in one video: one every 0.75 s, up to 40. With many videos they share a budget, so a
      big batch still finishes quickly on a phone. */
-  const sampleCount = (duration, videos) => Math.max(4, Math.min(40, Math.max(8, Math.floor(280 / Math.max(1, videos))), Math.round(duration / 0.75)));
+  const sampleCount = (duration, videos) => Math.max(4, Math.min(40, Math.max(8, Math.floor(240 / Math.max(1, videos))), Math.round(duration / 0.75)));
 
-  /* The best non-overlapping stretches of one video, best first. samples: [{ t, score }] */
-  function windows(samples, duration, length, max) {
-    if (duration <= length + 0.05) return [{ in: 0, dur: duration, score: mean(samples) }];
-    const all = (samples.length ? samples : [{ t: duration / 2, score: 0.5 }]).map((p) => {
-      const start = clamp(p.t - length / 2, 0, duration - length);
-      const inside = samples.filter((q) => q.t >= start && q.t <= start + length);
-      return { in: start, dur: length, score: inside.length ? mean(inside) : p.score };
-    }).sort((a, b) => b.score - a.score || a.in - b.in);
+  /* The best non-overlapping stretches of one video, best first, each inside one scene. samples: [{ t, score }] */
+  function windows(samples, duration, length, max, cuts) {
+    const split = !!(cuts && cuts.length), all = [];
+    scenes(duration, cuts).forEach(([lo, hi]) => {
+      const here = samples.filter((q) => q.t >= lo && q.t <= hi);
+      if (hi - lo <= length + 0.05) {                  // the whole scene is one shot; a short one counts for less
+        all.push({ in: lo, dur: hi - lo, lo, hi, score: mean(here) * (split ? 0.6 + 0.4 * Math.min(1, (hi - lo) / length) : 1) });
+        return;
+      }
+      (here.length ? here : [{ t: (lo + hi) / 2, score: 0.5 }]).forEach((p) => {
+        const start = clamp(p.t - length / 2, lo, hi - length);
+        const inside = here.filter((q) => q.t >= start && q.t <= start + length);
+        all.push({ in: start, dur: length, lo, hi, score: inside.length ? mean(inside) : p.score });
+      });
+    });
+    all.sort((a, b) => b.score - a.score || a.in - b.in);
     const out = [];
     for (const c of all) { if (out.length >= max) break; if (out.every((o) => c.in + c.dur <= o.in + 0.01 || c.in >= o.in + o.dur - 0.01)) out.push(c); }
     return out;
+  }
+  /* The point of interest of one shot: the middle answer of the frames inside it. */
+  function aimOf(samples, from, to) {
+    const known = (samples || []).filter((q) => q.x >= 0 && q.y >= 0);
+    if (!known.length) return null;
+    let inside = known.filter((q) => q.t >= from && q.t <= to);
+    if (!inside.length) inside = [known.reduce((a, b) => (Math.abs(b.t - (from + to) / 2) < Math.abs(a.t - (from + to) / 2) ? b : a))];
+    const median = (k) => { const v = inside.map((q) => q[k]).sort((a, b) => a - b); return (v[(v.length - 1) >> 1] + v[v.length >> 1]) / 2; };
+    return { x: median('x'), y: median('y') };
   }
   const mean = (list) => (list.length ? list.reduce((n, p) => n + p.score, 0) / list.length : 0.5);
 
@@ -113,7 +162,7 @@
     const s = Object.assign(defaults(), settings), style = STYLES[s.style] || STYLES.film;
     const shot = clamp(style.shot * s.pace, 0.6, 8), want = Math.max(1, Math.round(s.len / shot));
     const per = media.map((m, src) => (m.kind === 'video'
-      ? windows(m.samples || [], m.dur, shot, want).map((c) => Object.assign({ src }, c))
+      ? windows(m.samples || [], m.dur, shot, want, m.cuts).map((c) => Object.assign({ src }, c))
       : [{ src, in: 0, dur: shot, score: mean(m.samples || []) }]));
     const byScore = (a, b) => b.score - a.score;
     /* every file gets a place first, then the next best moments */
@@ -130,16 +179,16 @@
       const m = media[c.src], video = m.kind === 'video';
       const speed = s.slow && video && i % 4 === 0 ? 0.5 : 1;
       let dur = (video ? c.dur : shot) * hold * (i === pick.length - 1 ? s.tail : 1), from = c.in;
-      const max = video ? m.dur / speed : 15;
+      const max = video ? (c.hi - c.lo) / speed : 15;        // never past the end of the scene
       dur = Math.min(dur, max);
       /* land the cut on a hit in the song when one is close */
       let beat = null;
       (beats || []).forEach((b) => { if (beat === null || Math.abs(b - at - dur) < Math.abs(beat - at - dur)) beat = b; });
       if (beat !== null && Math.abs(beat - at - dur) <= shot * 0.35 && beat - at >= 0.6 && beat - at <= max) dur = beat - at;
-      if (video) from = clamp(from, 0, Math.max(0, m.dur - dur * speed));
+      if (video) from = clamp(from, c.lo, Math.max(c.lo, c.hi - dur * speed));
       at += dur;
       const motion = !video ? MOTIONS[i % MOTIONS.length] : (style.move && i % style.move === 0 ? MOTIONS[(i / style.move) % MOTIONS.length] : null);
-      return { src: c.src, in: from, dur, speed, motion, tr: i && every && i % every === 0 ? (style.tr || 'fade') : null };
+      return { src: c.src, in: from, dur, speed, motion, aim: aimOf(m.samples, video ? from : 0, video ? from + dur * speed : 0), tr: i && every && i % every === 0 ? (style.tr || 'fade') : null };
     });
     return { v: 1, ratio: s.ratio, shots, look: lookOf(s), title: s.title };
   }
@@ -156,7 +205,8 @@
       const video = m.kind === 'video', speed = video ? clamp(+c.speed || 1, 0.25, 4) : 1;
       const from = video ? clamp(+c.in || 0, 0, Math.max(0, m.dur - 0.3)) : 0;
       const dur = clamp(+c.dur || 0, 0.3, video ? Math.max(0.3, (m.dur - from) / speed) : 15);
-      return { src: c.src, in: from, dur, speed, motion: MOTIONS.includes(c.motion) ? c.motion : null, tr: TRANS.includes(c.tr) ? c.tr : null };
+      const aim = c.aim && Number.isFinite(c.aim.x) && Number.isFinite(c.aim.y) ? { x: clamp(c.aim.x, 0, 1), y: clamp(c.aim.y, 0, 1) } : null;
+      return { src: c.src, in: from, dur, speed, aim, motion: MOTIONS.includes(c.motion) ? c.motion : null, tr: TRANS.includes(c.tr) ? c.tr : null };
     }).filter(Boolean);
     if (!shots.length) return null;
     const look = p.look || {};
@@ -188,6 +238,7 @@
       dress(c, made.look);
       if (shot.tr) c.tr = { type: shot.tr, dur: Math.min(0.5, shot.dur / 3) };
       if (shot.motion) M.applyKfPreset(c, shot.motion);
+      if (shot.aim && m.w > 0 && m.h > 0) c.aim = { x: shot.aim.x, y: shot.aim.y, src: m.w / m.h, ratio: null };
       at += shot.dur;
       return c;
     });
@@ -212,7 +263,7 @@
     M.tidy(p);
   }
 
-  const api = { STYLES, RATIOS, LOOK_KEYS, defaults, readBrief, frame, score, sampleCount, windows, plan, lookOf, validate, build, restyle };
+  const api = { STYLES, RATIOS, LOOK_KEYS, defaults, readBrief, frame, score, sampleCount, JUMP, change, findCut, scenes, windows, aimOf, plan, lookOf, validate, build, restyle };
   root.EdDirectLogic = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);
