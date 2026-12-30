@@ -55,24 +55,58 @@ Code: `js/ed/s75-director-logic.js` (no screen, unit tested) and `js/ed/s75-dire
 
 `src` points into the list of footage. A server model returns this same shape, and it passes the same `validate()` as the local planner. That is the only way a model can touch a project.
 
-## Phases
+## Build sequence
 
-1. **Auto Director (shipped).** Everything in the "Today" column. Free, offline, instant.
-2. **Seeing.** With permission, send a few frames per shot and get back tags and a ranking that feed planner step 3. Cache by file so a new style never re-analyses.
-3. **Listening.** Speech to text on device or server: keep sentences whole, cut silences, add captions.
-4. **Prompt Director with a model.** Briefs the local reader cannot handle go to the model, which answers with settings or a plan. Several drafts to choose from.
-5. **Generative.** Object removal, restyle, image-to-video for missing shots. Only when a normal edit cannot do it, and only after one clear confirm.
-6. **Your style.** Saved looks and brand kits.
+Phase 1, the on-device Director, is shipped. Build the rest in this order. Each numbered step is one commit that works
+on its own. Do not start a step until the one before it passes its "done when".
 
-## Cost and limits
+### Every step ships the same way
 
-| Work | Where | Cost |
-|------|-------|------|
-| Measuring, planning, cutting, colour, motion, music | Phone | Free |
-| Understanding frames, speech, long briefs | Server model | Metered |
-| Generating or repainting video | Server model | Expensive |
+1. Work on `editor`, never `main`. Pull first; other sessions push here.
+2. New script or style: add it to `editor-pro.html` and to `SHELL_ASSETS` in `sw.js`. Bump `SHELL_CACHE` on any js or css change.
+3. Run `node --test tools/unit/*.test.js` and, with `python3 -m http.server 8765` running, `python3 tests/editor_s75_director_e2e.py`.
+   Already failing before the Director: the `project-v3` unit test, and e2e `filters glfx bundle library freeze clip_tools phaseb s23 s24 s33 s36 s39 s46 s121`.
+4. Push. Render `genesis-ultramatte-test` deploys `editor` by itself.
+5. **The AI server is separate.** `supabase/functions/genesis-ai-v2` is not deployed by a push. Deploy it on Supabase, and
+   only add to it: assume the live app calls the same function.
 
-Limits are enforced by the server, quietly: per-user daily budget, one heavy job at a time, maximum media length, cached analysis. The screen says something only when a person must decide or a limit is reached.
+### Step 1. Prove it on a real phone
+- Run 20 real clips on a mid-range Android phone. Note time, memory and three bad choices the edit made.
+- Add a cancel button and a progress ring (today it is a bare spinner).
+- Save each file's measurements with the project (today they are lost on reload). Files: `s75-director.js`.
+- Done when: 20 clips finish in under a minute, the tab survives, and cancel leaves the timeline untouched.
+
+### Step 2. Better cuts and framing, still free
+- Keep a shot inside one scene: a big jump between sampled frames is a boundary (`windows()` must not cross it).
+- Choose the crop from where the detail is, per shot, instead of the centre.
+- Done when: unit tests show no window crosses a boundary and an off-centre subject stays in a 9:16 frame.
+
+### Step 3. Seeing
+- Send the middle frame of each candidate moment, 8 per request (the server's limit), at most 3 requests per edit.
+  All AI features share 50 requests per user per day.
+- Server: add `mode: "tags"` to the `vision` route. It answers `[{ t, what, quality: 0-10, keep }]`. Old calls stay unchanged.
+- Planner: a moment's score is half local, half model. Cache tags by file and time.
+- Ask once, with an eye icon and one line. Reuse the saved consent `genesis.ai.vision.v1`.
+- Done when: with a stubbed server a tagged "cake" moment beats a sharper empty wall, and "no" sends nothing.
+
+### Step 4. Listening (free, on device)
+- Use `EdCaptions.transcribe` (Whisper already runs in the app; first use downloads about 40 MB).
+- Start and end shots between sentences, drop long silences, add captions from the same words.
+- Done when: with `EdCaptions.setTranscriber` faking speech, no shot begins or ends inside a word.
+
+### Step 5. Say anything
+- When `readBrief` understands nothing, send the words and file durations and tags (no pictures) to `/api/ai/complete`.
+  It answers with `{ settings }` or `{ plan }`; both go through `validate()`.
+- Offer three drafts from the same footage as thumbnails.
+- Done when: a nonsense reply is clamped, and with no network the local reader still works.
+
+### Step 6. Your style
+- Save a set of settings plus font, colour and logo as one more piece beside Film and Pulse.
+- Done when: a saved piece gives the same settings in a new project.
+
+### Step 7. Generative (blocked on a decision)
+- Image-to-video for a missing shot through `s72-aivideo.js`, then object removal and restyling.
+- Needs first: a paid provider and a monthly spending cap, chosen by the owner. One confirm before anything paid.
 
 ## Known gaps in phase 1
 
