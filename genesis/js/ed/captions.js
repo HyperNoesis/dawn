@@ -98,11 +98,16 @@
     o = o || {}; if (injected) return injected(audio, o);
     if (typeof Worker === 'undefined') throw new Error('This browser cannot run the caption engine.');
     const id = ++seq, pickM = MODELS.find((m) => m[0] === (o.model || 'tiny')) || MODELS[0], model = pickM[2];
-    if (root.EdNet) await root.EdNet.gate('The caption model', pickM[0] === 'base' ? 'about 75 MB' : 'about 40 MB');
+    if (root.EdNet && !o.ready) await root.EdNet.gate('The caption model', pickM[0] === 'base' ? 'about 75 MB' : 'about 40 MB');
     const r = await new Promise((res, rej) => { pending.set(id, { res, rej, onProgress: o.onProgress }); getWorker().postMessage({ id, audio, model, lang: o.lang && o.lang !== 'auto' ? o.lang : null, task: o.task || 'transcribe' }, [audio.buffer]); });
     return { words: r.segmentsOnly ? spreadSegments(r.segments) : fromChunks(r.chunks, audio.length / 16000), device: r.device, segmentsOnly: !!r.segmentsOnly };
   }
   const setTranscriber = (fn) => { injected = fn; };
+  /* Drops the engine and whatever it is working on; the next call starts a fresh one. */
+  function stop() {
+    pending.forEach((p) => p.rej(new Error('Stopped'))); pending.clear();
+    if (worker) { try { worker.terminate(); } catch (_) { /* ignore */ } worker = null; }
+  }
 
   /* Full run for one clip: decode what is on the timeline, transcribe, group, place. Returns { clips, words }. */
   async function captionClip(clip, blob, o) {
@@ -111,6 +116,6 @@
     const lines = group(words, o.group); return { clips: place(clip, lines, o.style), list: words, words: words.length, lines: lines.length, device: r.device, segmentsOnly: r.segmentsOnly };
   }
 
-  root.EdCaptions = { group, spreadSegments, fromChunks, STYLES, styleOf, applyStyle, place, decode16k, transcribe, setTranscriber, hasOwnTranscriber: () => !!injected, captionClip, MODELS, LANGS };
+  root.EdCaptions = { group, spreadSegments, fromChunks, STYLES, styleOf, applyStyle, place, decode16k, transcribe, stop, setTranscriber, hasOwnTranscriber: () => !!injected, captionClip, MODELS, LANGS };
   if (typeof module !== 'undefined') module.exports = root.EdCaptions;
 })(typeof window !== 'undefined' ? window : globalThis);

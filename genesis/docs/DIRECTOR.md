@@ -39,10 +39,10 @@ words / pieces ─► 2 Creative
 
 | # | System | Job | Today | Next |
 |---|--------|-----|-------|------|
-| 1 | Media intelligence | What is in each file | On device: sharpness, light, contrast, movement, scene cuts, where the detail is, whether clips have sound. With the eye on: what is shown, how worth watching, unusable shots, where the subject is | Speech to text; optional full-video model |
+| 1 | Media intelligence | What is in each file | On device: sharpness, light, contrast, movement, scene cuts, where the detail is, whether clips have sound, what is said. With the eye on: what is shown, how worth watching, unusable shots, where the subject is | Optional full-video model |
 | 2 | Creative intelligence | Turn a wish into settings | Local reader for feel, shape, length, pace, colour, order, transitions, music, title; a model for sentences it cannot read | Story arcs |
 | 3 | Edit planner | Which moments, what order, how long | Best non-overlapping moments, coverage of every source, strongest first, cuts on music hits, three takes | Story arcs, speech-aware cuts |
-| 4 | Executor | Build it | Native clips, transitions, filter, camera moves, title, music with fade and ducking | Captions, speed ramps, sound effects |
+| 4 | Executor | Build it | Native clips, transitions, filter, camera moves, title, captions, music with fade and ducking | Speed ramps, sound effects |
 | 5 | Check | Catch bad output | Plan clamped to real media; no gaps | Black frames, loudness, caption bounds, before and after render review |
 
 Code: `js/ed/s75-director-logic.js` (no screen, unit tested) and `js/ed/s75-director.js` (screen and measuring).
@@ -110,6 +110,12 @@ on its own. Do not start a step until the one before it passes its "done when".
 - Use `EdCaptions.transcribe` (Whisper already runs in the app; first use downloads about 40 MB).
 - Start and end shots between sentences, drop long silences, add captions from the same words.
 - Done when: with `EdCaptions.setTranscriber` faking speech, no shot begins or ends inside a word.
+- Status (31 Dec): built. Files with sound are listened to on the device with the app's Whisper; nothing is sent, and
+  the words are saved on the asset. Talk is cut into whole sentences, long silences are left out, and captions come
+  from the same words ("no captions" removes them). `validate()` moves any edge out of the middle of a word, so a
+  model's plan is held to it too. Without the speech model the edit still happens. Files over 15 minutes are not
+  listened to. `tools/unit/director-listen.test.js` and `tests/editor_s78_director_listen_e2e.py` pass with faked
+  speech. **Open: a run with the real speech model on a phone**, for time taken and accuracy.
 
 ### Step 5. Say anything
 - When `readBrief` understands nothing, send the words and file durations and tags (no pictures) to `/api/ai/complete`.

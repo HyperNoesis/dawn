@@ -10,7 +10,7 @@
   let tip = null, timer = 0;
   const hide = () => { clearTimeout(timer); if (tip) { tip.remove(); tip = null; } };
   function show(b) {
-    const t = tipText(b); if (!t.label) return; hide();
+    const t = tipText(b); if (!t.label || b.isConnected === false) return; hide();   // gone while we waited: no label left in the corner
     tip = document.createElement('div'); tip.className = 'gs-tip'; tip.setAttribute('role', 'tooltip'); tip.textContent = t.label;
     if (t.key && fine) { const k = document.createElement('kbd'); k.textContent = t.key; tip.appendChild(k); }
     document.body.appendChild(tip);

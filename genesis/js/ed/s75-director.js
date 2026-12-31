@@ -1,4 +1,4 @@
-/* Rejuvini Director, on screen: a few pieces to tap, an eye, a sentence and a wand. Footage is measured here on
+/* Rejuvini Director, on screen: a few pieces to tap, an eye, a sentence and a wand. Footage is measured and listened to here on
    the device. With the eye on, and only then, small stills of chosen moments go to the AI server so the Director
    can see what is in them. A sentence the phone cannot read goes there as text. The files themselves never leave.
    The thinking is in s75-director-logic.js. */
@@ -237,6 +237,56 @@
     return { close: m.close, set: (part) => { shown = Math.max(shown, Math.min(1, part)); fill.style.setProperty('--p', shown); fill.setAttribute('aria-valuenow', String(Math.round(shown * 100))); } };
   }
 
+  /* ---- listening ---- */
+  /* Speech to text on the device, so cuts fall between sentences. Nothing is sent. The words are kept on the
+     asset like the measurements, so a file is only listened to once. */
+  const HEARD = 1, TOO_BIG = 250e6, TOO_LONG = 900, PEAKS_MAX = 90e6, NOTED = 'genesis.director.ear.v1';
+  const heardOn = (assetId) => {
+    const kept = S.p.assets[assetId] && S.p.assets[assetId].heard;
+    return kept && kept.v === HEARD && Array.isArray(kept.w) ? kept.w.map((w) => ({ start: w[0], end: w[1], text: w[2] })) : null;
+  };
+  const toHear = (src) => !!root.EdCaptions && src.kind === 'video' && !heardOn(src.assetId) && src.dur <= TOO_LONG && S.blobs[src.assetId].size <= TOO_BIG;
+  const hearSteps = (src) => (toHear(src) ? Math.min(60, Math.max(3, Math.ceil(src.dur / 3))) : 0);
+  /* a model that never answers must not hold the edit: give up when nothing has moved for a long while */
+  const patient = (signal, ms, start) => new Promise((ok, no) => {
+    let t; const arm = () => { clearTimeout(t); t = setTimeout(() => no(new Error('No answer')), ms); };
+    arm();
+    until(signal, start(arm)).then(ok, no).finally(() => clearTimeout(t));
+  });
+  /* Answers false when the speech model could not be had: the edit then goes ahead without it. */
+  async function listen(list, signal, tick) {
+    const C = root.EdCaptions; let ready = false;
+    for (const src of list) {
+      const steps = hearSteps(src); if (!steps) continue;
+      const blob = S.blobs[src.assetId]; let audio = null, part = 0;
+      const to = (now) => { tick((now - part) * steps); part = now; };
+      if (blob.size > PEAKS_MAX || await until(signal, audible(src))) {        // no loudness for very big files: just try
+        try { audio = await until(signal, C.decode16k(blob, 0, src.dur)); }
+        catch (e) { if (e === STOPPED) throw e; }                             // this file's sound cannot be read
+      }
+      if (audio) {
+        const seconds = audio.length / 16000, began = Date.now();
+        /* the engine says nothing while it listens, so the ring creeps at a guess of the pace */
+        const creep = setInterval(() => to(Math.max(part, 0.9 * (1 - Math.exp((began - Date.now()) / (1000 * (5 + seconds / 3)))))), 500);
+        try {
+          const got = await patient(signal, 90000 + seconds * 4000, (alive) => C.transcribe(audio, { model: 'tiny', lang: 'auto', ready, onProgress: (m) => {
+            alive();
+            if (m && m.stage === 'download' && m.pct < 0.5 && !stored(NOTED)) { stored(NOTED, '1'); U.toast('Getting the speech model, once (about 40 MB)'); }
+          } }));
+          ready = true;
+          const round = (v) => Math.round(v * 100) / 100;
+          S.p.assets[src.assetId].heard = { v: HEARD, w: D.spoken(got.words, src.dur).map((w) => [round(w.start), round(w.end), w.text]) };
+        } catch (e) {
+          if (C.stop) C.stop();
+          if (e === STOPPED) throw e;
+          return false;
+        } finally { clearInterval(creep); }
+      }
+      to(1);
+    }
+    return true;
+  }
+
   /* ---- say anything ---- */
   /* Words the phone cannot read go as text, with file lengths and, only with the eye on, the short notes about
      what is in them. Never a picture or a file. Answers { settings, changed, shots } or { failed }. */
@@ -250,7 +300,9 @@
     }
   }
 
-  /* Everything before a clip moves: measure the files, look at them if the eye is on, and put a sentence the phone
+  const restyle = (st) => D.restyle(M, S.p, st, Object.keys(S.p.assets).map((id) => ({ assetId: id, words: heardOn(id), dur: S.p.assets[id].dur })), root.EdCaptions);
+
+  /* Everything before a clip moves: measure the files and listen to them, look at them if the eye is on, and put a sentence the phone
      cannot read to the model. Then `act` does its part under the same ring. words are '' when a take was picked. */
   async function pass(words, picked, extra, act) {
     if (running) return 'stopped';
@@ -267,10 +319,16 @@
       const send = online && eye() !== 'off' && (eye() === 'on' || await askEye()), use = can && eye() === 'on';
       shown = ring(() => control.abort());
       const videos = list.filter((src) => src.kind === 'video').length;
-      const eyes = send ? 8 : 0, total = list.reduce((n, src) => n + stepsFor(src, videos), 0) + extra + eyes;
-      let steps = 0, missed = '', heard = null, deaf = '';
+      /* a take was already listened to when it was drawn */
+      const listens = !picked && !!D.spoken, ears = listens ? list.reduce((n, src) => n + hearSteps(src), 0) : 0;
+      const eyes = send ? 8 : 0, total = list.reduce((n, src) => n + stepsFor(src, videos), 0) + extra + eyes + ears;
+      let steps = 0, missed = '', heard = null, deaf = '', unheard = false;
       const tick = (n) => { steps += n; shown.set(steps / total); };
       for (const src of list) Object.assign(src, await measure(src, videos, signal, tick));
+      if (D.spoken) {                                      // an older cached planner cannot use words
+        if (listens) unheard = !await listen(list, signal, tick);
+        list.forEach((src) => { src.words = heardOn(src.assetId) || []; });
+      }
       if (use) {
         list.forEach((src) => { src.seen = recall(src.assetId); });
         let part = 0;
@@ -289,7 +347,7 @@
         }
       }
       draft = st;
-      return await act({ read, list, st, heard, deaf, missed, use, signal, tick });
+      return await act({ read, list, st, heard, deaf, unheard, missed, use, signal, tick });
     } catch (e) {
       if (e === STOPPED) return 'stopped';
       throw e;
@@ -302,7 +360,8 @@
   /* One edit. Everything it does is a single Undo. Cancel, or a failure, puts the project back as it was.
      Returns false with nothing to cut and 'stopped' after Cancel. 'huh-…' means the words could not be read and
      nothing was touched; 'deaf-…' that they could not be read and the pieces were used. When done otherwise: true,
-     or with the eye on 'seen', 'unseen' (it could not look) or 'limit' (today's AI requests are used up).
+     'unheard' (no speech model), or with the eye on 'seen', 'unseen' (it could not look) or 'limit' (today's AI
+     requests are used up).
      picked: a take already chosen, { settings, shots }. */
   async function direct(words, picked) {
     if (running) return 'stopped';
@@ -313,11 +372,11 @@
     const quick = D.readBrief(words, settings());
     if (S.p.director && words && quick.restyleOnly) {
       const finish = finisher(), st = draft = quick.settings;
-      D.restyle(M, S.p, st);
+      restyle(st);
       S.p.director = Object.assign({}, S.p.director, { settings: st });
       finish(); return true;
     }
-    return pass(words, picked, 4, async ({ read, list, st, heard, deaf, missed, use, signal, tick }) => {
+    return pass(words, picked, 4, async ({ read, list, st, heard, deaf, unheard, missed, use, signal, tick }) => {
       const prior = S.p.director;
       /* a sentence nobody could read must not recut an edit the person may have worked on */
       if (deaf && !read.hit.length && prior && sameFiles(prior.sources, list)) return 'huh-' + deaf;
@@ -332,7 +391,7 @@
       };
       /* asked for colour, transitions or a title only: the cuts stay as they are */
       if (heard && prior && !heard.shots && heard.changed.concat(read.hit).every((k) => D.LOOK_KEYS.includes(k))) {
-        D.restyle(M, S.p, st);
+        restyle(st);
         S.p.director = Object.assign({}, prior, { settings: st });
         finish(); return true;
       }
@@ -347,11 +406,15 @@
         if (!made) return false;
         if (music) { for (const src of list) if (await until(signal, audible(src))) { music.duck = true; break; } }
         check(signal);
-        D.build(M, S.p, made, list, music);
+        D.build(M, S.p, made, list, music, st.captions ? root.EdCaptions : null, D.STYLES[st.style] && D.STYLES[st.style].cap);
         S.p.director = { settings: st, sources: list.map((s) => s.assetId), used: Array.from(new Set(made.shots.map((s) => list[s.src].assetId))),
           tracks: Object.assign({}, prior && prior.tracks, music ? { [music.id]: music.assetId } : {}) };
         built = true; tick(1);
-        finish(); return deaf ? 'deaf-' + deaf : silent ? 'silent' : use && list.some((src) => src.seen.length) ? 'seen' : missed || true;
+        finish();
+        if (deaf) return 'deaf-' + deaf;
+        if (silent) return 'silent';
+        if (missed === 'limit') return missed;
+        return unheard ? 'unheard' : use && list.some((src) => src.seen.length) ? 'seen' : missed || true;
       } finally { if (!built) revert(); }
     });
   }
@@ -377,7 +440,7 @@
   /* Three takes on the same wish. Nothing changes until one is tapped. Answers { done, takes }. */
   async function drafts(words) {
     const takes = [];
-    const done = await pass(words, null, 3, async ({ read, list, st, heard, deaf, signal, tick }) => {
+    const done = await pass(words, null, 3, async ({ read, list, st, heard, deaf, unheard, signal, tick }) => {
       const frames = reader(signal);
       try {
         for (const [i, one] of D.variants(st, read.hit.concat(heard ? heard.changed : [])).entries()) {
@@ -386,7 +449,7 @@
           tick(1);
         }
       } finally { frames.shut(); }
-      return deaf ? 'deaf-' + deaf : true;
+      return deaf ? 'deaf-' + deaf : unheard ? 'unheard' : true;
     });
     return { done, takes };
   }
@@ -407,7 +470,8 @@
   /* ---- the pieces ---- */
   const DONE = { seen: 'Done 👁 · ↶ to go back', unseen: 'Done without seeing · ↶ to go back', limit: 'Done without seeing: today’s AI is used up',
     'deaf-offline': 'Done with your pieces: you’re offline', 'deaf-signin': 'Done with your pieces · sign in so I get more', 'deaf-limit': 'Done with your pieces: today’s AI is used up',
-    'deaf-unread': 'Done with your pieces · ↶ to go back', silent: 'Done, without music · ↶ to go back' };
+    'deaf-unread': 'Done with your pieces · ↶ to go back', silent: 'Done, without music · ↶ to go back',
+    unheard: 'Done without listening · ↶ to go back' };
   const UNREAD = { 'huh-offline': 'You’re offline. Try “faster” or “warmer”', 'huh-signin': 'Sign in so I get that, or try “faster”', 'huh-limit': 'Today’s AI is used up. Try “faster” or “warmer”',
     'huh-unread': 'Didn’t catch that. Try “faster” or “warmer”' };
   const addFootage = () => {
@@ -458,6 +522,7 @@
         if (!takes.length) { U.toast('That did not work. Try again.'); return; }
         paint();
         if (String(done).startsWith('deaf-')) U.toast(UNREAD['huh-' + done.slice(5)]);
+        else if (done === 'unheard') U.toast('Couldn’t listen to the sound this time');
         choosePane(takes, (take) => busy(async () => tell(await direct('', take))));
       }));
       const see = h('button', { type: 'button', class: 'dr-eye', 'data-act': 'direct-eye' });

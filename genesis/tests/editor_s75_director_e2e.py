@@ -35,6 +35,7 @@ with sync_playwright() as p:
         pg = c.new_page(); errors = []
         pg.on("pageerror", lambda e: errors.append(str(e)))
         pg.goto("http://localhost:8765/editor-pro.html"); pg.wait_for_selector(".pcard.new")
+        pg.evaluate("()=>EdCaptions.setTranscriber(async()=>({words:[]}))")   # listening has its own test (s77)
         check(name + ": Direct is on the first screen", pg.locator("#home button:visible", has_text="Direct").count() >= 1)
         pg.locator("#autoPick").set_input_files(FILES)
         pg.wait_for_selector(".dr-go", timeout=30000)

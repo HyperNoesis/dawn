@@ -9,14 +9,14 @@
   const FILTERS = ['none', 'vivid', 'warm', 'cool', 'cine', 'noir', 'fade', 'retro', 'dream', 'punch', 'sunset', 'mint', 'moody', 'pop'];
   /* shot = seconds; every = a transition on every n-th cut; move = a camera move on every n-th video shot */
   const STYLES = {
-    film: { shot: 3.2, tr: 'black', every: 3, move: 2, filter: 'cine', k: 70, moods: ['cinematic'] },
-    pulse: { shot: 1.4, tr: 'white', every: 4, move: 3, filter: 'punch', k: 70, moods: ['upbeat', 'electronic'] },
-    memory: { shot: 3.6, tr: 'fade', every: 1, move: 1, filter: 'sunset', k: 55, moods: ['emotional', 'chill'] },
-    clean: { shot: 2.6, tr: '', every: 0, move: 0, filter: 'vivid', k: 35, moods: ['happy', 'chill'] }
+    film: { shot: 3.2, tr: 'black', every: 3, move: 2, filter: 'cine', k: 70, moods: ['cinematic'], cap: 'classic' },
+    pulse: { shot: 1.4, tr: 'white', every: 4, move: 3, filter: 'punch', k: 70, moods: ['upbeat', 'electronic'], cap: 'bold' },
+    memory: { shot: 3.6, tr: 'fade', every: 1, move: 1, filter: 'sunset', k: 55, moods: ['emotional', 'chill'], cap: 'gold' },
+    clean: { shot: 2.6, tr: '', every: 0, move: 0, filter: 'vivid', k: 35, moods: ['happy', 'chill'], cap: 'minimal' }
   };
-  const LOOK_KEYS = ['warm', 'light', 'mono', 'cuts', 'title'];
+  const LOOK_KEYS = ['warm', 'light', 'mono', 'cuts', 'title', 'captions'];
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-  const defaults = () => ({ style: 'film', ratio: '9:16', len: 30, pace: 1, cuts: 1, warm: 0, light: 0, mono: false, order: 'hook', slow: false, tail: 1, music: true, song: 0, title: '' });
+  const defaults = () => ({ style: 'film', ratio: '9:16', len: 30, pace: 1, cuts: 1, warm: 0, light: 0, mono: false, order: 'hook', slow: false, tail: 1, music: true, song: 0, title: '', captions: true });
 
   /* ---- the wish ---- */
   function readBrief(text, previous) {
@@ -67,6 +67,9 @@
     if (has(/\b(no|without) (music|song|soundtrack)\b/)) set('music', false);
     else if (has(/\b(change|different|another|new)\b[^.,]{0,12}\b(music|song|track|soundtrack)\b/)) { set('song', s.song + 1); set('music', true); }
     else if (has(/\badd (some )?music\b/)) set('music', true);
+
+    if (has(/\b(no|without|remove|hide)( the| any)? (captions?|subtitles?)\b/)) set('captions', false);
+    else if (has(/\b(captions?|subtitles?)\b/)) set('captions', true);
 
     return { settings: s, hit, restyleOnly: hit.length > 0 && hit.every((k) => LOOK_KEYS.includes(k)) };
   }
@@ -242,61 +245,160 @@
   }
 
   /* ---- the plan. media: [{ assetId, kind: 'video'|'image', dur, samples, seen }] · beats: seconds in the song ---- */
+  /* ---- listening ---- */
+  /* words: [{ text, start, end }] in seconds of the file. A shot may start or end on a word's edge, never inside it. */
+  const EDGE = 0.002, PAUSE = 0.6, SENTENCE = 9, LEAD = 0.12, TRAIL = 0.22;
+
+  /* What was heard, cleaned up: real words only (not "[Music]"), in order, none overlapping, all inside the file. */
+  function spoken(words, duration) {
+    const out = []; let tag = 0;
+    (words || []).map((w) => ({ text: String((w && w.text) || '').trim(), start: Math.max(0, +(w && w.start)), end: Math.min(duration, +(w && w.end)) }))
+      .filter((w) => w.end > w.start).sort((a, b) => a.start - b.start).forEach((w) => {
+        if (/^[[(]/.test(w.text)) tag = 6;                             // a sound written as words; give up on it after six
+        if (tag) { tag = /[\])][.,!?]*$/.test(w.text) ? 0 : tag - 1; return; }
+        if (!/[\p{L}\p{N}]/u.test(w.text) || /[♪*]/.test(w.text)) return;
+        const last = out[out.length - 1];
+        if (last && w.start < last.start + 0.02) { last.text += ' ' + w.text; last.end = Math.max(last.end, w.end); return; }
+        if (last && w.start < last.end) last.end = w.start;
+        out.push(w);
+      });
+    return out;
+  }
+  /* Sentences: a new one after a full stop or a pause. A very long one is broken at its biggest breath. */
+  function phrases(words) {
+    const out = []; let cur = [];
+    const add = (list) => {
+      const a = list[0].start, b = list[list.length - 1].end;
+      if (list.length < 2 || b - a <= SENTENCE) { out.push({ start: a, end: b }); return; }
+      let best = 1, worth = -Infinity;
+      for (let i = 1; i < list.length; i++) {
+        const v = 4 * (list[i].start - list[i - 1].end) + (/[,;:]$/.test(list[i - 1].text) ? 0.5 : 0) - Math.abs(list[i].start - (a + b) / 2) / (b - a);
+        if (v > worth) { worth = v; best = i; }
+      }
+      add(list.slice(0, best)); add(list.slice(best));
+    };
+    words.forEach((w) => {
+      const last = cur[cur.length - 1];
+      if (last && (w.start - last.end > PAUSE || /[.!?…]["'”’]?$/.test(last.text))) { add(cur); cur = []; }
+      cur.push(w);
+    });
+    if (cur.length) add(cur);
+    return out;
+  }
+  /* Is this a file where someone is talking, and not just a shout over the action? */
+  const talking = (words, duration) => words.length >= 4 && (words.length >= 25 || phrases(words).reduce((n, p) => n + p.end - p.start, 0) >= duration * 0.35);
+
+  /* Shots for talk: whole sentences with a breath either side, and the long silences left out. Best first. */
+  function talk(samples, duration, length, words, cuts) {
+    const list = phrases(words), out = [];
+    for (let i = 0, j = 0; i < list.length; i = j + 1) {
+      j = i;                                            // short sentences said one after another stay together
+      while (j + 1 < list.length && list[j + 1].start - list[j].end <= PAUSE && list[j + 1].end - list[i].start <= length * 1.5) j++;
+      const a = list[i].start, b = list[j].end;
+      const before = i ? list[i - 1].end : 0, after = j + 1 < list.length ? list[j + 1].start : duration;
+      let from = a - Math.min(LEAD, (a - before) * 0.4), to = b + Math.min(TRAIL, (after - b) * 0.6);
+      (cuts || []).forEach(([c0, c1]) => { if (c1 <= a && c1 > from) from = c1; if (c0 >= b && c0 < to) to = c0; });
+      if (to - from < MIN_SHOT) { to = Math.min(after, from + MIN_SHOT); from = Math.max(before, to - MIN_SHOT); }
+      if (to - from < 0.3) continue;
+      const inside = samples.filter((q) => q.t >= from && q.t <= to);
+      out.push({ in: from, dur: to - from, lo: from, hi: to, said: true, score: 0.3 + (inside.length ? mean(inside) : 0.5) });
+    }
+    return out.sort((a, b) => b.score - a.score || a.in - b.in);
+  }
+  const overlaps = (words, from, to) => words.some((w) => w.start < to - EDGE && w.end > from + EDGE);
+  const within = (words, t) => words.find((w) => t > w.start + EDGE && t < w.end - EDGE);
+  /* Edges in the middle of a word move outward, so the word is kept whole. */
+  function quiet(words, from, to) {
+    const a = within(words, from), b = within(words, to);
+    return [a ? a.start : from, b ? b.end : to];
+  }
+
+  const heardIn = (media) => media.map((m) => (m.kind === 'video' ? spoken(m.words, m.dur) : []));
+
   function plan(settings, media, beats) {
     const s = Object.assign(defaults(), settings), style = STYLES[s.style] || STYLES.film;
     const shot = shotOf(s), want = Math.max(1, Math.round(s.len / shot));
     const sighted = media.some((m) => m.seen && m.seen.length), reach = reachOf(shot);
+    const speech = heardIn(media);
     const per = media.map((m, src) => {
       const samples = sighted ? weigh(m, reach) : m.samples || [];
-      const list = m.kind === 'video' ? windows(samples, m.dur, shot, sighted ? want * 3 : want, m.cuts).map((c) => Object.assign({ src }, c))
-        : [{ src, in: 0, dur: shot, score: mean(samples) }];
+      const said = talking(speech[src], m.dur) ? talk(samples, m.dur, shot, speech[src], m.cuts) : [];
+      const list = m.kind !== 'video' ? [{ src, in: 0, dur: shot, score: mean(samples) }]
+        : (said.length ? said : windows(samples, m.dur, shot, sighted ? want * 3 : want, m.cuts)).map((c) => Object.assign({ src }, c));
       if (sighted) list.forEach((c) => { const n = noteAt(m, m.kind === 'video' ? c.in + c.dur / 2 : 0, reach); c.what = n ? n.what : ''; c.junk = !!n && !n.keep; });
       return list;
     });
     /* unusable moments are left out, unless too little else would remain */
-    const good = per.reduce((n, l) => n + l.filter((c) => !c.junk).length, 0);
-    const lists = good * shot * 1.6 >= s.len * 0.6 ? per.map((l) => l.filter((c) => !c.junk)) : per;
+    const talky = per.some((l) => l.some((c) => c.said));
+    const lenOf = (c) => (media[c.src].kind === 'video' ? c.dur : shot);
+    const good = per.reduce((n, l) => n + l.filter((c) => !c.junk).reduce((t, c) => t + (talky ? lenOf(c) : shot), 0), 0);
+    const lists = good * 1.6 >= s.len * 0.6 ? per.map((l) => l.filter((c) => !c.junk)) : per;
     const byScore = (a, b) => b.score - a.score;
     /* every file gets a place first, then the next best moments; the same thing again counts for less */
-    const pick = lists.map((l) => l[0]).filter(Boolean).sort(byScore).slice(0, want);
+    /* sentences differ in length, so talk is filled by time and everything else by the number of shots */
+    const pick = []; let total = 0;
+    const full = () => (talky ? total >= s.len - 0.5 : pick.length >= want);
+    const take = (c) => { if (full() || (talky && pick.length && total + lenOf(c) > s.len * 1.15)) return false; pick.push(c); total += lenOf(c); return true; };
+    lists.map((l) => l[0]).filter(Boolean).sort(byScore).forEach(take);
     const rest = lists.flatMap((l) => l.slice(1)).sort(byScore);
     /* capped, so that footage full of one good thing never loses to something dull */
     const again = rest.map((c) => (sighted ? pick.filter((o) => alike(o.what, c.what)).length : 0));
-    while (pick.length < want && rest.length) {
+    while (!full() && rest.length) {
       const worth = rest.map((c, i) => c.score - 0.1 * Math.min(2, again[i]));
       const at = worth.indexOf(Math.max(...worth)), next = rest.splice(at, 1)[0];
       again.splice(at, 1);
-      if (sighted) rest.forEach((c, i) => { if (alike(next.what, c.what)) again[i]++; });
-      pick.push(next);
+      if (take(next) && sighted) rest.forEach((c, i) => { if (alike(next.what, c.what)) again[i]++; });
     }
     pick.sort((a, b) => a.src - b.src || a.in - b.in);
     if (s.order === 'hook' && pick.length > 2) {
-      let best = 0; pick.forEach((c, i) => { if (c.score > pick[best].score) best = i; });
-      pick.unshift(pick.splice(best, 1)[0]);
+      let best = -1; pick.forEach((c, i) => { if (!c.said && (best < 0 || c.score > pick[best].score)) best = i; });   // talk keeps its order
+      if (best > 0) pick.unshift(pick.splice(best, 1)[0]);
     }
-    const hold = clamp(s.len / (pick.length * shot || 1), 1, 1.6);      // little material: hold each shot longer
+    const hold = clamp(s.len / ((talky ? total : pick.length * shot) || 1), 1, 1.6);      // little material: hold each shot longer
     return { v: 1, ratio: s.ratio, shots: shotsOf(s, pick, media, beats, hold), look: lookOf(s), title: s.title };
   }
-  /* Chosen moments [{ src, in, dur, lo, hi }] given their speed, camera move, crop, transition and length. */
+  /* Chosen moments [{ src, in, dur, lo, hi }] given their speed, camera move, crop, transition and length.
+     Talk ('said') keeps the edges its words gave it. */
   function shotsOf(s, pick, media, beats, hold) {
-    const style = STYLES[s.style] || STYLES.film, shot = shotOf(s), reach = reachOf(shot);
+    const style = STYLES[s.style] || STYLES.film, shot = shotOf(s), reach = reachOf(shot), speech = heardIn(media);
     const every = !s.cuts || !style.every ? (s.cuts > 1 ? 2 : 0) : Math.max(1, Math.round(style.every / s.cuts));
     let at = 0;
-    return pick.map((c, i) => {
-      const m = media[c.src], video = m.kind === 'video';
-      const speed = s.slow && video && i % 4 === 0 ? 0.5 : 1;
-      let dur = c.dur * hold * (i === pick.length - 1 ? s.tail : 1), from = c.in;
-      const max = video ? (c.hi - c.lo) / speed : 15;        // never past the end of the scene
-      dur = Math.min(dur, max);
-      /* land the cut on a hit in the song when one is close */
-      let beat = null;
-      (beats || []).forEach((b) => { if (beat === null || Math.abs(b - at - dur) < Math.abs(beat - at - dur)) beat = b; });
-      if (beat !== null && Math.abs(beat - at - dur) <= shot * 0.35 && beat - at >= 0.6 && beat - at <= max) dur = beat - at;
-      if (video) from = clamp(from, c.lo, Math.max(c.lo, c.hi - dur * speed));
+    const made = pick.map((c, i) => {
+      const m = media[c.src], video = m.kind === 'video', heard = speech[c.src], last = i === pick.length - 1;
+      const speed = s.slow && video && i % 4 === 0 && !overlaps(heard, c.in, c.in + c.dur) ? 0.5 : 1;   // no slow talk
+      let dur = c.dur * hold * (last ? s.tail : 1), from = c.in;
+      if (c.said) {                                          // the words decide the edges; a long ending only takes silence
+        const next = heard.find((w) => w.start >= c.in + c.dur - EDGE);
+        dur = c.dur + (last ? Math.max(0, Math.min(c.dur * (s.tail - 1), (next ? next.start : m.dur) - c.in - c.dur)) : 0);
+      } else {
+        const max = video ? (c.hi - c.lo) / speed : 15;        // never past the end of the scene
+        dur = Math.min(dur, max);
+        /* land the cut on a hit in the song when one is close */
+        let beat = null;
+        (beats || []).forEach((b) => { if (beat === null || Math.abs(b - at - dur) < Math.abs(beat - at - dur)) beat = b; });
+        if (beat !== null && Math.abs(beat - at - dur) <= shot * 0.35 && beat - at >= 0.6 && beat - at <= max) dur = beat - at;
+        if (video) from = clamp(from, c.lo, Math.max(c.lo, c.hi - dur * speed));
+        if (heard.length) { const [a, b] = quiet(heard, from, from + dur * speed); from = a; dur = (b - a) / speed; }
+      }
       at += dur;
       const motion = !video ? MOTIONS[i % MOTIONS.length] : (style.move && i % style.move === 0 ? MOTIONS[(i / style.move) % MOTIONS.length] : null);
       return { src: c.src, in: from, dur, speed, motion, aim: seenAim(m, video ? from : 0, video ? from + dur * speed : 0, reach) || aimOf(m.samples, video ? from : 0, video ? from + dur * speed : 0), tr: i && every && i % every === 0 ? (style.tr || 'fade') : null };
     });
+    /* two shots of the same talk never say the same thing twice */
+    const shots = made.filter((c, i) => {
+      if (!speech[c.src].length) return true;
+      let from = c.in, to = c.in + c.dur * c.speed;
+      made.slice(0, i).forEach((o) => {
+        const a = o.in, b = o.in + o.dur * o.speed;
+        if (o.src !== c.src || o.dropped || from >= b - EDGE || to <= a + EDGE) return;
+        if (from >= a) from = b; else to = a;
+      });
+      c.dropped = to - from < 0.3;
+      if (!c.dropped) { c.in = from; c.dur = (to - from) / c.speed; }
+      return !c.dropped;
+    });
+    shots.forEach((c, i) => { const o = shots[i - 1]; if (o && o.src === c.src && Math.abs(o.in + o.dur * o.speed - c.in) < 0.05) c.tr = null; });   // nothing was cut here
+    return shots;
   }
   /* the same, for moments a model chose: its order and lengths stand */
   function planFrom(settings, chosen, media, beats) {
@@ -314,8 +416,10 @@
     const shots = p.shots.slice(0, 200).map((c) => {
       const m = c && media[c.src]; if (!m) return null;
       const video = m.kind === 'video', speed = video ? clamp(+c.speed || 1, 0.25, 4) : 1;
-      const from = video ? clamp(+c.in || 0, 0, Math.max(0, m.dur - 0.3)) : 0;
-      const dur = clamp(+c.dur || 0, 0.3, video ? Math.max(0.3, (m.dur - from) / speed) : 15);
+      let from = video ? clamp(+c.in || 0, 0, Math.max(0, m.dur - 0.3)) : 0;
+      let dur = clamp(+c.dur || 0, 0.3, video ? Math.max(0.3, (m.dur - from) / speed) : 15);
+      const heard = video && m.words ? spoken(m.words, m.dur) : [];      // whoever made the plan, no cut lands inside a word
+      if (heard.length) { const [a, b] = quiet(heard, from, from + dur * speed); from = a; dur = (b - a) / speed; }
       const aim = c.aim && Number.isFinite(c.aim.x) && Number.isFinite(c.aim.y) ? { x: clamp(c.aim.x, 0, 1), y: clamp(c.aim.y, 0, 1) } : null;
       return { src: c.src, in: from, dur, speed, aim, motion: MOTIONS.includes(c.motion) ? c.motion : null, tr: TRANS.includes(c.tr) ? c.tr : null };
     }).filter(Boolean);
@@ -406,16 +510,39 @@
     clip.adj = Object.assign({}, clip.adj, { te: look.te, br: look.br });
   };
   function addTitle(M, p, words, total) {
-    p.tracks.forEach((t) => { t.clips = t.clips.filter((c) => !(c.directed && c.type === 'text')); });
+    p.tracks.forEach((t) => { t.clips = t.clips.filter((c) => !(c.directed && c.type === 'text' && !c.cap)); });
     if (!words) return;
     const title = M.textClip(0, words, { size: 40, stroke: '#000000', strokeW: 4 });
     title.dur = Math.min(3, total); title.tf.y = -0.3; title.directed = true;
     M.addClip(p, title);
   }
+  /* Captions from the same words the cuts were made with. C is EdCaptions. */
+  function caption(M, C, p, media, style) {
+    const lines = [];
+    M.mainTrack(p).clips.forEach((c) => {
+      const m = c.type === 'video' && media.find((x) => x.assetId === c.assetId); if (!m || !m.words) return;
+      const heard = spoken(m.words, Number(m.dur) || Infinity); if (heard.length < 3) return;   // one stray word is usually noise
+      const here = heard.filter((w) => (w.start + w.end) / 2 > c.in && (w.start + w.end) / 2 < c.in + c.dur * c.speed);
+      const grouped = C.group(here);
+      /* a line that runs over by one word takes a second one with it, so no word is left on its own */
+      grouped.forEach((line, i) => {
+        const before = grouped[i - 1], last = before && before.words[before.words.length - 1];
+        if (!last || line.words.length !== 1 || before.words.length < 3 || line.words[0].start - last.end > 0.3 || /[.!?…]$/.test(last.text)) return;
+        line.words.unshift(before.words.pop()); line.start = last.start; before.end = Math.min(before.end, last.start - 0.02);
+        [before, line].forEach((l) => { l.text = l.words.map((x) => x.text).join(' '); });
+      });
+      lines.push(...C.place(c, grouped, style));
+    });
+    lines.forEach((c) => { c.directed = true; M.addClip(p, c); });
+    return lines.length;
+  }
   /* music: { assetId, dur, duck } or null. Replaces the main track; the person's own extra layers stay. */
-  function build(M, p, made, media, music) {
-    p.tracks.forEach((t) => { t.clips = t.clips.filter((c) => !c.directed); });
-    const main = M.mainTrack(p);
+  function build(M, p, made, media, music, C, style) {
+    const main = M.mainTrack(p), old = new Set(main.clips.map((c) => c.id));
+    const talks = (s) => !!s && overlaps(spoken(media[s.src].words, media[s.src].dur), s.in, s.in + s.dur * s.speed);
+    /* captions of the shots being replaced go with them */
+    const stale = C && media.some((m) => m.words && m.words.length);
+    p.tracks.forEach((t) => { t.clips = t.clips.filter((c) => !c.directed && !(stale && c.cap && old.has(c.cap))); });
     p.ratio = made.ratio;
     let at = 0;
     main.clips = made.shots.map((shot) => {
@@ -428,15 +555,17 @@
       at += shot.dur;
       return c;
     });
-    if (main.clips.length) { main.clips[0].fadeIn = 0.3; main.clips[main.clips.length - 1].fadeOut = 0.5; }
+    /* short fades where someone is talking, so the first and last word are heard */
+    if (main.clips.length) { main.clips[0].fadeIn = talks(made.shots[0]) ? 0.1 : 0.3; main.clips[main.clips.length - 1].fadeOut = talks(made.shots[made.shots.length - 1]) ? 0.2 : 0.5; }
     if (music) M.addClip(p, M.baseClip({ type: 'audio', assetId: music.assetId, start: 0, dur: Math.min(at, music.dur), vol: 0.85,
       duck: music.duck ? 0.6 : 0, fadeOut: Math.min(1.5, at / 4), directed: true }));
     addTitle(M, p, made.title, at);
+    if (C) caption(M, C, p, media, style);
     M.tidy(p);
     return at;
   }
   /* colour, transitions and title only: cuts made by hand are kept */
-  function restyle(M, p, settings) {
+  function restyle(M, p, settings, media, C) {
     const s = Object.assign(defaults(), settings), style = STYLES[s.style] || STYLES.film, look = lookOf(s);
     const clips = M.mainTrack(p).clips;
     const every = !s.cuts || !style.every ? (s.cuts > 1 ? 2 : 0) : Math.max(1, Math.round(style.every / s.cuts));
@@ -446,10 +575,16 @@
       c.tr = i && every && i % every === 0 ? { type: style.tr || 'fade', dur: Math.min(0.5, c.dur / 3) } : null;
     });
     addTitle(M, p, s.title, clips.reduce((n, c) => Math.max(n, c.start + c.dur), 0));
+    if (!s.captions) p.tracks.forEach((t) => { t.clips = t.clips.filter((c) => !(c.directed && c.cap)); });
+    else if (C) {
+      const ours = p.tracks.flatMap((t) => t.clips).filter((c) => c.cap);
+      if (!ours.length) caption(M, C, p, media || [], style.cap);
+      else ours.forEach((c) => { if (c.directed) C.applyStyle(c, C.styleOf(style.cap)); });    // words fixed by hand stay
+    }
     M.tidy(p);
   }
 
-  const api = { STYLES, RATIOS, LOOK_KEYS, defaults, readBrief, frame, score, sampleCount, JUMP, change, findCut, scenes, windows, aimOf, SHEET, SHEETS, shotOf, noteAt, choose, notes, onPicture, weigh, alike, plan, planFrom, lookOf, validate, namesSeen, question, modelShots, readAnswer, variants, build, restyle };
+  const api = { STYLES, RATIOS, LOOK_KEYS, defaults, readBrief, frame, score, sampleCount, JUMP, change, findCut, scenes, windows, aimOf, SHEET, SHEETS, shotOf, noteAt, choose, notes, onPicture, weigh, alike, spoken, phrases, talking, talk, quiet, caption, plan, planFrom, lookOf, validate, namesSeen, question, modelShots, readAnswer, variants, build, restyle };
   root.EdDirectLogic = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);
