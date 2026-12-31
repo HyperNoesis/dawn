@@ -1,5 +1,6 @@
-/* Rejuvini Director, on screen: a few pieces to tap and a wand. Footage is measured here on the device;
-   nothing is uploaded. The thinking is in s75-director-logic.js. */
+/* Rejuvini Director, on screen: a few pieces to tap, an eye and a wand. Footage is measured here on the device.
+   With the eye on, and only then, small stills of chosen moments go to the AI server so the Director can see
+   what is in them; the files themselves never leave. The thinking is in s75-director-logic.js. */
 (function (root) {
   'use strict';
   const U = root.EdUI, D = root.EdDirectLogic, d = root.document;
@@ -111,6 +112,111 @@
     return { assetId, id: track.id, dur: Number(S.p.assets[assetId].dur) || track.duration || 60, beats: pk ? M.detectBeats(pk) : [] };
   }
 
+  /* ---- seeing ---- */
+  const CONSENT = 'genesis.ai.vision.v1';            // shared with Rejuvini chat: a no there is a no here
+  const ASKED = 'genesis.director.eye.v1';           // chat asks about fewer pictures, so the Director asks its own question once
+  const SIGHT = 1, TILE = 384, COLS = 4;
+  const stored = (k, v) => { try { if (v === undefined) return root.localStorage.getItem(k); root.localStorage.setItem(k, v); } catch (_) { /* private mode */ } return null; };
+  const eye = () => (stored(CONSENT) === '0' ? 'off' : stored(CONSENT) === '1' && stored(ASKED) === '1' ? 'on' : 'ask');
+  const setEye = (yes) => { stored(CONSENT, yes ? '1' : '0'); stored(ASKED, '1'); };
+  async function reachable() {
+    const A = root.GenesisAI, V = root.VS || {};
+    if (!A || !A.gatewayUrl() || root.navigator.onLine === false) return false;
+    /* a sign-in check that stalls must not hold up the edit */
+    try { return !!(V.auth && await Promise.race([V.auth.getAccessToken(), new Promise((ok) => setTimeout(ok, 5000, null))])); } catch (_) { return false; }
+  }
+  /* Answers true or false, and remembers it. Closing the question is a no for now only. */
+  function askEye() {
+    return new Promise((ok) => {
+      let m; const answer = (yes) => { setEye(yes); ok(yes); m.close(); };
+      const pick = (yes) => h('button', { type: 'button', class: 'dr-yn' + (yes ? ' yes' : ''), 'data-act': yes ? 'eye-yes' : 'eye-no', onclick: () => answer(yes) }, U.I(yes ? 'eye' : 'eyeoff', 20), yes ? 'Yes' : 'No');
+      m = U.modal([h('div', { class: 'dr-ask', role: 'dialog', 'aria-label': 'Let the Director see' }, U.I('eye', 40), h('p', null, 'Send a few small stills to Google so I can see your footage?'), h('div', null, pick(false), pick(true)))], { onClose: () => ok(false) });
+    });
+  }
+
+  /* notes are saved on the asset like measurements: [time, quality, keep, x, y, what], -1 for no point */
+  const recall = (assetId) => {
+    const v = S.p.assets[assetId] && S.p.assets[assetId].sight;
+    return v && v.v === SIGHT && Array.isArray(v.n) ? v.n.map((e) => ({ t: e[0], q: e[1], keep: !!e[2], x: e[3] < 0 ? null : e[3], y: e[4] < 0 ? null : e[4], what: e[5] || '' })) : [];
+  };
+  function remember(assetId, found) {
+    const r = (v) => (v === null ? -1 : +v.toFixed(3));
+    S.p.assets[assetId].sight = { v: SIGHT, n: recall(assetId).concat(found).slice(-60).map((n) => [r(n.t), n.q, n.keep ? 1 : 0, r(n.x), r(n.y), n.what]) };
+    U.queueSave();
+  }
+
+  /* The chosen moments as numbered tiles, eight to a picture: one request carries all eight. */
+  async function sheets(media, picks, signal, tick) {
+    const out = []; let open = null;
+    const shut = () => { if (!open) return; if (open.el.tagName === 'VIDEO') { open.el.removeAttribute('src'); open.el.load(); } URL.revokeObjectURL(open.url); open = null; };
+    /* the picks come file by file, so only one file is open at a time */
+    const frameAt = async (src, t) => {
+      const video = src.kind === 'video';
+      if (!open || open.id !== src.assetId) {
+        shut();
+        const el = video ? d.createElement('video') : new Image(), url = URL.createObjectURL(S.blobs[src.assetId]);
+        if (video) { el.muted = true; el.preload = 'auto'; }
+        const loaded = wait(el, video ? 'loadeddata' : 'load', 8000); el.src = url;
+        open = { id: src.assetId, el, url, ok: false };
+        open.ok = await until(signal, loaded);
+      }
+      if (!open.ok) return null;
+      if (video) { const seeked = wait(open.el, 'seeked', 3000); open.el.currentTime = t; if (!await until(signal, seeked)) return null; }
+      return open.el;
+    };
+    try {
+      for (let start = 0; start < picks.length; start += D.SHEET) {
+        const group = picks.slice(start, start + D.SHEET), cv = d.createElement('canvas'), tiles = [];
+        cv.width = TILE * Math.min(COLS, group.length); cv.height = TILE * Math.ceil(group.length / COLS);
+        const g = cv.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, cv.width, cv.height);
+        for (const pick of group) {
+          const el = await frameAt(media[pick.src], pick.t); tick();
+          const w = el && (el.videoWidth || el.naturalWidth), tall = el && (el.videoHeight || el.naturalHeight);
+          if (!w || !tall) continue;
+          const i = tiles.length, left = (i % COLS) * TILE, top = Math.floor(i / COLS) * TILE, k = TILE / Math.max(w, tall), dw = w * k, dh = tall * k;
+          g.drawImage(el, left + (TILE - dw) / 2, top + (TILE - dh) / 2, dw, dh);
+          g.strokeStyle = '#fff'; g.lineWidth = 3; g.strokeRect(left + 1.5, top + 1.5, TILE - 3, TILE - 3);
+          g.fillStyle = '#000'; g.fillRect(left, top, 54, 42);
+          g.fillStyle = '#fff'; g.font = 'bold 28px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(i + 1), left + 27, top + 22);
+          tiles.push({ pick, x: (TILE - dw) / 2 / TILE, y: (TILE - dh) / 2 / TILE, w: dw / TILE, h: dh / TILE });
+        }
+        if (tiles.length) out.push({ tiles, data: cv.toDataURL('image/jpeg', 0.72).split(',')[1] });
+      }
+    } finally { shut(); }
+    return out;
+  }
+
+  const QUESTION = (n) => 'This picture is a grid of ' + n + ' numbered tiles. Each tile is a still from footage someone wants cut into a video. Judge every tile. For each give: n (its number); what (2 to 5 plain words for what is shown); q (0 to 10, how much a viewer would want to watch this moment: a clear subject, faces and feeling, action and beautiful light score high; an empty wall, floor, ceiling or a dull or badly framed view scores low); keep (false only if unusable: very blurred, lens covered, shot from a pocket or by accident, nearly black); x and y (the centre of the main subject inside its own tile, 0 to 1 from the tile\'s left and top edge; leave both out when there is no clear subject). Do not identify anyone. Reply {"moments":[{"n":1,"what":"","q":5,"keep":true,"x":0.5,"y":0.5}]} with one entry for every tile.';
+
+  /* Shows the model what it has not seen yet and saves its notes. Answers '' when all went well, else 'unseen' or
+     'limit'. Never stops the edit: whatever cannot be seen is judged by the numbers. */
+  async function look(media, shot, signal, progress) {
+    const picks = D.choose(media, shot);
+    if (!picks.length) return '';
+    try {
+      let drawn = 0;
+      const made = await sheets(media, picks, signal, () => progress(0.4 * ++drawn / picks.length));
+      if (!made.length) return 'unseen';
+      check(signal);
+      let back = 0, failed = '';
+      await until(signal, Promise.all(made.map(async (sheet) => {
+        try {
+          const r = await root.GenesisAI.complete({ task: 'assist', prompt: QUESTION(sheet.tiles.length), image: sheet.data, json: true, signal, timeoutMs: 45000 });
+          if (signal.aborted) return;
+          const found = new Map();
+          D.notes(r.json, sheet.tiles.length).forEach((e) => {
+            const tile = sheet.tiles[e.n - 1], id = media[tile.pick.src].assetId;
+            found.set(id, (found.get(id) || []).concat({ t: tile.pick.t, q: e.q, keep: e.keep, x: D.onPicture(e.x, tile.x, tile.w), y: D.onPicture(e.y, tile.y, tile.h), what: e.what }));
+          });
+          if (!found.size) failed = failed || 'unseen';
+          found.forEach((list, id) => remember(id, list));
+        } catch (e) { failed = e && e.code === 'daily_limit' ? 'limit' : failed || 'unseen'; }
+        progress(0.4 + 0.6 * ++back / made.length);
+      })));
+      return failed;
+    } catch (e) { if (e === STOPPED) throw e; return 'unseen'; }
+  }
+
   /* A ring that fills, with a cross in the middle. No words, no numbers. */
   function ring(cancel) {
     const fill = h('i', { class: 'dr-ring', role: 'progressbar', 'aria-label': 'Directing', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': '0' });
@@ -125,7 +231,8 @@
   }
 
   /* One pass. Everything it does is a single Undo. Cancel, or a failure, puts the project back as it was.
-     Returns true when done, false with nothing to cut, 'stopped' after Cancel. */
+     Returns false with nothing to cut and 'stopped' after Cancel. When done: true, or with the eye on 'seen',
+     'unseen' (it could not look) or 'limit' (today's AI requests are used up). */
   async function direct(words) {
     if (running) return 'stopped';
     const read = D.readBrief(words, settings()), st = read.settings;
@@ -147,16 +254,26 @@
       added.forEach((id) => { delete S.p.assets[id]; delete S.blobs[id]; Promise.resolve(U.Store.delMedia(id)).catch(() => {}); });
       M.restore(S.p, before); S.hist.u = undoWas; S.hist.r = redoWas; S.sel = selWas; U.changed(); U.fitStage();
     };
+    running = true;
+    /* D.choose is missing only when an older cached planner is paired with this screen: then direct without seeing */
+    const can = !!D.choose, may = eye() === 'on', online = can && eye() !== 'off' && await reachable();
+    const send = online && (may || await askEye()), use = can && eye() === 'on';
     const control = new AbortController(), signal = control.signal;
     const shown = ring(() => control.abort());
     const videos = list.filter((src) => src.kind === 'video').length;
-    const extra = 4, total = list.reduce((n, src) => n + stepsFor(src, videos), 0) + extra;
+    const extra = 4, eyes = send ? 8 : 0, total = list.reduce((n, src) => n + stepsFor(src, videos), 0) + extra + eyes;
     let steps = 0;
     const tick = (n) => { steps += n; shown.set(steps / total); };
-    let built = false;
-    running = true;
+    let built = false, missed = '';
     try {
       for (const src of list) Object.assign(src, await measure(src, videos, signal, tick));
+      if (use) {
+        list.forEach((src) => { src.seen = recall(src.assetId); });
+        let part = 0;
+        if (send) missed = await look(list, D.shotOf(st), signal, (now) => { tick((now - part) * eyes); part = now; });
+        else missed = 'unseen';
+        list.forEach((src) => { src.seen = recall(src.assetId); });
+      }
       const music = await soundtrack(st, signal); tick(extra - 1);
       check(signal);
       const made = D.validate(D.plan(st, list, music ? music.beats : []), list);
@@ -167,7 +284,7 @@
       S.p.director = { settings: st, sources: list.map((s) => s.assetId), used: Array.from(new Set(made.shots.map((s) => list[s.src].assetId))),
         tracks: Object.assign({}, prior && prior.tracks, music ? { [music.id]: music.assetId } : {}) };
       built = true; tick(1);
-      finish(); return true;
+      finish(); return use && list.some((src) => src.seen.length) ? 'seen' : missed || true;
     } catch (e) {
       if (e === STOPPED) return 'stopped';
       throw e;
@@ -206,20 +323,35 @@
         if (go.disabled) return; go.disabled = true;
         try {
           const done = await direct(say.value.trim());
+          paint();
           if (done === 'stopped') { U.openTool('director'); U.toast('Stopped'); }
-          else if (done) { U.closeTool(); U.toast('Done · ↶ to go back'); }
+          else if (done) { U.closeTool(); U.toast({ seen: 'Done 👁 · ↶ to go back', unseen: 'Done without seeing · ↶ to go back', limit: 'Done without seeing: today’s AI is used up' }[done] || 'Done · ↶ to go back'); }
           else U.toast('Add photos or videos first');
         }
         catch (e) { U.toast((e && e.message) || 'That did not work. Try again.'); }
         finally { go.disabled = false; }
       };
+      const see = h('button', { type: 'button', class: 'dr-eye', 'data-act': 'direct-eye' });
+      const paint = () => {
+        const state = eye();
+        see.replaceChildren(U.I(state === 'off' ? 'eyeoff' : 'eye', 22));
+        see.setAttribute('aria-pressed', String(state === 'on')); see.setAttribute('aria-label', 'Let the Director see your footage');
+      };
+      see.addEventListener('click', async () => {
+        if (eye() === 'on') { setEye(false); U.toast('Eye off: nothing is sent'); }
+        else if (!await reachable()) U.toast(root.navigator.onLine === false ? 'You’re offline' : 'Sign in so I can see');
+        else await askEye();
+        paint();
+      });
+      paint();
       go.addEventListener('click', run);
-      say.addEventListener('keydown', (e) => { if (e.key === 'Enter') run(); });
+      /* preventDefault: the ring takes focus on its cross, and the same Enter must not press it */
+      say.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); run(); } });
       body.append(h('div', { class: 'dr' },
         row('dr-styles', PIECES.map(([id, name, glyph]) => [id, name, [h('i', { 'aria-hidden': 'true' }, glyph), h('small', null, name)]]), st.style, (v) => { settings().style = v; }),
         row('dr-shapes', D.RATIOS.map((r) => [r, r, h('b', { style: 'aspect-ratio:' + r.replace(':', '/') })]), st.ratio, (v) => { settings().ratio = v; }),
         row('dr-lengths', LENGTHS.map((n) => [n, n + ' seconds', String(n)]), st.len, (v) => { settings().len = v; }),
-        h('div', { class: 'dr-last' }, say, go)));
+        h('div', { class: 'dr-last' }, see, say, go)));
     }
   };
 

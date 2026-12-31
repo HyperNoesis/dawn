@@ -11,6 +11,16 @@
 #studio .dr-go,#studio .dr-add{flex:none;align-self:center;display:grid;place-items:center;width:58px;height:58px;border-radius:50%;border:0;background:#e0c189;color:#14181d;cursor:pointer}
 #studio .dr-add{background:rgba(255,255,255,.07);color:inherit;border:1px dashed rgba(255,255,255,.3);margin:24px auto}
 #studio .dr-go:disabled{opacity:.5}
+/* The eye: lit when the Director may look. */
+#studio .dr-eye{flex:none;display:grid;place-items:center;width:46px;height:46px;padding:0;border-radius:50%;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:inherit;opacity:.7;cursor:pointer}
+#studio .dr-eye[aria-pressed="true"]{border-color:#e0c189;background:rgba(224,193,137,.14);color:#e6cda5;opacity:1}
+#studio .dr-eye:focus-visible,.dr-ask .dr-yn:focus-visible{outline:2px solid #e0c189;outline-offset:2px}
+.dr-ask{display:grid;justify-items:center;gap:16px;max-width:280px;margin:0 auto;text-align:center}
+.dr-ask>:first-child{color:#e0c189}
+.dr-ask p{margin:0;font-size:16px;line-height:1.4}
+.dr-ask div{display:flex;gap:10px}
+.dr-ask .dr-yn{display:flex;align-items:center;justify-content:center;gap:8px;min-width:104px;min-height:46px;padding:0 18px;border-radius:999px;border:1px solid rgba(255,255,255,.2);background:transparent;color:inherit;font-size:15px;font-weight:600;cursor:pointer}
+.dr-ask .dr-yn.yes{border-color:#e0c189;background:#e0c189;color:#14181d}
 #studio .dr-piece:focus-visible,#studio .dr-go:focus-visible,#studio .dr-add:focus-visible{outline:2px solid #e0c189;outline-offset:2px}
 @media (prefers-reduced-motion:reduce){#studio .dr-piece{transition:none}}
 /* The wait: a gold ring filling around a cross. */

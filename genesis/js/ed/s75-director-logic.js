@@ -146,27 +146,129 @@
     for (const c of all) { if (out.length >= max) break; if (out.every((o) => c.in + c.dur <= o.in + 0.01 || c.in >= o.in + o.dur - 0.01)) out.push(c); }
     return out;
   }
+  const median = (list) => { const v = list.slice().sort((a, b) => a - b); return (v[(v.length - 1) >> 1] + v[v.length >> 1]) / 2; };
   /* The point of interest of one shot: the middle answer of the frames inside it. */
   function aimOf(samples, from, to) {
     const known = (samples || []).filter((q) => q.x >= 0 && q.y >= 0);
     if (!known.length) return null;
     let inside = known.filter((q) => q.t >= from && q.t <= to);
     if (!inside.length) inside = [known.reduce((a, b) => (Math.abs(b.t - (from + to) / 2) < Math.abs(a.t - (from + to) / 2) ? b : a))];
-    const median = (k) => { const v = inside.map((q) => q[k]).sort((a, b) => a - b); return (v[(v.length - 1) >> 1] + v[v.length >> 1]) / 2; };
-    return { x: median('x'), y: median('y') };
+    return { x: median(inside.map((q) => q.x)), y: median(inside.map((q) => q.y)) };
   }
   const mean = (list) => (list.length ? list.reduce((n, p) => n + p.score, 0) / list.length : 0.5);
 
-  /* ---- the plan. media: [{ assetId, kind: 'video'|'image', dur, samples }] · beats: seconds in the song ---- */
+  /* ---- seeing. A file may carry seen: [{ t, q: 0-10, keep, x, y, what }], a model's notes on some of its moments. ---- */
+  const SHEET = 8, SHEETS = 3;            // moments in one picture, pictures in one edit
+  const UNSEEN = 0.45;                    // what a moment nobody looked at is taken to be worth
+  const shotOf = (settings) => { const s = Object.assign(defaults(), settings), style = STYLES[s.style] || STYLES.film; return clamp(style.shot * s.pace, 0.6, 8); };
+  const reachOf = (shot) => Math.max(0.75, shot / 2);
+  const between = (cuts, a, b) => (cuts || []).some((c) => { const m = (c[0] + c[1]) / 2; return m > Math.min(a, b) && m < Math.max(a, b); });
+  /* the note that speaks for time t: the nearest one in reach, from the same scene */
+  function noteAt(m, t, reach) {
+    let best = null;
+    (m.seen || []).forEach((n) => { if (Math.abs(n.t - t) <= reach && (!best || Math.abs(n.t - t) < Math.abs(best.t - t)) && !between(m.cuts, t, n.t)) best = n; });
+    return best;
+  }
+  /* Which moments to show. Up to `most` are shared out: every file gets one first, then longer files get more.
+     What a file was already shown counts towards its share, so a second pass sends little or nothing. Within a
+     file the picks are spread across its length, so a dull-looking moment has its chance too. Answers [{ src, t }]. */
+  function choose(media, shot, most) {
+    const reach = reachOf(shot);
+    const files = media.map((m, src) => {
+      const all = (m.kind === 'video' ? windows(m.samples || [], m.dur, shot, 200, m.cuts).map((w) => ({ t: w.in + w.dur / 2, score: w.score }))
+        : [{ t: 0, score: mean(m.samples || []) }]).filter((c) => c.score > 0);          // black needs no second opinion
+      return { src, all, share: 0, best: Math.max(0, ...all.map((c) => c.score)), seen: (m.seen || []).map((n) => n.t), left: all.filter((c) => !noteAt(m, c.t, reach)) };
+    });
+    for (let room = most || SHEET * SHEETS; room > 0; room--) {
+      let f = null, need = -1;
+      files.forEach((file) => {
+        if (file.share >= file.all.length) return;
+        const n = file.share ? Math.sqrt(file.all.length) / (file.share + 1) : 100 + file.best;
+        if (n > need) { need = n; f = file; }
+      });
+      if (!f) break;
+      f.share++;
+    }
+    const out = [];
+    files.forEach((f) => {
+      const known = f.seen.slice();
+      for (let n = f.share - f.seen.length; n > 0 && f.left.length; n--) {
+        const far = f.left.map((c) => (known.length ? Math.min(...known.map((t) => Math.abs(t - c.t))) : 0)), widest = Math.max(...far) || 1;
+        const worth = f.left.map((c, i) => (known.length ? 0.4 * c.score + 0.6 * far[i] / widest : c.score));
+        const c = f.left.splice(worth.indexOf(Math.max(...worth)), 1)[0];
+        known.push(c.t); out.push({ src: f.src, t: c.t });
+      }
+    });
+    return out.sort((a, b) => a.src - b.src || a.t - b.t);
+  }
+  /* A model's answer about `count` numbered tiles, cut down to what can be used. */
+  function notes(reply, count) {
+    const list = Array.isArray(reply) ? reply : reply && reply.moments;
+    if (!Array.isArray(list)) return [];
+    const num = (v) => (v === null || v === '' || typeof v === 'boolean' ? NaN : Number(v));
+    const unit = (v) => { const n = num(v); return n >= 0 && n <= 1 ? n : null; };
+    const out = [], had = new Set();
+    list.forEach((e) => {
+      const n = e ? num(e.n) : NaN, q = e ? num(e.q) : NaN;
+      if (!Number.isInteger(n) || n < 1 || n > count || had.has(n) || !Number.isFinite(q)) return;
+      had.add(n);
+      out.push({ n, q: clamp(q, 0, 10), keep: e.keep !== false && e.keep !== 'false', x: unit(e.x), y: unit(e.y),
+        what: String(e.what || '').toLowerCase().replace(/[^\p{L}\p{N} ]+/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 40) });
+    });
+    return out;
+  }
+  /* a point given inside a square tile, moved onto the picture drawn in it at from..from+size */
+  const onPicture = (v, from, size) => (v === null ? null : clamp((v - from) / size, 0, 1));
+  /* Half what the numbers say, half what was seen. Further from a note than its reach, the nearest one in the
+     same scene still counts for most of it, or a sharp unseen stretch of a dull scene would beat everything.
+     Sharpness must not rescue what was seen to be dull (3 or less); an unusable moment drops out of the running. */
+  function weigh(m, reach) {
+    return (m.samples || []).map((p) => {
+      const near = noteAt(m, p.t, reach), far = near ? null : noteAt(m, p.t, Infinity), n = near || (far && far.keep ? far : null);
+      const seen = near ? near.q / 10 : n ? 0.7 * n.q / 10 + 0.3 * UNSEEN : UNSEEN;
+      const score = p.score > 0 ? 0.5 * p.score + 0.5 * seen : 0;
+      return Object.assign({}, p, { score: score * (!n ? 1 : !n.keep ? 0.25 : n.q <= 3 ? 0.8 : 1) });
+    });
+  }
+  const words = (s) => String(s || '').split(' ').filter((w) => w.length > 2 && !['the', 'and', 'with'].includes(w));
+  /* two notes about much the same thing: half their words or more are shared */
+  const alike = (a, b) => { const x = words(a), y = words(b), both = x.filter((w) => y.includes(w)).length; return both > 0 && both * 2 >= new Set(x.concat(y)).size; };
+  /* where the model saw the subject, in the part of the file a shot shows */
+  function seenAim(m, from, to, reach) {
+    const placed = (n) => !!n && n.keep && n.x !== null && n.y !== null && n.x >= 0 && n.y >= 0;
+    let inside = (m.seen || []).filter((n) => placed(n) && n.t >= from && n.t <= to);
+    if (!inside.length) { const n = noteAt(m, (from + to) / 2, reach); if (placed(n)) inside = [n]; }
+    return inside.length ? { x: median(inside.map((n) => n.x)), y: median(inside.map((n) => n.y)) } : null;
+  }
+
+  /* ---- the plan. media: [{ assetId, kind: 'video'|'image', dur, samples, seen }] · beats: seconds in the song ---- */
   function plan(settings, media, beats) {
     const s = Object.assign(defaults(), settings), style = STYLES[s.style] || STYLES.film;
-    const shot = clamp(style.shot * s.pace, 0.6, 8), want = Math.max(1, Math.round(s.len / shot));
-    const per = media.map((m, src) => (m.kind === 'video'
-      ? windows(m.samples || [], m.dur, shot, want, m.cuts).map((c) => Object.assign({ src }, c))
-      : [{ src, in: 0, dur: shot, score: mean(m.samples || []) }]));
+    const shot = shotOf(s), want = Math.max(1, Math.round(s.len / shot));
+    const sighted = media.some((m) => m.seen && m.seen.length), reach = reachOf(shot);
+    const per = media.map((m, src) => {
+      const samples = sighted ? weigh(m, reach) : m.samples || [];
+      const list = m.kind === 'video' ? windows(samples, m.dur, shot, sighted ? want * 3 : want, m.cuts).map((c) => Object.assign({ src }, c))
+        : [{ src, in: 0, dur: shot, score: mean(samples) }];
+      if (sighted) list.forEach((c) => { const n = noteAt(m, m.kind === 'video' ? c.in + c.dur / 2 : 0, reach); c.what = n ? n.what : ''; c.junk = !!n && !n.keep; });
+      return list;
+    });
+    /* unusable moments are left out, unless too little else would remain */
+    const good = per.reduce((n, l) => n + l.filter((c) => !c.junk).length, 0);
+    const lists = good * shot * 1.6 >= s.len * 0.6 ? per.map((l) => l.filter((c) => !c.junk)) : per;
     const byScore = (a, b) => b.score - a.score;
-    /* every file gets a place first, then the next best moments */
-    const pick = per.map((l) => l[0]).filter(Boolean).sort(byScore).concat(per.flatMap((l) => l.slice(1)).sort(byScore)).slice(0, want);
+    /* every file gets a place first, then the next best moments; the same thing again counts for less */
+    const pick = lists.map((l) => l[0]).filter(Boolean).sort(byScore).slice(0, want);
+    const rest = lists.flatMap((l) => l.slice(1)).sort(byScore);
+    /* capped, so that footage full of one good thing never loses to something dull */
+    const again = rest.map((c) => (sighted ? pick.filter((o) => alike(o.what, c.what)).length : 0));
+    while (pick.length < want && rest.length) {
+      const worth = rest.map((c, i) => c.score - 0.1 * Math.min(2, again[i]));
+      const at = worth.indexOf(Math.max(...worth)), next = rest.splice(at, 1)[0];
+      again.splice(at, 1);
+      if (sighted) rest.forEach((c, i) => { if (alike(next.what, c.what)) again[i]++; });
+      pick.push(next);
+    }
     pick.sort((a, b) => a.src - b.src || a.in - b.in);
     if (s.order === 'hook' && pick.length > 2) {
       let best = 0; pick.forEach((c, i) => { if (c.score > pick[best].score) best = i; });
@@ -188,7 +290,7 @@
       if (video) from = clamp(from, c.lo, Math.max(c.lo, c.hi - dur * speed));
       at += dur;
       const motion = !video ? MOTIONS[i % MOTIONS.length] : (style.move && i % style.move === 0 ? MOTIONS[(i / style.move) % MOTIONS.length] : null);
-      return { src: c.src, in: from, dur, speed, motion, aim: aimOf(m.samples, video ? from : 0, video ? from + dur * speed : 0), tr: i && every && i % every === 0 ? (style.tr || 'fade') : null };
+      return { src: c.src, in: from, dur, speed, motion, aim: seenAim(m, video ? from : 0, video ? from + dur * speed : 0, reach) || aimOf(m.samples, video ? from : 0, video ? from + dur * speed : 0), tr: i && every && i % every === 0 ? (style.tr || 'fade') : null };
     });
     return { v: 1, ratio: s.ratio, shots, look: lookOf(s), title: s.title };
   }
@@ -263,7 +365,7 @@
     M.tidy(p);
   }
 
-  const api = { STYLES, RATIOS, LOOK_KEYS, defaults, readBrief, frame, score, sampleCount, JUMP, change, findCut, scenes, windows, aimOf, plan, lookOf, validate, build, restyle };
+  const api = { STYLES, RATIOS, LOOK_KEYS, defaults, readBrief, frame, score, sampleCount, JUMP, change, findCut, scenes, windows, aimOf, SHEET, SHEETS, shotOf, noteAt, choose, notes, onPicture, weigh, alike, plan, lookOf, validate, build, restyle };
   root.EdDirectLogic = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

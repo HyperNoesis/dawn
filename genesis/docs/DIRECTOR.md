@@ -15,6 +15,7 @@ Rejuvini operates the editor. It does not chat about editing.
 2. **A timeline, never a locked MP4.** Every decision becomes a normal clip, transition, filter or keyframe.
 3. **One Undo** takes back a whole Director pass.
 4. **The phone does the work it can.** Footage is measured on the device. Nothing is uploaded without a clear yes.
+   With the eye on, small stills of up to 24 chosen moments are sent; the files never are.
 5. **No pretending.** A plan can only contain operations the engine really has. `validate()` drops everything else.
 6. **Every shape.** 9:16, 16:9, 1:1 and 4:5 run through analysis, framing, preview and export.
 7. **Clean music by default.** The Director only picks the built-in CC0 tracks, so its videos need no credit.
@@ -36,7 +37,7 @@ words / pieces ─► 2 Creative
 
 | # | System | Job | Today | Next |
 |---|--------|-----|-------|------|
-| 1 | Media intelligence | What is in each file | On device: sharpness, light, contrast, movement, scene cuts, where the detail is, whether clips have sound | Faces, speech to text; optional full-video model |
+| 1 | Media intelligence | What is in each file | On device: sharpness, light, contrast, movement, scene cuts, where the detail is, whether clips have sound. With the eye on: what is shown, how worth watching, unusable shots, where the subject is | Speech to text; optional full-video model |
 | 2 | Creative intelligence | Turn a wish into settings | Local reader for feel, shape, length, pace, colour, order, transitions, music, title | Multimodal model for story and anything the local reader misses |
 | 3 | Edit planner | Which moments, what order, how long | Best non-overlapping moments, coverage of every source, strongest first, cuts on music hits | Story arcs, speech-aware cuts, several drafts |
 | 4 | Executor | Build it | Native clips, transitions, filter, camera moves, title, music with fade and ducking | Captions, speed ramps, sound effects |
@@ -87,12 +88,21 @@ on its own. Do not start a step until the one before it passes its "done when".
   movement. The framing is kept on the clip (`aim`) and follows a change of shape, including export in another shape.
 
 ### Step 3. Seeing
-- Send the middle frame of each candidate moment, 8 per request (the server's limit), at most 3 requests per edit.
-  All AI features share 50 requests per user per day.
-- Server: add `mode: "tags"` to the `vision` route. It answers `[{ t, what, quality: 0-10, keep }]`. Old calls stay unchanged.
-- Planner: a moment's score is half local, half model. Cache tags by file and time.
-- Ask once, with an eye icon and one line. Reuse the saved consent `genesis.ai.vision.v1`.
+- Show a model the middle frame of up to 24 candidate moments: every file gets one, then longer files get more,
+  spread across their length (`choose()`).
+- Eight frames go as numbered tiles in one picture, so an edit costs at most 3 of the 50 requests a user has per day.
+- It uses the server's existing `/api/ai/complete` route with `image`. **No server change and no deploy.** (The first
+  plan added `mode: "tags"` to the `vision` route, at 8 frames a request.)
+- Per tile it answers what, quality 0-10, keep, and the subject's point. `notes()` drops everything else.
+- Planner: half local, half model. Dull moments (3 or less) count for less, unusable ones are left out when enough
+  else remains, repeats of the same thing count for a little less, and the crop follows the model's subject point.
+- Notes are saved on the asset, so a second pass sends nothing.
+- Asked once, with an eye icon and one line; the eye in the panel turns it off again. A "no" is shared with Rejuvini
+  chat (`genesis.ai.vision.v1`). A "yes" given only in chat asks once more here, because chat names 8 frames.
+- Cancel, no sign-in, no network or a used-up day never block the edit.
 - Done when: with a stubbed server a tagged "cake" moment beats a sharper empty wall, and "no" sends nothing.
+- Status (31 Dec): built. `tools/unit/director-sight.test.js` and `tests/editor_s76_director_sight_e2e.py` pass with a
+  stand-in model. **Open: a signed-in run with the real model on a phone**, to judge its picks and subject points.
 
 ### Step 4. Listening (free, on device)
 - Use `EdCaptions.transcribe` (Whisper already runs in the app; first use downloads about 40 MB).
@@ -115,8 +125,9 @@ on its own. Do not start a step until the one before it passes its "done when".
 
 ## Known gaps in phase 1
 
-- It judges picture quality, not meaning: it cannot tell a cake from a car.
-- Framing follows fine detail, not people: a busy background can win over a face. Seeing improves this.
+- With the eye off it judges picture quality, not meaning: it cannot tell a cake from a car, and framing follows fine
+  detail, so a busy background can win over a face.
+- With the eye on it sees one still per moment, not motion or sound.
 - One framing per shot; it does not pan after a moving subject.
 - Two cuts between the same pair of sampled frames can be missed.
 - Music hits are found from loudness peaks, so quiet or smooth tracks cut on time, not on the beat.
