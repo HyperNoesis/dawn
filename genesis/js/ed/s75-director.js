@@ -1,6 +1,7 @@
-/* Rejuvini Director, on screen: a few pieces to tap, an eye and a wand. Footage is measured here on the device.
-   With the eye on, and only then, small stills of chosen moments go to the AI server so the Director can see
-   what is in them; the files themselves never leave. The thinking is in s75-director-logic.js. */
+/* Rejuvini Director, on screen: a few pieces to tap, an eye, a sentence and a wand. Footage is measured here on
+   the device. With the eye on, and only then, small stills of chosen moments go to the AI server so the Director
+   can see what is in them. A sentence the phone cannot read goes there as text. The files themselves never leave.
+   The thinking is in s75-director-logic.js. */
 (function (root) {
   'use strict';
   const U = root.EdUI, D = root.EdDirectLogic, d = root.document;
@@ -145,12 +146,11 @@
     U.queueSave();
   }
 
-  /* The chosen moments as numbered tiles, eight to a picture: one request carries all eight. */
-  async function sheets(media, picks, signal, tick) {
-    const out = []; let open = null;
+  /* One file open at a time. at(file, t) answers a drawable picture of it there, or null. */
+  function reader(signal) {
+    let open = null;
     const shut = () => { if (!open) return; if (open.el.tagName === 'VIDEO') { open.el.removeAttribute('src'); open.el.load(); } URL.revokeObjectURL(open.url); open = null; };
-    /* the picks come file by file, so only one file is open at a time */
-    const frameAt = async (src, t) => {
+    const at = async (src, t) => {
       const video = src.kind === 'video';
       if (!open || open.id !== src.assetId) {
         shut();
@@ -161,16 +161,23 @@
         open.ok = await until(signal, loaded);
       }
       if (!open.ok) return null;
-      if (video) { const seeked = wait(open.el, 'seeked', 3000); open.el.currentTime = t; if (!await until(signal, seeked)) return null; }
+      if (video && Math.abs(open.el.currentTime - t) > 0.001) { const seeked = wait(open.el, 'seeked', 3000); open.el.currentTime = t; if (!await until(signal, seeked)) return null; }
       return open.el;
     };
+    return { at, shut };
+  }
+
+  /* The chosen moments as numbered tiles, eight to a picture: one request carries all eight. */
+  async function sheets(media, picks, signal, tick) {
+    /* the picks come file by file, so only one file is open at a time */
+    const out = [], frames = reader(signal);
     try {
       for (let start = 0; start < picks.length; start += D.SHEET) {
         const group = picks.slice(start, start + D.SHEET), cv = d.createElement('canvas'), tiles = [];
         cv.width = TILE * Math.min(COLS, group.length); cv.height = TILE * Math.ceil(group.length / COLS);
         const g = cv.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, cv.width, cv.height);
         for (const pick of group) {
-          const el = await frameAt(media[pick.src], pick.t); tick();
+          const el = await frames.at(media[pick.src], pick.t); tick();
           const w = el && (el.videoWidth || el.naturalWidth), tall = el && (el.videoHeight || el.naturalHeight);
           if (!w || !tall) continue;
           const i = tiles.length, left = (i % COLS) * TILE, top = Math.floor(i / COLS) * TILE, k = TILE / Math.max(w, tall), dw = w * k, dh = tall * k;
@@ -182,7 +189,7 @@
         }
         if (tiles.length) out.push({ tiles, data: cv.toDataURL('image/jpeg', 0.72).split(',')[1] });
       }
-    } finally { shut(); }
+    } finally { frames.shut(); }
     return out;
   }
 
@@ -230,68 +237,179 @@
     return { close: m.close, set: (part) => { shown = Math.max(shown, Math.min(1, part)); fill.style.setProperty('--p', shown); fill.setAttribute('aria-valuenow', String(Math.round(shown * 100))); } };
   }
 
-  /* One pass. Everything it does is a single Undo. Cancel, or a failure, puts the project back as it was.
-     Returns false with nothing to cut and 'stopped' after Cancel. When done: true, or with the eye on 'seen',
-     'unseen' (it could not look) or 'limit' (today's AI requests are used up). */
-  async function direct(words) {
-    if (running) return 'stopped';
-    const read = D.readBrief(words, settings()), st = read.settings;
-    draft = st;
-    const before = M.snap(S.p), depth = S.hist.u.length, undoWas = S.hist.u.slice(), redoWas = S.hist.r.slice(), selWas = S.sel;
-    const finish = () => { S.hist.u.length = Math.min(S.hist.u.length, depth); S.hist.push(before); S.sel = null; U.changed(); U.fitStage(); U.seekTo(0); };
-    const prior = S.p.director;
-    if (prior && words && read.restyleOnly) {
-      D.restyle(M, S.p, st);
-      S.p.director = Object.assign({}, prior, { settings: st });
-      finish(); return true;
-    }
-    const list = sources(); if (!list.length) return false;
-    const had = new Set(Object.keys(S.p.assets));
-    /* take back anything the pass added along the way (the soundtrack) */
-    const revert = () => {
-      const added = Object.keys(S.p.assets).filter((id) => !had.has(id));
-      if (!added.length && M.snap(S.p) === before) return;
-      added.forEach((id) => { delete S.p.assets[id]; delete S.blobs[id]; Promise.resolve(U.Store.delMedia(id)).catch(() => {}); });
-      M.restore(S.p, before); S.hist.u = undoWas; S.hist.r = redoWas; S.sel = selWas; U.changed(); U.fitStage();
-    };
-    running = true;
-    /* D.choose is missing only when an older cached planner is paired with this screen: then direct without seeing */
-    const can = !!D.choose, may = eye() === 'on', online = can && eye() !== 'off' && await reachable();
-    const send = online && (may || await askEye()), use = can && eye() === 'on';
-    const control = new AbortController(), signal = control.signal;
-    const shown = ring(() => control.abort());
-    const videos = list.filter((src) => src.kind === 'video').length;
-    const extra = 4, eyes = send ? 8 : 0, total = list.reduce((n, src) => n + stepsFor(src, videos), 0) + extra + eyes;
-    let steps = 0;
-    const tick = (n) => { steps += n; shown.set(steps / total); };
-    let built = false, missed = '';
+  /* ---- say anything ---- */
+  /* Words the phone cannot read go as text, with file lengths and, only with the eye on, the short notes about
+     what is in them. Never a picture or a file. Answers { settings, changed, shots } or { failed }. */
+  async function hear(words, st, list, signal) {
     try {
+      const r = await until(signal, root.GenesisAI.complete({ task: 'assist', prompt: D.question(words, st, list), json: true, signal, timeoutMs: 30000 }));
+      return D.readAnswer(r.json, words, st, list) || { failed: 'unread' };
+    } catch (e) {
+      if (e === STOPPED) throw e;
+      return { failed: { daily_limit: 'limit', sign_in: 'signin', offline: 'offline' }[e && e.code] || 'unread' };
+    }
+  }
+
+  /* Everything before a clip moves: measure the files, look at them if the eye is on, and put a sentence the phone
+     cannot read to the model. Then `act` does its part under the same ring. words are '' when a take was picked. */
+  async function pass(words, picked, extra, act) {
+    if (running) return 'stopped';
+    const read = D.readBrief(words, settings()), list = sources();
+    if (!list.length) return false;
+    running = true;
+    const control = new AbortController(), signal = control.signal;
+    let shown = null;
+    try {
+      /* D.choose and D.question are missing only when an older cached planner is paired with this screen */
+      const can = !!D.choose, news = !!words && !!D.question && !read.restyleOnly;
+      const online = !picked && can && (eye() !== 'off' || (news && !read.hit.length)) && await reachable();
+      /* a take was already looked at when it was drawn */
+      const send = online && eye() !== 'off' && (eye() === 'on' || await askEye()), use = can && eye() === 'on';
+      shown = ring(() => control.abort());
+      const videos = list.filter((src) => src.kind === 'video').length;
+      const eyes = send ? 8 : 0, total = list.reduce((n, src) => n + stepsFor(src, videos), 0) + extra + eyes;
+      let steps = 0, missed = '', heard = null, deaf = '';
+      const tick = (n) => { steps += n; shown.set(steps / total); };
       for (const src of list) Object.assign(src, await measure(src, videos, signal, tick));
       if (use) {
         list.forEach((src) => { src.seen = recall(src.assetId); });
         let part = 0;
-        if (send) missed = await look(list, D.shotOf(st), signal, (now) => { tick((now - part) * eyes); part = now; });
-        else missed = 'unseen';
+        if (send) missed = await look(list, D.shotOf(read.settings), signal, (now) => { tick((now - part) * eyes); part = now; });
+        else if (!picked) missed = 'unseen';
         list.forEach((src) => { src.seen = recall(src.assetId); });
       }
-      const music = await soundtrack(st, signal); tick(extra - 1);
-      check(signal);
-      const made = D.validate(D.plan(st, list, music ? music.beats : []), list);
-      if (!made) return false;
-      if (music) { for (const src of list) if (await until(signal, audible(src))) { music.duck = true; break; } }
-      check(signal);
-      D.build(M, S.p, made, list, music);
-      S.p.director = { settings: st, sources: list.map((s) => s.assetId), used: Array.from(new Set(made.shots.map((s) => list[s.src].assetId))),
-        tracks: Object.assign({}, prior && prior.tracks, music ? { [music.id]: music.assetId } : {}) };
-      built = true; tick(1);
-      finish(); return use && list.some((src) => src.seen.length) ? 'seen' : missed || true;
+      let st = picked ? picked.settings : read.settings;
+      if (news && (!read.hit.length || D.namesSeen(words, list))) {
+        if (!online) deaf = root.navigator.onLine === false ? 'offline' : 'signin';
+        else {
+          heard = await hear(words, st, list, signal);
+          if (heard.failed) { deaf = heard.failed; heard = null; }
+          /* what the phone did read is the person's own word and stands */
+          else st = read.hit.reduce((all, k) => Object.assign(all, { [k]: read.settings[k] }), Object.assign({}, heard.settings));
+        }
+      }
+      draft = st;
+      return await act({ read, list, st, heard, deaf, missed, use, signal, tick });
     } catch (e) {
       if (e === STOPPED) return 'stopped';
       throw e;
-    } finally { if (!built) revert(); running = false; shown.close(); }
+    } finally { running = false; if (shown) shown.close(); }
+  }
+
+  const planned = (st, shots, list, beats) => (shots && D.validate(D.planFrom(st, shots, list, beats), list)) || D.validate(D.plan(st, list, beats), list);
+  const sameFiles = (was, list) => !!was && was.length === list.length && list.every((src) => was.includes(src.assetId));
+
+  /* One edit. Everything it does is a single Undo. Cancel, or a failure, puts the project back as it was.
+     Returns false with nothing to cut and 'stopped' after Cancel. 'huh-…' means the words could not be read and
+     nothing was touched; 'deaf-…' that they could not be read and the pieces were used. When done otherwise: true,
+     or with the eye on 'seen', 'unseen' (it could not look) or 'limit' (today's AI requests are used up).
+     picked: a take already chosen, { settings, shots }. */
+  async function direct(words, picked) {
+    if (running) return 'stopped';
+    const finisher = () => {
+      const before = M.snap(S.p), depth = S.hist.u.length;
+      return () => { S.hist.u.length = Math.min(S.hist.u.length, depth); S.hist.push(before); S.sel = null; U.changed(); U.fitStage(); U.seekTo(0); };
+    };
+    const quick = D.readBrief(words, settings());
+    if (S.p.director && words && quick.restyleOnly) {
+      const finish = finisher(), st = draft = quick.settings;
+      D.restyle(M, S.p, st);
+      S.p.director = Object.assign({}, S.p.director, { settings: st });
+      finish(); return true;
+    }
+    return pass(words, picked, 4, async ({ read, list, st, heard, deaf, missed, use, signal, tick }) => {
+      const prior = S.p.director;
+      /* a sentence nobody could read must not recut an edit the person may have worked on */
+      if (deaf && !read.hit.length && prior && sameFiles(prior.sources, list)) return 'huh-' + deaf;
+      const before = M.snap(S.p), undoWas = S.hist.u.slice(), redoWas = S.hist.r.slice(), selWas = S.sel, finish = finisher();
+      const had = new Set(Object.keys(S.p.assets));
+      /* take back anything the pass added along the way (the soundtrack) */
+      const revert = () => {
+        const added = Object.keys(S.p.assets).filter((id) => !had.has(id));
+        if (!added.length && M.snap(S.p) === before) return;
+        added.forEach((id) => { delete S.p.assets[id]; delete S.blobs[id]; Promise.resolve(U.Store.delMedia(id)).catch(() => {}); });
+        M.restore(S.p, before); S.hist.u = undoWas; S.hist.r = redoWas; S.sel = selWas; U.changed(); U.fitStage();
+      };
+      /* asked for colour, transitions or a title only: the cuts stay as they are */
+      if (heard && prior && !heard.shots && heard.changed.concat(read.hit).every((k) => D.LOOK_KEYS.includes(k))) {
+        D.restyle(M, S.p, st);
+        S.p.director = Object.assign({}, prior, { settings: st });
+        finish(); return true;
+      }
+      let built = false;
+      try {
+        /* a track that cannot be fetched (no network) must not cost the person the edit */
+        let music = null, silent = false;
+        try { music = await soundtrack(st, signal); } catch (e) { if (e === STOPPED) throw e; silent = true; }
+        tick(3);
+        check(signal);
+        const made = planned(st, picked ? picked.shots : heard && heard.shots, list, music ? music.beats : []);
+        if (!made) return false;
+        if (music) { for (const src of list) if (await until(signal, audible(src))) { music.duck = true; break; } }
+        check(signal);
+        D.build(M, S.p, made, list, music);
+        S.p.director = { settings: st, sources: list.map((s) => s.assetId), used: Array.from(new Set(made.shots.map((s) => list[s.src].assetId))),
+          tracks: Object.assign({}, prior && prior.tracks, music ? { [music.id]: music.assetId } : {}) };
+        built = true; tick(1);
+        finish(); return deaf ? 'deaf-' + deaf : silent ? 'silent' : use && list.some((src) => src.seen.length) ? 'seen' : missed || true;
+      } finally { if (!built) revert(); }
+    });
+  }
+
+  /* ---- three takes ---- */
+  const TINT = { cine: 'contrast(1.1) saturate(.85) sepia(.15)', punch: 'contrast(1.25) saturate(1.35)', sunset: 'sepia(.35) saturate(1.35) hue-rotate(-8deg)',
+    vivid: 'saturate(1.35)', noir: 'grayscale(1) contrast(1.2)' };
+  /* the first shot of a take, framed and tinted as it will be */
+  async function poster(made, list, frames) {
+    const [rw, rh] = made.ratio.split(':').map(Number), k = 240 / Math.max(rw, rh), cv = d.createElement('canvas');
+    cv.width = Math.round(rw * k); cv.height = Math.round(rh * k);
+    const shot = made.shots[0], src = list[shot.src];
+    const el = await frames.at(src, src.kind === 'video' ? shot.in + shot.dur * shot.speed / 2 : 0);
+    const w = el && (el.videoWidth || el.naturalWidth), tall = el && (el.videoHeight || el.naturalHeight);
+    if (w && tall) {
+      const fill = Math.max(cv.width / w, cv.height / tall), cw = cv.width / fill, ch = cv.height / fill, aim = shot.aim || { x: 0.5, y: 0.5 };
+      const inside = (v, most) => Math.min(Math.max(0, v), most);
+      cv.getContext('2d').drawImage(el, inside(aim.x * w - cw / 2, w - cw), inside(aim.y * tall - ch / 2, tall - ch), cw, ch, 0, 0, cv.width, cv.height);
+    }
+    cv.style.filter = TINT[made.look.filter] || 'none';
+    return cv;
+  }
+  /* Three takes on the same wish. Nothing changes until one is tapped. Answers { done, takes }. */
+  async function drafts(words) {
+    const takes = [];
+    const done = await pass(words, null, 3, async ({ read, list, st, heard, deaf, signal, tick }) => {
+      const frames = reader(signal);
+      try {
+        for (const [i, one] of D.variants(st, read.hit.concat(heard ? heard.changed : [])).entries()) {
+          const shots = i === 0 && heard ? heard.shots : null, made = planned(one, shots, list, []);
+          if (made) takes.push({ settings: one, shots, made, picture: await poster(made, list, frames) });
+          tick(1);
+        }
+      } finally { frames.shut(); }
+      return deaf ? 'deaf-' + deaf : true;
+    });
+    return { done, takes };
+  }
+  /* A picture, the rhythm of its cuts as blocks, the feel and the seconds. */
+  function choosePane(takes, pick) {
+    let m;
+    const tiles = takes.map((take, i) => {
+      const piece = PIECES.find((x) => x[0] === take.settings.style) || PIECES[0], secs = Math.round(take.made.shots.reduce((n, c) => n + c.dur, 0));
+      const beat = h('span', { class: 'dr-beat', 'aria-hidden': 'true' }, take.made.shots.slice(0, 48).map((c) => h('i', { style: 'flex-grow:' + c.dur.toFixed(2) })));
+      return h('button', { type: 'button', class: 'dr-take', 'data-take': String(i), 'aria-label': piece[1] + ', ' + secs + ' seconds, ' + take.made.shots.length + ' shots',
+        onclick: () => { m.close(); pick(take); } }, take.picture, beat, h('small', { 'aria-hidden': 'true' }, piece[2] + ' ' + secs + 's'));
+    });
+    m = U.modal([h('div', { class: 'dr-takes', role: 'dialog', 'aria-label': 'Three takes' }, tiles)]);
+    m.card.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); m.close(); } });
+    tiles[0].focus({ preventScroll: true });
   }
 
   /* ---- the pieces ---- */
+  const DONE = { seen: 'Done 👁 · ↶ to go back', unseen: 'Done without seeing · ↶ to go back', limit: 'Done without seeing: today’s AI is used up',
+    'deaf-offline': 'Done with your pieces: you’re offline', 'deaf-signin': 'Done with your pieces · sign in so I get more', 'deaf-limit': 'Done with your pieces: today’s AI is used up',
+    'deaf-unread': 'Done with your pieces · ↶ to go back', silent: 'Done, without music · ↶ to go back' };
+  const UNREAD = { 'huh-offline': 'You’re offline. Try “faster” or “warmer”', 'huh-signin': 'Sign in so I get that, or try “faster”', 'huh-limit': 'Today’s AI is used up. Try “faster” or “warmer”',
+    'huh-unread': 'Didn’t catch that. Try “faster” or “warmer”' };
   const addFootage = () => {
     const input = h('input', { type: 'file', accept: 'video/*,image/*', multiple: true, hidden: true });
     input.addEventListener('change', async () => { const files = [...input.files]; input.remove(); if (!files.length) return; await U.importBlobs(files.map((f) => ({ blob: f, name: f.name })), {}); U.openTool('director'); });
@@ -319,18 +437,29 @@
       }
       const say = h('input', { type: 'text', class: 'dr-say', maxlength: 400, placeholder: 'Say it…', 'aria-label': 'Describe the edit', autocomplete: 'off' });
       const go = h('button', { type: 'button', class: 'dr-go', 'data-act': 'direct', 'aria-label': 'Direct' }, U.I('wand', 28));
-      const run = async () => {
-        if (go.disabled) return; go.disabled = true;
-        try {
-          const done = await direct(say.value.trim());
-          paint();
-          if (done === 'stopped') { U.openTool('director'); U.toast('Stopped'); }
-          else if (done) { U.closeTool(); U.toast({ seen: 'Done 👁 · ↶ to go back', unseen: 'Done without seeing · ↶ to go back', limit: 'Done without seeing: today’s AI is used up' }[done] || 'Done · ↶ to go back'); }
-          else U.toast('Add photos or videos first');
-        }
-        catch (e) { U.toast((e && e.message) || 'That did not work. Try again.'); }
-        finally { go.disabled = false; }
+      const three = h('button', { type: 'button', class: 'dr-three', 'data-act': 'direct-three', 'aria-label': 'Show three takes' }, h('i'), h('i'), h('i'));
+      const tell = (done) => {
+        paint();
+        if (done === 'stopped') { U.openTool('director'); U.toast('Stopped'); }
+        else if (!done) U.toast('Add photos or videos first');
+        else if (UNREAD[done]) U.toast(UNREAD[done]);              // nothing changed: stay here and try other words
+        else { U.closeTool(); U.toast(DONE[done] || 'Done · ↶ to go back'); }
       };
+      const busy = async (work) => {
+        if (go.disabled) return; go.disabled = three.disabled = true;
+        try { await work(); }
+        catch (e) { U.toast((e && e.message) || 'That did not work. Try again.'); }
+        finally { go.disabled = three.disabled = false; }
+      };
+      const run = () => busy(async () => tell(await direct(say.value.trim())));
+      three.addEventListener('click', () => busy(async () => {
+        const { done, takes } = await drafts(say.value.trim());
+        if (done === 'stopped' || !done) { tell(done); return; }
+        if (!takes.length) { U.toast('That did not work. Try again.'); return; }
+        paint();
+        if (String(done).startsWith('deaf-')) U.toast(UNREAD['huh-' + done.slice(5)]);
+        choosePane(takes, (take) => busy(async () => tell(await direct('', take))));
+      }));
       const see = h('button', { type: 'button', class: 'dr-eye', 'data-act': 'direct-eye' });
       const paint = () => {
         const state = eye();
@@ -338,7 +467,7 @@
         see.setAttribute('aria-pressed', String(state === 'on')); see.setAttribute('aria-label', 'Let the Director see your footage');
       };
       see.addEventListener('click', async () => {
-        if (eye() === 'on') { setEye(false); U.toast('Eye off: nothing is sent'); }
+        if (eye() === 'on') { setEye(false); U.toast('Eye off: no pictures are sent'); }
         else if (!await reachable()) U.toast(root.navigator.onLine === false ? 'You’re offline' : 'Sign in so I can see');
         else await askEye();
         paint();
@@ -351,12 +480,12 @@
         row('dr-styles', PIECES.map(([id, name, glyph]) => [id, name, [h('i', { 'aria-hidden': 'true' }, glyph), h('small', null, name)]]), st.style, (v) => { settings().style = v; }),
         row('dr-shapes', D.RATIOS.map((r) => [r, r, h('b', { style: 'aspect-ratio:' + r.replace(':', '/') })]), st.ratio, (v) => { settings().ratio = v; }),
         row('dr-lengths', LENGTHS.map((n) => [n, n + ' seconds', String(n)]), st.len, (v) => { settings().len = v; }),
-        h('div', { class: 'dr-last' }, see, say, go)));
+        h('div', { class: 'dr-last' }, see, say, three, go)));
     }
   };
 
   const ROOT = U.kit && U.kit.ROOT;
   if (ROOT && !ROOT.some((r) => r[0] === 'director')) ROOT.unshift(['director', 'Direct', 'wand']);
   if (S.p && U.renderTools) U.renderTools();
-  root.EdDirect = { direct, sources };
+  root.EdDirect = { direct, drafts, sources };
 })(typeof window !== 'undefined' ? window : globalThis);

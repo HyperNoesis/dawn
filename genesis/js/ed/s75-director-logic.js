@@ -275,12 +275,17 @@
       pick.unshift(pick.splice(best, 1)[0]);
     }
     const hold = clamp(s.len / (pick.length * shot || 1), 1, 1.6);      // little material: hold each shot longer
+    return { v: 1, ratio: s.ratio, shots: shotsOf(s, pick, media, beats, hold), look: lookOf(s), title: s.title };
+  }
+  /* Chosen moments [{ src, in, dur, lo, hi }] given their speed, camera move, crop, transition and length. */
+  function shotsOf(s, pick, media, beats, hold) {
+    const style = STYLES[s.style] || STYLES.film, shot = shotOf(s), reach = reachOf(shot);
     const every = !s.cuts || !style.every ? (s.cuts > 1 ? 2 : 0) : Math.max(1, Math.round(style.every / s.cuts));
     let at = 0;
-    const shots = pick.map((c, i) => {
+    return pick.map((c, i) => {
       const m = media[c.src], video = m.kind === 'video';
       const speed = s.slow && video && i % 4 === 0 ? 0.5 : 1;
-      let dur = (video ? c.dur : shot) * hold * (i === pick.length - 1 ? s.tail : 1), from = c.in;
+      let dur = c.dur * hold * (i === pick.length - 1 ? s.tail : 1), from = c.in;
       const max = video ? (c.hi - c.lo) / speed : 15;        // never past the end of the scene
       dur = Math.min(dur, max);
       /* land the cut on a hit in the song when one is close */
@@ -292,7 +297,11 @@
       const motion = !video ? MOTIONS[i % MOTIONS.length] : (style.move && i % style.move === 0 ? MOTIONS[(i / style.move) % MOTIONS.length] : null);
       return { src: c.src, in: from, dur, speed, motion, aim: seenAim(m, video ? from : 0, video ? from + dur * speed : 0, reach) || aimOf(m.samples, video ? from : 0, video ? from + dur * speed : 0), tr: i && every && i % every === 0 ? (style.tr || 'fade') : null };
     });
-    return { v: 1, ratio: s.ratio, shots, look: lookOf(s), title: s.title };
+  }
+  /* the same, for moments a model chose: its order and lengths stand */
+  function planFrom(settings, chosen, media, beats) {
+    const s = Object.assign(defaults(), settings);
+    return { v: 1, ratio: s.ratio, shots: shotsOf(s, chosen, media, beats, 1), look: lookOf(s), title: s.title };
   }
   function lookOf(settings) {
     const s = Object.assign(defaults(), settings), style = STYLES[s.style] || STYLES.film;
@@ -314,6 +323,81 @@
     const look = p.look || {};
     return { v: 1, ratio: RATIOS.includes(p.ratio) ? p.ratio : '9:16', shots, title: String(p.title || '').slice(0, 60).trim(),
       look: { filter: FILTERS.includes(look.filter) ? look.filter : 'none', k: clamp(+look.k || 0, 0, 100), te: clamp(+look.te || 0, -100, 100), br: clamp(+look.br || 0, -100, 100) } };
+  }
+
+  /* ---- say anything: words the phone cannot read go to a model as text. No pictures, no files. ---- */
+  const tenth = (v) => Math.round((+v || 0) * 10) / 10;
+  const number = (v) => (v === null || v === '' || typeof v === 'boolean' ? NaN : Number(v));
+  const PLAIN = /^(clean|film|movie|party|action|birthday|wedding|warm|warmer|cool|cold|bright|dark|music|song|video|videos|photo|photos|seconds?|best|first|last|slow|fast|faster|slower|shot|shots)$/;
+  /* the sentence names something seen in the footage, which the local reader cannot act on */
+  function namesSeen(text, media) {
+    const said = new Set(String(text || '').toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 2 && !PLAIN.test(w)));
+    return media.some((m) => (m.seen || []).some((n) => words(n.what).some((w) => said.has(w))));
+  }
+  /* media[i].seen is only there when the person lets the Director see, so the notes only go then */
+  function question(text, settings, media) {
+    const s = Object.assign(defaults(), settings);
+    const files = media.slice(0, 60).map((m, i) => {
+      const seen = (m.seen || []).filter((n) => n.keep !== false && n.what).slice(0, 12).map((n) => tenth(n.t) + 's ' + n.what + ' ' + Math.round(n.q) + '/10');
+      return i + ': ' + (m.kind === 'video' ? 'video ' + tenth(m.dur) + 's' : 'photo') + (seen.length ? ' | ' + seen.join(', ') : '');
+    });
+    return 'Someone is having their footage cut into a short video and typed this about what they want: ' + JSON.stringify(String(text).slice(0, 400)) + '\n'
+      + 'Their footage, one line per file (number: kind and length, then any moments seen as second, what, quality):\n<data>\n' + files.join('\n') + '\n</data>\n'
+      + 'Settings now: ' + JSON.stringify({ style: s.style, ratio: s.ratio, len: s.len, pace: s.pace, cuts: s.cuts, warm: s.warm, light: s.light, mono: s.mono, order: s.order, slow: s.slow, music: s.music }) + '\n'
+      + 'Reply {"settings":{},"plan":{"shots":[{"src":0,"in":0,"dur":2}]}}. Turn their words, feelings included, into settings, and give only the ones that change: '
+      + 'style "film"|"pulse" (fast, energetic)|"memory" (soft, emotional)|"clean"; ratio "9:16"|"16:9"|"1:1"|"4:5"; len seconds 5 to 180; pace 0.5 (quick cuts) to 2 (slow); '
+      + 'cuts 0 (no transitions) to 2 (many); warm and light -40 to 40; mono, slow (slow motion), music true or false; newSong true for a different song; '
+      + 'order "hook" (best first) or "time"; tail 1 to 1.8 (a longer ending); title, only words they gave to put on screen.\n'
+      + 'Give plan only when they ask for certain moments, an order, or something left out: src is the file number, in the second the shot starts, dur its seconds. Otherwise leave plan out.';
+  }
+  /* A model's shot list cut down to what the footage can do: real files, each shot inside one scene, no moment
+     twice, no longer altogether than was asked. Null when nothing is left. */
+  function modelShots(list, settings, media) {
+    if (!Array.isArray(list)) return null;
+    const s = Object.assign(defaults(), settings), shot = shotOf(s), most = Math.min(180, s.len * 1.25), out = [];
+    let total = 0;
+    list.slice(0, 200).forEach((c) => {
+      const src = c ? number(c.src) : NaN, m = Number.isInteger(src) ? media[src] : null;
+      if (!m || most - total < 0.5) return;
+      if (m.kind !== 'video') {
+        if (out.some((o) => o.src === src)) return;
+        const dur = Math.min(clamp(number(c.dur) || shot, 0.6, 8), most - total);
+        out.push({ src, in: 0, dur }); total += dur;
+        return;
+      }
+      const at = clamp(number(c.in) || 0, 0, m.dur), spans = scenes(m.dur, m.cuts);
+      const [lo, hi] = spans.find((p) => at < p[1]) || spans[spans.length - 1];
+      const dur = Math.min(clamp(number(c.dur) || shot, 0.6, 15), hi - lo, most - total), from = clamp(at, lo, Math.max(lo, hi - dur));
+      if (dur < 0.3 || out.some((o) => o.src === src && from < o.in + o.dur - 0.05 && from + dur > o.in + 0.05)) return;
+      out.push({ src, in: from, dur, lo, hi }); total += dur;
+    });
+    return out.length ? out : null;
+  }
+  /* What the model answered, kept only where it makes sense. Answers { settings, changed, shots } or null. */
+  function readAnswer(reply, text, previous, media) {
+    if (!reply || typeof reply !== 'object') return null;
+    const base = Object.assign(defaults(), previous), given = reply.settings && typeof reply.settings === 'object' ? reply.settings : {};
+    const s = Object.assign({}, base);
+    const within = (key, lo, hi, whole) => { const n = number(given[key]); if (Number.isFinite(n)) s[key] = clamp(whole ? Math.round(n) : n, lo, hi); };
+    const one = (key, list) => { if (list.includes(given[key])) s[key] = given[key]; };
+    one('style', Object.keys(STYLES)); one('ratio', RATIOS); one('order', ['hook', 'time']);
+    within('len', 5, 180, true); within('pace', 0.5, 2); within('cuts', 0, 2); within('warm', -40, 40, true); within('light', -40, 40, true); within('tail', 1, 1.8);
+    ['mono', 'slow', 'music'].forEach((key) => { if (typeof given[key] === 'boolean') s[key] = given[key]; });
+    if (given.newSong === true) { s.song = base.song + 1; s.music = true; }
+    /* words on screen are only ever the person's own */
+    const title = typeof given.title === 'string' ? given.title.trim().slice(0, 60) : '';
+    const wanted = /\b(title|titled|call|called|name|named|text|write|caption|say|says|saying|put)\b/i.test(text);
+    if (title && wanted && String(text).toLowerCase().includes(title.toLowerCase())) s.title = title;
+    const changed = Object.keys(s).filter((k) => s[k] !== base[k]);
+    const shots = modelShots(reply.plan && reply.plan.shots, s, media);
+    return changed.length || shots ? { settings: s, changed, shots } : null;
+  }
+  /* Three takes on one wish. What was asked for stays; only what was left open is varied. */
+  function variants(settings, asked) {
+    const s = Object.assign(defaults(), settings), had = asked || [];
+    const other = (change) => Object.assign({}, s, change);
+    if (!had.includes('style')) return [s].concat(Object.keys(STYLES).filter((id) => id !== s.style).slice(0, 2).map((style) => other({ style })));
+    return [s, other({ pace: clamp(s.pace * 0.65, 0.5, 2) }), other({ pace: clamp(s.pace * 1.5, 0.5, 2), order: had.includes('order') ? s.order : 'time' })];
   }
 
   /* ---- the executor ---- */
@@ -365,7 +449,7 @@
     M.tidy(p);
   }
 
-  const api = { STYLES, RATIOS, LOOK_KEYS, defaults, readBrief, frame, score, sampleCount, JUMP, change, findCut, scenes, windows, aimOf, SHEET, SHEETS, shotOf, noteAt, choose, notes, onPicture, weigh, alike, plan, lookOf, validate, build, restyle };
+  const api = { STYLES, RATIOS, LOOK_KEYS, defaults, readBrief, frame, score, sampleCount, JUMP, change, findCut, scenes, windows, aimOf, SHEET, SHEETS, shotOf, noteAt, choose, notes, onPicture, weigh, alike, plan, planFrom, lookOf, validate, namesSeen, question, modelShots, readAnswer, variants, build, restyle };
   root.EdDirectLogic = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

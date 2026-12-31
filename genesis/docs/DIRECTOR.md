@@ -16,6 +16,7 @@ Rejuvini operates the editor. It does not chat about editing.
 3. **One Undo** takes back a whole Director pass.
 4. **The phone does the work it can.** Footage is measured on the device. Nothing is uploaded without a clear yes.
    With the eye on, small stills of up to 24 chosen moments are sent; the files never are.
+   A sentence the phone cannot read is sent as text with the file lengths; notes on what was seen go only with the eye on.
 5. **No pretending.** A plan can only contain operations the engine really has. `validate()` drops everything else.
 6. **Every shape.** 9:16, 16:9, 1:1 and 4:5 run through analysis, framing, preview and export.
 7. **Clean music by default.** The Director only picks the built-in CC0 tracks, so its videos need no credit.
@@ -25,6 +26,7 @@ Rejuvini operates the editor. It does not chat about editing.
 **Pieces (everyone).** Tap a feel, a shape, a length, then the wand. Everything is optional.
 
 **One sentence (editors).** "45 second cinematic 16:9, strongest shot first, warm, 'Lagos Days'". Then refine: "faster", "fewer transitions", "warmer", "another song".
+Words the phone cannot read go to a model (signed in, online). The three-cards button offers three takes to tap.
 A change to colour, transitions or title restyles the timeline in place and keeps hand-made cuts. A change to pace, length, order or feel recuts from the same source footage.
 
 ## Architecture
@@ -38,8 +40,8 @@ words / pieces ─► 2 Creative
 | # | System | Job | Today | Next |
 |---|--------|-----|-------|------|
 | 1 | Media intelligence | What is in each file | On device: sharpness, light, contrast, movement, scene cuts, where the detail is, whether clips have sound. With the eye on: what is shown, how worth watching, unusable shots, where the subject is | Speech to text; optional full-video model |
-| 2 | Creative intelligence | Turn a wish into settings | Local reader for feel, shape, length, pace, colour, order, transitions, music, title | Multimodal model for story and anything the local reader misses |
-| 3 | Edit planner | Which moments, what order, how long | Best non-overlapping moments, coverage of every source, strongest first, cuts on music hits | Story arcs, speech-aware cuts, several drafts |
+| 2 | Creative intelligence | Turn a wish into settings | Local reader for feel, shape, length, pace, colour, order, transitions, music, title; a model for sentences it cannot read | Story arcs |
+| 3 | Edit planner | Which moments, what order, how long | Best non-overlapping moments, coverage of every source, strongest first, cuts on music hits, three takes | Story arcs, speech-aware cuts |
 | 4 | Executor | Build it | Native clips, transitions, filter, camera moves, title, music with fade and ducking | Captions, speed ramps, sound effects |
 | 5 | Check | Catch bad output | Plan clamped to real media; no gaps | Black frames, loudness, caption bounds, before and after render review |
 
@@ -114,6 +116,13 @@ on its own. Do not start a step until the one before it passes its "done when".
   It answers with `{ settings }` or `{ plan }`; both go through `validate()`.
 - Offer three drafts from the same footage as thumbnails.
 - Done when: a nonsense reply is clamped, and with no network the local reader still works.
+- Status (31 Dec): built. The model is asked when the local reader understands nothing, or the sentence names
+  something seen in the footage. **No server change and no deploy.** `readAnswer()` clamps the settings and
+  `modelShots()` keeps each shot inside a real scene, then `validate()` as usual. A model may choose moments, order
+  and length; the feel still decides transitions and camera moves. Offline, signed out or a used-up day: a first
+  edit uses the pieces, and an existing edit is left alone. A music track that cannot be fetched no longer stops
+  the edit. `tools/unit/director-words.test.js` and `tests/editor_s77_director_words_e2e.py` pass with a stand-in
+  model. **Open: a signed-in run with the real model on a phone.**
 
 ### Step 6. Your style
 - Save a set of settings plus font, colour and logo as one more piece beside Film and Pulse.

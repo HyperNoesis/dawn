@@ -30,3 +30,15 @@
 .dr-wait .dr-stop{position:relative;display:grid;place-items:center;width:58px;height:58px;padding:0;border-radius:50%;border:0;background:rgba(255,255,255,.07);color:#e6cda5;cursor:pointer}
 .dr-wait .dr-stop:disabled{opacity:.4}
 .dr-wait .dr-stop:focus-visible{outline:2px solid #e0c189;outline-offset:2px}
+/* Three takes: a button of three cards, then three pictures to choose from. */
+#studio .dr-three{flex:none;display:flex;align-items:center;justify-content:center;gap:3px;width:46px;height:46px;padding:0;border-radius:14px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:inherit;cursor:pointer}
+.dr-three i{width:7px;height:17px;border:1.6px solid currentColor;border-radius:2px;opacity:.85}
+#studio .dr-three:disabled{opacity:.5}
+#studio .dr-three:focus-visible,.dr-take:focus-visible{outline:2px solid #e0c189;outline-offset:2px}
+.dr-takes{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);align-items:end;gap:10px}
+.dr-takes .dr-take{display:flex;flex-direction:column;align-items:center;gap:8px;min-width:0;padding:6px;border-radius:14px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);color:inherit;cursor:pointer}
+.dr-takes .dr-take:hover{border-color:#e0c189}
+.dr-take canvas{display:block;width:100%;height:auto;border-radius:9px;background:#000}
+.dr-beat{display:flex;gap:2px;width:100%;height:8px}
+.dr-beat i{flex:1 1 0;min-width:1px;border-radius:2px;background:#e0c189;opacity:.8}
+.dr-take small{font-size:12px;font-weight:600}
