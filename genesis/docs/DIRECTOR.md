@@ -133,6 +133,10 @@ on its own. Do not start a step until the one before it passes its "done when".
 ### Step 6. Your style
 - Save a set of settings plus font, colour and logo as one more piece beside Film and Pulse.
 - Done when: a saved piece gives the same settings in a new project.
+- Status (31 Dec): built. The fifth piece, "Mine", keeps how the pieces are set (with what was asked in words, not the
+  title) plus a colour, a font and a logo, first filled from the Brand kit. It is kept on the device. Tap it to use it,
+  tap again to change or delete it. The title and captions wear the font and colour, and the logo sits over the whole
+  video. `tools/unit/director-mine.test.js` and `tests/editor_s79_director_mine_e2e.py` pass.
 
 ### Step 7. Generative (blocked on a decision)
 - Image-to-video for a missing shot through `s72-aivideo.js`, then object removal and restyling.

@@ -42,3 +42,13 @@
 .dr-beat{display:flex;gap:2px;width:100%;height:8px}
 .dr-beat i{flex:1 1 0;min-width:1px;border-radius:2px;background:#e0c189;opacity:.8}
 .dr-take small{font-size:12px;font-weight:600}
+/* My style: a colour, a font and a logo, then keep it. */
+.dr-save{display:flex;flex-direction:column;gap:14px}
+.dr-save>div{display:flex;align-items:center;justify-content:center;gap:12px}
+.dr-save .dr-colour{flex:none;width:46px;height:46px;padding:2px;border:1px solid rgba(255,255,255,.14);border-radius:12px;background:none;cursor:pointer}
+.dr-save .dr-font{flex:1;min-width:0;min-height:46px;padding:0 10px;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:#17130d;color:inherit;font-size:16px}
+.dr-save button{position:relative;display:grid;place-items:center;flex:none;width:46px;height:46px;padding:0;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);color:inherit;cursor:pointer}
+.dr-save .dr-logo img{max-width:36px;max-height:36px}
+.dr-save .dr-logo b{position:absolute;top:-7px;right:-7px;width:18px;height:18px;border-radius:50%;background:#e0c189;color:#17130d;font:700 13px/18px sans-serif}
+.dr-save .dr-keep{flex:1;border-color:#e0c189;background:rgba(224,193,137,.16);color:#e6cda5}
+.dr-save button:focus-visible,.dr-save input:focus-visible,.dr-save select:focus-visible{outline:2px solid #e0c189;outline-offset:2px}

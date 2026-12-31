@@ -287,6 +287,77 @@
     return true;
   }
 
+  /* ---- your style ---- */
+  const MINE = 'genesis.director.style.v1';
+  const mineSaved = () => { if (!D.useStyle) return null; try { const v = JSON.parse(stored(MINE) || 'null'); return D.useStyle(v) ? v : null; } catch (_) { return null; } };
+  /* a logo small enough to keep on the device with the style */
+  async function shrink(blob) {
+    const img = await root.createImageBitmap(blob), k = Math.min(1, 480 / Math.max(img.width, img.height)), cv = d.createElement('canvas');
+    cv.width = Math.max(1, Math.round(img.width * k)); cv.height = Math.max(1, Math.round(img.height * k));
+    cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height); img.close();
+    const png = cv.toDataURL('image/png');
+    return png.length < 600000 ? png : cv.toDataURL('image/webp', 0.9);
+  }
+  /* the Brand kit on this device is where a first style starts from */
+  async function brandKit() {
+    const out = {}, B = root.EdBrands && root.EdBrands.brands(root.localStorage);
+    if (!B) return out;
+    try { const kit = JSON.parse(stored(B.kitKey(B.active())) || '{}'); out.font = kit.font || ''; out.color = kit.color || ''; } catch (_) { /* none */ }
+    try {
+      const rec = await new Promise((ok) => {
+        const r = root.indexedDB.open('genesis-brand', 1); r.onupgradeneeded = () => r.result.createObjectStore('media'); r.onerror = () => ok(null);
+        r.onsuccess = () => { const tx = r.result.transaction('media', 'readonly'), q = tx.objectStore('media').get(B.slotKey(B.active(), 'logo')); tx.oncomplete = () => { r.result.close(); ok(q.result); }; tx.onerror = () => ok(null); };
+      });
+      if (rec) out.logo = await shrink(rec.blob);
+    } catch (_) { /* no logo */ }
+    return out;
+  }
+  /* The font, colour and logo for this edit, or null. The logo is brought into the project once. */
+  async function brandFor(st) {
+    if (!st.mine || !st.brand) return null;
+    const saved = mineSaved(), out = { font: st.brand.font, color: st.brand.color };
+    if (!saved || !saved.logo) return out;
+    const kept = S.p.director && S.p.director.logo;
+    out.stamp = saved.stamp;
+    if (kept && kept.stamp === saved.stamp && S.p.assets[kept.assetId] && S.blobs[kept.assetId]) { out.logo = kept.assetId; return out; }
+    const type = saved.logo.slice(5, saved.logo.indexOf(';')), bytes = Uint8Array.from(root.atob(saved.logo.split(',')[1]), (c) => c.charCodeAt(0));
+    const had = new Set(Object.keys(S.p.assets));
+    if (!await U.importBlobs([{ blob: new Blob([bytes], { type }), name: type === 'image/webp' ? 'logo.webp' : 'logo.png' }], { overlay: true })) return out;
+    out.logo = Object.keys(S.p.assets).find((id) => !had.has(id));
+    S.p.tracks.forEach((t) => { t.clips = t.clips.filter((c) => c.assetId !== out.logo); }); S.sel = null;    // the edit places it
+    return out;
+  }
+  /* What goes into the piece: a colour, a font and a logo. Everything else is how the pieces are set now. */
+  async function styleSheet(changed) {
+    const had = mineSaved(), from = had || await brandKit();
+    let color = from.color || '', logo = from.logo || '', m;
+    const colour = h('input', { type: 'color', class: 'dr-colour', value: color || '#ffffff', 'aria-label': 'Colour' });
+    colour.addEventListener('input', () => { color = colour.value; });
+    const fonts = [['Auto', '']].concat(M.FONTS, from.font && !M.FONTS.some((f) => f[1] === from.font) ? [['Brand', from.font]] : []);
+    const face = h('select', { class: 'dr-font', 'aria-label': 'Font' }, fonts.map(([name, css]) => h('option', { value: css }, name)));
+    face.value = from.font || '';
+    const mark = h('button', { type: 'button', class: 'dr-logo', 'data-act': 'style-logo' });
+    const paint = () => { mark.replaceChildren(...(logo ? [h('img', { src: logo, alt: '' }), h('b', { 'aria-hidden': 'true' }, '×')] : [U.I('plus', 24)])); mark.setAttribute('aria-label', logo ? 'Remove logo' : 'Add logo'); };
+    mark.addEventListener('click', () => {
+      if (logo) { logo = ''; paint(); return; }
+      const input = h('input', { type: 'file', class: 'dr-logo-file', accept: 'image/png,image/jpeg,image/webp', hidden: true });
+      input.addEventListener('change', async () => { const file = input.files[0]; input.remove(); if (!file) return; try { logo = await shrink(file); paint(); } catch (_) { U.toast('That picture did not open'); } });
+      d.body.append(input); input.click();
+    });
+    paint();
+    const save = h('button', { type: 'button', class: 'dr-keep', 'data-act': 'style-save', 'aria-label': 'Save my style', onclick: () => {
+      const kept = Object.assign(D.keepStyle(settings(), { font: face.value, color, logo }), { stamp: Date.now() }), text = JSON.stringify(kept);
+      stored(MINE, text);
+      if (stored(MINE) !== text) { U.toast('No room to save it on this device'); return; }
+      draft = D.useStyle(kept, settings()); m.close(); changed(); U.toast('★ Saved');
+    } }, U.I('check', 24));
+    const drop = had ? h('button', { type: 'button', class: 'dr-drop', 'data-act': 'style-delete', 'aria-label': 'Delete my style', onclick: () => {
+      stored(MINE, ''); if (settings().mine) draft = D.dropStyle(settings(), settings().style); m.close(); changed();
+    } }, U.I('trash', 22)) : null;
+    m = U.modal([h('div', { class: 'dr-save', role: 'dialog', 'aria-label': 'My style' }, h('div', null, colour, face, mark), h('div', null, drop, save))]);
+    m.card.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); m.close(); } });
+  }
+
   /* ---- say anything ---- */
   /* Words the phone cannot read go as text, with file lengths and, only with the eye on, the short notes about
      what is in them. Never a picture or a file. Answers { settings, changed, shots } or { failed }. */
@@ -300,7 +371,11 @@
     }
   }
 
-  const restyle = (st) => D.restyle(M, S.p, st, Object.keys(S.p.assets).map((id) => ({ assetId: id, words: heardOn(id), dur: S.p.assets[id].dur })), root.EdCaptions);
+  async function restyle(st) {
+    const brand = await brandFor(st);
+    D.restyle(M, S.p, st, Object.keys(S.p.assets).map((id) => ({ assetId: id, words: heardOn(id), dur: S.p.assets[id].dur })), root.EdCaptions, brand);
+    return brand && brand.logo ? { stamp: brand.stamp, assetId: brand.logo } : S.p.director && S.p.director.logo;
+  }
 
   /* Everything before a clip moves: measure the files and listen to them, look at them if the eye is on, and put a sentence the phone
      cannot read to the model. Then `act` does its part under the same ring. words are '' when a take was picked. */
@@ -372,8 +447,8 @@
     const quick = D.readBrief(words, settings());
     if (S.p.director && words && quick.restyleOnly) {
       const finish = finisher(), st = draft = quick.settings;
-      restyle(st);
-      S.p.director = Object.assign({}, S.p.director, { settings: st });
+      const logo = await restyle(st);
+      S.p.director = Object.assign({}, S.p.director, { settings: st, logo });
       finish(); return true;
     }
     return pass(words, picked, 4, async ({ read, list, st, heard, deaf, unheard, missed, use, signal, tick }) => {
@@ -391,8 +466,8 @@
       };
       /* asked for colour, transitions or a title only: the cuts stay as they are */
       if (heard && prior && !heard.shots && heard.changed.concat(read.hit).every((k) => D.LOOK_KEYS.includes(k))) {
-        restyle(st);
-        S.p.director = Object.assign({}, prior, { settings: st });
+        const logo = await restyle(st);
+        S.p.director = Object.assign({}, prior, { settings: st, logo });
         finish(); return true;
       }
       let built = false;
@@ -405,10 +480,12 @@
         const made = planned(st, picked ? picked.shots : heard && heard.shots, list, music ? music.beats : []);
         if (!made) return false;
         if (music) { for (const src of list) if (await until(signal, audible(src))) { music.duck = true; break; } }
+        const brand = await brandFor(st);
         check(signal);
-        D.build(M, S.p, made, list, music, st.captions ? root.EdCaptions : null, D.STYLES[st.style] && D.STYLES[st.style].cap);
+        D.build(M, S.p, made, list, music, st.captions ? root.EdCaptions : null, D.STYLES[st.style] && D.STYLES[st.style].cap, brand);
         S.p.director = { settings: st, sources: list.map((s) => s.assetId), used: Array.from(new Set(made.shots.map((s) => list[s.src].assetId))),
-          tracks: Object.assign({}, prior && prior.tracks, music ? { [music.id]: music.assetId } : {}) };
+          tracks: Object.assign({}, prior && prior.tracks, music ? { [music.id]: music.assetId } : {}),
+          logo: brand && brand.logo ? { stamp: brand.stamp, assetId: brand.logo } : prior && prior.logo };
         built = true; tick(1);
         finish();
         if (deaf) return 'deaf-' + deaf;
@@ -457,7 +534,7 @@
   function choosePane(takes, pick) {
     let m;
     const tiles = takes.map((take, i) => {
-      const piece = PIECES.find((x) => x[0] === take.settings.style) || PIECES[0], secs = Math.round(take.made.shots.reduce((n, c) => n + c.dur, 0));
+      const piece = take.settings.mine ? ['mine', 'Mine', '★'] : PIECES.find((x) => x[0] === take.settings.style) || PIECES[0], secs = Math.round(take.made.shots.reduce((n, c) => n + c.dur, 0));
       const beat = h('span', { class: 'dr-beat', 'aria-hidden': 'true' }, take.made.shots.slice(0, 48).map((c) => h('i', { style: 'flex-grow:' + c.dur.toFixed(2) })));
       return h('button', { type: 'button', class: 'dr-take', 'data-take': String(i), 'aria-label': piece[1] + ', ' + secs + ' seconds, ' + take.made.shots.length + ' shots',
         onclick: () => { m.close(); pick(take); } }, take.picture, beat, h('small', { 'aria-hidden': 'true' }, piece[2] + ' ' + secs + 's'));
@@ -541,11 +618,28 @@
       go.addEventListener('click', run);
       /* preventDefault: the ring takes focus on its cross, and the same Enter must not press it */
       say.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); run(); } });
-      body.append(h('div', { class: 'dr' },
-        row('dr-styles', PIECES.map(([id, name, glyph]) => [id, name, [h('i', { 'aria-hidden': 'true' }, glyph), h('small', null, name)]]), st.style, (v) => { settings().style = v; }),
+      /* the pieces as the settings are now: a saved style moves all three rows at once */
+      const sync = () => {
+        const now = settings(), has = !!mineSaved(), on = { 'dr-styles': now.mine && has ? 'mine' : now.style, 'dr-shapes': now.ratio, 'dr-lengths': String(now.len) };
+        Object.keys(on).forEach((cls) => wrap.querySelectorAll('.' + cls + ' .dr-piece').forEach((n) => n.setAttribute('aria-checked', String(n.dataset.v === on[cls]))));
+        const mine = wrap.querySelector('.dr-piece[data-v="mine"]'); if (!mine) return;
+        mine.querySelector('i').textContent = has ? '★' : '＋';
+        mine.setAttribute('aria-label', !has ? 'Save my style' : now.mine ? 'My style, tap to change it' : 'My style');
+      };
+      const choose = (v) => {
+        const now = settings(), saved = v === 'mine' && mineSaved();
+        if (v !== 'mine') draft = D.dropStyle ? D.dropStyle(now, v) : Object.assign(now, { style: v });
+        else if (saved && !now.mine) draft = D.useStyle(saved, now);
+        else styleSheet(sync);
+        sync();
+      };
+      const pieces = PIECES.concat(D.keepStyle ? [['mine', 'Mine', '＋']] : []).map(([id, name, glyph]) => [id, name, [h('i', { 'aria-hidden': 'true' }, glyph), h('small', null, name)]]);
+      const wrap = h('div', { class: 'dr' },
+        row('dr-styles', pieces, st.style, choose),
         row('dr-shapes', D.RATIOS.map((r) => [r, r, h('b', { style: 'aspect-ratio:' + r.replace(':', '/') })]), st.ratio, (v) => { settings().ratio = v; }),
         row('dr-lengths', LENGTHS.map((n) => [n, n + ' seconds', String(n)]), st.len, (v) => { settings().len = v; }),
-        h('div', { class: 'dr-last' }, see, say, three, go)));
+        h('div', { class: 'dr-last' }, see, say, three, go));
+      body.append(wrap); sync();
     }
   };
 

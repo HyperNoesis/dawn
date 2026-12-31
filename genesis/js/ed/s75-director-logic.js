@@ -500,8 +500,44 @@
   function variants(settings, asked) {
     const s = Object.assign(defaults(), settings), had = asked || [];
     const other = (change) => Object.assign({}, s, change);
-    if (!had.includes('style')) return [s].concat(Object.keys(STYLES).filter((id) => id !== s.style).slice(0, 2).map((style) => other({ style })));
+    if (!had.includes('style') && !s.mine) return [s].concat(Object.keys(STYLES).filter((id) => id !== s.style).slice(0, 2).map((style) => other({ style })));
     return [s, other({ pace: clamp(s.pace * 0.65, 0.5, 2) }), other({ pace: clamp(s.pace * 1.5, 0.5, 2), order: had.includes('order') ? s.order : 'time' })];
+  }
+
+  /* ---- your style: the pieces as they are, plus a font, a colour and a logo, kept as one more piece ---- */
+  const MINE_KEYS = ['style', 'ratio', 'len', 'pace', 'cuts', 'warm', 'light', 'mono', 'order', 'slow', 'tail', 'music', 'captions'];
+  const RANGE = { len: [5, 180], pace: [0.5, 2], cuts: [0, 2], warm: [-40, 40], light: [-40, 40], tail: [1, 1.8] };
+  function keepStyle(settings, brand) {
+    const s = Object.assign(defaults(), settings), b = brand || {};
+    return { v: 1, settings: MINE_KEYS.reduce((o, k) => Object.assign(o, { [k]: s[k] }), {}), font: String(b.font || '').slice(0, 200),
+      color: /^#[0-9a-f]{6}$/i.test(b.color) ? b.color : '', logo: /^data:image\//.test(b.logo) ? b.logo : '' };
+  }
+  /* what tapping that piece gives. Null when nothing usable was saved. */
+  function useStyle(saved, previous) {
+    if (!saved || saved.v !== 1 || !saved.settings) return null;
+    const out = defaults(), was = saved.settings, now = previous || {};
+    MINE_KEYS.forEach((k) => { if (typeof was[k] === typeof out[k]) out[k] = RANGE[k] ? clamp(was[k], RANGE[k][0], RANGE[k][1]) : was[k]; });
+    if (!STYLES[out.style]) out.style = 'film';
+    if (!RATIOS.includes(out.ratio)) out.ratio = '9:16';
+    return Object.assign(out, { title: now.title || '', song: now.song || 0, mine: true, brand: { font: saved.font || '', color: saved.color || '' } });
+  }
+  /* leaving it for a built-in piece: its look goes with it, the shape and length on screen stay */
+  function dropStyle(settings, style) {
+    const s = Object.assign(defaults(), settings);
+    return s.mine ? Object.assign(defaults(), { style, ratio: s.ratio, len: s.len, title: s.title, song: s.song }) : Object.assign(s, { style });
+  }
+  /* the saved font, colour and logo, on what the Director itself made. brand: { font, color, logo: assetId } */
+  function brandIt(M, p, brand, total) {
+    p.tracks.forEach((t) => { t.clips = t.clips.filter((c) => !(c.directed && c.brandLogo)); });
+    if (!brand) return;
+    const look = {};
+    if (brand.font) look.font = brand.font;
+    if (brand.color) look.color = brand.color;
+    p.tracks.forEach((t) => t.clips.forEach((c) => { if (c.directed && c.type === 'text') { Object.assign(c.text, look); c.branded = !!brand.font; } }));
+    if (!brand.logo || !(total > 0)) return;
+    const c = M.baseClip({ type: 'image', assetId: brand.logo, start: 0, dur: total, directed: true, brandLogo: true });
+    c.tf = Object.assign({}, c.tf, { s: 0.2, x: 0.36, y: -0.4 });
+    M.addClip(p, c, { overlay: true });
   }
 
   /* ---- the executor ---- */
@@ -537,7 +573,7 @@
     return lines.length;
   }
   /* music: { assetId, dur, duck } or null. Replaces the main track; the person's own extra layers stay. */
-  function build(M, p, made, media, music, C, style) {
+  function build(M, p, made, media, music, C, style, brand) {
     const main = M.mainTrack(p), old = new Set(main.clips.map((c) => c.id));
     const talks = (s) => !!s && overlaps(spoken(media[s.src].words, media[s.src].dur), s.in, s.in + s.dur * s.speed);
     /* captions of the shots being replaced go with them */
@@ -561,11 +597,12 @@
       duck: music.duck ? 0.6 : 0, fadeOut: Math.min(1.5, at / 4), directed: true }));
     addTitle(M, p, made.title, at);
     if (C) caption(M, C, p, media, style);
+    brandIt(M, p, brand, at);
     M.tidy(p);
     return at;
   }
   /* colour, transitions and title only: cuts made by hand are kept */
-  function restyle(M, p, settings, media, C) {
+  function restyle(M, p, settings, media, C, brand) {
     const s = Object.assign(defaults(), settings), style = STYLES[s.style] || STYLES.film, look = lookOf(s);
     const clips = M.mainTrack(p).clips;
     const every = !s.cuts || !style.every ? (s.cuts > 1 ? 2 : 0) : Math.max(1, Math.round(style.every / s.cuts));
@@ -579,12 +616,17 @@
     else if (C) {
       const ours = p.tracks.flatMap((t) => t.clips).filter((c) => c.cap);
       if (!ours.length) caption(M, C, p, media || [], style.cap);
-      else ours.forEach((c) => { if (c.directed) C.applyStyle(c, C.styleOf(style.cap)); });    // words fixed by hand stay
+      else ours.forEach((c) => {
+        if (!c.directed) return;
+        if (c.branded) { c.text = Object.assign({}, c.text, { font: M.FONTS[0][1] }); delete c.branded; }
+        C.applyStyle(c, C.styleOf(style.cap));                                                   // words fixed by hand stay
+      });
     }
+    brandIt(M, p, brand, clips.reduce((n, c) => Math.max(n, c.start + c.dur), 0));
     M.tidy(p);
   }
 
-  const api = { STYLES, RATIOS, LOOK_KEYS, defaults, readBrief, frame, score, sampleCount, JUMP, change, findCut, scenes, windows, aimOf, SHEET, SHEETS, shotOf, noteAt, choose, notes, onPicture, weigh, alike, spoken, phrases, talking, talk, quiet, caption, plan, planFrom, lookOf, validate, namesSeen, question, modelShots, readAnswer, variants, build, restyle };
+  const api = { STYLES, RATIOS, LOOK_KEYS, defaults, readBrief, frame, score, sampleCount, JUMP, change, findCut, scenes, windows, aimOf, SHEET, SHEETS, shotOf, noteAt, choose, notes, onPicture, weigh, alike, spoken, phrases, talking, talk, quiet, caption, plan, planFrom, lookOf, validate, namesSeen, question, modelShots, readAnswer, variants, keepStyle, useStyle, dropStyle, build, restyle };
   root.EdDirectLogic = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);
