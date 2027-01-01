@@ -96,7 +96,7 @@
         cv.onpointermove = (e) => { if (from) paint(rect(from, at(e))); };
         cv.onpointerup = (e) => { if (!from) return; const r = rect(from, at(e)); from = null; if (r[2] - r[0] > 0.01 && r[3] - r[1] > 0.01) set((k) => { k.erase = (k.erase || []).concat([r]).slice(-6); }); };
       }
-      body.append(h('div', { class: 'sect' }, 'Remove an area'), h('p', { class: 'mut' }, 'Drag a box over a logo or object you have the right to remove. Works best on plain backgrounds; the box stays in one place.'), cv,
+      body.append(h('div', { class: 'sect' }, 'Remove an object'), h('div', { class: 'chips' }, chip('Paint it out', false, () => root.EdS80 && root.EdS80.open(c), { 'data-act': 'er-open' })), h('div', { class: 'sect' }, 'Remove an area'), h('p', { class: 'mut' }, 'Drag a box over a logo or object you have the right to remove. Works best on plain backgrounds; the box stays in one place.'), cv,
         h('div', { class: 'chips' }, chip('Clear boxes (' + (c.erase || []).length + ')', false, () => set((k) => { delete k.erase; }), { 'data-act': 'erase-clear' })),
         h('div', { class: 'sect' }, 'Lens correction'), h('div', { class: 'chips' }, [[0.22, 'Fix bulge, strong'], [0.11, 'Fix bulge'], [0, 'Off'], [-0.11, 'Fix pinch']].map(([v, n]) => chip(n, (c.lens || 0) === v, () => set((k) => { if (v) k.lens = v; else delete k.lens; }), { 'data-lens': String(v) }))),
         h('div', { class: 'sect' }, 'Old footage'), h('div', { class: 'chips' }, chip('Clean up and sharpen', !!c.restore, () => set((k) => { if (k.restore) delete k.restore; else k.restore = true; }), { 'data-act': 'restore' })));

@@ -288,3 +288,10 @@ dl.meta{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0;font-s
 
 /* the Genesis loader in place of the plain circle */
 .spin{border:0;border-radius:50%;background:black url(../assets/genesis-loader.svg) center/76% no-repeat;animation:none;min-width:20px;min-height:20px}
+
+/* s80: paint-to-erase */
+.mcard.er-card{display:flex;flex-direction:column;align-items:center;gap:10px}
+.er-stage{position:relative;max-width:100%}
+.er-stage canvas{position:absolute;inset:0;width:100%;height:100%;border-radius:10px}
+.er-paint{opacity:.55;touch-action:none;cursor:crosshair}
+.er-size{width:min(260px,80%)}
