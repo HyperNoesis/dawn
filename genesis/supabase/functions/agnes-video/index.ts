@@ -4,6 +4,7 @@ const env = (n: string) => Deno.env.get(n) || '';
 const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Authorization, Content-Type, apikey, x-client-info' };
 const send = (s: number, b: unknown) => new Response(JSON.stringify(b), { status: s, headers: { ...cors, 'Content-Type': 'application/json' } });
 const API = 'https://apihub.agnes-ai.com', MODEL = 'agnes-video-2.5-flash', BUCKET = 'agnes-frames';
+const RATIOS = ['21:9', '16:9', '4:3', '1:1', '3:4', '9:16']; // Agnes makes 16:9 unless told the shape
 const service = () => { const k = env('SUPABASE_SERVICE_ROLE_KEY'); return { apikey: k, Authorization: 'Bearer ' + k }; };
 
 async function setting(name: string) {
@@ -38,7 +39,7 @@ Deno.serve(async (req) => {
       const slot = await fetch(base + '/rest/v1/rpc/claim_video_slot', { method: 'POST', headers, body: '{}' });
       if (!slot.ok) return send(429, { error: (await slot.json().catch(() => ({}))).message || 'Video limit check failed.' });
       const r = await fetch(API + '/v1/videos', { method: 'POST', headers: { ...agnes, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ model: MODEL, prompt, mode: 'keyframe', seconds: '5', size: '720P', first_frame: base + '/storage/v1' + (await sig.json()).signedURL }) });
+        body: JSON.stringify({ model: MODEL, prompt, mode: 'keyframe', seconds: '5', size: '720P', aspect_ratio: RATIOS.includes(b.ratio) ? b.ratio : '16:9', first_frame: base + '/storage/v1' + (await sig.json()).signedURL }) });
       const j = await r.json().catch(() => ({})), id = j.video_id || j.task_id || j.id;
       if (!r.ok || !id) return send(502, { error: r.status === 503 ? 'Agnes queue is full. Try later.' : `Agnes refused the job (${r.status}).` });
       return send(200, { id });

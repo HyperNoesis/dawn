@@ -141,6 +141,9 @@ on its own. Do not start a step until the one before it passes its "done when".
 ### Step 7. Generative (blocked on a decision)
 - Image-to-video for a missing shot through `s72-aivideo.js`, then object removal and restyling.
 - Needs first: a paid provider and a monthly spending cap, chosen by the owner. One confirm before anything paid.
+- Status (1 Jan): the owner chose Agnes first (free for a limited time), nothing paid. "Animate this frame" calls
+  `supabase/functions/agnes-video` (owner only, 3 a day, one confirm), in the shape of the frame. Checked with a
+  stand-in server. **Open: a run with the real Agnes on three photos.** Next: LaMa object removal on the device.
 
 ## Known gaps in phase 1
 

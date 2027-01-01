@@ -65,7 +65,9 @@ P.build=function(body){
       const k=Math.min(1,1280/Math.max(cv.width,cv.height)),c=document.createElement('canvas');
       c.width=Math.round(cv.width*k);c.height=Math.round(cv.height*k);c.getContext('2d').drawImage(cv,0,0,c.width,c.height);
       const at=(S.eng&&S.eng.t)||0;
-      const {id}=await call({action:'start',prompt:t,image:c.toDataURL('image/jpeg',0.9)});
+      const shape=c.width/c.height,off=r=>{const [x,y]=r.split(':');return Math.abs(Math.log(shape*y/x));};
+      const ratio=['21:9','16:9','4:3','1:1','3:4','9:16'].reduce((a,r)=>off(r)<off(a)?r:a);
+      const {id}=await call({action:'start',prompt:t,ratio,image:c.toDataURL('image/jpeg',0.9)});
       for(let i=1;i<=90;i++){
         go.textContent='Animating… '+i*10+'s';await new Promise(ok=>setTimeout(ok,10000));
         const out=await call({action:'poll',id});
