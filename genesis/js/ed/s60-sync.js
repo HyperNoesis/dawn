@@ -53,7 +53,13 @@
           state.dropTomb(s.id); state.clear(s.id); rep.removedCloud.push(s.id); continue;
         }
         if (s.action === 'remove-local') {
-          await local.del(s.id); state.clear(s.id); rep.removedHere.push(s.id); continue;
+          /* Deleted on another device: into Trash here, never wiped. The person decides. */
+          if (!l._p.trashedAt) {
+            await local.put(Object.assign({}, l._p, { trashedAt: Date.now(), removedElsewhere: true }));
+            const remote = remotes.find((r) => r.id === s.id);
+            state.set(s.id, { syncRev: remote.rev, syncHash: L.prepare(await local.get(s.id)).hash }); rep.removedHere.push(s.id);
+          }
+          continue;
         }
       } catch (e) { rep.errors.push({ id: s.id, error: String(e && e.message || e) }); }
     }

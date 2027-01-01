@@ -127,18 +127,91 @@
   // Guests have no account, so their recordings live on this device (the cloud provider needs a session).
   // The guest flag is cleared on sign-in / sign-up / sign-out (js/auth.js), so signed-in users always use the cloud.
   const isGuest = () => { try { return localStorage.getItem('vs_guest') === '1'; } catch (e) { return false; } };
-  const pick = () => (cloud && !isGuest() ? cloud : local);
+
+  /* A take is ALWAYS kept on this device first. A signed-in person also gets a copy in their account, in the background.
+     So a failed upload, no network, signing in or out can never make a recording disappear. */
+  const signedIn = () => !!cloud && !isGuest();
+  const uidNow = async () => { if (!signedIn()) return ''; try { const r = await cloud.client.auth.getSession(); return (r.data && r.data.session && r.data.session.user.id) || ''; } catch (e) { return ''; } };
+  const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
+  const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* full or private */ } };
+  const GONE = 'genesis.takes.gone', BIG = 50 * 1024 * 1024;   // the account's limit for one file
+  const plain = (m) => { const o = Object.assign({}, m); delete o.owner; delete o.backup; delete o.cloudId; delete o.localId; delete o.tries; delete o.removed; return o; };
+  const uploading = new Set();
+  async function backUp(id) {
+    const uid = await uidNow(); if (!uid || uploading.has(id)) return; uploading.add(id);
+    try {
+      const r = await local.getRecording(id); if (!r || r.meta.backup !== 'pending' || (r.meta.owner && r.meta.owner !== uid)) return;
+      if (r.blob.size > BIG) { await local.updateRecordingMeta(id, { backup: 'too-big' }); return; }
+      try { const cloudId = await cloud.saveRecording(r.blob, Object.assign(plain(r.meta), { localId: id })); await local.updateRecordingMeta(id, { backup: 'done', cloudId }); }
+      catch (e) { const tries = (r.meta.tries || 0) + 1; await local.updateRecordingMeta(id, { tries, backup: tries >= 5 || /exceeded|too large|413/i.test(String(e && e.message)) ? 'failed' : 'pending' }); }
+    } finally { uploading.delete(id); }
+  }
+  async function saveRecording(blob, meta) {
+    if (!signedIn()) return local.saveRecording(blob, meta);
+    const owner = await uidNow();
+    let id; try { id = await local.saveRecording(blob, Object.assign({}, meta, { owner: owner || undefined, backup: 'pending' })); }
+    catch (e) { return cloud.saveRecording(blob, meta); }   // the device is full: the account is the only place left
+    backUp(id).catch(() => {});
+    return id;
+  }
+  async function listRecordings() {
+    const uid = await uidNow();
+    const here = (await local.listRecordings()).filter((r) => !uid || !r.meta.owner || r.meta.owner === uid);
+    if (!uid) return here;
+    const kept = 'genesis.takes.cloud.' + uid;
+    let rows;
+    try {
+      rows = await cloud.listRecordings();
+      write(kept, rows.slice(0, 80).map((r) => ({ id: r.id, createdAt: r.createdAt, blob: null, meta: r.meta })));
+    } catch (e) { rows = read(kept, null); if (!rows) { if (!here.length) throw e; rows = []; } }
+    const gone = read(GONE, []); gone.forEach((id) => cloud.deleteRecording(id).then(() => write(GONE, read(GONE, []).filter((x) => x !== id)), () => {}));
+    const ids = new Set(here.map((r) => r.id)), twins = new Set(here.map((r) => r.meta.cloudId).filter(Boolean));
+    here.filter((r) => r.meta.backup === 'pending' && !rows.some((c) => c.meta && c.meta.localId === r.id)).slice(0, 3).reduce((p, r) => p.then(() => backUp(r.id)), Promise.resolve()).catch(() => {});
+    return here.concat(rows.filter((c) => !twins.has(c.id) && !ids.has(c.meta && c.meta.localId) && !gone.includes(c.id))).sort((a, b) => b.createdAt - a.createdAt);
+  }
+  const onDevice = (id) => local.getRecording(id).catch(() => null);
+  async function getRecording(id) { return (await onDevice(id)) || (signedIn() ? cloud.getRecording(id) : null); }
+  async function updateRecordingMeta(id, patch) {
+    const r = await onDevice(id);
+    if (!r) return signedIn() ? cloud.updateRecordingMeta(id, patch) : null;
+    const out = await local.updateRecordingMeta(id, patch);
+    if (r.meta.cloudId && signedIn()) cloud.updateRecordingMeta(r.meta.cloudId, patch).catch(() => {});
+    return out;
+  }
+  async function duplicateRecording(id) {
+    const r = await onDevice(id);
+    if (!r) return signedIn() ? cloud.duplicateRecording(id) : local.duplicateRecording(id);
+    return saveRecording(r.blob, Object.assign(plain(r.meta), { title: (r.meta.title || r.meta.environment || 'Recording') + ' copy' }));
+  }
+  async function deleteRecording(id) {   // only ever because the person asked
+    const r = await onDevice(id);
+    if (!r) {
+      if (!signedIn()) return;
+      await cloud.deleteRecording(id);
+      for (const t of await local.listRecordings()) if (t.meta.cloudId === id) await local.deleteRecording(t.id);
+      return;
+    }
+    await local.deleteRecording(id);
+    const cid = r.meta.cloudId;
+    if (cid && signedIn()) await cloud.deleteRecording(cid).catch(() => write(GONE, read(GONE, []).concat(cid)));   // offline: finished later
+  }
+  /* A take whose save failed is still in the draft. Starting a new one must not throw it away. */
+  async function rescueDraft() {
+    const old = await getDraft();
+    if (old && old.blob && old.blob.size) await saveRecording(old.blob, Object.assign({}, old.meta, { title: 'Recovered recording', createdAt: new Date().toLocaleString() }));
+  }
+  const startSafely = async (meta, mime) => { await rescueDraft(); return startDraft(meta, mime); };
 
   window.VS = window.VS || {};
   window.VS.storage = {
-    saveRecording: (...a) => pick().saveRecording(...a),
-    listRecordings: (...a) => pick().listRecordings(...a),
-    deleteRecording: (...a) => pick().deleteRecording(...a),
-    getRecording: (...a) => pick().getRecording(...a),
-    getRecordingUrl: async (id) => (pick().getRecordingUrl ? pick().getRecordingUrl(id) : ''),
-    updateRecordingMeta: (...a) => pick().updateRecordingMeta(...a),
-    duplicateRecording: (...a) => pick().duplicateRecording(...a),
-    saveDraft, startDraft, appendDraftChunk, getDraft, clearDraft,
-    get mode() { return cloud && !isGuest() ? 'supabase' : 'local'; },
+    saveRecording,
+    listRecordings,
+    deleteRecording,
+    getRecording,
+    getRecordingUrl: async (id) => ((await onDevice(id)) || !signedIn() ? '' : cloud.getRecordingUrl(id)),
+    updateRecordingMeta,
+    duplicateRecording,
+    saveDraft, startDraft: startSafely, appendDraftChunk, getDraft, clearDraft,
+    get mode() { return signedIn() ? 'supabase' : 'local'; },
   };
 })();

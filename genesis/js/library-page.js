@@ -22,7 +22,7 @@
     let takes = [];
     try { takes = await st.listRecordings(); } catch (e) { const msg = String(e && e.message || e); if (!/signed in/i.test(msg)) say('Could not list recordings: ' + msg); /* signed out: no cloud takes, nothing to report */ }
     takes = takes.filter((r) => !(r.meta && r.meta.cleanOf));          // the clean camera copy belongs to its take, not the grid
-    const n = takes.length, projects = await store.listProjects();
+    const n = takes.length, projects = (await store.listProjects()).filter((p) => !p.trashedAt);
     items = takes.map((r, i) => {
       const m = r.meta || {}, isExport = m.source === 'editor', isMix = m.source === 'mix';
       return { kind: isMix ? 'mixdown' : isExport ? 'export' : 'take', id: r.id, name: m.title || m.name || ((isMix ? 'Mix ' : isExport ? 'Export ' : 'Take ') + (n - i)), t: Number(r.createdAt) || Date.parse(r.createdAt) || 0, blob: r.blob || null, size: r.blob ? r.blob.size : 0, thumb: m.thumb, meta: m, projectId: m.projectId || null };
@@ -246,12 +246,12 @@
     if (it.kind === 'room' && window.GenesisSystem && window.GenesisSystem.confirm) { window.GenesisSystem.confirm('Delete this environment?', '“' + it.name + '” will be removed from this device.', 'Delete').then((ok) => { if (ok) doDel(it); }); return; }
     doDel(it);
   }
-  function doDel(it) { commit(); it.hidden = true; render(); pending = { it, timer: setTimeout(commit, 6000) }; say('“' + it.name + '” deleted', true); }
+  function doDel(it) { commit(); it.hidden = true; render(); pending = { it, timer: setTimeout(commit, 6000) }; say('“' + it.name + (it.kind === 'project' ? '” moved to Trash (Editor, 30 days)' : '” deleted'), true); }
   async function commit() {
     if (!pending) return;
     clearTimeout(pending.timer); const all = pending.all || [pending.it]; pending = null; $('toast').hidden = true;
     for (const it of all) try {
-      if (it.kind === 'project') await store.delProject(it.id);
+      if (it.kind === 'project') { const p = await store.loadProject(it.id); if (p) { p.trashedAt = Date.now(); await store.putProject(p); } }
       else if (it.kind === 'room') saveRooms(rooms().filter((r) => r.id !== it.id));
       else await st.deleteRecording(it.id);
       items = items.filter((x) => x !== it);
@@ -277,7 +277,7 @@
   $('tview').onclick = () => { view = view === 'list' ? 'grid' : 'list'; try { localStorage.setItem('genesis.library.view', view); } catch (e) {} render(); };
   $('bDup').onclick = async () => { for (const it of picked()) if (it.kind !== 'room') await duplicate(it); setSelecting(false); };
   $('bBack').onclick = async () => { for (const it of picked()) if (it.kind !== 'room') await backup(it); };
-  $('bDel').onclick = () => { const ps = picked(); if (!ps.length) return; commit(); ps.forEach((it) => { it.hidden = true; }); const label = ps.length === 1 ? '“' + ps[0].name + '” deleted' : ps.length + ' items deleted'; pending = { it: ps[0], all: ps, timer: setTimeout(commit, 6000) }; selecting = false; sel = []; $('tselect').setAttribute('aria-pressed', false); render(); say(label, true); };
+  $('bDel').onclick = () => { const ps = picked(); if (!ps.length) return; commit(); ps.forEach((it) => { it.hidden = true; }); const label = ps.length === 1 ? '“' + ps[0].name + (ps[0].kind === 'project' ? '” moved to Trash' : '” deleted') : ps.length + ' items deleted'; pending = { it: ps[0], all: ps, timer: setTimeout(commit, 6000) }; selecting = false; sel = []; $('tselect').setAttribute('aria-pressed', false); render(); say(label, true); };
   $('bShare').onclick = async () => { try { const fs = []; for (const it of picked()) { const r = it.blob ? { blob: it.blob } : (it.kind === 'project' || it.kind === 'room') ? null : await st.getRecording(it.id); if (r && r.blob) fs.push(new File([r.blob], window.EdBundle.slug(it.name) + (/mp4/.test(r.blob.type) ? '.mp4' : '.webm'), { type: r.blob.type })); } if (fs.length && navigator.canShare({ files: fs })) await navigator.share({ files: fs }); else say('Not available: this device cannot share these files. Use Back up.'); } catch (e) { /* cancelled */ } };
   const off = () => { $('offline').hidden = navigator.onLine; }; addEventListener('online', off); addEventListener('offline', off); off();
   document.querySelectorAll('button.chip').forEach((b) => b.setAttribute('aria-pressed', b.dataset.f === filter));

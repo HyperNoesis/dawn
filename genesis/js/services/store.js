@@ -18,6 +18,9 @@
     opts = opts || {};
     const idb = opts.idb || root.indexedDB;
     let dbp = null;
+    /* Without this the browser may wipe the app's data when the phone runs low on space. */
+    let asked = false;
+    const keepForever = () => { if (asked) return; asked = true; const s = root.navigator && root.navigator.storage; if (s && s.persist) s.persist().catch(() => {}); };
     const open = () => dbp || (dbp = new Promise((res, rej) => {
       const r = idb.open(NAME, VER);
       r.onupgradeneeded = () => {
@@ -34,6 +37,7 @@
 
     /* ---- assets: stored once. Same id keeps the first copy; same hash returns the existing id. ---- */
     async function putAsset(a) {
+      keepForever();
       const rec = P.assetRecord(a); if (a.meta) rec.meta = a.meta;
       const existing = await tx('assets', 'readonly', (s) => s.get(rec.id));
       if (existing) return existing.id;
@@ -51,6 +55,7 @@
 
     /* ---- projects: the document only, never media. Older projects are upgraded on save/load. ---- */
     async function saveProject(p) {
+      keepForever();
       const v3 = P.migrate(p); v3.updated = Date.now();
       const errs = P.validate(v3); if (errs.length) throw new Error('project invalid: ' + errs[0]);
       await tx('projects', 'readwrite', (s) => s.put(v3));
@@ -60,7 +65,7 @@
     const listProjects = async () => ((await tx('projects', 'readonly', (s) => s.getAll())) || []).sort((a, b) => (b.updated || 0) - (a.updated || 0));
 
     /* Autosave path: upgrades and writes the document as given. Never refuses, so work is never lost to validation. */
-    async function putProject(p) { const v3 = P.migrate(p); await tx('projects', 'readwrite', (s) => s.put(v3)); return v3; }
+    async function putProject(p) { keepForever(); const v3 = P.migrate(p); await tx('projects', 'readwrite', (s) => s.put(v3)); return v3; }
     const delProject = (id) => tx('projects', 'readwrite', (s) => s.delete(id));
 
     /* ---- legacy readers: never create a database that does not exist ---- */
@@ -131,7 +136,7 @@
       return report;
     }
 
-    const _put = (rec) => tx('assets', 'readwrite', (st) => st.put(rec));
+    const _put = (rec) => keepForever() || tx('assets', 'readwrite', (st) => st.put(rec));
     const _delProject = (id) => tx('projects', 'readwrite', (st) => st.delete(id));
     let readyP = null;
     const ready = () => readyP || (readyP = migrate().catch((e) => ({ copied: 0, skipped: 0, projects: 0, failed: [{ id: '*', error: String(e && e.message || e) }], missingLegacy: [] })));

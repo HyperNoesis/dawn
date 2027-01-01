@@ -632,7 +632,7 @@
   /* F013: restore a project from Trash, or delete it for good */
   async function openTrash(trashed) {
     let m; const row = (p) => h('div', { class: 'mitem' }, p.name + ' · deleted ' + new Date(p.trashedAt).toLocaleDateString(),
-      h('button', { class: 'chip', onclick: async () => { delete p.trashedAt; await Store.putProject(p); m.close(); renderHome(); } }, 'Restore'),
+      h('button', { class: 'chip', onclick: async () => { delete p.trashedAt; if (p.removedElsewhere) { const q = M.clone(p); q.id = M.uid('p'); delete q.removedElsewhere; await Store.putProject(q); await Store.delProject(p.id); } else await Store.putProject(p); m.close(); renderHome(); } }, 'Restore'),
       h('button', { class: 'chip bad', onclick: async () => { if (!(await confirmBox('Delete forever?', '“' + p.name + '” will be removed from this device.'))) return; await removeProject(p); m.close(); renderHome(); } }, 'Delete forever'));
     m = modal([h('h3', null, 'Trash'), h('p', { class: 'mut' }, 'Projects here are kept for 30 days, then removed.'), ...trashed.map(row), h('div', { class: 'mbtns' }, h('button', { class: 'btn', onclick: () => m.close() }, 'Close'))]);
   }
@@ -663,6 +663,8 @@
   }
   async function removeProject(p) {
     await Store.delProject(p.id); if (root.EdSyncUI) root.EdSyncUI.noteDelete(p.id); try { await Store.delVersionsOf(p.id); await Store.delJob('job_' + p.id); } catch (_) { /* best effort */ } const others = await Store.listProjects(), used = new Set(); others.forEach((o) => Object.keys(o.assets || {}).forEach((a) => used.add(a)));
+    const kept = [await Store.listTemplates()]; for (const o of others) kept.push(await Store.listVersions(o.id));
+    const text = JSON.stringify(kept); for (const id of Object.keys(p.assets || {})) if (text.includes('"' + id + '"')) used.add(id);
     for (const id of Object.keys(p.assets || {})) if (!used.has(id) && !id.startsWith('font_')) { await Store.delMedia(id); await Store.delMedia(id + ':px'); }
   }
 

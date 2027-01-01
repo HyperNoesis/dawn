@@ -132,7 +132,8 @@ function device(db, name, user) {
   r = await A.sync(); assert.deepStrictEqual(r.removedCloud, ['p1']);
   assert.strictEqual(db.rows.find((x) => x.project_id === 'p1').deleted, true);
   assert.strictEqual(db.rows.find((x) => x.project_id === 'p1').doc, null, 'deleted projects keep no content');
-  r = await B.sync(); assert.deepStrictEqual(r.removedHere, ['p1']); assert.ok(!B.projects.p1);
+  r = await B.sync(); assert.deepStrictEqual(r.removedHere, ['p1']); assert.ok(B.projects.p1.trashedAt, 'deleted elsewhere goes to Trash here, never wiped');
+  r = await B.sync(); assert.deepStrictEqual([r.removedHere, r.conflicts, r.uploaded], [[], [], []], 'and it stays quietly in Trash'); assert.ok(B.projects.p1);
 
   /* delete here but edited elsewhere: the newer work comes back */
   A.save({ id: 'p2', name: 'Two', updated: 1, v: 1 }); await A.sync(); await B.sync();
