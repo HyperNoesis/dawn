@@ -155,9 +155,11 @@ on its own. Do not start a step until the one before it passes its "done when".
 - **Follow a moving subject** is built: `follow()` in `s75-director-logic.js`, `track()` in `s75-director.js`,
   `followClip()` in `js/ed/model.js`. It only acts on a still camera with one clear mover.
   `tools/unit/director-follow.test.js` and `tests/editor_s81_director_follow_e2e.py` pass. Not run on a real phone.
-- **Open failure:** `tests/editor_s75_director_e2e.py` fails "nothing was sent anywhere" (phone and desktop): the
-  page requests `cdn.jsdelivr.net/npm/@huggingface/transformers@3.5.1` during the pass. It passed earlier the same
-  day. The run without the follow change did not finish, so the cause is not known. Check this first.
+- **Fixed:** the `editor_s75_director_e2e.py` "nothing was sent anywhere" failure was not the follow change. An idle
+  editor page fetches the wake-word speech model 6 s after load (`prepare()` in `js/one-ai.js`, added 26 Dec), so the
+  test failed whenever file setup finished sooner. The test now turns the wake word off; s75 is ALL PASS.
+- **Owner to decide:** that fetch (about 40 MB) starts by itself, without asking, unless data saving is on or the
+  connection is reported slower than 4g.
 - e2e s76 to s79 exit 0 with the follow change. Unit tests: only `project-v3` fails, as before.
 - Waiting on the owner: phone tests of Erase, Animate this frame (Agnes) and Direct.
 

@@ -17,7 +17,7 @@ FILES = [make("a.webm", "-f", "lavfi", "-i", "testsrc2=size=320x568:rate=15:dura
          make("b.webm", "-f", "lavfi", "-i", "mandelbrot=size=568x320:rate=15", "-t", "9", "-c:v", "libvpx"),
          make("c.png", "-f", "lavfi", "-i", "smptebars=size=600x600", "-frames:v", "1")]
 
-INIT = "localStorage.setItem('vs_guest','1');localStorage.setItem('g_onboarded','1');localStorage.setItem('ged_tour_v1','1')"
+INIT = "localStorage.setItem('vs_guest','1');localStorage.setItem('g_onboarded','1');localStorage.setItem('ged_tour_v1','1');localStorage.setItem('genesis.ai.wake2','0')"  # wake word off: it fetches its model 6 s after load
 STATE = """()=>{const S=EdUI.S,m=EdModel.mainTrack(S.p).clips,all=S.p.tracks.flatMap(t=>t.clips);
   return {ratio:S.p.ratio,n:m.length,ids:m.map(c=>c.id),warm:m.map(c=>c.adj.te||0),
     total:m.reduce((a,c)=>Math.max(a,c.start+c.dur),0),gaps:m.filter((c,i)=>i&&Math.abs(c.start-(m[i-1].start+m[i-1].dur))>0.05).length,
