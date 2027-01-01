@@ -251,31 +251,39 @@
   /* A clip framed on a point of interest keeps it in view. c.aim = { x, y: 0..1 of the source, src: source width/height,
      ratio: the shape it was last framed for }. The offset lives in tf and x / y keyframes, so it is an ordinary clip;
      a manual nudge is kept when the shape changes. */
+  /* how far (in canvas sizes) a picture of shape `src` filling this shape must move to centre the point `at` */
+  function aimShift(src, ratio, k, s, at) {
+    const r = ratioOf(ratio), R = src / (r.w / r.h), over = Math.max(1, k === 'x' ? R : 1 / R) * s;
+    return over > 1 ? clamp((0.5 - at) * over, -(over - 1) / 2, (over - 1) / 2) : 0;
+  }
   function aimClip(p, c) {
     const a = c.aim;
     if (!a || a.ratio === p.ratio || c.fit !== 'fill' || !(a.src > 0)) return;
-    const shift = (ratio, k, s) => {
-      if (!ratio) return 0;
-      const r = ratioOf(ratio), R = a.src / (r.w / r.h), over = Math.max(1, k === 'x' ? R : 1 / R) * s;
-      return over > 1 ? clamp((0.5 - a[k]) * over, -(over - 1) / 2, (over - 1) / 2) : 0;
-    };
+    const shift = (ratio, k, s, at) => (ratio ? aimShift(a.src, ratio, k, s, at == null ? a[k] : at) : 0);
     const now = ratioOf(p.ratio), R = a.src / (now.w / now.h);
     ['x', 'y'].forEach((k) => {
       const reach = Math.max(1, k === 'x' ? R : 1 / R);
-      const move = (s, v) => {
-        const was = shift(a.ratio, k, s), next = shift(p.ratio, k, s);
+      const move = (s, v, point) => {
+        const was = shift(a.ratio, k, s, point), next = shift(p.ratio, k, s, point);
         if (!was && !next) return v;
         const edge = Math.max(0, (reach * s - 1) / 2);
         return clamp(v - was + next, -edge, edge);
       };
       const at = (lt) => propAt(c, 's', lt);
-      if (c.kf[k] && c.kf[k].length) c.kf[k].forEach((q) => { q.v = move(at(q.t), q.v); });
+      if (c.kf[k] && c.kf[k].length) c.kf[k].forEach((q) => { q.v = move(at(q.t), q.v, q.at); });
       else if (c.kf.s && c.kf.s.length) {
         const keys = c.kf.s.map((q) => ({ t: q.t, v: move(q.v, c.tf[k]) }));
         if (keys.some((q) => q.v !== c.tf[k])) c.kf[k] = keys;
       } else c.tf[k] = move(c.tf.s, c.tf[k]);
     });
     a.ratio = p.ratio;
+  }
+  /* Keeps a moving subject in view: one x and y keyframe per point, each remembering where the subject was (at),
+     so a change of shape reframes it. path: [{ p: 0..1 of the clip, x, y: 0..1 of the source }] */
+  function followClip(p, c, path, src) {
+    const mid = (k) => path.map((q) => q[k]).sort((m, n) => m - n)[path.length >> 1];
+    c.aim = { x: mid('x'), y: mid('y'), src, ratio: p.ratio };
+    ['x', 'y'].forEach((k) => { c.kf[k] = path.map((q) => ({ t: q.p * c.dur, v: aimShift(src, p.ratio, k, 1, q[k]), at: q[k], e: 'linear' })); });
   }
   const reaim = (p) => { p.tracks.forEach((t) => t.clips.forEach((c) => aimClip(p, c))); return p; };
   function tidy(p) {
@@ -705,7 +713,7 @@
 
   const fmt = (s) => { s = Math.max(0, s || 0); const m = Math.floor(s / 60), r = s - m * 60; return m + ':' + (r < 10 ? '0' : '') + r.toFixed(1); };
 
-  root.EdModel = { boomerang, loopClip, setRemap, DECO_COLORS, FX_PARAMS, fxParams, fxParam, fxVal, setFxParam, resetFxParams, setFxKind, fxStackAt, fxTargetsAt, fxOrphan, setFxTarget, stackFx, moveFxInStack, uid, clamp, clone, RATIOS, ratioOf, customId, FILTERS, ADJ, ADJ_KEYS, FX, TRANSITIONS, pickCuts, cutAt, findSilences, findHighlights, cutRanges, reframeOffset, reaim, TEXT_PRESETS, TEXT_TEMPLATES, templateClip, FONTS, ANIM_IN, ANIM_OUT, ANIM_LOOP, STICKERS, BLENDS, MASKS, CK_COLORS, ckOf, cutoutOn, CROP_RATIOS, SPEED_CURVES, KF_PROPS, KF_PRESETS, KF_TRACKS, CLIP_IN, CLIP_OUT, COMBOS, toggleVolKf, moveKf, kfNear, clearMotion, autoMotion, autoMotionAll,
+  root.EdModel = { boomerang, loopClip, setRemap, DECO_COLORS, FX_PARAMS, fxParams, fxParam, fxVal, setFxParam, resetFxParams, setFxKind, fxStackAt, fxTargetsAt, fxOrphan, setFxTarget, stackFx, moveFxInStack, uid, clamp, clone, RATIOS, ratioOf, customId, FILTERS, ADJ, ADJ_KEYS, FX, TRANSITIONS, pickCuts, cutAt, findSilences, findHighlights, cutRanges, reframeOffset, reaim, followClip, TEXT_PRESETS, TEXT_TEMPLATES, templateClip, FONTS, ANIM_IN, ANIM_OUT, ANIM_LOOP, STICKERS, BLENDS, MASKS, CK_COLORS, ckOf, cutoutOn, CROP_RATIOS, SPEED_CURVES, KF_PROPS, KF_PRESETS, KF_TRACKS, CLIP_IN, CLIP_OUT, COMBOS, toggleVolKf, moveKf, kfNear, clearMotion, autoMotion, autoMotionAll,
     hasCurve, mAt, srcAt, rateAt, ltAt, cut, trimL, trimR, toggleReverse, setCurve, pasteClip, duckGain, copyGrade, COMPS, masterOf, lufsOf, toggleMarker, detachAudio, reattachAudio, eqOf, VOICES, voiceOf, DENOISE, denoiseOf, EQ_BANDS, cropOf, maskOf, parseSRT, toSRT, cropToRatio,
     newProject, baseClip, textClip, stickerClip, shapeClip, SHAPE_GLYPH, WM_POS, fxClip, kindOfClip, findClip, duration, contentEnd, OUTRO_S, trackAudible, audible, mainTrack, repack, overlaps, laneFor, tidy, displayLanes, addClip, removeClip, dupClip, splitAt, moveClip,
     srcLimit, setSpeed, setLength, stretch, MIN_SPEED, MAX_SPEED, MAX_PLAY_RATE, maxDur, ease, propAt, EASINGS, parseBz, bezier, easeFn, trPrev, setEase, easeAt, kfTimes, upsertKf, hasKf, hasKfAt, setProp, toggleKf, applyKfPreset, effAdj, cssFilter, plan, activeOf, detectBeats, snap, History, restore, fmt };

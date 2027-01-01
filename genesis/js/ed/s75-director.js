@@ -167,6 +167,32 @@
     return { at, shut };
   }
 
+  /* Where a shot has to be cropped hard enough to lose someone, look at it a few times and follow what moves.
+     All on the device. Ticks add up to 1. A shot that cannot be read keeps its still framing. */
+  async function track(made, list, signal, tick) {
+    if (!D.follow) return;
+    const [rw, rh] = made.ratio.split(':').map(Number), size = 48, looks = 9;
+    const cv = d.createElement('canvas'); cv.width = cv.height = size;
+    const g = cv.getContext('2d', { willReadFrequently: true }), frames = reader(signal);
+    try {
+      for (const shot of made.shots) {
+        check(signal);
+        const src = list[shot.src], R = src.w > 0 && src.h > 0 ? (src.w / src.h) / (rw / rh) : 1;
+        if (src.kind === 'video' && shot.dur >= 1.2 && Math.max(R, 1 / R) > 1.15) {
+          const lums = [];
+          for (let i = 0; i < looks; i++) {
+            const el = await frames.at(src, shot.in + Math.min(shot.dur - 0.05, shot.dur * i / (looks - 1)) * shot.speed);
+            if (!el) break;
+            g.drawImage(el, 0, 0, size, size); lums.push(D.frame(g.getImageData(0, 0, size, size).data, size, size).lum);
+          }
+          const path = lums.length === looks && D.follow(lums, size);
+          if (path) shot.path = path;
+        }
+        tick(1 / made.shots.length);
+      }
+    } finally { frames.shut(); }
+  }
+
   /* The chosen moments as numbered tiles, eight to a picture: one request carries all eight. */
   async function sheets(media, picks, signal, tick) {
     /* the picks come file by file, so only one file is open at a time */
@@ -475,10 +501,11 @@
         /* a track that cannot be fetched (no network) must not cost the person the edit */
         let music = null, silent = false;
         try { music = await soundtrack(st, signal); } catch (e) { if (e === STOPPED) throw e; silent = true; }
-        tick(3);
+        tick(2);
         check(signal);
         const made = planned(st, picked ? picked.shots : heard && heard.shots, list, music ? music.beats : []);
         if (!made) return false;
+        await track(made, list, signal, tick);
         if (music) { for (const src of list) if (await until(signal, audible(src))) { music.duck = true; break; } }
         const brand = await brandFor(st);
         check(signal);

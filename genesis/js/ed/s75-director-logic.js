@@ -160,6 +160,38 @@
   }
   const mean = (list) => (list.length ? list.reduce((n, p) => n + p.score, 0) / list.length : 0.5);
 
+  /* ---- following. lums: square frames (size x size, 0..1) taken evenly through one shot. What stays put is the
+     background; what differs from it is the subject. Answers [{ p: 0..1 of the shot, x, y: 0..1 of the source }],
+     or null when there is nothing safe to follow: a moving camera, nothing moving, or several things at once. */
+  function follow(lums, size) {
+    const n = lums.length, N = size * size; if (n < 4) return null;
+    const back = new Float32Array(N), column = new Array(n);
+    for (let i = 0; i < N; i++) { for (let k = 0; k < n; k++) column[k] = lums[k][i]; back[i] = median(column); }
+    const found = [];
+    for (const lum of lums) {
+      let count = 0, total = 0, x = 0, y = 0, xx = 0, yy = 0;
+      for (let i = 0; i < N; i++) {
+        const w = Math.abs(lum[i] - back[i]) - 0.08; if (w <= 0) continue;
+        const u = (i % size + 0.5) / size, v = (Math.floor(i / size) + 0.5) / size;
+        count++; total += w; x += w * u; y += w * v; xx += w * u * u; yy += w * v * v;
+      }
+      if (count > N * 0.3) return null;                          // the whole picture changed: the camera or the light moved
+      if (count < N * 0.006) { found.push(null); continue; }
+      x /= total; y /= total;
+      found.push(Math.sqrt(Math.max(0, xx / total - x * x)) > 0.22 || Math.sqrt(Math.max(0, yy / total - y * y)) > 0.3 ? null : { x, y });
+    }
+    const seen = found.map((q, i) => (q ? i : -1)).filter((i) => i >= 0);
+    if (seen.length < n * 0.7) return null;
+    const filled = found.map((q, i) => q || found[seen.reduce((a, b) => (Math.abs(b - i) < Math.abs(a - i) ? b : a))]);
+    for (let i = 1; i < n; i++) if (Math.abs(filled[i].x - filled[i - 1].x) > 0.35 || Math.abs(filled[i].y - filled[i - 1].y) > 0.35) return null;
+    const soft = filled.map((q, i) => {                          // the ends keep their place, the middle loses its jitter
+      const a = filled[i - 1], b = filled[i + 1];
+      return { p: i / (n - 1), x: a && b ? (a.x + 2 * q.x + b.x) / 4 : q.x, y: a && b ? (a.y + 2 * q.y + b.y) / 4 : q.y };
+    });
+    const span = (k) => Math.max(...soft.map((q) => q[k])) - Math.min(...soft.map((q) => q[k]));
+    return span('x') >= 0.08 || span('y') >= 0.08 ? soft : null;
+  }
+
   /* ---- seeing. A file may carry seen: [{ t, q: 0-10, keep, x, y, what }], a model's notes on some of its moments. ---- */
   const SHEET = 8, SHEETS = 3;            // moments in one picture, pictures in one edit
   const UNSEEN = 0.45;                    // what a moment nobody looked at is taken to be worth
@@ -586,8 +618,10 @@
       const c = M.baseClip({ type: m.kind, assetId: m.assetId, start: at, dur: shot.dur, in: shot.in, speed: shot.speed, fit: 'fill', directed: true });
       dress(c, made.look);
       if (shot.tr) c.tr = { type: shot.tr, dur: Math.min(0.5, shot.dur / 3) };
-      if (shot.motion) M.applyKfPreset(c, shot.motion);
-      if (shot.aim && m.w > 0 && m.h > 0) c.aim = { x: shot.aim.x, y: shot.aim.y, src: m.w / m.h, ratio: null };
+      const moving = shot.path && m.w > 0 && m.h > 0;
+      if (shot.motion && !moving) M.applyKfPreset(c, shot.motion);            // following is movement enough
+      if (moving) M.followClip(p, c, shot.path, m.w / m.h);
+      else if (shot.aim && m.w > 0 && m.h > 0) c.aim = { x: shot.aim.x, y: shot.aim.y, src: m.w / m.h, ratio: null };
       at += shot.dur;
       return c;
     });
@@ -626,7 +660,7 @@
     M.tidy(p);
   }
 
-  const api = { STYLES, RATIOS, LOOK_KEYS, defaults, readBrief, frame, score, sampleCount, JUMP, change, findCut, scenes, windows, aimOf, SHEET, SHEETS, shotOf, noteAt, choose, notes, onPicture, weigh, alike, spoken, phrases, talking, talk, quiet, caption, plan, planFrom, lookOf, validate, namesSeen, question, modelShots, readAnswer, variants, keepStyle, useStyle, dropStyle, build, restyle };
+  const api = { STYLES, RATIOS, LOOK_KEYS, defaults, readBrief, frame, score, sampleCount, JUMP, change, findCut, scenes, windows, aimOf, follow, SHEET, SHEETS, shotOf, noteAt, choose, notes, onPicture, weigh, alike, spoken, phrases, talking, talk, quiet, caption, plan, planFrom, lookOf, validate, namesSeen, question, modelShots, readAnswer, variants, keepStyle, useStyle, dropStyle, build, restyle };
   root.EdDirectLogic = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

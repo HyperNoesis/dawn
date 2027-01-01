@@ -150,11 +150,22 @@ on its own. Do not start a step until the one before it passes its "done when".
   `tests/editor_s80_erase_e2e.py` passes with the real model (set `ERASE_MODEL`). On a 2-core machine one erase
   takes about 30 s. **Open: time and memory on a real phone.** Moving shots and AI restyling are not built.
 
+## Handoff (1 Jan, night)
+
+- **Follow a moving subject** is built: `follow()` in `s75-director-logic.js`, `track()` in `s75-director.js`,
+  `followClip()` in `js/ed/model.js`. It only acts on a still camera with one clear mover.
+  `tools/unit/director-follow.test.js` and `tests/editor_s81_director_follow_e2e.py` pass. Not run on a real phone.
+- **Open failure:** `tests/editor_s75_director_e2e.py` fails "nothing was sent anywhere" (phone and desktop): the
+  page requests `cdn.jsdelivr.net/npm/@huggingface/transformers@3.5.1` during the pass. It passed earlier the same
+  day. The run without the follow change did not finish, so the cause is not known. Check this first.
+- e2e s76 to s79 exit 0 with the follow change. Unit tests: only `project-v3` fails, as before.
+- Waiting on the owner: phone tests of Erase, Animate this frame (Agnes) and Direct.
+
 ## Known gaps in phase 1
 
 - With the eye off it judges picture quality, not meaning: it cannot tell a cake from a car, and framing follows fine
   detail, so a busy background can win over a face.
 - With the eye on it sees one still per moment, not motion or sound.
-- One framing per shot; it does not pan after a moving subject.
+- It pans only after one clear mover seen by a still camera; otherwise one framing per shot.
 - Two cuts between the same pair of sampled frames can be missed.
 - Music hits are found from loudness peaks, so quiet or smooth tracks cut on time, not on the beat.
