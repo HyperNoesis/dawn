@@ -53,7 +53,7 @@ jobs:
           node server/signaling-server.test.js
       - name: Install Playwright and Chromium
         run: |
-          python -m pip install -q playwright==1.56.0
+          python -m pip install -q playwright==1.63.0
           python -m playwright install --with-deps chromium
       - name: Install the pinned LiveKit server
         run: |
