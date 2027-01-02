@@ -2,13 +2,25 @@
 
 | Step | State | How checked |
 |---|---|---|
-| 0.1 Branch and deploy | Preview = `genesis-ultramatte-test.onrender.com`, which already auto-deploys `editor`. Nothing merged to `main`. **Open `/call.html` once on the phone, then tick.** | Render reports `d85fb3b9` live and `/call.html` fetches; not yet opened on the phone |
+| 0.1 Branch and deploy | Preview = `genesis-ultramatte-test.onrender.com`, which already auto-deploys `editor`. Nothing merged to `main`. **Done.** | John opened it on his phone and it is fine (2 January) |
 | 0.2 Invite survives sign-up | Code done. **Not ticked**: the four paths pass with a stand-in Supabase only. | `tests/live_invite_e2e.py`, `tools/unit/auth-return.test.js` |
 | 0.3 Short codes, 4-person cap | Done. | `tools/unit/meet-core.test.js`, `server/signaling-server.test.js` |
 | 0.4 Accounts | **Done.** The three LiveKit values are in Supabase Vault and a test token joined a room. | VERIFIED: `live-check` on the live project |
 | 0.5 Test base | Done. Two browsers join a local LiveKit server with fake camera and mic, in CI. | `tests/live_room_e2e.py`; CI "Genesis Live tests" passed on `b23fc938` |
 
 Baseline: `tools/unit/project-v3.test.js` fails before and after this work (P6).
+
+## Group room, up to 100 (asked for by John, ahead of Phase 1)
+
+`live.html`: invite link, mute, camera, flip, pages of 9 (phone) and 25 (laptop). A slice of 1.3 to 1.5, **none ticked**.
+
+- VERIFIED locally: 12 browsers in one room (`tests/live_group_e2e.py`); with the real token claims, 100 join and the 101st is refused.
+- **NOT DEPLOYED:** migration `20270102_live_token_limit.sql` and the function `live-token`. The Supabase approval prompt got no answer.
+  Apply the migration, then deploy `supabase/functions/live-token` (`index.ts` + `core.mjs`, JWT check on). Until then Join says calls are not available.
+- UNVERIFIED: against LiveKit Cloud, and on two real phones on different networks.
+- Not built yet: waiting room, remove/mute others, chat, recording. Anyone signed in who has the code can join.
+- LiveKit free plan: 100 people at once across all rooms, 5,000 participant-minutes a month. One full room of 100 uses the month in 50 minutes.
+- Supabase Site URL: `https://genesis-studio.onrender.com` (no wildcard). John had overwritten it; asked to restore it.
 
 ## Re-check (2 January 2027, on `17ff5857`)
 

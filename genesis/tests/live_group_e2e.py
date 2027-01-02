@@ -1,0 +1,96 @@
+"""Genesis Live group room: 12 people in one call on the real live.html and the real token logic, against a LOCAL LiveKit server.
+No cloud minutes. Needs node and livekit-server (on PATH or LIVEKIT_SERVER). Run from genesis/: python3 tests/live_group_e2e.py"""
+import functools, http.server, os, shutil, socket, subprocess, sys, threading, time
+from playwright.sync_api import sync_playwright
+
+BIN = os.environ.get("LIVEKIT_SERVER") or shutil.which("livekit-server")
+if not BIN: sys.exit("livekit-server not found: put it on PATH or set LIVEKIT_SERVER")
+PEOPLE = int(os.environ.get("LIVE_PEOPLE", "12"))
+SHOTS = os.environ.get("LIVE_SHOTS")
+
+class Quiet(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *a): pass
+http.server.ThreadingHTTPServer.handle_error = lambda *a: None
+web = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Quiet, directory="."))
+threading.Thread(target=web.serve_forever, daemon=True).start()
+BASE = "http://127.0.0.1:%d/" % web.server_address[1]
+
+errs = []
+def ok(c, m):
+    print(("PASS " if c else "FAIL ") + m, flush=True)
+    if not c: errs.append(m)
+
+lk = subprocess.Popen([BIN, "--dev", "--bind", "127.0.0.1", "--node-ip", "127.0.0.1", "--config-body", "rtc:\n  enable_loopback_candidate: true\n"], stdout=subprocess.DEVNULL, stderr=open("/tmp/livekit-group.log", "w"))
+api = subprocess.Popen(["node", "tests/live_token_dev.mjs"], stdout=subprocess.PIPE, text=True)
+try:
+    API = "http://127.0.0.1:%s" % api.stdout.readline().strip()
+    for _ in range(100):
+        try: socket.create_connection(("127.0.0.1", 7880), 0.2).close(); break
+        except OSError: time.sleep(0.2)
+    with sync_playwright() as p:
+        b = p.chromium.launch(args=["--no-sandbox", "--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream", "--autoplay-policy=no-user-gesture-required",
+                                    "--disable-features=WebRtcHideLocalIpsWithMdns", "--disable-background-timer-throttling", "--disable-renderer-backgrounding"])
+        def person(name, width=390, height=780):
+            c = b.new_context(service_workers="block", viewport={"width": width, "height": height})
+            c.route(lambda u: not u.startswith((BASE, API, "http://127.0.0.1:7880/")), lambda r: r.abort())   # nothing leaves this machine
+            c.route("**/js/config.js", lambda r: r.fulfill(content_type="text/javascript", body="window.VS={config:{supabaseUrl:'%s',supabaseAnonKey:'test'}};" % API))
+            c.route("**/js/auth.js", lambda r: r.fulfill(content_type="text/javascript", body="window.VS.auth={requireAuth:async()=>({name:'%s'}),getAccessToken:async()=>'test:%s'};" % (name, name)))
+            for f in ("js/supabase-loader.js", "js/providers/auth-provider.js"):
+                c.route("**/" + f, lambda r: r.fulfill(content_type="text/javascript", body=""))
+            pg = c.new_page(); pg.on("pageerror", lambda e: errs.append(name + " " + str(e)))
+            pg.goto(BASE + "live.html?room=group-test")
+            pg.click("#liveJoin")
+            pg.wait_for_selector("#liveRoom:not([hidden])", timeout=40000)
+            return pg
+        people = [person("p%02d" % i) for i in range(PEOPLE)]
+        first, last = people[0], people[-1]
+        for pg in people: pg.wait_for_function("document.querySelector('#liveCount').textContent === '%d'" % PEOPLE, timeout=60000)
+        ok(True, "%d people are in one call and every screen counts %d" % (PEOPLE, PEOPLE))
+        pages = -(-PEOPLE // 9)
+        ok(first.locator(".live-tile").count() == 9 and first.inner_text("#livePageLabel") == "1 / %d" % pages, "a phone shows 9 on page 1 of %d" % pages)
+
+        PLAYING = "() => [...document.querySelectorAll('.live-tile video')].filter(v => !v.hidden && v.videoWidth > 0 && v.currentTime > 0).length"
+        first.wait_for_function("(%s)() === 9" % PLAYING, timeout=60000)
+        ok(True, "all 9 pictures on page 1 are playing")
+        want_audio = "document.querySelectorAll('#liveAudio audio').length"
+        # People who joined after six others start muted: their sound exists only once they unmute.
+        speaking = sum(1 for pg in people if pg.get_attribute("#liveMic", "aria-pressed") == "false")
+        ok(speaking == 6 and last.get_attribute("#liveMic", "aria-pressed") == "true", "the first 6 join with mic on, later people join muted (%d on)" % speaking)
+        last.click("#liveMic")
+        first.wait_for_function("%s === %d" % (want_audio, speaking), timeout=20000)
+        ok(True, "someone on page 2 unmutes and is heard on page 1")
+        if SHOTS: first.screenshot(path=SHOTS + "/page1.png")
+
+        shown = lambda pg: pg.evaluate("[...document.querySelectorAll('.live-tile')].map(t => t.querySelector('.live-name').textContent)")
+        page1 = shown(first)
+        first.click("#liveNext")
+        first.wait_for_function("(%s)() === %d" % (PLAYING, PEOPLE - 9), timeout=30000)
+        page2 = shown(first)
+        ok(len(page2) == PEOPLE - 9 and not set(page1) & set(page2) and len(set(page1 + page2)) == PEOPLE, "page 2 shows the other %d, everyone appears once" % (PEOPLE - 9))
+        ok(first.locator("#liveAudio audio").count() == speaking, "everyone who is unmuted is still heard: sound from page 1 keeps playing on page 2")
+        if SHOTS: first.screenshot(path=SHOTS + "/page2.png")
+        first.click("#livePrev")
+        first.wait_for_function("(%s)() === 9" % PLAYING, timeout=30000)
+        ok(True, "going back brings page 1's pictures back")
+
+        people[1].click("#liveCam")
+        first.wait_for_function("[...document.querySelectorAll('.live-tile')].some(t => t.querySelector('.live-name').textContent === 'p01' && t.querySelector('video').hidden)", timeout=15000)
+        ok(True, "camera off shows the initial for others")
+        people[2].click("#liveLeave")
+        first.wait_for_function("document.querySelector('#liveCount').textContent === '%d'" % (PEOPLE - 1), timeout=20000)
+        ok(people[2].inner_text("#liveEndedText") == "You left", "leaving removes the person for everyone")
+
+        wide = person("desk", 1280, 800)
+        wide.wait_for_function("document.querySelectorAll('.live-tile').length === %d" % PEOPLE, timeout=30000)
+        ok(wide.locator("#livePager").is_hidden(), "a laptop shows all %d at once" % PEOPLE)
+        wide.wait_for_function("(%s)() === %d" % (PLAYING, PEOPLE - 1), timeout=90000)   # one person turned their camera off
+        ok(True, "the laptop plays all %d pictures that are on" % (PEOPLE - 1))
+        if SHOTS: wide.screenshot(path=SHOTS + "/wide.png")
+        again = person("p00")
+        first.wait_for_selector("#liveEnded:not([hidden])", timeout=20000)
+        ok(first.inner_text("#liveEndedText") == "You joined on another device", "one account on two devices: the older one is told why")
+        b.close()
+finally:
+    api.kill(); lk.kill(); lk.wait(); web.shutdown()
+print("%d failure(s)" % len(errs)); [print("  " + e) for e in errs]
+sys.exit(1 if errs else 0)
