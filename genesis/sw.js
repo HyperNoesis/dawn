@@ -6,7 +6,7 @@
 
 // Bump on every deploy that touches js/*, css/*, or SHELL_ASSETS — this is
 // what forces an already-installed client to drop stale cached files.
-const SHELL_CACHE = 'genesis-shell-v594-live';
+const SHELL_CACHE = 'genesis-shell-v595-live';
 const RUNTIME_CACHE = 'genesis-runtime-v17';
 
 const SHELL_ASSETS = [
@@ -56,7 +56,7 @@ const SHELL_ASSETS = [
   'blindtest.html', 'css/pass-v3.css', 'js/studio-extra.js', 'js/call-captions.js',
   'js/app.js', 'js/audio-chain.js', 'js/audio-mix.js', 'js/audio-studio.js',
   'js/audio-ui.js', 'js/auth.js', 'js/ba-capture.js', 'js/benchmark.js',
-  'js/blindtest.js', 'js/brand-core.js', 'js/call.js', 'js/meet-core.js', 'live.html', 'js/live/layout.js', 'js/live/room.js', 'css/live.css', 'js/return-to.js', 'js/broadcast.js', 'js/brand-kit.js', 'js/audio/loudness.js', 'css/broadcast.css', 'js/cam.js',
+  'js/blindtest.js', 'js/brand-core.js', 'js/call.js', 'js/meet-core.js', 'live.html', 'js/live/layout.js', 'js/live/protocol.js', 'js/live/permissions.js', 'js/live/store.js', 'js/live/room.js', 'css/live.css', 'js/return-to.js', 'js/broadcast.js', 'js/brand-kit.js', 'js/audio/loudness.js', 'css/broadcast.css', 'js/cam.js',
   'js/camera-bridge-client.js', 'js/camera-control.js', 'js/config.example.js', 'js/config.js',
   'js/design-system.js', 'js/desklabel.js', 'js/dev-gate.js', 'js/diagnostics.js', 'js/flags.js', 'js/hooks.js', 'css/hooks-v3.css', 'css/flat-v3.css', 'js/instant-start.js',
   'js/my-camera.js', 'js/after-edit.js', 'js/editor.js', 'js/effects-speed.js', 'js/enhance-core.js', 'js/enhance.js',

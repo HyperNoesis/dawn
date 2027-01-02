@@ -54,7 +54,7 @@ jobs:
           python-version: "3.12"
       - name: Unit tests for the live work
         run: |
-          for t in auth-return meet-core sw-precache single-client live-layout live-token; do node tools/unit/$t.test.js; done
+          for t in auth-return meet-core sw-precache single-client live-layout live-core live-token; do node tools/unit/$t.test.js; done
           npm install --prefix server --no-audit --no-fund
           node server/signaling-server.test.js
       - name: Install Playwright and Chromium

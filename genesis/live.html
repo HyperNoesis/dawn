@@ -23,6 +23,8 @@
             <button type="button" class="live-ctrl" id="preCam"></button>
           </div>
         </div>
+        <meter id="liveMeter" aria-label="Microphone level" min="0" max="1" value="0"></meter>
+        <details class="live-devices"><summary>Camera, mic and speaker</summary><div id="liveDevices"></div></details>
         <input id="liveCode" aria-label="Call code" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="48">
         <label class="live-check"><input type="checkbox" id="liveWaitOn" checked> Waiting room (if you start the call)</label>
         <button type="button" class="live-btn primary" id="liveJoin">Join</button>
@@ -49,13 +51,14 @@
       <div class="live-bar">
         <button type="button" class="live-ctrl" id="liveMic"></button>
         <button type="button" class="live-ctrl" id="liveCam"></button>
-        <button type="button" class="live-ctrl" id="liveFlip"></button>
+        <button type="button" class="live-ctrl" id="liveHand"></button>
+        <button type="button" class="live-ctrl" id="liveMore"></button>
         <button type="button" class="live-ctrl leave" id="liveLeave"></button>
       </div>
       <div class="live-panel" id="livePanel" role="dialog" aria-labelledby="livePanelTitle" hidden>
         <div class="live-panel-head"><strong id="livePanelTitle"></strong><button type="button" class="live-btn" id="livePanelClose">Close</button></div>
         <div class="live-panel-list" id="livePanelList"></div>
-        <form class="live-panel-form" id="liveChatForm"><input id="liveChatText" aria-label="Message" maxlength="500" autocomplete="off" placeholder="Message"><button class="live-btn primary">Send</button></form>
+        <form class="live-panel-form" id="liveChatForm"><select id="liveTo" aria-label="Send to" hidden></select><input id="liveChatText" aria-label="Message" maxlength="2000" autocomplete="off" placeholder="Message"><button class="live-btn primary">Send</button></form>
       </div>
       <div id="liveAudio" hidden></div>
     </section>
@@ -83,6 +86,9 @@
   <script src="js/auth.js"></script>
   <script src="js/meet-core.js"></script>
   <script src="js/live/layout.js"></script>
+  <script src="js/live/protocol.js"></script>
+  <script src="js/live/permissions.js"></script>
+  <script src="js/live/store.js"></script>
   <script src="js/live/room.js"></script>
 </body>
 </html>
