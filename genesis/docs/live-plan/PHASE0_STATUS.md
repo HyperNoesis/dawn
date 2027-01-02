@@ -15,8 +15,9 @@ Baseline: `tools/unit/project-v3.test.js` fails before and after this work (P6).
 `live.html`: invite link, mute, camera, flip, pages of 9 (phone) and 25 (laptop). A slice of 1.3 to 1.5, **none ticked**.
 
 - VERIFIED locally: 12 browsers in one room (`tests/live_group_e2e.py`); with the real token claims, 100 join and the 101st is refused.
-- **NOT DEPLOYED:** migration `20270102_live_token_limit.sql` and the function `live-token`. The Supabase approval prompt got no answer.
-  Apply the migration, then deploy `supabase/functions/live-token` (`index.ts` + `core.mjs`, JWT check on). Until then Join says calls are not available.
+- VERIFIED: the function `live-token` is deployed (JWT check on) and matches the repo. Genesis Live tests pass in CI.
+- **NOT APPLIED:** migration `20270102_live_token_limit.sql` (the approval prompt was cancelled by the app). John runs it in the SQL Editor.
+  Until then Join says calls are not available.
 - UNVERIFIED: against LiveKit Cloud, and on two real phones on different networks.
 - Not built yet: waiting room, remove/mute others, chat, recording. Anyone signed in who has the code can join.
 - LiveKit free plan: 100 people at once across all rooms, 5,000 participant-minutes a month. One full room of 100 uses the month in 50 minutes.
