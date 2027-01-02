@@ -241,7 +241,7 @@
     if (o.auto && s && s.status !== 'done') { pump(); return; }   // a background fetch never overrides what the person chose
     if (!o.auto) persist();
     const running = current && current.id === id && s && RUNNABLE.includes(s.status);
-    set(id, { status: running ? s.status : 'queued', at: (s && OPEN.includes(s.status) && s.at) || Date.now(), auto: !!o.auto, then: o.then || (s && s.then) || null, error: '', code: '', unseen: false });
+    set(id, { status: running ? s.status : 'queued', at: (s && OPEN.includes(s.status) && s.at) || Date.now(), auto: !!o.auto, ok: !o.auto, then: o.then || (s && s.then) || null, error: '', code: '', unseen: false });
     giveWay(); pump();
   }
   function pause(id) {
@@ -269,6 +269,23 @@
     set(id, { status: 'off' }); pump();
   }
 
+  /* ---------- nothing is fetched without a yes: what it is, how big, and a way to say no ---------- */
+  const asking = {};
+  function ask(id, why) {
+    if (!PACKS[id] || !d.body) return Promise.resolve(false);
+    return asking[id] || (asking[id] = left(id, true).then((bytes) => new Promise((done) => {
+      style();
+      const box = el('dialog', 'gdl gdl-sheet'), inner = el('div', 'gdl-in'), acts = el('div', 'gdl-acts');
+      const answer = (yes) => { box.returnValue = yes ? 'yes' : 'no'; box.close(); };
+      acts.append(button('Download', () => answer(true), 'key'), button('Not now', () => answer(false)));
+      inner.append(el('h2', '', 'Download about ' + mb(bytes) + '?'), el('h3', '', PACKS[id].name), el('p', 'gdl-note', why || PACKS[id].about), el('p', 'gdl-note', 'It downloads once and uses your data once. You can remove it later in Downloads.'), acts);
+      box.append(inner);
+      box.addEventListener('close', () => { const yes = box.returnValue === 'yes'; box.remove(); delete asking[id]; done(yes); });
+      box.addEventListener('keydown', (e) => e.stopPropagation());
+      d.body.append(box); box.showModal();
+    })));
+  }
+
   /* ---------- for features: get it, showing progress, then carry on ---------- */
   const waiting = {};   // id -> the features on this screen that are waiting for it
   const stillHere = (id) => Array.from(waiting[id] || []).some((w) => !w.here || w.here());
@@ -278,10 +295,12 @@
     o = o || {};
     if (!PACKS[id] || !root.caches || !root.ReadableStream) return false;   // the feature fetches for itself
     if (await has(id)) return true;
+    const s0 = get(id), agreed = !!(s0 && s0.ok && (RUNNABLE.includes(s0.status) || (o.watch && OPEN.includes(s0.status))));
+    if (!agreed && !(await ask(id))) throw new Error('Download cancelled. Nothing was fetched.');
     const me = { here: o.here }; (waiting[id] || (waiting[id] = new Set())).add(me);
     try {
       const before = get(id);
-      if (o.watch && before && before.status === 'paused') pump(); else start(id, { auto: o.auto, then: o.then });
+      if (o.watch && before && before.status === 'paused') pump(); else start(id, { then: o.then });
       await new Promise((ok, no) => {
         let off = () => {};
         const aborted = () => end(no, new Error('Stopped'));
@@ -495,9 +514,11 @@ body:has(.recording) .gdl-pill,body:has(.recording) .gdl-banner{display:none}
   d.addEventListener('visibilitychange', () => { if (!d.hidden) revive(); });
   d.addEventListener('click', (e) => { const t = e.target.closest && e.target.closest('[data-open-downloads]'); if (t) { e.preventDefault(); open(); } });
 
-  root.GenesisDownloads = { has, variant, ensure, start, pause, remove, cancel: remove, get, info, on, card, open, left, files: (id, kind) => PACKS[id].files(kind), ids: () => Object.keys(PACKS) };
+  root.GenesisDownloads = { has, ask, variant, ensure, start, pause, remove, cancel: remove, get, info, on, card, open, left, files: (id, kind) => PACKS[id].files(kind), ids: () => Object.keys(PACKS) };
 
   function boot() {
+    /* anything queued before the app asked first is dropped: nothing carries on that nobody said yes to */
+    const was = all(); Object.keys(was).forEach((k) => { if (!was[k].ok && OPEN.includes(was[k].status)) set(k, { status: 'off' }); });
     paintPill(); revive();
     const v = all(), news = Object.keys(v).find((k) => PACKS[k] && v[k].status === 'done' && v[k].unseen);
     if (news) announce(news);

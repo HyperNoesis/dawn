@@ -232,7 +232,7 @@
   async function allow(id) {
     const info = L.MODELS[id]; if (!info) return true;
     const D = root.GenesisDownloads; let mb = info.mb;
-    if (D && D.ids().includes(id)) { if (await D.has(id)) return true; mb = Math.round((await D.left(id, true)) / 1e6) || info.mb; }   // already here: nothing to ask
+    if (D && D.ids().includes(id)) return true;   // js/downloads.js asks before it fetches
     const had = read(OK_STORE, {}); if (had[id]) return true;
     const saveData = !!(navigator.connection && navigator.connection.saveData);
     const ok = await U.confirmBox('Download about ' + mb + ' MB?', info.name + '. It downloads once, then works on this device without using data again.' + (saveData ? ' Your phone has data saver on.' : ''), 'Download');

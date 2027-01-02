@@ -266,7 +266,7 @@
   /* ---- listening ---- */
   /* Speech to text on the device, so cuts fall between sentences. Nothing is sent. The words are kept on the
      asset like the measurements, so a file is only listened to once. */
-  const HEARD = 1, TOO_BIG = 250e6, TOO_LONG = 900, PEAKS_MAX = 90e6, NOTED = 'genesis.director.ear.v1';
+  const HEARD = 1, TOO_BIG = 250e6, TOO_LONG = 900, PEAKS_MAX = 90e6, NOTED = 'genesis.director.ear.v2';
   const heardOn = (assetId) => {
     const kept = S.p.assets[assetId] && S.p.assets[assetId].heard;
     return kept && kept.v === HEARD && Array.isArray(kept.w) ? kept.w.map((w) => ({ start: w[0], end: w[1], text: w[2] })) : null;
@@ -279,6 +279,20 @@
     arm();
     until(signal, start(arm)).then(ok, no).finally(() => clearTimeout(t));
   });
+  /* The speech model is optional. Without it the Director still cuts, only not between sentences. It asks once,
+     and this edit goes ahead either way: a yes downloads in the background for next time. */
+  async function canListen() {
+    const C = root.EdCaptions, D = root.caches && root.GenesisDownloads;
+    if (C.hasOwnTranscriber()) return true;
+    if (!D) return false;
+    if (await D.has('captions-tiny')) return true;
+    const at = D.get('captions-tiny');
+    if (!stored(NOTED) && !(at && at.ok && at.status !== 'off')) {
+      stored(NOTED, '1');
+      if (await D.ask('captions-tiny', 'Optional. It lets the Director cut between sentences. This edit is made now, without it.')) D.start('captions-tiny');
+    }
+    return false;
+  }
   /* Answers false when the speech model could not be had: the edit then goes ahead without it. */
   async function listen(list, signal, tick) {
     const C = root.EdCaptions; let ready = false;
@@ -297,7 +311,6 @@
         try {
           const got = await patient(signal, 90000 + seconds * 4000, (alive) => C.transcribe(audio, { model: 'tiny', lang: 'auto', ready, onProgress: (m) => {
             alive();
-            if (m && m.stage === 'download' && m.pct < 0.5 && !stored(NOTED)) { stored(NOTED, '1'); U.toast('Getting the speech model, once. Downloads shows how far it is.'); }
           } }));
           ready = true;
           const round = (v) => Math.round(v * 100) / 100;
@@ -418,12 +431,13 @@
       const online = !picked && can && (eye() !== 'off' || (news && !read.hit.length)) && await reachable();
       /* a take was already looked at when it was drawn */
       const send = online && eye() !== 'off' && (eye() === 'on' || await askEye()), use = can && eye() === 'on';
+      const hears = !picked && !!D.spoken && list.some(toHear), deafToSpeech = hears && !await canListen();
       shown = ring(() => control.abort());
       const videos = list.filter((src) => src.kind === 'video').length;
       /* a take was already listened to when it was drawn */
-      const listens = !picked && !!D.spoken, ears = listens ? list.reduce((n, src) => n + hearSteps(src), 0) : 0;
+      const listens = !picked && !!D.spoken && !deafToSpeech, ears = listens ? list.reduce((n, src) => n + hearSteps(src), 0) : 0;
       const eyes = send ? 8 : 0, total = list.reduce((n, src) => n + stepsFor(src, videos), 0) + extra + eyes + ears;
-      let steps = 0, missed = '', heard = null, deaf = '', unheard = false;
+      let steps = 0, missed = '', heard = null, deaf = '', unheard = deafToSpeech;
       const tick = (n) => { steps += n; shown.set(steps / total); };
       for (const src of list) Object.assign(src, await measure(src, videos, signal, tick));
       if (D.spoken) {                                      // an older cached planner cannot use words

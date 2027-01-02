@@ -96,7 +96,7 @@
   /* The speech model comes through js/downloads.js, so it shows its progress, can be paused and is never started again from zero.
      Returns what to tell the worker: which kind of model is on this phone. */
   async function fetchModel(size, o) {
-    const D = root.GenesisDownloads, pack = 'captions-' + size, gate = () => (root.EdNet && !o.ready ? root.EdNet.gate('The caption model', 'about ' + (size === 'base' ? '100' : '65') + ' MB') : null);
+    const D = root.GenesisDownloads, pack = 'captions-' + size, gate = () => (root.EdNet && !o.ready && !D ? root.EdNet.gate('The caption model', 'about ' + (size === 'base' ? '100' : '65') + ' MB') : null);
     if (!D) { await gate(); return {}; }
     if (!(await D.has(pack))) {
       await gate();

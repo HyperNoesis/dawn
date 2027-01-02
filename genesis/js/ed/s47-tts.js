@@ -36,7 +36,7 @@
   async function allow(what, id) {
     if (ready(id)) return;
     const D = !isLang(id) && root.caches && root.GenesisDownloads;
-    if (D && await D.has('voices')) return;   // already downloaded from Downloads: nothing to ask
+    if (D) return;   // js/downloads.js asks before it fetches
     const mb = isLang(id) ? X().DOWNLOAD_MB : 115;
     if (!(await U.confirmBox('Download the voice?', 'This voice downloads once (about ' + mb + ' MB) and then works without a connection. ' + what, 'Download'))) throw new Error('cancelled');
     if (root.EdNet) await root.EdNet.gate('The voice', 'about ' + mb + ' MB');

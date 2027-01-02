@@ -556,8 +556,7 @@
     if (backup || !root.GenesisWake) return;
     const kept = () => { store(BACKUP, '1'); store(HAVE, '1'); keepForever(); };
     const DL = root.caches && root.GenesisDownloads;
-    if (DL) { backup = DL.ensure('wake', { auto: true }).then((ok) => { if (ok) kept(); }, () => {}); return; }   // listed in Downloads, never restarted if paused
-    backup = root.GenesisWake.download((s) => { if (s === 'ready') kept(); });
+    if (DL) backup = DL.has('wake').then((ok) => { if (ok) kept(); }, () => {});   // only notes what is already here: nothing is fetched unasked
   };
   let backup = null;
   /* Say the name a few times; whatever the phone writes down is remembered as the name. Shows the reason when it hears nothing. */

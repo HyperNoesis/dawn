@@ -163,8 +163,6 @@
       const D = root.GenesisDownloads, pack = 'captions-' + cap.model;
       if (D && !C.hasOwnTranscriber() && !(await D.has(pack))) {
         prog.hidden = true; say('The captions are made by themselves as soon as the speech model is here.');
-        if (root.Ed121UI && !(await root.Ed121UI.allow(pack))) { say('Download not started. Nothing was fetched.'); return; }
-        if (root.EdNet) await root.EdNet.gate('The caption model', 'about ' + Math.round((await D.left(pack, true)) / 1e6) + ' MB');
         /* keep: a dropped connection does not end this, the card's Continue button does */
         await D.ensure(pack, { keep: true, then: captionsLater(), here: () => !!S.p && S.p.id === project });
         if (!S.p || S.p.id !== project) return;   // another project is open now: nothing is added to it

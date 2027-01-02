@@ -1,6 +1,6 @@
-"""Download manager in a real browser: progress, pause, a screen change, resume by range, ready, remove.
+"""Download manager in a real browser: asks first, the Director works without the model, progress, pause, a screen change, resume by range, ready, remove.
 Model servers are faked inside the page, so nothing large is fetched. Run: python3 tests/downloads_e2e.py"""
-import functools, http.server, pathlib, re, sys, threading
+import functools, http.server, pathlib, re, subprocess, sys, threading
 from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -14,7 +14,7 @@ FAKE = r"""
 (() => {
   // a stand-in sign-in, so js/guard.js lets the app pages open
   localStorage.setItem('sb-test-auth-token', JSON.stringify({ access_token: 'a', refresh_token: 'r', expires_at: 4102444800, user: { id: 't' } }));
-  localStorage.setItem('g_onboarded', '1');
+  localStorage.setItem('g_onboarded', '1'); localStorage.setItem('ged_tour_v1', '1');
   const real = window.fetch.bind(window), SIZE = 1500000;
   window.fetch = async (input, o = {}) => {
     const url = String(input.url || input);
@@ -75,6 +75,29 @@ with sync_playwright() as p:
     check(state()['got'] == state()['total'], 'final size adds up')
     page.evaluate("GenesisDownloads.remove('voices')")
     check(not page.evaluate("GenesisDownloads.has('voices')"), 'remove deletes the files')
+
+    # a feature that needs a model asks first; "Not now" fetches nothing
+    page.goto(BASE + 'editor-pro.html'); page.wait_for_selector('.pcard.new')
+    page.evaluate("localStorage.removeItem('t.ranges'); window.said = ''; GenesisDownloads.ensure('voices').then(() => window.said = 'got', (e) => window.said = e.message); 0")
+    sheet = page.locator('dialog.gdl-sheet'); sheet.wait_for()
+    check(re.search(r'Download about [\d.]+ MB\?', sheet.inner_text()) and 'Text to speech voices' in sheet.inner_text(), 'asks first, naming it and its size')
+    sheet.locator('button', has_text='Not now').click(); page.wait_for_function('window.said')
+    check('cancelled' in page.evaluate('window.said') and not page.evaluate("localStorage.getItem('t.ranges')"), 'Not now fetches nothing')
+
+    # the Director with no speech model
+    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'lavfi', '-i', 'testsrc=size=320x240:rate=24:duration=6', '-f', 'lavfi', '-i', 'sine=frequency=300:duration=6', '-shortest', '-c:v', 'libvpx', '-c:a', 'libopus', '/tmp/dir.webm'], check=True)
+    page.locator('#autoPick').set_input_files('/tmp/dir.webm'); page.wait_for_selector('.dr-go', timeout=30000)
+    def direct():
+        page.evaluate("()=>{EdUI.selectClip(null);EdUI.openTool('director')}"); page.wait_for_selector('.dr-say')
+        n = page.evaluate('EdUI.S.hist.u.length'); page.press('.dr-say', 'Enter'); return n
+    def edited(n): page.wait_for_function("n => EdUI.S.hist.u.length > n && !document.querySelector('.dr-wait')", arg=n, timeout=60000)
+    n = direct(); sheet.wait_for()
+    check('Captions speech model' in sheet.inner_text() and 'MB' in sheet.inner_text(), 'Director asks before the speech model')
+    page.screenshot(path='/tmp/dl-ask.png')
+    sheet.locator('button', has_text='Not now').click(); edited(n)
+    check(not page.evaluate("localStorage.getItem('t.ranges')") and not page.evaluate("GenesisDownloads.has('captions-tiny')"), 'Director cuts without any model download')
+    edited(direct())
+    check(page.locator('dialog.gdl-sheet').count() == 0, 'and does not ask again')
 
     for name in ['editor-pro.html', 'mix.html', 'library.html']:
         page.goto(BASE + name); page.wait_for_timeout(1200)
