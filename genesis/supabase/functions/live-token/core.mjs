@@ -29,7 +29,7 @@ export function cleanName(s) {
 export function joinClaims(room, identity, name, waiting, role = 'attendee') {
   return {
     sub: identity, name, metadata: JSON.stringify({ role }),
-    video: { room, roomJoin: true, canSubscribe: !waiting, canPublish: !waiting, canPublishData: !waiting, canPublishSources: ['camera', 'microphone'], canUpdateOwnMetadata: false },
+    video: { room, roomJoin: true, canSubscribe: !waiting, canPublish: !waiting, canPublishData: !waiting, canPublishSources: role === 'host' || role === 'cohost' ? ['camera', 'microphone', 'screen_share', 'screen_share_audio'] : ['camera', 'microphone'], canUpdateOwnMetadata: false },
     roomConfig: { maxParticipants: MAX_PEOPLE },
   };
 }
@@ -44,8 +44,9 @@ async function roomApi(cfg, method, body, fetcher) {
 }
 
 export const NEW_MEETING_MS = 6 * 3600 * 1000;   // an empty room idle this long is a new meeting, not a dropped one
-const ACTIONS = ['history', 'message', 'admit', 'admitAll', 'mute', 'remove', 'cohost', 'lock', 'chat', 'end'];
+const ACTIONS = ['history', 'message', 'admit', 'admitAll', 'mute', 'stopShare', 'remove', 'cohost', 'lock', 'chat', 'end'];
 const PERMIT = { can_subscribe: true, can_publish: true, can_publish_data: true, can_publish_sources: ['CAMERA', 'MICROPHONE'] };
+const COHOST = { ...PERMIT, can_publish_sources: [...PERMIT.can_publish_sources, 'SCREEN_SHARE', 'SCREEN_SHARE_AUDIO'] };
 const flags = (s) => JSON.stringify({ locked: !!s.locked, chatOff: !!s.chat_off });
 const history = async (db, s, uid) => (await db.messages(s.id, uid)).map((m) => ({ from: m.sender, name: m.name, text: m.body, private: !!m.recipient }));
 
@@ -107,10 +108,11 @@ async function act({ db, user, s, body, cfg, fetcher }) {
       if (them.state !== 'admitted') return reply(400, { error: 'identity' });
       const role = body.on === true ? 'cohost' : 'attendee';
       await db.saveParticipant(s.id, identity, { role });
-      await ifThere(api('UpdateParticipant', { identity, metadata: JSON.stringify({ role }) }));
+      await ifThere(api('UpdateParticipant', { identity, metadata: JSON.stringify({ role }), permission: role === 'cohost' ? COHOST : PERMIT }));
     } else {
       const p = await api('GetParticipant', { identity });
-      for (const t of p.tracks || []) if ((t.source === 'MICROPHONE' || t.source === 2) && !t.muted) await api('MutePublishedTrack', { identity, track_sid: t.sid, muted: true });
+      const wanted = action === 'stopShare' ? ['SCREEN_SHARE', 'SCREEN_SHARE_AUDIO', 3, 4] : ['MICROPHONE', 2];
+      for (const t of p.tracks || []) if (wanted.includes(t.source) && !t.muted) await api('MutePublishedTrack', { identity, track_sid: t.sid, muted: true });
     }
   }
   return reply(200, { ok: true });

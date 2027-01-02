@@ -36,7 +36,7 @@ const cfg = { url: 'wss://x.livekit.cloud', key: 'k', secret: 's' };
   const c = JSON.parse(Buffer.from(claims, 'base64url'));
   assert.strictEqual(c.sub, 'user-1', 'identity comes from the sign-in, not the request');
   assert.strictEqual(c.name, 'Ada', 'name comes from the server, and an email is cut');
-  assert.deepStrictEqual(c.video, { room: 'g-my-room', roomJoin: true, canSubscribe: true, canPublish: true, canPublishData: true, canPublishSources: ['camera', 'microphone'], canUpdateOwnMetadata: false });
+  assert.deepStrictEqual(c.video, { room: 'g-my-room', roomJoin: true, canSubscribe: true, canPublish: true, canPublishData: true, canPublishSources: ['camera', 'microphone', 'screen_share', 'screen_share_audio'], canUpdateOwnMetadata: false });
   assert.strictEqual(c.roomConfig.maxParticipants, 100);
   assert.ok(c.exp - c.nbf <= 620);
   assert.ok(!JSON.stringify(body).includes('"s"'), 'the secret is never returned');

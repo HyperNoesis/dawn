@@ -245,6 +245,7 @@
         audios.delete(track.sid); later();
       })
       .on(E.TrackMuted, function (pub, p) {   // a host muting you must show on your own button
+        if (p === r.localParticipant && pub.source === sdk.Track.Source.ScreenShare) { r.localParticipant.setScreenShareEnabled(false); flash('The host stopped your share'); }
         if (p === r.localParticipant && pub.source === sdk.Track.Source.Microphone && micOn) { micOn = false; paintButtons(); }
         later();
       }).on(E.TrackUnmuted, later)
@@ -358,9 +359,37 @@
     tools.appendChild(btn('Switch camera', flip));
     tools.appendChild(btn(view === 'speaker' ? 'Grid view' : 'Speaker view', function () { view = view === 'speaker' ? 'grid' : 'speaker'; pinned = ''; closePanel(); later(); }));
     tools.appendChild(btn(lowData ? 'Low data: on' : 'Low data: off', setLowData));
-    if (A.can(myRole(), 'admit')) tools.appendChild(btn('Present slides or PDF', function () { closePanel(); window.GenesisLivePresent.pick(); }));
+    if (A.can(myRole(), 'admit')) {
+      tools.appendChild(btn('Present slides or PDF', function () { closePanel(); if (sharer()) return flash('Stop the screen share first'); window.GenesisLivePresent.pick(); }));
+      if (navigator.mediaDevices.getDisplayMedia) tools.appendChild(btn(room.localParticipant.isScreenShareEnabled ? 'Stop sharing' : 'Share screen', shareScreen));
+      else tools.appendChild(el('p', 'live-hint', 'Screen sharing needs a laptop browser.'));
+      var who = sharer();
+      if (who && who !== room.localParticipant && v2) tools.appendChild(btn('Stop their share', function (b) { act({ action: 'stopShare', identity: who.identity }, b); }));
+    }
     var picks = el('div'); devicePickers(picks);
     list.append(reactions, tools, picks);
+  }
+  function sharer() { return everyone().find(function (p) { var x = p.getTrackPublication(sdk.Track.Source.ScreenShare); return x && !x.isMuted; }); }
+  async function shareScreen() {
+    var me = room.localParticipant, on = !me.isScreenShareEnabled;
+    closePanel();
+    if (on && sharer()) return flash('Someone is already sharing');
+    if (on) window.GenesisLivePresent.stop();
+    try { await me.setScreenShareEnabled(on, { audio: true }); } catch (e) { flash('Screen was not shared'); }
+    later();
+  }
+  function paintShare() {
+    var box = $('liveShare'), who = sharer(), me = room && room.localParticipant;
+    var pub = who && who.getTrackPublication(sdk.Track.Source.ScreenShare);
+    if (pub && who !== me && !pub.isDesired) pub.setSubscribed(true);
+    var track = pub && who !== me ? pub.track : null;   // showing your own screen to yourself loops
+    if (box && box._track === track) return;
+    if (box) { box._track.detach(); box.remove(); $('liveRoom').classList.remove('presenting'); }
+    if (!track) return;
+    window.GenesisLivePresent.stop();
+    box = el('div', 'live-doc'); box.id = 'liveShare'; box._track = track;
+    var v = track.attach(); v.muted = true; box.appendChild(v);
+    $('liveRoom').insertBefore(box, $('liveGrid')); $('liveRoom').classList.add('presenting');
   }
   var TITLE = { people: 'People', chat: 'Chat', more: 'More', leave: 'Leave call' };
   function paintPanel() {
@@ -418,6 +447,7 @@
   }
   function render() {
     if (!room || !entered || room.state === 'disconnected') return;
+    paintShare();
     var people = everyone(), byId = new Map(people.map(function (p) { return [p.identity, p]; })), ids = Array.from(byId.keys());
     var speaker = view === 'speaker' || lowData, main = '', shown, pages = 1;
     if (speaker) {
@@ -471,6 +501,7 @@
   async function keepAwake() { try { wake = await navigator.wakeLock.request('screen'); } catch (e) { wake = null; } }
   function clearRoom() {
     window.GenesisLivePresent.detach();
+    var share = $('liveShare'); if (share) { share._track.detach(); share.remove(); $('liveRoom').classList.remove('presenting'); }
     clearTimeout(renderTimer); renderTimer = 0;
     Array.from(tiles.keys()).forEach(dropTile);
     audios.forEach(function (a) { a.remove(); }); audios.clear();

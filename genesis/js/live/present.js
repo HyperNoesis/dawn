@@ -8,6 +8,7 @@
   var doc = null;   // { id, owner, mine, file, pdf, img, pages, page (presenter's), view (what I look at) }
   var want = null;  // { id, owner, page }: latest word from a presenter, possibly before the file lands
   var drawing = Promise.resolve();
+  var marks = {};   // doc id -> page -> lines. Lines can arrive before the file does.
 
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; }
   function button(label, fn) { var b = el('button', 'live-btn', label); b.type = 'button'; b.addEventListener('click', fn); return b; }
@@ -21,11 +22,13 @@
     if (!d || !d.mine || !ids.length) return;
     send({ op: 'page', id: d.id, page: d.page }, ids);
     room.localParticipant.sendFile(new File([d.file], d.id, { type: d.file.type }), { topic: 'doc-file', mimeType: d.file.type, destinationIdentities: ids })
-      .catch(function (e) { console.warn(e); hooks.flash('Could not send the slides to everyone'); });
+      .then(function () {   // drawings follow the file
+        Object.keys(d.ink).forEach(function (n) { d.ink[n].forEach(function (pts) { send({ op: 'ink', id: d.id, page: Number(n), pts: pts }, ids); }); });
+      }).catch(function (e) { console.warn(e); hooks.flash('Could not send the slides to everyone'); });
   }
 
   async function open(file, id, owner, mine) {
-    var d = { id: id, owner: owner, mine: mine, file: file, pages: 1, page: 1, view: 1 };
+    var d = { id: id, owner: owner, mine: mine, file: file, pages: 1, page: 1, view: 1, ink: marks[id] = marks[id] || {} };
     if (file.type === 'application/pdf') {
       pdfjs = pdfjs || await import(new URL('vendor/pdfjs/pdf.min.mjs', document.baseURI).href);
       pdfjs.GlobalWorkerOptions.workerSrc = new URL('vendor/pdfjs/pdf.worker.min.mjs', document.baseURI).href;
@@ -46,11 +49,39 @@
     var prev = button('\u2039', function () { turn(-1); }), label = el('span'), next = button('\u203a', function () { turn(1); });
     var back = button('Back to presenter', function () { d.view = d.page; paint(); }), stop = button('Stop', function () { stopPresenting(); });
     prev.setAttribute('aria-label', 'Previous slide'); next.setAttribute('aria-label', 'Next slide');
-    stage.appendChild(canvas); bar.append(prev, label, next, back, stop); box.append(stage, bar);
-    ui = { box: box, stage: stage, canvas: canvas, prev: prev, next: next, label: label, back: back, stop: stop };
+    var sheet = el('div', 'live-sheet'), NS = 'http://www.w3.org/2000/svg', ink = document.createElementNS(NS, 'svg');
+    ink.setAttribute('viewBox', '0 0 1000 1000'); ink.setAttribute('preserveAspectRatio', 'none');
+    var draw = button('Draw', function () { var on = sheet.classList.toggle('drawing'); draw.textContent = on ? 'Done' : 'Draw'; });
+    var clear = button('Clear', function () { delete d.ink[d.page]; send({ op: 'clear', id: d.id, page: d.page }); paintInk(); });
+    var line = null;
+    function at(e) { var b = ink.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top].map(function (v, i) { return Math.round(1000 * Math.min(1, Math.max(0, v / (i ? b.height : b.width)))); }); }
+    function flush() {
+      if (!line || line.length < 4) return;
+      (d.ink[d.page] = d.ink[d.page] || []).push(line); send({ op: 'ink', id: d.id, page: d.page, pts: line }); paintInk();
+    }
+    ink.addEventListener('pointerdown', function (e) { if (!d.mine || !sheet.classList.contains('drawing')) return; ink.setPointerCapture(e.pointerId); line = at(e); });
+    ink.addEventListener('pointermove', function (e) { if (!line) return; line = line.concat(at(e)); if (line.length >= 60) { flush(); line = line.slice(-2); } });
+    ink.addEventListener('pointerup', function () {   // a tap points, a drag draws
+      if (line && line.length === 2) { send({ op: 'dot', id: d.id, page: d.page, pts: line }); dot(line); }
+      flush(); line = null;
+    });
+    ink.addEventListener('pointercancel', function () { line = null; });
+    sheet.append(canvas, ink); stage.appendChild(sheet); bar.append(prev, label, next, back, draw, clear, stop); box.append(stage, bar);
+    draw.hidden = clear.hidden = !d.mine;
+    ui = { ink: ink, box: box, stage: stage, canvas: canvas, prev: prev, next: next, label: label, back: back, stop: stop };
     var grid = document.getElementById('liveGrid'); grid.parentNode.insertBefore(box, grid);
     document.getElementById('liveRoom').classList.add('presenting');
     paint();
+  }
+  function shape(tag, attrs) { var n = document.createElementNS('http://www.w3.org/2000/svg', tag); for (var k in attrs) n.setAttribute(k, attrs[k]); return n; }
+  function paintInk() {
+    if (!doc || !ui) return;
+    ui.ink.textContent = '';
+    (doc.ink[doc.view] || []).forEach(function (pts) { ui.ink.appendChild(shape('polyline', { points: pts.join(' ') })); });
+  }
+  function dot(p) {
+    if (!ui) return;
+    var c = shape('circle', { cx: p[0], cy: p[1], r: 18 }); ui.ink.appendChild(c); setTimeout(function () { c.remove(); }, 1500);
   }
   function turn(step) {
     var d = doc; if (!d) return;
@@ -62,7 +93,7 @@
     var d = doc, u = ui; if (!d || !u) return;
     u.label.textContent = d.view + ' / ' + d.pages;
     u.prev.disabled = d.view <= 1; u.next.disabled = d.view >= d.pages;
-    u.back.hidden = d.mine || d.view === d.page; u.stop.hidden = !d.mine;
+    paintInk(); u.back.hidden = d.mine || d.view === d.page; u.stop.hidden = !d.mine;
     drawing = drawing.then(async function () {   // one draw at a time on the canvas
       if (doc !== d) return;
       var W = u.stage.clientWidth || 360, H = u.stage.clientHeight || 300, dpr = Math.min(2, window.devicePixelRatio || 1), c = u.canvas;
@@ -98,12 +129,23 @@
   }
 
   function onData(payload, p, kind, topic) {
-    if (topic !== 'doc' || !p || payload.byteLength > 500) return;
+    if (topic !== 'doc' || !p || payload.byteLength > 1000) return;
     var m; try { m = JSON.parse(new TextDecoder().decode(payload)); } catch (e) { return; }
     if (!m) return;
     if (m.op === 'ask') { if (doc && doc.mine && hooks.admitted().some(function (x) { return x.identity === p.identity; })) sendFile([p.identity]); return; }
     if (!hooks.isMod(p) || typeof m.id !== 'string') return;
     if (m.op === 'stop') { if (want && want.id === m.id) want = null; if (doc && doc.id === m.id && doc.owner === p.identity) close(); return; }
+    if (m.op === 'ink' || m.op === 'clear' || m.op === 'dot') {
+      if (!want || want.id !== m.id || want.owner !== p.identity || !Number.isInteger(m.page)) return;
+      var pages = marks[m.id] = marks[m.id] || {};
+      if (m.op === 'clear') delete pages[m.page];
+      else {
+        if (!Array.isArray(m.pts) || m.pts.length > 62 || !m.pts.every(Number.isInteger)) return;
+        if (m.op === 'dot') { if (doc && doc.id === m.id && m.page === doc.view) dot(m.pts); return; }
+        var list = pages[m.page] = pages[m.page] || []; if (list.length < 500) list.push(m.pts);
+      }
+      return paintInk();
+    }
     if (m.op !== 'page' || !Number.isInteger(m.page) || m.page < 1) return;
     want = { id: m.id, owner: p.identity, page: m.page };
     if (doc && doc.id === m.id && doc.owner === p.identity) {
@@ -133,7 +175,7 @@
     // Late joiners get whatever is on screen. The presenter may not have heard of us yet, so ask more than once.
     [0, 2000, 5000].forEach(function (ms) { setTimeout(function () { if (room === r && !want) send({ op: 'ask' }); }, ms); });
   }
-  function detach() { close(); want = null; room = null; }
+  function detach() { close(); want = null; room = null; marks = {}; }
 
   window.GenesisLivePresent = { attach: attach, detach: detach, pick: pick, present: present, stop: stopPresenting, active: function () { return !!doc; }, repaint: paint };
   window.addEventListener('resize', paint);

@@ -68,7 +68,13 @@ html,body{margin:0;background:var(--wb-0);color:var(--tx);font:15px/22px system-
 /* Document stage (plan 3.1): the slide gets the screen, people become a strip. */
 .live-doc{flex:1;min-height:0;display:flex;flex-direction:column;gap:6px;padding:0 6px}
 .live-doc-stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
-.live-doc canvas{border-radius:6px}
+.live-sheet{position:relative;line-height:0}
+.live-sheet canvas{border-radius:6px}
+.live-sheet svg{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:var(--key);stroke-width:3px;stroke-linecap:round}
+.live-sheet polyline{vector-effect:non-scaling-stroke}
+.live-sheet circle{fill:var(--key);stroke:none}
+.live-sheet.drawing svg{touch-action:none;cursor:crosshair}
+.live-doc video{width:100%;height:100%;object-fit:contain}
 .live-doc-bar{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;font-variant-numeric:tabular-nums}
 .live-doc-bar .live-btn{min-height:44px;min-width:44px}
 .presenting .live-grid{flex:0 0 96px;margin-top:6px}

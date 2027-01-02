@@ -50,6 +50,11 @@ try:
         guest.click("text=Back to presenter"); ok(reads(guest, "3 / 3"), "back to presenter")
         guest.evaluate("() => room.localParticipant.publishData(new TextEncoder().encode(JSON.stringify({op:'page',id:'x',page:1})), {topic:'doc', reliable:true})")
         time.sleep(1); ok(label(host) == "3 / 3", "a non-host cannot turn pages")
+        host.click("text=Draw"); box = host.locator(".live-sheet svg").bounding_box()
+        host.mouse.move(box["x"] + 20, box["y"] + 20); host.mouse.down(); host.mouse.move(box["x"] + 120, box["y"] + 80, steps=8); host.mouse.up()
+        time.sleep(1); ok(guest.locator("polyline").count() > 0, "viewer sees the drawing")
+        third = person("third"); reads(third, "3 / 3"); time.sleep(1); ok(third.locator("polyline").count() > 0, "late joiner gets the drawing")
+        host.click("text=Clear"); time.sleep(1); ok(guest.locator("polyline").count() == 0, "clear removes it")
         host.click("text=Stop"); time.sleep(1); ok(guest.locator(".live-doc").count() == 0, "stop closes it for everyone")
         b.close()
 finally:
