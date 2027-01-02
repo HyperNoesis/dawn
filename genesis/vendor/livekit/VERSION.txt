@@ -1,0 +1,3 @@
+livekit-client 2.26.3 (Apache-2.0), dist/livekit-client.umd.js from npm, unchanged. Global: LivekitClient.
+Loaded only when a room opens; not in the service worker precache list.
+d82d9d2075fd0b0dfb28d3f00f2e6149932f2f04289f00c29f0bbb18cc246eac  vendor/livekit/livekit-client.umd.js

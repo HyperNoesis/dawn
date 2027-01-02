@@ -1,0 +1,35 @@
+# Phase 0 status (2 January 2027)
+
+| Step | State | How checked |
+|---|---|---|
+| 0.1 Branch and deploy | Preview = `genesis-ultramatte-test.onrender.com`, which already auto-deploys `editor`. Nothing merged to `main`. | Render service settings |
+| 0.2 Invite survives sign-up | Code done. **Not ticked**: the four paths pass with a stand-in Supabase only. | `tests/live_invite_e2e.py`, `tools/unit/auth-return.test.js` |
+| 0.3 Short codes, 4-person cap | Done. | `tools/unit/meet-core.test.js`, `server/signaling-server.test.js` |
+| 0.4 Accounts | **John**, steps below. | |
+| 0.5 Test base | Two browsers join a local LiveKit server with fake camera and mic. | `tests/live_room_e2e.py` |
+
+Baseline: `tools/unit/project-v3.test.js` fails before and after this work (P6).
+
+## Corrections to the plan
+
+- **P3 and P8 do not apply to the live server.** Render's `genesis-signaling` deploys from the repo `HyperNoesis/Studio`, whose server has
+  no room-code check, no origin check and no `max`. The stricter server in `genesis/server` is not deployed. The page now enforces the
+  6-character code and the 4-person cap itself.
+
+## Your steps
+
+**For 0.2** (Supabase > project `genesis-studio` > Authentication > URL Configuration > Redirect URLs), add:
+
+- `https://genesis-ultramatte-test.onrender.com/**`
+- `https://genesis-studio.onrender.com/**`
+
+Without these, email links fall back to the Site URL and the invite is lost when the link opens in another browser.
+Then, on the phone, open a `call.html?room=...` link while signed out and try each way in.
+
+**For 0.4**
+
+1. Create a free project at <https://cloud.livekit.io>.
+2. In the project settings copy the project URL (`wss://...livekit.cloud`) and create an API key and secret.
+3. Supabase > Edge Functions > Secrets: add `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`. Never put them in the repo or a chat.
+4. Test: make a token in the LiveKit dashboard, open <https://meet.livekit.io>, choose **Custom**, paste the URL and token.
+   This checks the LiveKit project. The Supabase secrets are first used in step 1.2.
