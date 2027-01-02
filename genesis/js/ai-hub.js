@@ -16,7 +16,7 @@
       if (D && wakeCard && wakeCard.parentNode === box && s.state() === 'downloading' && (D.get('wake') || {}).status !== 'done') return;   // the card updates itself
       box.textContent = ''; wakeCard = null;
       if (s.on()) {
-        box.append(el('p', { className: 'gh-done', textContent: h.heardState() === 'failed' ? 'This phone could not run it, so the normal microphone is being used.' : 'Done. Rejuvini now waits for its name without the beep.' }));
+        box.append(el('p', { className: 'gh-done', textContent: h.heardState() === 'failed' ? 'Beep-free listening could not start just now. It will try again; meanwhile tap the Rejuvini button.' : 'Done. Rejuvini now waits for its name without the beep.' }));
         if (!compact) box.append(btn('Switch back to the normal microphone', () => s.off(), 'gh-plain'));
         return;
       }

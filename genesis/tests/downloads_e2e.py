@@ -45,7 +45,7 @@ sha = re.search(r"ERASE_SHA = '([0-9a-f]+)'", a).group(1)
 check(sha in b and re.search(r"const ERASE = '([^']+)'", a).group(1) in b, 'eraser address and fingerprint match s80-erase.js')
 
 with sync_playwright() as p:
-    browser = p.chromium.launch()
+    browser = p.chromium.launch(args=['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'])
     ctx = browser.new_context(viewport={'width': 390, 'height': 844}, service_workers='block', has_touch=True)
     ctx.add_init_script(FAKE)
     page = ctx.new_page(); errors = []
@@ -126,6 +126,16 @@ with sync_playwright() as p:
     touch('touchEnd', (0, cx - 35, cy)); before = clip(); touch('touchMove', (0, cx - 34, cy))
     after = clip(); touch('touchEnd')
     check(abs(after[0] - before[0]) < 0.02 and abs(after[1] - before[1]) < 0.02, 'no jump when one finger lifts')
+
+    # the name is heard without a beep: the browser's speech service must never start once the model is here
+    page.add_init_script("window.SpeechRecognition = window.webkitSpeechRecognition = class { start() { localStorage.setItem('t.beeps', +localStorage.getItem('t.beeps') + 1); } abort() {} stop() {} };")
+    beeps = lambda: page.evaluate("+localStorage.getItem('t.beeps')")
+    page.goto(BASE + 'library.html'); page.wait_for_timeout(4000)
+    check(beeps() > 0, 'without the model the browser service is what listens')
+    page.evaluate("""async () => { const c = await caches.open('transformers-cache'); for (const f of ['encoder_model_quantized.onnx', 'decoder_model_merged_quantized.onnx']) await c.put('https://huggingface.co/Xenova/whisper-tiny.en/resolve/main/onnx/' + f, new Response('x')); localStorage.setItem('genesis.ai.silent.have', '1'); localStorage.setItem('t.beeps', '0'); }""")
+    for name in ['editor-pro.html', 'mix.html', 'library.html', 'downloads.html']:
+        page.goto(BASE + name); page.wait_for_timeout(5000)
+        check(beeps() == 0, 'no beeping service on %s, even if the model cannot run' % name)
 
     for name in ['editor-pro.html', 'mix.html', 'library.html']:
         page.goto(BASE + name); page.wait_for_timeout(1200)

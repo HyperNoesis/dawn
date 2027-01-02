@@ -209,6 +209,7 @@
         got[i] = sizes[i] = n; progress(ctl, sum(got), sum(sizes));
       }
       if (ctl.stop.signal.aborted) return;
+      if (id === 'wake') { try { root.localStorage.setItem('genesis.ai.silent', '1'); } catch (_) { /* private mode */ } }   // asked for, so switched on
       const carry = stillHere(id);
       set(id, { status: 'done', got: sum(sizes), total: sum(sizes), pct: 100, eta: 0, unseen: !(get(id) || {}).auto });
       finished(id, carry);

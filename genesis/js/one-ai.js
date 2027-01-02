@@ -532,11 +532,15 @@
       use: () => { store(SILENT, '1'); store(WAKE, '1'); wakeState = ''; wake(); tell(); },
       has: () => store(HAVE) === '1',
       check: () => root.GenesisWake.installed().then((yes) => { store(HAVE, yes ? '1' : '0'); if (yes) keepForever(); tell(); }),
-      on: () => store(SILENT) === '1', state: () => state, percent: () => percent,
+      on: () => beepFree(), state: () => state, percent: () => percent,
       watch: (node, fn) => { const f = () => { if (!node.isConnected && seen.has(f) && node.dataset.live) { seen.delete(f); return; } if (node.isConnected) node.dataset.live = '1'; fn(); }; seen.add(f); fn(); }
     };
   })();
   const wakeOn = () => store(WAKE) !== '0', silentOn = () => store(SILENT) === '1';
+  /* Once the model is on this phone, the name is heard without a beep unless the person switched back,
+     and the browser's speech service (which beeps at every start) is never used in its place. */
+  const beepFree = () => silentOn() || (store(HAVE) === '1' && store(SILENT) !== '0');
+  let retry = 0;
   let teaching = false;
   const NAMES = 'genesis.ai.names';
   const names = () => { try { return JSON.parse(store(NAMES) || '[]'); } catch (_) { return []; } };
@@ -612,16 +616,20 @@
   function wake() {
     if (!root.GenesisWake) return;
     const on = wakeOn() && !busyMic() && wakeState !== 'denied';
-    const silent = silentOn() || ((!Speech || offline()) && store(BACKUP) === '1');
-    if ((!on || (silent && wakeState !== 'failed')) && wakeEar) wakeEar.abort();
+    const silent = beepFree() || ((!Speech || offline()) && store(BACKUP) === '1');
+    if ((!on || silent) && wakeEar) wakeEar.abort();
     if (wakeMic && (!on || !silent) && wakeMic.state() !== 'off') wakeMic.stop();
     if (!on) return;
     if (!silent) { cloudWake(); return; }
-    if (wakeState === 'failed') { cloudWake(); return; }   // still answer to the name if the phone cannot run it
-    if (!wakeMic) wakeMic = root.GenesisWake.create({ heard: called, wanted: () => wakeOn() && (silentOn() || ((!Speech || offline()) && store(BACKUP) === '1')) && !busyMic(), status: (x) => { wakeState = x; } });
+    if (wakeState === 'failed') {   // stay quiet and try again shortly: never swap in the beeping microphone
+      if (wakeMic && wakeMic.state() !== 'off') wakeMic.stop();
+      if (!retry) retry = root.setTimeout(() => { retry = 0; wakeState = ''; }, 60000);
+      return;
+    }
+    if (!wakeMic) wakeMic = root.GenesisWake.create({ heard: called, wanted: () => wakeOn() && (beepFree() || ((!Speech || offline()) && store(BACKUP) === '1')) && !busyMic(), status: (x) => { wakeState = x; } });
     wakeMic.start();
   }
-  const wakeScript = el('script', { src: 'js/wake-local.js' }); wakeScript.onload = () => { root.GenesisWake.learn(names()); quiet.check(); quiet.resume(); wake(); if (root.location.hash === '#teach') { open(); teach(); } }; d.head.append(wakeScript);
+  const wakeScript = el('script', { src: 'js/wake-local.js' }); wakeScript.onload = () => { root.GenesisWake.learn(names()); quiet.check(); quiet.resume(); wake(); if (root.GenesisDownloads) root.GenesisDownloads.on((id) => { if (id === 'wake') quiet.check(); }); if (root.location.hash === '#teach') { open(); teach(); } }; d.head.append(wakeScript);
   const orbScript = el('script', { src: 'js/voice-orb.js' }); d.head.append(orbScript);
   root.setInterval(wake, 1200);
   /* a "no" from before the person allowed the microphone must not stick: every tap checks again */
