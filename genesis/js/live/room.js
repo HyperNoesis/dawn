@@ -13,6 +13,7 @@
 
   var room = null, sdk = null, preview = null, code = '';
   var micOn = true, camOn = true, facing = 'user', page = 0, renderTimer = 0, wake = null, leaving = false;
+  var isHost = false, entered = false, panel = '', chat = [], unread = 0;
   var tiles = new Map();   // identity -> element
   var audios = new Map();  // track sid -> <audio>
 
@@ -26,7 +27,7 @@
   function inviteLink() { return M.inviteLink(location.origin, location.pathname, code); }
   function say(text) { $('liveStatus').textContent = text || ''; $('liveStatus').hidden = !text; }
   function lobbyError(text) { $('liveError').textContent = text || ''; }
-  function show(id) { ['liveLobby', 'liveRoom', 'liveEnded'].forEach(function (v) { $(v).hidden = v !== id; }); }
+  function show(id) { ['liveLobby', 'liveWaiting', 'liveRoom', 'liveEnded'].forEach(function (v) { $(v).hidden = v !== id; }); }
 
   function button(id, icon, off, label) {
     var b = $(id);
@@ -71,16 +72,16 @@
   }
   var PROBLEM = {
     signin: 'Please sign in again.', code: 'That code is too short.', slow: 'Too many tries. Wait a few minutes.',
-    full: 'This call is full.', setup: 'Calls are not set up yet.', service: 'Calls are not available right now. Try again.',
+    full: 'This call is full.', removed: 'The host removed you from this call.', host: 'Only the host can do that.', setup: 'Calls are not set up yet.', service: 'Calls are not available right now. Try again.',
   };
-  async function fetchToken() {
+  async function call(extra) {
     var cfg = window.VS.config;
     var session = await window.VS.auth.getAccessToken();
     if (!session) throw new Error('signin');
     var res = await fetch(cfg.supabaseUrl.replace(/\/$/, '') + '/functions/v1/live-token', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', apikey: cfg.supabaseAnonKey, Authorization: 'Bearer ' + session },
-      body: JSON.stringify({ code: code }),
+      body: JSON.stringify(Object.assign({ code: code }, extra)),
     });
     var body = await res.json().catch(function () { return {}; });
     if (!res.ok) throw new Error(res.status === 401 ? 'signin' : body.error || 'service');
@@ -95,17 +96,13 @@
     $('liveJoin').disabled = true; $('liveJoin').textContent = 'Joining\u2026';
     try {
       sdk = await loadSdk();
-      var pass = await fetchToken();
+      var pass = await call({ waiting: $('liveWaitOn').checked });
+      isHost = pass.host; entered = false; chat = []; unread = 0; closePanel(); paintChat();
       room = new sdk.Room({ adaptiveStream: false, dynacast: true, videoCaptureDefaults: { resolution: sdk.VideoPresets.h540.resolution } });
       listen(room);
       await room.connect(pass.url, pass.token, { autoSubscribe: false });
       stopPreview();
-      page = 0; show('liveRoom'); say('');
-      if (micOn && L.startMuted(room.remoteParticipants.size)) { micOn = false; say('You are muted'); setTimeout(function () { say(''); }, 4000); }
-      room.remoteParticipants.forEach(function (p) { p.trackPublications.forEach(hear); });
-      await publish();
-      paintButtons(); render(); keepAwake();
-      if (!room.canPlaybackAudio) $('liveHear').hidden = false;
+      if (pass.waiting) show('liveWaiting'); else await enter();
     } catch (e) {
       console.warn('Genesis Live join failed:', e);
       if (room) { leaving = true; room.disconnect(); room = null; }
@@ -113,6 +110,73 @@
       lobbyError(PROBLEM[e && e.message] || 'Could not join. Check your network and try again.');
     }
     $('liveJoin').disabled = false; $('liveJoin').textContent = 'Join';
+  }
+
+  async function enter() {
+    entered = true;
+    page = 0; show('liveRoom'); say('');
+    if (micOn && L.startMuted(admitted().length)) { micOn = false; say('You are muted'); setTimeout(function () { say(''); }, 4000); }
+    room.remoteParticipants.forEach(function (p) { p.trackPublications.forEach(hear); });
+    await publish();
+    paintButtons(); render(); keepAwake();
+    if (!room.canPlaybackAudio) $('liveHear').hidden = false;
+  }
+  function inCall(p) { return !p.permissions || p.permissions.canSubscribe !== false; }
+  function admitted() { return Array.from(room.remoteParticipants.values()).filter(inCall); }
+  function waitingList() { return Array.from(room.remoteParticipants.values()).filter(function (p) { return !inCall(p); }); }
+  function nameOf(p) { return String((p && p.name) || 'Guest').slice(0, 40); }
+
+  /* ---- People and chat ---- */
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
+  function act(action, p, btn) {
+    btn.disabled = true;
+    call({ action: action, identity: p.identity }).then(function () { later(); }, function (e) {
+      btn.disabled = false; say(PROBLEM[e.message] || 'That did not work. Try again.'); setTimeout(function () { say(''); }, 4000);
+    });
+  }
+  function personRow(p, waiting) {
+    var row = el('div', 'live-person');
+    row.appendChild(el('span', '', nameOf(p) + (p === room.localParticipant ? ' (you)' : '')));
+    if (isHost && p !== room.localParticipant) (waiting ? ['admit', 'remove'] : ['mute', 'remove']).forEach(function (a) {
+      var b = el('button', 'live-btn', a === 'admit' ? 'Admit' : a === 'mute' ? 'Mute' : 'Remove');
+      b.type = 'button'; b.disabled = a === 'mute' && !p.isMicrophoneEnabled;
+      b.addEventListener('click', function () { act(a, p, b); });
+      row.appendChild(b);
+    });
+    return row;
+  }
+  function paintPanel() {
+    if (!panel || !room) return;
+    var list = $('livePanelList'); list.textContent = '';
+    $('livePanelTitle').textContent = panel === 'chat' ? 'Chat' : 'People';
+    $('liveChatForm').hidden = panel !== 'chat';
+    if (panel === 'chat') {
+      if (!chat.length) list.appendChild(el('p', 'live-hint', 'No messages yet. Messages are not saved.'));
+      chat.forEach(function (m) { var d = el('div', 'live-msg'); d.appendChild(el('b', '', m.from)); d.appendChild(el('span', '', m.text)); list.appendChild(d); });
+      list.scrollTop = list.scrollHeight;
+      return;
+    }
+    var waiting = waitingList();
+    if (waiting.length) { list.appendChild(el('p', 'live-hint', 'Waiting')); waiting.forEach(function (p) { list.appendChild(personRow(p, true)); }); list.appendChild(el('p', 'live-hint', 'In the call')); }
+    [room.localParticipant].concat(admitted()).forEach(function (p) { list.appendChild(personRow(p, false)); });
+  }
+  function openPanel(which) { panel = which; if (which === 'chat') unread = 0; $('livePanel').hidden = false; paintChat(); paintPanel(); }
+  function closePanel() { panel = ''; $('livePanel').hidden = true; }
+  function paintChat() { $('liveChat').textContent = unread ? 'Chat (' + unread + ')' : 'Chat'; }
+  function addMessage(from, text) {
+    chat.push({ from: from, text: String(text).slice(0, 500) }); if (chat.length > 200) chat.shift();
+    if (panel !== 'chat') unread++;
+    paintChat(); paintPanel();
+  }
+  async function send(e) {
+    e.preventDefault();
+    var text = $('liveChatText').value.trim().slice(0, 500);
+    if (!text || !room) return;
+    var to = admitted().map(function (p) { return p.identity; });   // never to people still waiting
+    try {
+      if (to.length) await room.localParticipant.publishData(new TextEncoder().encode(text), { reliable: true, topic: 'chat', destinationIdentities: to });
+      addMessage('You', text); $('liveChatText').value = '';
+    } catch (err) { say('Message not sent'); setTimeout(function () { say(''); }, 3000); }
   }
 
   /* Blocked mic or camera must not keep anyone out: they join and can still hear and watch. */
@@ -123,11 +187,18 @@
     if (blocked.length) say(blocked.join(' and ') + ' blocked');
   }
 
-  function hear(pub) { if (pub.kind === 'audio' && !pub.isSubscribed) pub.setSubscribed(true); }
+  function hear(pub) { if (entered && pub.kind === 'audio' && !pub.isSubscribed) pub.setSubscribed(true); }
 
   function listen(r) {
     var E = sdk.RoomEvent;
-    r.on(E.ParticipantConnected, later)
+    r.on(E.ParticipantPermissionsChanged, function (_, p) {
+        if (p === r.localParticipant && !entered && inCall(p)) enter().catch(function (e) { console.warn(e); });
+        else later();
+      })
+      .on(E.DataReceived, function (payload, p, kind, topic) {
+        if (topic === 'chat' && p && entered && inCall(p) && payload.byteLength <= 2000) addMessage(nameOf(p), new TextDecoder().decode(payload));
+      })
+      .on(E.ParticipantConnected, later)
       .on(E.ParticipantDisconnected, later)
       .on(E.TrackPublished, function (pub) { hear(pub); later(); })
       .on(E.TrackUnpublished, later)
@@ -139,7 +210,10 @@
         track.detach().forEach(function (el) { if (el.tagName === 'AUDIO') el.remove(); });
         audios.delete(track.sid); later();
       })
-      .on(E.TrackMuted, later).on(E.TrackUnmuted, later)
+      .on(E.TrackMuted, function (pub, p) {
+        if (p === r.localParticipant && pub.source === sdk.Track.Source.Microphone && micOn) { micOn = false; paintButtons(); }
+        later();
+      }).on(E.TrackUnmuted, later)
       .on(E.LocalTrackPublished, later).on(E.LocalTrackUnpublished, later)
       .on(E.ActiveSpeakersChanged, speakers)
       .on(E.AudioPlaybackStatusChanged, function () { $('liveHear').hidden = r.canPlaybackAudio; })
@@ -158,7 +232,7 @@
   function later() { if (!renderTimer) renderTimer = setTimeout(function () { renderTimer = 0; render(); }, 60); }
 
   function everyone() {
-    var others = Array.from(room.remoteParticipants.values());
+    var others = admitted();
     others.sort(function (a, b) { return (a.joinedAt || 0) - (b.joinedAt || 0) || (a.identity < b.identity ? -1 : 1); });
     return [room.localParticipant].concat(others);
   }
@@ -192,7 +266,7 @@
   }
 
   function render() {
-    if (!room || room.state === 'disconnected') return;
+    if (!room || !entered || room.state === 'disconnected') return;
     var people = everyone(), byId = new Map(people.map(function (p) { return [p.identity, p]; }));
     var view = L.paginate(people.map(function (p) { return p.identity; }), page, wide.matches ? L.WIDE_PAGE : L.PHONE_PAGE);
     page = view.page;
@@ -221,6 +295,9 @@
     $('livePager').hidden = view.pages < 2;
     $('livePageLabel').textContent = (view.page + 1) + ' / ' + view.pages;
     $('livePrev').disabled = view.page === 0; $('liveNext').disabled = view.page === view.pages - 1;
+    var knocking = isHost ? waitingList().length : 0;
+    $('liveCount').textContent = String(people.length) + (knocking ? ' \u00b7 ' + knocking + ' waiting' : '');
+    if (panel === 'people') paintPanel();
     speakers(room.activeSpeakers);
   }
 
@@ -237,7 +314,7 @@
     clearTimeout(renderTimer); renderTimer = 0;
     Array.from(tiles.keys()).forEach(dropTile);
     audios.forEach(function (a) { a.remove(); }); audios.clear();
-    $('liveHear').hidden = true;
+    $('liveHear').hidden = true; closePanel(); entered = false;
     if (wake) { wake.release().catch(function () {}); wake = null; }
   }
   function ended(why) {
@@ -304,6 +381,11 @@
     $('liveHear').addEventListener('click', function () { if (room) room.startAudio().then(function () { $('liveHear').hidden = true; }); });
     $('livePrev').addEventListener('click', function () { page--; render(); });
     $('liveNext').addEventListener('click', function () { page++; render(); });
+    $('liveCount').addEventListener('click', function () { openPanel('people'); });
+    $('liveChat').addEventListener('click', function () { openPanel('chat'); });
+    $('livePanelClose').addEventListener('click', closePanel);
+    $('liveChatForm').addEventListener('submit', send);
+    $('liveWaitCancel').addEventListener('click', function () { leaving = true; if (room) room.disconnect(); ended('You left'); });
     $('liveLeave').addEventListener('click', function () { leaving = true; if (room) room.disconnect(); ended('You left'); });
     wide.addEventListener('change', later);
     document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && room) keepAwake(); });

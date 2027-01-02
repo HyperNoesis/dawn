@@ -24,6 +24,7 @@
           </div>
         </div>
         <input id="liveCode" aria-label="Call code" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="48">
+        <label class="live-check"><input type="checkbox" id="liveWaitOn" checked> Waiting room (if you start the call)</label>
         <button type="button" class="live-btn primary" id="liveJoin">Join</button>
         <button type="button" class="live-btn" id="preInvite">Invite</button>
         <div class="live-error" id="liveError" role="alert"></div>
@@ -32,8 +33,9 @@
 
     <section id="liveRoom" class="live-room" hidden>
       <div class="live-top">
-        <span class="live-count" id="liveCount" aria-label="People in this call">1</span>
+        <button type="button" class="live-btn live-count" id="liveCount" aria-label="People in this call">1</button>
         <span class="live-speaker" id="liveSpeaker" aria-live="polite"></span>
+        <button type="button" class="live-btn" id="liveChat">Chat</button>
         <button type="button" class="live-btn" id="liveInvite">Invite</button>
       </div>
       <div class="live-status" id="liveStatus" role="status" hidden></div>
@@ -50,7 +52,19 @@
         <button type="button" class="live-ctrl" id="liveFlip"></button>
         <button type="button" class="live-ctrl leave" id="liveLeave"></button>
       </div>
+      <div class="live-panel" id="livePanel" role="dialog" aria-labelledby="livePanelTitle" hidden>
+        <div class="live-panel-head"><strong id="livePanelTitle"></strong><button type="button" class="live-btn" id="livePanelClose">Close</button></div>
+        <div class="live-panel-list" id="livePanelList"></div>
+        <form class="live-panel-form" id="liveChatForm"><input id="liveChatText" aria-label="Message" maxlength="500" autocomplete="off" placeholder="Message"><button class="live-btn primary">Send</button></form>
+      </div>
       <div id="liveAudio" hidden></div>
+    </section>
+
+    <section id="liveWaiting" class="live-ended" hidden>
+      <div class="live-card">
+        <h1>Waiting to be let in<small>The host will admit you</small></h1>
+        <button type="button" class="live-btn" id="liveWaitCancel">Cancel</button>
+      </div>
     </section>
 
     <section id="liveEnded" class="live-ended" hidden>

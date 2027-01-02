@@ -30,7 +30,7 @@ try:
     with sync_playwright() as p:
         b = p.chromium.launch(args=["--no-sandbox", "--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream", "--autoplay-policy=no-user-gesture-required",
                                     "--disable-features=WebRtcHideLocalIpsWithMdns", "--disable-background-timer-throttling", "--disable-renderer-backgrounding"])
-        def person(name, width=390, height=780):
+        def person(name, width=390, height=780, room="group-test", wait=False):
             c = b.new_context(service_workers="block", viewport={"width": width, "height": height})
             c.route(lambda u: not u.startswith((BASE, API, "http://127.0.0.1:7880/")), lambda r: r.abort())   # nothing leaves this machine
             c.route("**/js/config.js", lambda r: r.fulfill(content_type="text/javascript", body="window.VS={config:{supabaseUrl:'%s',supabaseAnonKey:'test'}};" % API))
@@ -38,9 +38,10 @@ try:
             for f in ("js/supabase-loader.js", "js/providers/auth-provider.js"):
                 c.route("**/" + f, lambda r: r.fulfill(content_type="text/javascript", body=""))
             pg = c.new_page(); pg.on("pageerror", lambda e: errs.append(name + " " + str(e)))
-            pg.goto(BASE + "live.html?room=group-test")
+            pg.goto(BASE + "live.html?room=" + room)
+            if not wait: pg.uncheck("#liveWaitOn")
             pg.click("#liveJoin")
-            pg.wait_for_selector("#liveRoom:not([hidden])", timeout=40000)
+            pg.wait_for_selector("#liveRoom:not([hidden]), #liveWaiting:not([hidden])", timeout=40000)
             return pg
         people = [person("p%02d" % i) for i in range(PEOPLE)]
         first, last = people[0], people[-1]
@@ -89,6 +90,34 @@ try:
         again = person("p00")
         first.wait_for_selector("#liveEnded:not([hidden])", timeout=20000)
         ok(first.inner_text("#liveEndedText") == "You joined on another device", "one account on two devices: the older one is told why")
+        host = person("host", room="lecture1", wait=True)
+        guest = person("guest", room="lecture1", wait=True)
+        ok(guest.locator("#liveWaiting").is_visible() and host.locator("#liveRoom").is_visible(), "the second person waits, the host does not")
+        host.wait_for_function("document.querySelector('#liveCount').textContent.includes('1 waiting')", timeout=20000)
+        ok(host.locator(".live-tile").count() == 1 and guest.locator("#liveAudio audio").count() == 0, "someone waiting has no tile and hears nothing")
+        host.click("#liveCount")
+        if SHOTS: host.screenshot(path=SHOTS + "/people.png")
+        host.click("#livePanelList button:has-text('Admit')")
+        guest.wait_for_selector("#liveRoom:not([hidden])", timeout=20000)
+        host.wait_for_function("document.querySelector('#liveCount').textContent === '2'", timeout=20000)
+        guest.wait_for_function("document.querySelectorAll('#liveAudio audio').length === 1", timeout=30000)
+        ok(True, "admit lets them in, with sound")
+        host.click("#livePanelClose"); host.click("#liveChat")
+        guest.click("#liveChat"); guest.fill("#liveChatText", "<img src=x> hello"); guest.click("#liveChatForm button")
+        host.wait_for_function("document.querySelector('#livePanelList').textContent.includes('<img src=x> hello')", timeout=15000)
+        ok(host.locator("#livePanelList img").count() == 0, "chat arrives, as plain text")
+        host.click("#livePanelClose"); host.click("#liveCount")
+        host.click("#livePanelList button:has-text('Mute'):not([disabled])")
+        guest.wait_for_function("document.querySelector('#liveMic').getAttribute('aria-pressed') === 'true'", timeout=15000)
+        ok(True, "host mutes, and the muted person's button shows it")
+        guest.click("#livePanelClose"); guest.click("#liveCount")
+        ok(guest.locator("#livePanelList button").count() == 0, "a guest gets no host buttons")
+        host.click("#livePanelList button:has-text('Remove')")
+        guest.wait_for_selector("#liveEnded:not([hidden])", timeout=20000)
+        ok(guest.inner_text("#liveEndedText") == "You were removed", "remove ends their call")
+        guest.click("#liveRejoin")
+        guest.wait_for_function("document.querySelector('#liveError').textContent.includes('removed')", timeout=20000)
+        ok(True, "and they cannot rejoin")
         b.close()
 finally:
     api.kill(); lk.kill(); lk.wait(); web.shutdown()

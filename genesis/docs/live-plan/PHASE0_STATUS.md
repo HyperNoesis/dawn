@@ -12,14 +12,15 @@ Baseline: `tools/unit/project-v3.test.js` fails before and after this work (P6).
 
 ## Group room, up to 100 (asked for by John, ahead of Phase 1)
 
-`live.html`: invite link, mute, camera, flip, pages of 9 (phone) and 25 (laptop). A slice of 1.3 to 1.5, **none ticked**.
+`live.html`: invite link, mute, camera, flip, pages of 9 (phone) and 25 (laptop), waiting room, host Admit/Mute/Remove, live chat. A slice of 1.3 to 1.7, **none ticked**.
 
-- VERIFIED locally: 12 browsers in one room (`tests/live_group_e2e.py`); with the real token claims, 100 join and the 101st is refused.
-- VERIFIED: the function `live-token` is deployed (JWT check on) and matches the repo. Genesis Live tests pass in CI.
-- **NOT APPLIED:** migration `20270102_live_token_limit.sql` (the approval prompt was cancelled by the app). John runs it in the SQL Editor.
-  Until then Join says calls are not available.
-- UNVERIFIED: against LiveKit Cloud, and on two real phones on different networks.
-- Not built yet: waiting room, remove/mute others, chat, recording. Anyone signed in who has the code can join.
+- VERIFIED locally: `tests/live_group_e2e.py` (12 people, then waiting room, admit, chat, host mute, remove, no rejoin).
+- VERIFIED: migration `20270102_live_token_limit.sql` is applied (anon and signed-in users cannot call it). `live-token` version 2 is deployed, JWT check on.
+- **UNVERIFIED:** the full join against LiveKit Cloud (auto mode blocked the self-test with a temporary account), and two real phones on different networks.
+- `live-check` is retired (answers 410). Delete it in the dashboard when convenient.
+- How the host works: whoever starts the room, kept in LiveKit room metadata. No database. If the host is away, nobody can admit. The removed list lasts until the room closes; an old pass works for up to 2 minutes.
+- Chat is not saved, and people who join late do not see earlier messages. People waiting can read the names in the room if they inspect traffic.
+- Not built yet: recording (needs consent from everyone), saved chat, lock, co-host, admit all, sharing.
 - LiveKit free plan: 100 people at once across all rooms, 5,000 participant-minutes a month. One full room of 100 uses the month in 50 minutes.
 - Supabase Site URL: `https://genesis-studio.onrender.com` (no wildcard). John had overwritten it; asked to restore it.
 
