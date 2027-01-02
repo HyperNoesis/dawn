@@ -175,7 +175,7 @@ Roles live in the database and are copied into the token. Client messages never 
 
 `live-admin` does admit, remove, mute, change permission and end, using the server SDK after checking the caller's role. Removing someone does not cancel their token, so also mark them `removed` and keep lifetimes short.
 
-Secrets: `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` in Supabase secrets only. This repo is public: never commit them.
+Secrets: `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` in Supabase Vault only, read by server code with `public.livekit_config()`. This repo is public: never commit them.
 
 ## 5.5 Data messages
 
@@ -253,7 +253,7 @@ Progress, corrections and John's steps: [PHASE0_STATUS.md](PHASE0_STATUS.md).
 - [ ] **0.1 Branch and deploy.** John decides: merge `editor` into `main`, or deploy a preview with `render.preview.yaml`. Done when the chosen URL serves the current call page.
 - [ ] **0.2 Invite survives sign-up (P2).** Save the wanted page in `localStorage` before sending to `auth.html`; read it after password, email-confirm, Google and magic-link sign-in; set `emailRedirectTo`; same allow-list, never an external URL. Add `live` and `class` to the list. Add the URLs in Supabase > Auth > URL configuration. Done when all four paths land on the invite.
 - [x] **0.3 Fix P3 and P4** while the old page lives. Done when a unit test covers short codes.
-- [ ] **0.4 Accounts (John).** Create a free LiveKit Cloud project; put the three secrets in Supabase. Done when a test token connects.
+- [x] **0.4 Accounts (John).** Create a free LiveKit Cloud project; put the three secrets in Supabase. Done when a test token connects.
 - [x] **0.5 Test base.** Local `livekit-server --dev` for CI and two-browser Playwright tests with fake camera and mic. Done when two browsers join in CI with no cloud minutes used.
 
 ## Phase 1: Live room

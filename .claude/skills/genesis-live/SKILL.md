@@ -16,7 +16,7 @@ description: Rules for building Genesis Live (video rooms, presenting, chat) and
 - A frontend design skill, for screens. Genesis tokens (`css/tokens.css`) win over its suggestions.
 
 ## Hard rules
-- The repo is public. No secret in any file. LiveKit secrets live in Supabase secrets.
+- The repo is public. No secret in any file. LiveKit secrets live in Supabase Vault (`public.livekit_config()`, service role only).
 - Tokens set `canPublish`, `canSubscribe`, `canPublishData`, `canPublishSources` explicitly. A grant left out is allowed.
 - Never trust a client for role, identity, name or time.
 - Every table has RLS and a two-user test that tries to break it.

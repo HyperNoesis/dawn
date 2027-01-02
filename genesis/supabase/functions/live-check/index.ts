@@ -1,4 +1,4 @@
-// Phase 0 check (temporary). Step 0.4: are the three LiveKit secrets set, and does a test token connect?
+// Phase 0 check (temporary). Step 0.4: are the three LiveKit values in Vault, and does a test token connect?
 // Step 0.2: are the invite return addresses on the Auth redirect allow-list?
 // Answers only to the holder of a one-off key. Never returns or logs a secret or a token.
 const KEY_SHA256 = 'ad544e7004ebefea529d0972cb8201f7e8188110a1e41488a7c148857696442d';
@@ -48,8 +48,18 @@ async function returnAddresses() {
   return out;
 }
 
+// The values live in Supabase Vault. livekit_config() answers only to the service role; anyone else must be refused.
+const callConfig = (key: string) => fetch(`${Deno.env.get('SUPABASE_URL')}/rest/v1/rpc/livekit_config`, {
+  method: 'POST',
+  headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+  body: '{}',
+});
+
 async function livekit() {
-  const value = Object.fromEntries(NAMES.map((n) => [n, (Deno.env.get(n) ?? '').trim()]));
+  const res = await callConfig(Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '');
+  if (!res.ok) return { connected: false, problem: `Could not read Vault (${res.status})` };
+  const stored: Record<string, string> = Object.fromEntries((await res.json()).map((r: { name: string; value: string }) => [r.name, r.value.trim()]));
+  const value = Object.fromEntries(NAMES.map((n) => [n, stored[n] ?? '']));
   const set = Object.fromEntries(NAMES.map((n) => [n, value[n] !== '']));
   if (!Object.values(set).every(Boolean)) return { connected: false, set };
   const url = value.LIVEKIT_URL.replace(/\/+$/, '');
@@ -66,5 +76,7 @@ async function livekit() {
 
 Deno.serve(async (req: Request) => {
   if (await hex(new URL(req.url).searchParams.get('k') ?? '') !== KEY_SHA256) return new Response('Not found', { status: 404 });
-  return json({ livekit: await livekit(), returnAddressAllowed: await returnAddresses() });
+  const visitor = await callConfig(Deno.env.get('SUPABASE_ANON_KEY') ?? '');
+  await visitor.body?.cancel();
+  return json({ livekit: await livekit(), visitorRefusedStatus: visitor.status, returnAddressAllowed: await returnAddresses() });
 });
