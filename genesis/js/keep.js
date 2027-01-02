@@ -45,8 +45,7 @@
       var s = document.createElement('small'); s.textContent = user.email;
       b.append(t, s);
       b.addEventListener('click', function () {
-        var n = new URLSearchParams(location.search).get('next') || '';
-        location.href = /^(studio|home|me|library|image|mix|environments|editor-pro|call|profile|subscription|settings)\.html(\?[A-Za-z0-9_=&.%-]{0,120})?$/.test(n) ? n : 'home.html';
+        location.href = (window.VS.returnTo && window.VS.returnTo.take(location.search)) || 'home.html';
       });
       tab.parentNode.insertBefore(b, tab);
     });

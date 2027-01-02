@@ -26,18 +26,22 @@
     } catch (e) {}
     return false;
   }
-  function out() {
+  /* keep = true when someone was on their way here without a sign-in: the page is noted (see js/return-to.js) so an email link or
+     Google can still bring them to it. Signing out on purpose notes nothing. */
+  function out(keep) {
     document.documentElement.style.display = 'none';
     var leaf = location.pathname.split('/').pop() || '', here = leaf + location.search;
-    location.replace('auth.html' + (/^[A-Za-z0-9_-]+\.html(\?[A-Za-z0-9_=&.%-]{0,120})?$/.test(here) ? '?next=' + encodeURIComponent(here) : ''));
+    var ok = /^[A-Za-z0-9_-]+\.html(\?[A-Za-z0-9_=&.%-]{0,120})?$/.test(here);
+    if (keep === true && ok) { try { localStorage.setItem('g_next', JSON.stringify({ p: here, t: Date.now() })); } catch (e) {} }
+    location.replace('auth.html' + (ok ? '?next=' + encodeURIComponent(here) : ''));
   }
-  if (!signedIn()) { out(); return; }
+  if (!signedIn()) { out(true); return; }
 
   addEventListener('pageshow', function () { if (!signedIn()) out(); });            // Back button after signing out
   addEventListener('storage', function () { if (!signedIn()) out(); });             // signed out in another tab
   addEventListener('load', function () {
     var auth = window.VS && window.VS.auth;
     if (!auth || !auth.verify) return;
-    auth.verify().then(function (ok) { if (ok === false) auth.signOut().then(out, out); }, function () {});
+    auth.verify().then(function (ok) { if (ok === false) auth.signOut().then(function () { out(true); }, function () { out(true); }); }, function () {});
   });
 })();

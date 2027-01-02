@@ -123,6 +123,9 @@ class LocalAuthProvider {
 /* Bot-check token from the sign-in page (js/human.js). Other pages have none. */
 const captcha = () => (window.__gsCaptcha ? window.__gsCaptcha() : Promise.resolve(undefined));
 
+/* Where an email link should land: auth.html carrying the page the person was heading to (js/return-to.js, auth.html only). */
+const emailReturn = () => (window.VS && window.VS.returnTo ? window.VS.returnTo.emailRedirect(window.location) : '');
+
 class SupabaseAuthProvider {
   constructor(url, anonKey) {
     if (typeof window.supabase === 'undefined') {
@@ -149,16 +152,17 @@ class SupabaseAuthProvider {
 
   // Passwordless: emails a one-time sign-in link. Only for people who already have an account.
   async sendMagicLink(email) {
-    const { error } = await this.client.auth.signInWithOtp({ email, options: { shouldCreateUser: false, emailRedirectTo: window.location.origin + window.location.pathname, captchaToken: await captcha() } });
+    const { error } = await this.client.auth.signInWithOtp({ email, options: { shouldCreateUser: false, emailRedirectTo: emailReturn() || window.location.origin + window.location.pathname, captchaToken: await captcha() } });
     if (error) throw new Error(error.message);
   }
 
   async signUp(name, email, password, username) {
     username = username ? String(username).trim().replace(/^@+/, '').toLowerCase() : '';
     const meta = username ? { name, username } : { name };
-    const { data, error } = await this.client.auth.signUp({
-      email, password, options: { data: meta, captchaToken: await captcha() }
-    });
+    const options = { data: meta, captchaToken: await captcha() };
+    const back = emailReturn();
+    if (back) options.emailRedirectTo = back;   // the confirmation email returns to the invite, not just to the front page
+    const { data, error } = await this.client.auth.signUp({ email, password, options });
     if (error) throw new Error(error.message);
     // If email confirmation is required (project default), there's no
     // session yet — auth.uid() is unresolved for RLS, so the profile row

@@ -149,6 +149,7 @@ var m='in';try{m=new URLSearchParams(location.search).get('mode')==='signup'?'up
 <script src="js/error-boundary.js"></script>
 <script src="js/human.js"></script>
 <script src="js/config.js"></script>
+<script src="js/return-to.js"></script>
 <script src="js/supabase-loader.js"></script>
 <script src="js/providers/auth-provider.js"></script>
 <script src="js/auth.js"></script>
@@ -308,14 +309,10 @@ var m='in';try{m=new URLSearchParams(location.search).get('mode')==='signup'?'up
   siPassword.addEventListener('keydown', capsCheck); siPassword.addEventListener('keyup', capsCheck);
   siPassword.addEventListener('blur', function () { caps.classList.remove('on'); });
 
-  /* ---- where to go after signing in: ?next=<page> from an allow-list, otherwise Home. Never an external URL. ---- */
-  function nextUrl() {
-    try {
-      var n = new URLSearchParams(location.search).get('next') || '';
-      if (/^(studio|home|me|projects|environments|editor|editor-pro|audio|call|profile|subscription|settings|downloads)\.html(\?[A-Za-z0-9_=&.%-]{0,120})?$/.test(n)) return n;
-    } catch (e) {}
-    return 'home.html';
-  }
+  /* ---- where to go after signing in: the invite or page the person was heading to, otherwise Home (js/return-to.js) ---- */
+  var returnTo = window.VS.returnTo;
+  returnTo.remember(returnTo.valid(new URLSearchParams(location.search).get('next') || ''));   // Google comes back without the query
+  function nextUrl() { return returnTo.take(location.search) || 'home.html'; }
 
   /* ---- modes: up (create account), in (sign in), reset ---- */
   var signUpForm = $('signUpForm'), signInForm = $('signInForm'), forgotForm = $('forgotForm');
