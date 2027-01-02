@@ -10,6 +10,7 @@ on:
       - "genesis/call.html"
       - "genesis/live.html"
       - "genesis/css/live.css"
+      - "genesis/studio.html"
       - "genesis/supabase/functions/live-token/**"
       - "genesis/server/**"
       - "genesis/vendor/livekit/**"
@@ -23,6 +24,7 @@ on:
       - "genesis/call.html"
       - "genesis/live.html"
       - "genesis/css/live.css"
+      - "genesis/studio.html"
       - "genesis/supabase/functions/live-token/**"
       - "genesis/server/**"
       - "genesis/vendor/livekit/**"
@@ -54,7 +56,7 @@ jobs:
           python-version: "3.12"
       - name: Unit tests for the live work
         run: |
-          for t in auth-return meet-core sw-precache single-client live-layout live-core live-token; do node tools/unit/$t.test.js; done
+          for t in auth-return meet-core sw-precache single-client live-layout live-core live-token live-studio; do node tools/unit/$t.test.js; done
           npm install --prefix server --no-audit --no-fund
           node server/signaling-server.test.js
       - name: Install Playwright and Chromium
@@ -71,5 +73,7 @@ jobs:
         run: python tests/live_invite_e2e.py
       - name: Two browsers in one room
         run: LIVEKIT_SERVER=/tmp/livekit-server python tests/live_room_e2e.py
+      - name: Studio presents into a call
+        run: LIVEKIT_SERVER=/tmp/livekit-server python tests/live_studio_e2e.py
       - name: Twelve people in the group room
         run: LIVEKIT_SERVER=/tmp/livekit-server python tests/live_group_e2e.py

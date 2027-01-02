@@ -23,6 +23,12 @@
             <button type="button" class="live-ctrl" id="preCam"></button>
           </div>
         </div>
+        <div class="live-studio" id="liveStudio" hidden>
+          <label class="live-check"><input type="checkbox" id="liveStudioOn" checked> Show my Studio look</label>
+          <p class="live-hint" id="liveStudioNote" role="status"></p>
+          <button type="button" class="live-btn" id="liveStudioStart" hidden>Start Studio camera</button>
+        </div>
+        <a class="live-btn live-link" id="liveToStudio" href="studio.html">Use my Studio look</a>
         <meter id="liveMeter" aria-label="Microphone level" min="0" max="1" value="0"></meter>
         <details class="live-devices"><summary>Camera, mic and speaker</summary><div id="liveDevices"></div></details>
         <input id="liveCode" aria-label="Call code" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="48">
@@ -93,6 +99,7 @@
   <script src="js/providers/storage-provider.js"></script>
   <script src="js/storage.js"></script>
   <script src="js/live/record.js"></script>
+  <script src="js/live/studio.js"></script>
   <script src="js/live/room.js"></script>
 </body>
 </html>

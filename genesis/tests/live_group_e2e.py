@@ -36,7 +36,8 @@ try:
             c.route(lambda u: not u.startswith((BASE, API, "http://127.0.0.1:7880/")), lambda r: r.abort())   # nothing leaves this machine
             c.route("**/js/config.js", lambda r: r.fulfill(content_type="text/javascript", body="window.VS={config:{supabaseUrl:'%s',supabaseAnonKey:'test'}};" % API))
             c.route("**/js/auth.js", lambda r: r.fulfill(content_type="text/javascript", body="window.VS.auth={requireAuth:async()=>({name:'%s'}),getAccessToken:async()=>'test:%s'};" % (name, name)))
-            for f in ("js/supabase-loader.js", "js/providers/auth-provider.js"):
+            c.route("**/js/supabase-loader.js", lambda r: r.fulfill(content_type="text/javascript", body="window.supabase={createClient:()=>({})};"))
+            for f in ("js/providers/auth-provider.js",):
                 c.route("**/" + f, lambda r: r.fulfill(content_type="text/javascript", body=""))
             pg = c.new_page(); pg.on("pageerror", lambda e: errs.append(name + " " + str(e)))
             pg.goto(BASE + "live.html?room=" + room)

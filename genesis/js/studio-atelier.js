@@ -24,6 +24,7 @@
   const strip = el('div', 'at-strip'); strip.setAttribute('role', 'toolbar'); strip.setAttribute('aria-label', 'All studio tools');
   const group = (k) => toolButton(k, GROUPS[k][0], GROUPS[k][1], () => open(GROUPS[k][2][0][0]));
   strip.append(group('room'), group('look'), group('script'));
+  if ($('quickCallBtn')) strip.append(toolButton('call', 'Call', 'M3 6h13v12H3zM16 10l5-3v10l-5-3z', () => $('quickCallBtn').click()));
   const ICONS = { 'panel-camera': 'M3 7h4l2-3h6l2 3h4v13H3zM12 10a3.5 3.5 0 100 7 3.5 3.5 0 000-7z', 'panel-audio': 'M4 9v6h4l5 4V5L8 9zM17 9a4 4 0 010 6', 'panel-quality': 'M4 7h16M4 12h16M4 17h16M9 5v4M15 10v4M8 15v4', 'panel-templates': 'M12 3l3 6 6 1-4.5 4 1 6-5.5-3-5.5 3 1-6L3 10l6-1z', 'panel-recordings': 'M4 5h16v14H4zM10 9l5 3-5 3z', 'panel-live': 'M12 10a2 2 0 100 4 2 2 0 000-4zM7 7a7 7 0 000 10M17 7a7 7 0 010 10', 'panel-advanced': 'M4 12h4l2-6 4 12 2-6h4' };
   MORE.forEach(([id, label]) => { if (tab(id)) strip.append(toolButton(id, label, ICONS[id], () => open(id))); });
   const press = (sel, label, path) => { if (document.querySelector(sel)) strip.append(toolButton(label, label, path, () => { const n = document.querySelector(sel); if (n && !n.disabled) n.click(); })); };

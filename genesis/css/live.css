@@ -88,3 +88,13 @@ html,body{margin:0;background:var(--wb-0);color:var(--tx);font:15px/22px system-
 .presenting.lay-side>*{grid-column:1/-1}
 .presenting.lay-side>.live-doc{grid-column:1;grid-row:4}
 .presenting.lay-side>.live-grid{grid-column:2;grid-row:4;grid-template-columns:1fr!important;grid-template-rows:none!important;grid-auto-rows:minmax(0,1fr)}
+/* Presenting from Studio (plan 3.4) */
+.live-preview video.as-sent{transform:none}
+.live-studio{display:flex;flex-direction:column;gap:4px;text-align:center}
+.live-link{display:grid;place-items:center;text-decoration:none}
+.embedded .live-back,.embedded #liveEnded a{display:none}
+.embedded .live-lobby{justify-content:flex-start;min-height:0;height:100dvh;overflow:auto}
+.embedded .live-preview{aspect-ratio:auto;background:none;overflow:visible}
+.embedded .live-preview video{display:none}
+.embedded .live-preview .live-row{position:static}
+.embedded .live-card h1{display:none}

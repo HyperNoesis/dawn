@@ -1,0 +1,13 @@
+/* The call beside Studio. Phone: a sheet under the preview. Wide: a column on the right. */
+.sc-dock{position:fixed;left:0;right:0;bottom:0;height:58dvh;z-index:900;display:flex;flex-direction:column;background:var(--wb-1);color:var(--tx);border-top:1px solid var(--wb-line-strong);border-radius:16px 16px 0 0;overflow:hidden}
+.sc-head{display:flex;align-items:center;gap:8px;padding:4px 8px 4px 16px}
+.sc-head strong{flex:1;font:600 15px/20px system-ui,sans-serif}
+.sc-head button{min-height:44px;min-width:64px;border:1px solid var(--wb-line-strong);border-radius:10px;background:var(--wb-2);color:inherit;font:600 13px system-ui,sans-serif;cursor:pointer}
+.sc-dock iframe{flex:1;min-height:0;width:100%;border:0}
+.sc-dock.min{height:auto}
+.sc-dock.min iframe{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+@media(min-width:900px){
+  .sc-dock{left:auto;top:0;width:380px;height:auto;border-radius:0;border-top:0;border-left:1px solid var(--wb-line-strong)}
+  .sc-dock.min{top:auto;width:260px;height:auto;border-top:1px solid var(--wb-line-strong)}
+  body.with-call:has(.sc-dock:not(.min)) .studio-shell,body.with-call:has(.sc-dock:not(.min)) .app-shell{margin-right:380px}
+}

@@ -281,7 +281,7 @@ Phase gate: 45 minutes, phone plus laptop, no reload; note minutes and data used
 - [ ] **3.1 Document stage.** PDF and images, presenter controls page, viewers can look back and "return to presenter". Done when a late joiner lands on the right page.
 - [ ] **3.2 Pointer and draw** over the document (reuse Studio's annotation code if it fits).
 - [ ] **3.3 Screen share (desktop),** with tab audio where the browser allows; one at a time; host can stop it. Hide the button where unsupported and say why.
-- [ ] **3.4 Studio presenter** (5.7). Done when the other side sees the scene and the fps test decides honestly.
+- [ ] **3.4 Studio presenter** (5.7). Done when the other side sees the scene and the fps test decides honestly. *Built; needs the phone check in PHASE3_STATUS.md.*
 - [ ] **3.5 Layouts.** Speaker only, content + speaker, side by side. The presenter picks; viewers may override.
 - [ ] **3.6 Recording.** Move the consented local recorder from `call.js`; include the document; save to Library.
 - [ ] **3.7 Rehearsal.** Run Part 2 twice. Fix everything that fails.

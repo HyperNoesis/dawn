@@ -1,0 +1,18 @@
+'use strict';
+const assert = require('assert');
+const S = require('../../js/live/studio.js');
+const full = (n) => Array(10).fill(n);
+assert.strictEqual(S.verdict([30, 30]), 'checking');
+assert.strictEqual(S.verdict(full(20)), 'ready');
+assert.strictEqual(S.verdict(full(10)), 'slow');
+assert.strictEqual(S.verdict([5, 5].concat(Array(8).fill(25))), 'ready', 'two dips are allowed');
+assert.strictEqual(S.verdict([5, 5, 5].concat(Array(7).fill(25))), 'slow', 'three are not');
+const on = { running: true, camera: 'c1', mic: 'm1' };
+assert.deepStrictEqual(S.keys(on, true), { video: 'c1:studio', audio: 'm1' });
+assert.deepStrictEqual(S.keys(on, false), { video: 'c1:plain', audio: 'm1' });
+assert.deepStrictEqual(S.keys({ running: false, camera: '', mic: '' }, true), { video: '', audio: '' });
+assert.strictEqual(S.keys(Object.assign({ ready: false }, on), true).video, '', 'nothing is sent before Studio draws');
+assert.strictEqual(S.keys(Object.assign({ ready: false }, on), false).video, 'c1:plain');
+assert.ok(S.note({ running: false }, true, []).includes('camera is off'));
+assert.strictEqual(S.host(), null, 'no Studio around Node');
+console.log('PASS live studio');

@@ -928,6 +928,9 @@
   function traceAlpha(mask) { try { if (localStorage.getItem('vs_seg_trace_alpha') === '1' && window.VS.SegTrace) return window.VS.SegTrace.alphaStats(mask); } catch (e) {} return null; }
   let lastFpsTime = performance.now();
   let recentFps = 60;
+  const callTracks = [], callPictures = [];   // copies handed to a call (live plan 3.4)
+  const callWantsPicture = () => callPictures.some((t) => t.readyState === 'live');
+  let fpsKnown = false;   // 60 above is a placeholder, not a measurement
   let consecutiveLowFps = 0;
   let ladderLow = 0, ladderHigh = 0, ladderUps = 0, ladderSwapping = false;   // v0.50 step-down ladder state (see runLadder)
 
@@ -1481,7 +1484,8 @@
     hideStageLoading();
     clearInterval(blackWatchTimer);
     invalidateCleanPlate('Camera stopped; capture a new clean plate after restarting.');
-    running = false;
+    running = false; fpsKnown = false;
+    callTracks.splice(0).forEach((t) => t.stop()); callPictures.length = 0;   // the camera light must go off
     try { stopGestures(); } catch (e) {}
     updateStudioChrome();
     loopToken++;
@@ -2292,8 +2296,8 @@
       if (!(await longpipeDirect.nextFrame()) || myLoop !== loopToken) { if (myLoop === loopToken) scheduleNext(); return; }
       longpipeDirect.mount(els.canvas);   // the preview IS Longpipe's output video, as in direct.html
       longpipeDirect.frame(crop, videoNativeW, videoNativeH);
-      // The copy into Studio's canvas is needed while recording, going live, or showing anything on top.
-      if ((recorder && recorder.state !== 'inactive') || liveActive || window.__recFrameHook || hasLayers()) {
+      // The copy into Studio's canvas is needed while recording, going live, in a call, or showing anything on top.
+      if ((recorder && recorder.state !== 'inactive') || liveActive || window.__recFrameHook || callWantsPicture() || hasLayers()) {
         const v = longpipeDirect.video;
         const kx = v.videoWidth / (videoNativeW || v.videoWidth), ky = v.videoHeight / (videoNativeH || v.videoHeight);
         picture = await createImageBitmap(v, Math.round(crop.sx * kx), Math.round(crop.sy * ky), Math.max(1, Math.round(crop.sw * kx)), Math.max(1, Math.round(crop.sh * ky)), { resizeWidth: w, resizeHeight: h, resizeQuality: 'high' });
@@ -2325,7 +2329,7 @@
     compositionEngine.drawGuides(guideCtx, w, h);
     const now = performance.now();
     if (now - lastFpsTime >= 1000) {
-      recentFps = Math.round((frameCount * 1000) / (now - lastFpsTime));
+      recentFps = Math.round((frameCount * 1000) / (now - lastFpsTime)); fpsKnown = true;
       els.statsEl.textContent = `FPS: ${recentFps}`;
       updateStudioChrome();
       frameCount = 0; lastFpsTime = now;
@@ -2618,7 +2622,7 @@
       const now = performance.now();
       const latency = (now - frameStart).toFixed(1);
       if (now - lastFpsTime >= 1000) {
-        recentFps = Math.round((frameCount * 1000) / (now - lastFpsTime));
+        recentFps = Math.round((frameCount * 1000) / (now - lastFpsTime)); fpsKnown = true;
         const boostNote = segProvider.lastBoostApplied ? ' | Low-light boost: active' : '';
         const liteNote = runningQuality === 'fast' ? ' | FAST: lite pipeline' : '';
         const strideNote = segStride > 1 ? ` | Mask refresh: 1 in ${segStride} frames` : '';
@@ -3667,6 +3671,23 @@
     if (!gate) { startLiveStream(); return; }
     Promise.resolve().then(() => gate()).then((ok) => { if (ok) startLiveStream(); }, () => startLiveStream());
   });
+  // Live plan 3.4: what a call publishes when someone presents from Studio. Always copies, so leaving a call never stops
+  // Studio, and the call drops its copies when Studio's camera stops so the camera light goes off.
+  window.VS.programState = () => {
+    const cam = running && stream ? stream.getVideoTracks()[0] : null, mic = running ? outAudioTrack() : null;
+    return { running: !!cam, ready: !!cam && fpsKnown, camera: cam ? cam.id : '', mic: mic ? mic.id : '', fps: cam && fpsKnown ? recentFps : null };   // ready: Studio has drawn frames
+  };
+  window.VS.programTrack = (kind, plain) => {
+    const keep = (t) => { callTracks.push(t); return t; };
+    if (!running || !stream) return null;
+    if (kind === 'audio') { const mic = outAudioTrack(); return mic ? keep(mic.clone()) : null; }
+    const cam = stream.getVideoTracks()[0];
+    if (!cam) return null;
+    if (plain) return keep(cam.clone());
+    const picture = keep(els.canvas.captureStream(24).getVideoTracks()[0]);
+    callPictures.push(picture);
+    return picture;
+  };
   window.VS.liveApi = {
     facts: () => ({ running, endpoint: (localStorage.getItem('vs_whip_endpoint') || '').trim(), endpointOk: !checkWhipSchemeError(localStorage.getItem('vs_whip_endpoint') || ''), bitrate: parseInt(els.bitrateSelect.value, 10) || 8000000, fps: recentFps, outW, outH, recording: !!(recorder && recorder.state === 'recording'), audioTrack: outAudioTrack() }),
     onStats: (fn) => { streamProvider.onStats = fn; },

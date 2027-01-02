@@ -19,6 +19,7 @@
   var LAYOUTS = { both: 'Slides and people', content: 'Slides only', side: 'Side by side', people: 'People only' }, layout = 'both', ownLayout = false;
   var chosen = { audioinput: '', videoinput: '', audiooutput: '' };
   var store = window.GenesisLiveStore.create();
+  var S = window.GenesisLiveStudio, studio = S.host(), useStudio = true, fed = { video: '', audio: '' }, samples = [], warned = false, feeding = false;
   var tiles = new Map();   // identity -> element
   var audios = new Map();  // track sid -> <audio>
   var wide = window.matchMedia('(min-width: 700px)');
@@ -56,6 +57,7 @@
   async function startPreview() {
     stopPreview();
     var gen = lobbyGen;
+    if (studio) return studioPreview();
     if (camOn) {
       try {
         var v = await navigator.mediaDevices.getUserMedia({ video: chosen.videoinput ? { deviceId: { exact: chosen.videoinput } } : { facingMode: facing } });
@@ -70,16 +72,67 @@
       try {
         var s = await navigator.mediaDevices.getUserMedia({ audio: chosen.audioinput ? { deviceId: { exact: chosen.audioinput } } : true });
         if (gen !== lobbyGen) return stopStream(s);
-        var ctx = new AudioContext(), an = ctx.createAnalyser(), data = new Uint8Array(256);
-        an.fftSize = 256; ctx.createMediaStreamSource(s).connect(an);
-        meter = { stream: s, ctx: ctx, timer: setInterval(function () {
-          an.getByteTimeDomainData(data);
-          var peak = 0; for (var i = 0; i < data.length; i++) peak = Math.max(peak, Math.abs(data[i] - 128));
-          $('liveMeter').value = Math.min(1, peak / 64);
-        }, 120) };
+        startMeter(s);
       } catch (e) { if (gen === lobbyGen) { micOn = false; paintButtons(); lobbyError('Microphone blocked. Allow it in your browser\u2019s site settings.'); } }
     }
     devicePickers($('liveDevices'));
+  }
+  function startMeter(s) {
+    var ctx = new AudioContext(), an = ctx.createAnalyser(), data = new Uint8Array(256);
+    an.fftSize = 256; ctx.createMediaStreamSource(s).connect(an);
+    meter = { stream: s, ctx: ctx, timer: setInterval(function () {
+      an.getByteTimeDomainData(data);
+      var peak = 0; for (var i = 0; i < data.length; i++) peak = Math.max(peak, Math.abs(data[i] - 128));
+      $('liveMeter').value = Math.min(1, peak / 64);
+    }, 120) };
+  }
+  function studioPreview() {
+    var state = studio.programState(), want = S.keys(state, useStudio);
+    var video = camOn && want.video && studio.programTrack('video', !useStudio), audio = micOn && studio.programTrack('audio');
+    if (video) { preview = new MediaStream([video]); $('livePreview').srcObject = preview; $('livePreview').hidden = false; }
+    $('livePreview').classList.toggle('as-sent', useStudio);
+    if (audio) startMeter(new MediaStream([audio]));
+    fed = want;
+    paintStudio(state);
+  }
+  function paintStudio(state) {
+    $('liveStudioStart').hidden = state.running;
+    $('liveStudioNote').textContent = S.note(state, useStudio, samples);
+  }
+  /* Publish Studio's copies; called again whenever Studio's camera or mic changes. */
+  async function publishStudio(kind) {
+    var track = studio.programTrack(kind, !useStudio);
+    if (!track || !room) return;
+    var video = kind === 'video', Source = sdk.Track.Source;
+    var local = video ? new sdk.LocalVideoTrack(track, undefined, true) : new sdk.LocalAudioTrack(track, undefined, true);
+    var pub = await room.localParticipant.publishTrack(local, video ? { source: Source.Camera, simulcast: true, videoEncoding: { maxBitrate: 1500000, maxFramerate: 24 } } : { source: Source.Microphone });
+    if (!(video ? camOn : micOn)) await pub.mute();
+  }
+  async function unpublish(source) {
+    var pub = room && room.localParticipant.getTrackPublication(source);
+    if (pub && pub.track) await room.localParticipant.unpublishTrack(pub.track, true);
+  }
+  async function setUseStudio(on) {
+    useStudio = on; $('liveStudioOn').checked = on;
+    if (!room) return startPreview();
+    await follow();
+  }
+  /* Once a second: follow Studio (stopped, restarted, camera switched) and watch the frame rate. */
+  async function follow() {
+    var state = studio.programState();
+    if (state.running && state.fps !== null && !document.hidden) { samples.push(state.fps); if (samples.length > 30) samples.shift(); }
+    var want = S.keys(state, useStudio);
+    if (!room) {
+      if (!$('liveLobby').hidden && (want.video !== fed.video || want.audio !== fed.audio)) startPreview(); else paintStudio(state);
+    } else if (entered && !feeding) {
+      feeding = true;
+      try {
+        if (want.video !== fed.video) { await unpublish(sdk.Track.Source.Camera); fed.video = want.video; if (want.video) await publishStudio('video'); say(want.video ? '' : state.running ? 'Studio is still getting your picture ready' : 'Studio camera is off'); later(); }
+        if (want.audio !== fed.audio) { await unpublish(sdk.Track.Source.Microphone); fed.audio = want.audio; if (want.audio) await publishStudio('audio'); later(); }
+      } catch (e) { console.warn(e); fed = { video: '', audio: '' }; }
+      feeding = false;
+    }
+    if (useStudio && !warned && S.verdict(samples) === 'slow') { warned = true; if (room && entered) flash('Studio is slow on this device. Try plain camera, under More.'); else setUseStudio(false); }
   }
   function devicePickers(into) {
     navigator.mediaDevices.enumerateDevices().then(function (list) {
@@ -206,6 +259,11 @@
   /* Blocked mic or camera must not keep anyone out: they join and can still hear and watch. */
   async function publish() {
     var me = room.localParticipant, blocked = [];
+    if (studio) {
+      fed = S.keys(studio.programState(), useStudio);
+      try { await publishStudio('audio'); if (fed.video) await publishStudio('video'); } catch (e) { console.warn(e); say('Studio picture could not be sent'); }
+      return;
+    }
     try { await me.setMicrophoneEnabled(micOn, micOn ? micOptions() : undefined); } catch (e) { micOn = false; blocked.push('Microphone'); }
     try { await me.setCameraEnabled(camOn, camOn ? camOptions() : undefined); } catch (e) { camOn = false; blocked.push('Camera'); }
     if (blocked.length) say(blocked.join(' and ') + ' blocked');
@@ -360,7 +418,8 @@
     var reactions = el('div', 'live-tools');
     P.REACTIONS.forEach(function (x) { reactions.appendChild(btn(x, function () { react(x); })); });
     var tools = el('div', 'live-tools');
-    tools.appendChild(btn('Switch camera', flip));
+    if (studio) tools.appendChild(btn(useStudio ? 'Use plain camera' : 'Use Studio look', function () { closePanel(); setUseStudio(!useStudio); }));
+    else tools.appendChild(btn('Switch camera', flip));
     tools.appendChild(btn(view === 'speaker' ? 'Grid view' : 'Speaker view', function () { view = view === 'speaker' ? 'grid' : 'speaker'; pinned = ''; closePanel(); later(); }));
     tools.appendChild(btn(lowData ? 'Low data: on' : 'Low data: off', setLowData));
     if (A.can(myRole(), 'admit')) {
@@ -374,7 +433,7 @@
     if (myRole() === 'host') tools.appendChild(btn(window.GenesisLiveRecord.active() ? 'Stop recording' : 'Record', function () {
       closePanel(); var R = window.GenesisLiveRecord; if (R.active()) R.stop(); else R.start();
     }));
-    var picks = el('div'); devicePickers(picks);
+    var picks = el('div'); if (!studio) devicePickers(picks);
     list.append(reactions, tools, picks);
   }
   function sharer() { return everyone().find(function (p) { var x = p.getTrackPublication(sdk.Track.Source.ScreenShare); return x && !x.isMuted; }); }
@@ -455,7 +514,7 @@
     var track = pub && pub.track && !pub.isMuted ? pub.track : null;
     if (v._track !== track) { if (v._track) v._track.detach(v); v._track = track; if (track) { track.attach(v); v.muted = true; } }
     v.hidden = !track;
-    v.classList.toggle('mirror', local && facing === 'user');
+    v.classList.toggle('mirror', local && facing === 'user' && !(studio && useStudio));   // Studio titles must read the right way
     t.querySelector('.live-muted').hidden = p.isMicrophoneEnabled;
     t.querySelector('.live-net').hidden = !(p.connectionQuality === 'poor' || p.connectionQuality === 'lost');
   }
@@ -542,6 +601,10 @@
     paintButtons();
     if (!room) { startPreview(); return; }
     if (!entered) return;
+    if (studio && !room.localParticipant.getTrackPublication(isMic ? sdk.Track.Source.Microphone : sdk.Track.Source.Camera)) {
+      if (next && (isMic || S.keys(studio.programState(), useStudio).video)) await publishStudio(isMic ? 'audio' : 'video');
+      return later();
+    }
     try {
       if (isMic) await room.localParticipant.setMicrophoneEnabled(next, next ? micOptions() : undefined);
       else await room.localParticipant.setCameraEnabled(next, next ? camOptions() : undefined);
@@ -564,7 +627,7 @@
   }
   function setLowData() {
     lowData = !lowData; closePanel(); later();
-    restartCamera(camOptions()).catch(function () {});
+    if (!studio) restartCamera(camOptions()).catch(function () {});
     flash(lowData ? 'Low data: one picture at a time' : 'Low data off');
   }
   async function invite(b) {
@@ -586,6 +649,21 @@
     code = M.cleanRoom(new URLSearchParams(location.search).get('room') || '') || newCode();
     $('liveCode').value = code;
     if (code.indexOf('class-') === 0) $('liveWaitOn').checked = false;   // class members walk straight in
+    if (studio) {
+      document.body.classList.add('embedded');
+      $('liveStudio').hidden = false; $('liveToStudio').hidden = true;
+      $('liveStudioOn').addEventListener('change', function () { warned = true; setUseStudio($('liveStudioOn').checked); });
+      $('liveStudioStart').addEventListener('click', function () { studio.startStudio(); });
+      setInterval(follow, 1000);
+      // A hidden page stops drawing Studio's picture: show the initial instead of a frozen frame.
+      document.addEventListener('visibilitychange', function () {
+        var pub = room && useStudio && room.localParticipant.getTrackPublication(sdk.Track.Source.Camera);
+        if (!pub || !camOn) return;
+        if (document.hidden) pub.mute(); else pub.unmute();
+      });
+    }
+    $('liveToStudio').addEventListener('click', function (e) { e.preventDefault(); location.href = 'studio.html?call=' + encodeURIComponent(code); });
+    window.GenesisLive = { inCall: function () { return !!room; }, leave: function () { stopPreview(); if (room) leaveNow(); } };
     paintButtons(); show('liveLobby'); startPreview();
 
     $('liveJoin').addEventListener('click', join);
