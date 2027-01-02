@@ -254,7 +254,7 @@ Progress, corrections and John's steps: [PHASE0_STATUS.md](PHASE0_STATUS.md).
 - [ ] **0.2 Invite survives sign-up (P2).** Save the wanted page in `localStorage` before sending to `auth.html`; read it after password, email-confirm, Google and magic-link sign-in; set `emailRedirectTo`; same allow-list, never an external URL. Add `live` and `class` to the list. Add the URLs in Supabase > Auth > URL configuration. Done when all four paths land on the invite.
 - [x] **0.3 Fix P3 and P4** while the old page lives. Done when a unit test covers short codes.
 - [ ] **0.4 Accounts (John).** Create a free LiveKit Cloud project; put the three secrets in Supabase. Done when a test token connects.
-- [ ] **0.5 Test base.** Local `livekit-server --dev` for CI and two-browser Playwright tests with fake camera and mic. Done when two browsers join in CI with no cloud minutes used.
+- [x] **0.5 Test base.** Local `livekit-server --dev` for CI and two-browser Playwright tests with fake camera and mic. Done when two browsers join in CI with no cloud minutes used.
 
 ## Phase 1: Live room
 

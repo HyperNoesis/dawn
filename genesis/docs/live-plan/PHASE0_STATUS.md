@@ -2,11 +2,11 @@
 
 | Step | State | How checked |
 |---|---|---|
-| 0.1 Branch and deploy | Preview = `genesis-ultramatte-test.onrender.com`, which already auto-deploys `editor`. Nothing merged to `main`. | Render service settings |
+| 0.1 Branch and deploy | Preview = `genesis-ultramatte-test.onrender.com`, which already auto-deploys `editor`. Nothing merged to `main`. **Open `/call.html` once on the phone, then tick.** | Render reports the `b23fc938` deploy live; page not opened |
 | 0.2 Invite survives sign-up | Code done. **Not ticked**: the four paths pass with a stand-in Supabase only. | `tests/live_invite_e2e.py`, `tools/unit/auth-return.test.js` |
 | 0.3 Short codes, 4-person cap | Done. | `tools/unit/meet-core.test.js`, `server/signaling-server.test.js` |
 | 0.4 Accounts | **John**, steps below. | |
-| 0.5 Test base | Two browsers join a local LiveKit server with fake camera and mic. | `tests/live_room_e2e.py` |
+| 0.5 Test base | Done. Two browsers join a local LiveKit server with fake camera and mic, in CI. | `tests/live_room_e2e.py`; CI "Genesis Live tests" passed on `b23fc938` |
 
 Baseline: `tools/unit/project-v3.test.js` fails before and after this work (P6).
 
