@@ -259,7 +259,7 @@ Progress, corrections and John's steps: [PHASE0_STATUS.md](PHASE0_STATUS.md).
 ## Phase 1: Live room
 
 - [ ] **1.1 Core.** `protocol.js`, `permissions.js`, `store.js`, `FakeTransport`. Done when unit tests cover every role and message type.
-- [ ] **1.2 Tables and `live-token`.** 5.4 and 5.6. Done when refusal cases are tested.
+- [x] **1.2 Tables and `live-token`.** 5.4 and 5.6. Done when refusal cases are tested.
 - [ ] **1.3 LiveKit transport and join.** Lobby with preview, mic meter, device picker; create, share link, join. Done when two devices on different networks talk.
 - [ ] **1.4 Stage.** Grid and speaker views, pin, active speaker, paging (9 phone, 25 desktop), name and network badges, mirror own view only.
 - [ ] **1.5 Controls.** Mute, camera, flip camera, speaker output where supported, leave, end for all, keep screen awake.

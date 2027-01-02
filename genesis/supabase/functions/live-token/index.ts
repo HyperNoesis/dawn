@@ -1,6 +1,7 @@
 // Gives a signed-in person a short-lived token for one Genesis Live room. Logic and tests: core.mjs.
 // LiveKit values are read from Vault with livekit_config() (service role only).
 import { handle } from './core.mjs';
+import { restDb } from './db.mjs';
 
 const URL_ = Deno.env.get('SUPABASE_URL')!;
 const ANON = Deno.env.get('SUPABASE_ANON_KEY')!;
@@ -32,4 +33,6 @@ async function config() {
   return { url: v.LIVEKIT_URL, key: v.LIVEKIT_API_KEY, secret: v.LIVEKIT_API_SECRET };
 }
 
-Deno.serve((req: Request) => handle(req, { getUser, allow, config }));
+const db = restDb(`${URL_}/rest/v1`, SERVICE);
+
+Deno.serve((req: Request) => handle(req, { getUser, allow, config, db }));

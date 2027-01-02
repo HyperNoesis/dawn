@@ -1,6 +1,6 @@
 """Genesis Live group room: 12 people in one call on the real live.html and the real token logic, against a LOCAL LiveKit server.
 No cloud minutes. Needs node and livekit-server (on PATH or LIVEKIT_SERVER). Run from genesis/: python3 tests/live_group_e2e.py"""
-import functools, http.server, os, shutil, socket, subprocess, sys, threading, time
+import functools, http.server, json, urllib.request, os, shutil, socket, subprocess, sys, threading, time
 from playwright.sync_api import sync_playwright
 
 BIN = os.environ.get("LIVEKIT_SERVER") or shutil.which("livekit-server")
@@ -129,6 +129,42 @@ try:
         guest.click("#liveRejoin")
         guest.wait_for_function("document.querySelector('#liveError').textContent.includes('removed')", timeout=20000)
         ok(True, "and they cannot rejoin")
+        h, g = person("boss", room="lecture2", wait=True), person("stu", room="lecture2", wait=True)
+        late = person("stu2", room="lecture2", wait=True)
+        h.wait_for_function("document.querySelector('#liveCount').textContent.includes('2 waiting')", timeout=20000)
+        h.click("#liveCount"); h.click("#livePanelList button:has-text('Admit all')")
+        for pg in (g, late): pg.wait_for_selector("#liveRoom:not([hidden])", timeout=20000)
+        ok(True, "admit all lets everyone waiting in")
+        h.click("#livePanelList .live-person:has-text('stu2') button:has-text('Co-host')")
+        late.wait_for_function("document.querySelector('#liveCount').textContent === '3'", timeout=20000)
+        late.click("#liveCount")
+        late.wait_for_selector("#livePanelList button:has-text('Lock call')", timeout=20000)
+        ok(True, "a co-host gets the host tools")
+        h.click("#livePanelList button:has-text('Turn chat off')")
+        g.click("#liveChat")
+        g.wait_for_function("document.querySelector('#liveChatText').disabled", timeout=15000)
+        ok(True, "chat off disables the guest's box")
+        h.click("#livePanelList button:has-text('Turn chat on')")
+        g.wait_for_function("!document.querySelector('#liveChatText').disabled", timeout=15000)
+        g.fill("#liveChatText", "saved line"); g.click("#liveChatForm button")
+        g.wait_for_function("document.querySelector('#liveChatText').value === ''", timeout=10000)
+        h.click("#livePanelList button:has-text('Lock call')")
+        h.wait_for_selector("#livePanelList button:has-text('Unlock call')", timeout=15000)
+        def token(who, body):
+            try: return urllib.request.urlopen(urllib.request.Request(API + "/functions/v1/live-token", data=json.dumps(body).encode(), headers={"Authorization": "Bearer test:" + who})).status
+            except urllib.error.HTTPError as e: return e.code
+        ok(token("outsider", {"code": "lecture2"}) == 423, "a locked call refuses a newcomer")
+        h.click("#livePanelList button:has-text('Unlock call')")
+        h.wait_for_selector("#livePanelList button:has-text('Lock call')", timeout=15000)
+        newer = person("stu3", room="lecture2", wait=True)
+        h.wait_for_function("document.querySelector('#liveCount').textContent.includes('1 waiting')", timeout=20000)
+        h.click("#livePanelList button:has-text('Admit')")
+        newer.wait_for_selector("#liveRoom:not([hidden])", timeout=20000); newer.click("#liveChat")
+        newer.wait_for_function("document.querySelector('#livePanelList').textContent.includes('saved line')", timeout=15000)
+        ok(True, "a late joiner sees the saved chat")
+        h.click("#livePanelClose"); h.click("#liveLeave"); h.click("#livePanelList button:has-text('End for everyone')")
+        for pg in (g, late, newer): pg.wait_for_selector("#liveEnded:not([hidden])", timeout=20000)
+        ok(g.inner_text("#liveEndedText") == "The call ended" and token("stu", {"code": "lecture2"}) == 410, "end for all closes the call")
         a, c2 = person("ra", room="recover1"), person("rb", room="recover1")
         lk.kill(); lk.wait(); time.sleep(6)
         lk = start_lk()

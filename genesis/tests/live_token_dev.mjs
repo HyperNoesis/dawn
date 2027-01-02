@@ -1,8 +1,10 @@
 // Runs the real live-token logic against a local `livekit-server --dev`, for tests/live_group_e2e.py. Sign-in is faked: "Bearer test:<id>".
 import http from 'node:http';
 import { handle } from '../supabase/functions/live-token/core.mjs';
+import { memoryDb } from './live_memory_db.mjs';
 
 const deps = {
+  db: memoryDb(),
   getUser: async (req) => { const m = /^Bearer test:([a-z0-9]+)$/.exec(req.headers.get('authorization') || ''); return m ? { id: m[1], name: m[1] } : null; },
   allow: async () => true,
   config: async () => ({ url: 'ws://127.0.0.1:7880', key: 'devkey', secret: 'secret' }),
