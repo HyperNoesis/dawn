@@ -9,7 +9,7 @@
   const KEY = 'genesis.dl.v1', PARTS = 'rejuvini-parts', MODELS = 'genesis-models-v1', SPEECH = 'transformers-cache';
   const PIECE = 512 * 1024, STALL = 30000, TRIES = 6;
   const HF = 'https://huggingface.co/', LIB = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@';
-  /* the same address and fingerprint as js/ed/s80-erase.js (tools/unit/downloads-manager.test.js keeps them equal) */
+  /* the same address and fingerprint as js/ed/s80-erase.js (tests/downloads_e2e.py keeps them equal) */
   const ERASE = 'https://media.githubusercontent.com/media/opencv/opencv_zoo/48b10fa505aeb51fbd127fc60a5c660040e823b7/models/inpainting_lama/inpainting_lama_2025jan.onnx';
   const ERASE_SHA = '7df918ac3921d3daf0aae1d219776cf0dc4e4935f035af81841b40adcf74fdf2';
 
