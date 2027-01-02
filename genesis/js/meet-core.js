@@ -3,6 +3,8 @@
 (function (root) {
   'use strict';
   const MAX_PEOPLE = 4;
+  /* The same limits as ROOM_RE in server/signaling-server.js. */
+  const MIN_ROOM = 6, MAX_ROOM = 48;
   const STUN = [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun.cloudflare.com:3478' }];
 
   /* cfg = VS.config.turn: { urls: string | string[], username, credential } (a short-lived credential from your TURN provider; never a master secret).
@@ -21,8 +23,12 @@
   const MAX_AUTO = 6;
   function backoffMs(n) { return Math.min(8000, 500 * Math.pow(2, Math.max(0, n | 0))); }
 
-  function cleanRoom(s) { return String(s || '').trim().toLowerCase().replace(/[^a-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 48); }
+  function cleanRoom(s) { return String(s || '').trim().toLowerCase().replace(/[^a-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, MAX_ROOM); }
   function inviteLink(origin, path, room) { return origin + path + '?room=' + encodeURIComponent(cleanRoom(room)); }
+  /* '' if the code can be used, otherwise what to tell the person. */
+  function roomProblem(s) {
+    return cleanRoom(s).length < MIN_ROOM ? 'Use a room code of at least ' + MIN_ROOM + ' letters or numbers, or tap Make a new code.' : '';
+  }
   function canAdmit(count) { return count < MAX_PEOPLE; }
 
   /* Recording consent: everyone in the room must say yes. One "no" or one missing answer means no recording. */
@@ -46,7 +52,7 @@
     return out;
   }
 
-  const api = { MAX_PEOPLE, MAX_AUTO, iceServers, backoffMs, cleanRoom, inviteLink, canAdmit, consent, grid };
+  const api = { MAX_PEOPLE, MIN_ROOM, MAX_ROOM, roomProblem, MAX_AUTO, iceServers, backoffMs, cleanRoom, inviteLink, canAdmit, consent, grid };
   root.GenesisMeet = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

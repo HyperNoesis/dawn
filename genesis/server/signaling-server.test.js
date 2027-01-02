@@ -29,6 +29,20 @@ const { createSignalingServer, safeName, validRoom } = require('./signaling-serv
     ws.once('message', (raw) => { clearTimeout(timer); resolve(JSON.parse(raw.toString())); });
   });
 
+  // A call asks for 4: the fifth person is told the room is full. Without `max` (cameras, remotes) the cap stays 6.
+  const join = async (room, max) => {
+    const ws = await openClient(); const reply = nextMessage(ws);
+    ws.send(JSON.stringify({ type: 'join', room, name: 'n', max }));
+    return { ws, reply: await reply };
+  };
+  for (const [room, max, fits] of [['call-room-1', 4, 4], ['camera-room', undefined, 6], ['greedy-room', 99, 6]]) {
+    const held = [];
+    for (let i = 0; i <= fits; i++) held.push(await join(room, max));
+    assert.strictEqual(held.filter((c) => c.reply.type === 'joined').length, fits, room + ' holds ' + fits);
+    assert.deepStrictEqual(held[fits].reply, { type: 'room-full', max: fits });
+    held.forEach((c) => c.ws.terminate());
+  }
+
   const a = await openClient(), b = await openClient();
   try {
     a.send(JSON.stringify({ type: 'join', room: 'weekly-standup', name: '<b>Injected</b>' }));

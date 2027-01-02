@@ -134,8 +134,10 @@ function createSignalingServer(options = {}) {
           return;
         }
         const room = rooms.get(message.room) || new Map();
-        if (room.size >= MAX_PEERS_PER_ROOM) {
-          send(ws, { type: 'room-full', max: MAX_PEERS_PER_ROOM });
+        // A page may ask for a smaller room (a call is 4 people); phone cameras and remotes keep the server's own cap.
+        const cap = Number.isInteger(message.max) && message.max >= 2 ? Math.min(message.max, MAX_PEERS_PER_ROOM) : MAX_PEERS_PER_ROOM;
+        if (room.size >= cap) {
+          send(ws, { type: 'room-full', max: cap });
           return;
         }
         const peerId = 'p' + (nextPeerId++);

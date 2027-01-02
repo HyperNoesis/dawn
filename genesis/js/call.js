@@ -88,9 +88,11 @@
       els.joinError.textContent = 'Enter your name and a room code.';
       return;
     }
+    const problem = M.roomProblem(room);
+    if (problem) { els.joinError.textContent = problem; return; }
     els.joinBtn.disabled = true;
     if (!(await getDevices())) { els.joinBtn.disabled = false; return; }
-    myName = name; curRoom = M.cleanRoom(room) || room; leaving = false; attempt = 0; joinedOnce = false;
+    myName = name; curRoom = M.cleanRoom(room); leaving = false; attempt = 0; joinedOnce = false;
     connectSignaling(curRoom, name);
   });
 
@@ -130,7 +132,7 @@
   function connectSignaling(room, name) {
     ws = new WebSocket(window.VS.config.signalingUrl);
     ws.addEventListener('open', () => {
-      ws.send(JSON.stringify({ type: 'join', room, name }));
+      ws.send(JSON.stringify({ type: 'join', room, name, max: M.MAX_PEOPLE }));
     });
     ws.addEventListener('message', (e) => {
       try {
@@ -256,7 +258,7 @@
   function enterRoom() {
     els.joinScreen.classList.add('hidden');
     els.room.classList.remove('hidden');
-    els.roomLabel.textContent = els.roomInput.value.trim();
+    els.roomLabel.textContent = curRoom;
     els.status.textContent = 'Connected';
     if (!els.gallery.querySelector('[data-peer-id="local"]')) addTile('local', myName + ' (you)', localStream, true);
   }
