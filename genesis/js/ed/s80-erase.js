@@ -121,7 +121,7 @@
     const frame = () => { const f = canvas(W, H), x = f.getContext('2d'); x.drawImage(raw, 0, 0); lay(x, c.fill || [], W, H); return f; };
     const show = async () => { await Promise.all((c.fill || []).map((f) => picture(f.src).ready)); view.getContext('2d').drawImage(frame(), 0, 0, vw, vh); reset.disabled = !(c.fill || []).length; };
 
-    const x = paint.getContext('2d'); let last = null, painted = false, busy = false, m = null;
+    const x = paint.getContext('2d'); let last = null, painted = false, busy = false, m = null; const gone = new AbortController();
     const brush = h('input', { type: 'range', min: 2, max: 20, value: 7, class: 'er-size', 'aria-label': 'Brush size' });
     const at = (e) => { const b = paint.getBoundingClientRect(); return [(e.clientX - b.left) / b.width * vw, (e.clientY - b.top) / b.height * vh]; };
     const stroke = (to) => {
@@ -141,13 +141,17 @@
       if (!painted || busy) return;
       busy = true; go.disabled = reset.disabled = true; go.textContent = 'Erasing…';
       try {
+        /* the model comes through Downloads: progress here, Pause and Continue there, and it is never started again from zero */
+        const D = root.caches && root.GenesisDownloads;
+        if (D && !(await D.has('erase'))) await D.ensure('erase', { keep: true, signal: gone.signal, onProgress: (s) => { go.textContent = s.status === 'downloading' ? 'Getting ' + s.pct + '%' : s.status === 'done' ? 'Erasing…' : 'Download ' + (s.status === 'error' ? 'needs you' : 'paused at ' + s.pct + '%'); } });
+        if (!m.card.isConnected) return;
         const fill = await makeFill(frame(), paint, (pc) => { go.textContent = pc < 100 ? 'Getting ' + pc + '%' : 'Erasing…'; });
         if (!m.card.isConnected) return;
         if (fill) { edit(() => sameFile(c).forEach((q) => { q.fill = (q.fill || []).concat([fill]).slice(-8); })); wipe(); }
-      } catch (e) { if (m.card.isConnected) toast(e.message === 'download' ? 'The download did not finish. Try again.' : 'This phone could not run the eraser.'); }
+      } catch (e) { if (m.card.isConnected) toast(e.message === 'download' ? 'The download did not finish. Try again.' : /cancelled|^Stopped/.test(e.message) ? 'The download was cancelled.' : 'This phone could not run the eraser.'); }
       finally { busy = false; go.textContent = 'Erase'; go.disabled = !painted; await show(); }
     };
-    m = modal([h('div', { class: 'er-stage', style: 'aspect-ratio:' + vw + '/' + vh + ';width:min(100%,calc(58vh*' + (vw / vh).toFixed(4) + '))' }, view, paint), brush, h('div', { class: 'mbtns' }, reset, done, go)], { lock: true, onClose: stop });
+    m = modal([h('div', { class: 'er-stage', style: 'aspect-ratio:' + vw + '/' + vh + ';width:min(100%,calc(58vh*' + (vw / vh).toFixed(4) + '))' }, view, paint), brush, h('div', { class: 'mbtns' }, reset, done, go)], { lock: true, onClose: () => { gone.abort(); stop(); } });
     m.card.classList.add('er-card');
     await show();
     try { const kept = root.caches && await (await root.caches.open('genesis-models-v1')).match(MODEL); if (!kept && !busy) go.textContent = 'Erase · 93 MB'; } catch (_) { /* no cache here: the button stays plain */ }

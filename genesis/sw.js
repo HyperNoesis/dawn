@@ -6,12 +6,12 @@
 
 // Bump on every deploy that touches js/*, css/*, or SHELL_ASSETS — this is
 // what forces an already-installed client to drop stale cached files.
-const SHELL_CACHE = 'genesis-shell-v586-keep-work';
+const SHELL_CACHE = 'genesis-shell-v587-downloads';
 const RUNTIME_CACHE = 'genesis-runtime-v17';
 
 const SHELL_ASSETS = [
   'assets/icons/genesis-g-180.png', 'assets/icons/genesis-g-192.png', 'assets/icons/genesis-g-512.png', 'assets/icons/genesis-g-maskable-512.png',
-  'js/pro-gate.js', 'js/install.js', 'js/ed/shapes.js', 'css/editor-open.css', 'css/editor-room.css', 'js/studio-comfort.js', 'js/wake-local.js', 'js/ai-hub.js', 'css/rejuvini.css', 'js/voice-orb.js', 'assets/brand/rejuvini/rejuvini-mark.js',
+  'js/pro-gate.js', 'js/install.js', 'js/ed/shapes.js', 'css/editor-open.css', 'css/editor-room.css', 'js/studio-comfort.js', 'js/wake-local.js', 'js/downloads.js', 'js/ai-hub.js', 'css/rejuvini.css', 'js/voice-orb.js', 'assets/brand/rejuvini/rejuvini-mark.js',
   'js/guard.js', 'js/face.js', 'js/appearance.js', 'css/hub.css', 'js/screen-theme.js', 'js/human.js', 'js/keep.js', 'js/song.js',
   'assets/fonts/BricolageGrotesque-Variable.woff2', 'assets/landing/vr-cut.webp',
   'js/home-games.js', 'css/home-games.css', 'css/home-sections.css', 'assets/games/district.svg',
@@ -127,6 +127,13 @@ function iso(res) {
     return new Response(res.body, { status: res.status, statusText: res.statusText, headers: h });
   } catch (e) { return res; }
 }
+
+// "Your download is ready" (js/downloads.js): bring the app forward, or open it where the download was wanted.
+self.addEventListener('notificationclick', (event) => {
+  const url = (event.notification.data && event.notification.data.url) || 'home.html';
+  event.notification.close();
+  event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((open) => (open[0] ? open[0].focus() : self.clients.openWindow(url))));
+});
 
 self.addEventListener('fetch', (event) => {
   const req = event.request;

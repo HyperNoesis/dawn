@@ -139,7 +139,10 @@
       const go = h('button', { class: 'btn key big', 'data-act': 'run-captions', disabled: cap.busy || !tg.length, onclick: () => run(tg, go, prog, msg) }, I('caption', 20), cap.busy ? 'Working…' : 'Create captions');
       const heard = tg.filter((c) => root.EdTranscript.forClip(S.p, c).length);
       if (heard.length) body.append(h('button', { class: 'btn big', 'data-act': 'transcript', onclick: () => transcript(heard[0]) }, 'Edit by words'));
-      body.append(go, prog, msg, h('p', { class: 'mut small' }, 'Runs on this device. The first time, the speech model downloads (about 40 to 75 MB) and stays in your browser. Captions are normal text clips, so you can edit, move or restyle them.'));
+      /* the speech model's own card: size before, progress, Pause and Continue while it comes, "saved" after */
+      if (root.GenesisDownloads && !C.hasOwnTranscriber()) body.append(root.GenesisDownloads.card('captions-' + cap.model, { then: captionsLater() }));
+      body.append(go, prog, msg, h('p', { class: 'mut small' }, 'Runs on this device. The speech model downloads once and stays on this phone. You can leave this screen while it comes. Captions are normal text clips, so you can edit, move or restyle them.'));
+      if (cap.note) msg.textContent = cap.note;
       if (has) {
         const O = root.EdCaptionOps, save = (name, text) => { const a = h('a', { href: URL.createObjectURL(new Blob([text], { type: 'text/plain' })), download: name }); document.body.append(a); a.click(); a.remove(); };
         body.append(UI.sect('Edit captions'), h('div', { class: 'chips' },
@@ -151,14 +154,29 @@
       if (has) body.append(UI.sect('Restyle existing captions'), h('div', { class: 'chips' }, C.STYLES.map((st) => h('button', { class: 'chip', onclick: () => { edit(() => { S.p.tracks.forEach((t) => t.clips.forEach((c) => { if (c.cap) C.applyStyle(c, st); })); }); toast('Captions restyled'); } }, st.n))));
     }
   };
+  /* where "your speech model is ready" leads when the person has gone somewhere else meanwhile */
+  const captionsLater = () => ({ label: 'Make captions', project: S.p.id, tool: 'captions', url: 'editor-pro.html?project=' + encodeURIComponent(S.p.id) + '&tool=captions' });
   async function run(tg, btn, prog, msg) {
-    if (cap.busy || !tg.length) return; cap.busy = true; btn.disabled = true; btn.lastChild.textContent = 'Working…'; prog.hidden = false; const bar = prog.firstChild; let added = 0, lines = 0, used = null, segOnly = false; const fresh = [];
+    if (cap.busy || !tg.length) return; cap.busy = true; cap.note = ''; btn.disabled = true; btn.lastChild.textContent = 'Working…'; prog.hidden = false; const bar = prog.firstChild; let added = 0, lines = 0, used = null, segOnly = false; const fresh = [];
+    const project = S.p.id, say = (text) => { msg.textContent = text; };
     try {
+      const D = root.GenesisDownloads, pack = 'captions-' + cap.model;
+      if (D && !C.hasOwnTranscriber() && !(await D.has(pack))) {
+        prog.hidden = true; say('The captions are made by themselves as soon as the speech model is here.');
+        if (root.Ed121UI && !(await root.Ed121UI.allow(pack))) { say('Download not started. Nothing was fetched.'); return; }
+        if (root.EdNet) await root.EdNet.gate('The caption model', 'about ' + Math.round((await D.left(pack, true)) / 1e6) + ' MB');
+        /* keep: a dropped connection does not end this, the card's Continue button does */
+        await D.ensure(pack, { keep: true, then: captionsLater(), here: () => !!S.p && S.p.id === project });
+        if (!S.p || S.p.id !== project) return;   // another project is open now: nothing is added to it
+        const still = new Set(tg.map((c) => c.id)); tg = captionTargets().filter((c) => still.has(c.id));
+        prog.hidden = false; say('');
+        if (!tg.length) return;
+      }
       for (let i = 0; i < tg.length; i++) {
         const c = tg[i], blob = S.blobs[c.assetId]; if (!blob) continue; const label = tg.length > 1 ? 'Clip ' + (i + 1) + ' of ' + tg.length + ': ' : '';
         msg.textContent = label + 'preparing the sound'; bar.style.width = (i / tg.length * 100) + '%';
         let r; try {
-          r = await C.captionClip(c, blob, { model: cap.model, lang: cap.lang, style: cap.style, onProgress: (p) => { msg.textContent = label + p.text + (p.stage === 'download' ? ' ' + Math.round(p.pct * 100) + '%' : ''); bar.style.width = ((i + (p.stage === 'download' ? 0.05 + p.pct * 0.55 : p.stage === 'listen' ? 0.7 : 0.02)) / tg.length * 100) + '%'; } });
+          r = await C.captionClip(c, blob, { model: cap.model, lang: cap.lang, style: cap.style, onProgress: (p) => { msg.textContent = label + p.text + (p.stage === 'download' && !p.line ? ' ' + Math.round(p.pct * 100) + '%' : ''); bar.style.width = ((i + (p.stage === 'download' ? 0.05 + p.pct * 0.55 : p.stage === 'listen' ? 0.7 : 0.02)) / tg.length * 100) + '%'; } });
         } catch (e) { if (/decode|EncodingError|audio/i.test(String(e && e.message)) ) { msg.textContent = label + 'no sound found in this clip'; continue; } throw e; }
         fresh.push({ clip: c, clips: r.clips, words: r.list }); added += r.clips.length; lines += r.lines; used = r.device; segOnly = segOnly || r.segmentsOnly;
       }
@@ -172,8 +190,15 @@
         msg.textContent = added + ' caption' + (added === 1 ? '' : 's') + ' added' + (used ? ' (' + used + ')' : '') + (segOnly ? '. This model gave phrase timing, so words are spread evenly.' : '.'); bar.style.width = '100%';
         toast(added + ' captions added');
       }
-    } catch (e) { msg.textContent = 'Captions failed: ' + (e && e.message ? e.message : e) + '. Check your connection for the first download and try again.'; }
-    finally { cap.busy = false; btn.disabled = false; btn.lastChild.textContent = 'Create captions'; }
+    } catch (e) {
+      const why = (e && e.message ? e.message : String(e)).replace(/\.$/, '');
+      msg.textContent = /cancelled|^Stopped/.test(why) ? why + '.' : 'Captions failed: ' + why + '. Check your connection for the first download and try again.';
+    }
+    finally {
+      cap.busy = false; btn.disabled = false; btn.lastChild.textContent = 'Create captions';
+      /* the panel may have been closed and opened again during a long download: draw it fresh, keeping what was said */
+      if (!btn.isConnected && S.tool === 'captions' && S.p && S.p.id === project) { cap.note = msg.textContent; U.renderSheet(); cap.note = ''; }
+    }
   }
   function editor() {
     const O = root.EdCaptionOps; let m;

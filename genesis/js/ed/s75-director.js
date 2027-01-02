@@ -297,7 +297,7 @@
         try {
           const got = await patient(signal, 90000 + seconds * 4000, (alive) => C.transcribe(audio, { model: 'tiny', lang: 'auto', ready, onProgress: (m) => {
             alive();
-            if (m && m.stage === 'download' && m.pct < 0.5 && !stored(NOTED)) { stored(NOTED, '1'); U.toast('Getting the speech model, once (about 40 MB)'); }
+            if (m && m.stage === 'download' && m.pct < 0.5 && !stored(NOTED)) { stored(NOTED, '1'); U.toast('Getting the speech model, once. Downloads shows how far it is.'); }
           } }));
           ready = true;
           const round = (v) => Math.round(v * 100) / 100;

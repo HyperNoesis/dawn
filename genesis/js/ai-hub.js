@@ -10,11 +10,22 @@
   function quietControl(h, { compact } = {}) {
     const { el, btn } = h, s = h.silent;
     const box = el('div', { className: 'gh-quiet' });
+    let wakeCard = null;
     const paint = () => {
-      box.textContent = '';
+      const D = root.caches && root.GenesisDownloads;
+      if (D && wakeCard && wakeCard.parentNode === box && s.state() === 'downloading' && (D.get('wake') || {}).status !== 'done') return;   // the card updates itself
+      box.textContent = ''; wakeCard = null;
       if (s.on()) {
         box.append(el('p', { className: 'gh-done', textContent: h.heardState() === 'failed' ? 'This phone could not run it, so the normal microphone is being used.' : 'Done. Rejuvini now waits for its name without the beep.' }));
         if (!compact) box.append(btn('Switch back to the normal microphone', () => s.off(), 'gh-plain'));
+        return;
+      }
+      /* the shared download card: progress, Pause, Continue and Cancel, the same everywhere in the app */
+      const at = D && (D.get('wake') || {}).status;
+      if (D && s.state() === 'downloading') {
+        const settingUp = at === 'done';
+        if (settingUp) { box.append(el('p', { textContent: 'Downloaded. Setting it up on your phone.' })); return; }
+        box.append(wakeCard = D.card('wake'), el('p', { textContent: 'You can keep using Genesis. It carries on from any screen.' }));
         return;
       }
       if (s.state() === 'downloading') {
@@ -28,14 +39,14 @@
         return;
       }
       if (s.state() === 'failed') box.append(el('p', { textContent: 'The download stopped. Check your internet and try again.' }));
-      box.append(btn(s.state() === 'failed' ? 'Try again' : 'Download (about 40 MB)', () => s.start(), 'gold gh-get'));
+      box.append(btn(s.state() === 'failed' ? 'Try again' : 'Download (about 65 MB)', () => s.start(), 'gold gh-get'));
     };
     s.watch(box, paint);
     return box;
   }
 
   const WHY = 'Some phones beep each time the microphone switches on to listen for “Rejuvini”. You can stop that with one download. After that, your phone listens for the name by itself, and nothing you say is sent out until you call.';
-  const SMALL = 'About 40 MB of data, one time only. Wi-Fi is best. You can switch it off later.';
+  const SMALL = 'About 65 MB of data, one time only. Wi-Fi is best. You can switch it off later.';
 
   /* the card inside the chat; null when there is nothing to offer */
   function offer(h) {
@@ -45,7 +56,7 @@
     const no = btn('No, keep it as it is', () => { put(OFFER, 'no'); card.remove(); }, 'gh-plain');
     const card = el('section', { className: 'gh-offer' },
       el('h3', { textContent: 'Is the microphone beep bothering you?' }),
-      el('p', { textContent: 'Some phones beep while listening for “Rejuvini”. One download of about 40 MB stops it. Wi-Fi is best.' }),
+      el('p', { textContent: 'Some phones beep while listening for “Rejuvini”. One download of about 65 MB stops it. Wi-Fi is best.' }),
       quietControl(h, { compact: true }), no);
     card.setAttribute('aria-label', 'Stop the microphone beep');
     h.silent.watch(card, () => { no.hidden = h.silent.on() || h.silent.state() === 'downloading'; });

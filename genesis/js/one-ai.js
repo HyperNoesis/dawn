@@ -504,10 +504,10 @@
   const quiet = (() => {
     let job = null, state = '', percent = 0; const seen = new Set();
     const tell = () => seen.forEach((f) => f());
-    const start = () => {
-      store(WANT, '1'); if (job || !root.GenesisWake) return;
-      keepForever();
-      state = 'downloading'; percent = 0; tell();
+    const D = () => (root.caches && root.GenesisDownloads) || null;
+    /* the last step: the engine opens the stored model once, which proves this phone can run it */
+    const setUp = () => {
+      state = 'downloading'; percent = 99; tell();
       job = root.GenesisWake.download((s, p) => {
         state = s; percent = p;
         if (s !== 'downloading') { job = null; store(WANT, '0'); }
@@ -515,9 +515,19 @@
         tell();
       });
     };
+    let fetching = false;
+    const start = (again) => {
+      store(WANT, '1'); if (job || fetching || !root.GenesisWake) { if (fetching && !again) D().start('wake'); return; }
+      keepForever();
+      state = 'downloading'; percent = 0; tell();
+      if (!D()) { setUp(); percent = 0; return; }
+      fetching = true;
+      D().ensure('wake', { keep: true, watch: !!again, onProgress: (s) => { percent = s.pct; tell(); } })
+        .then(() => { fetching = false; if (store(WANT) === '1') setUp(); }, () => { fetching = false; state = ''; store(WANT, '0'); tell(); });
+    };
     return {
-      start, resume: () => { if (store(WANT) === '1' && store(SILENT) !== '1') start(); },
-      off: () => { if (job) job.cancel(); job = null; state = ''; store(WANT, '0'); store(SILENT, '0'); wakeState = ''; wake(); tell(); },
+      start: () => start(false), resume: () => { if (store(WANT) === '1' && store(SILENT) !== '1') start(true); },
+      off: () => { if (job) job.cancel(); job = null; state = ''; store(WANT, '0'); store(SILENT, '0'); if (fetching) D().cancel('wake'); wakeState = ''; wake(); tell(); },
       /* already on the phone: switching back on needs no download */
       use: () => { store(SILENT, '1'); store(WAKE, '1'); wakeState = ''; wake(); tell(); },
       has: () => store(HAVE) === '1',
@@ -544,7 +554,10 @@
     const c = root.navigator.connection;
     if (!Speech || !wakeOn() || !callsOn() || store(SILENT) === '1' || store(BACKUP) === '1' || offline() || (c && (c.saveData || (c.effectiveType && c.effectiveType !== '4g')))) return;
     if (backup || !root.GenesisWake) return;
-    backup = root.GenesisWake.download((s) => { if (s === 'ready') { store(BACKUP, '1'); store(HAVE, '1'); keepForever(); } });
+    const kept = () => { store(BACKUP, '1'); store(HAVE, '1'); keepForever(); };
+    const DL = root.caches && root.GenesisDownloads;
+    if (DL) { backup = DL.ensure('wake', { auto: true }).then((ok) => { if (ok) kept(); }, () => {}); return; }   // listed in Downloads, never restarted if paused
+    backup = root.GenesisWake.download((s) => { if (s === 'ready') kept(); });
   };
   let backup = null;
   /* Say the name a few times; whatever the phone writes down is remembered as the name. Shows the reason when it hears nothing. */

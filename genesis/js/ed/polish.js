@@ -66,6 +66,8 @@
     const list = async () => {
       let rows = []; try { rows = (await A.downloads()).filter((r) => /^genesis-models/.test(r.name)); } catch (_) { rows = []; }
       models.innerHTML = ''; models.append(h('p', { class: 'mut' }, 'Downloaded AI models'));
+      const D = root.GenesisDownloads;
+      if (D) { models.append(h('p', null, 'They stay on this phone until you remove them.'), h('button', { class: 'chip', 'data-act': 'open-downloads', onclick: () => D.open() }, 'Manage downloads')); return; }
       if (!rows.length) { models.append(h('p', null, 'None. Models download only when you ask for a feature that needs one.')); return; }
       rows.forEach((r) => models.append(h('div', { class: 'gh-model' }, h('span', null, r.name + ' · ' + fmt(r.bytes)),
         h('button', { class: 'chip', 'data-act': 'remove-model', onclick: async () => { if (await U.confirmBox('Remove ' + r.name + '?', 'The models in it download again when a feature needs them.')) { await A.removeDownload(r.name); list(); } } }, 'Remove'))));

@@ -83,9 +83,9 @@
   }
 
   /* ---------- transcription ---------- */
-  const MODELS = [['tiny', 'Fast (about 40 MB)', 'onnx-community/whisper-tiny'], ['base', 'Better (about 75 MB)', 'onnx-community/whisper-base']];
+  const MODELS = [['tiny', 'Fast', 'onnx-community/whisper-tiny'], ['base', 'Better', 'onnx-community/whisper-base']];
   const LANGS = [['auto', 'Auto'], ['english', 'English'], ['french', 'French'], ['spanish', 'Spanish'], ['portuguese', 'Portuguese'], ['arabic', 'Arabic'], ['hausa', 'Hausa'], ['yoruba', 'Yoruba'], ['swahili', 'Swahili'], ['igbo', 'Igbo'], ['german', 'German'], ['italian', 'Italian'], ['dutch', 'Dutch'], ['russian', 'Russian'], ['turkish', 'Turkish'], ['hindi', 'Hindi'], ['urdu', 'Urdu'], ['indonesian', 'Indonesian'], ['chinese', 'Chinese'], ['japanese', 'Japanese'], ['korean', 'Korean']];
-  let worker = null, seq = 0, injected = null; const pending = new Map();
+  let worker = null, seq = 0, injected = null; const pending = new Map(), downloading = new Set();
   function getWorker() {
     if (worker) return worker;
     worker = new Worker('js/ed/whisper-worker.js', { type: 'module' });
@@ -93,18 +93,33 @@
     worker.onerror = (e) => { const err = new Error((e && e.message) || 'The caption engine could not start'); pending.forEach((p) => p.rej(err)); pending.clear(); try { worker.terminate(); } catch (_) { /* ignore */ } worker = null; };
     return worker;
   }
-  /* o: { model: 'tiny'|'base', lang: 'auto'|name, onProgress({stage, pct, text}) } -> { words, device, segmentsOnly } */
+  /* The speech model comes through js/downloads.js, so it shows its progress, can be paused and is never started again from zero.
+     Returns what to tell the worker: which kind of model is on this phone. */
+  async function fetchModel(size, o) {
+    const D = root.GenesisDownloads, pack = 'captions-' + size, gate = () => (root.EdNet && !o.ready ? root.EdNet.gate('The caption model', 'about ' + (size === 'base' ? '100' : '65') + ' MB') : null);
+    if (!D) { await gate(); return {}; }
+    if (!(await D.has(pack))) {
+      await gate();
+      const stop = new AbortController(); downloading.add(stop);
+      try {
+        await D.ensure(pack, { keep: o.keep, then: o.then, here: o.here, signal: stop.signal, onProgress: (s) => { if (o.onProgress && s.status !== 'done') o.onProgress({ stage: 'download', pct: s.pct / 100, text: s.status === 'downloading' ? 'Downloading the speech model (once): ' + s.pct + '%' : 'Speech model: ' + s.line, status: s.status, line: s.line }); } });
+      } finally { downloading.delete(stop); }
+    }
+    return { prefer: (await D.variant(pack)) || undefined, stored: await D.has(pack) };
+  }
+  /* o: { model: 'tiny'|'base', lang: 'auto'|name, onProgress({stage, pct, text}), keep: wait through a failed download, then } -> { words, device, segmentsOnly } */
   async function transcribe(audio, o) {
     o = o || {}; if (injected) return injected(audio, o);
     if (typeof Worker === 'undefined') throw new Error('This browser cannot run the caption engine.');
     const id = ++seq, pickM = MODELS.find((m) => m[0] === (o.model || 'tiny')) || MODELS[0], model = pickM[2];
-    if (root.EdNet && !o.ready) await root.EdNet.gate('The caption model', pickM[0] === 'base' ? 'about 75 MB' : 'about 40 MB');
-    const r = await new Promise((res, rej) => { pending.set(id, { res, rej, onProgress: o.onProgress }); getWorker().postMessage({ id, audio, model, lang: o.lang && o.lang !== 'auto' ? o.lang : null, task: o.task || 'transcribe' }, [audio.buffer]); });
+    const have = await fetchModel(pickM[0], o);
+    const r = await new Promise((res, rej) => { pending.set(id, { res, rej, onProgress: o.onProgress }); getWorker().postMessage(Object.assign({ id, audio, model, lang: o.lang && o.lang !== 'auto' ? o.lang : null, task: o.task || 'transcribe' }, have), [audio.buffer]); });
     return { words: r.segmentsOnly ? spreadSegments(r.segments) : fromChunks(r.chunks, audio.length / 16000), device: r.device, segmentsOnly: !!r.segmentsOnly };
   }
   const setTranscriber = (fn) => { injected = fn; };
   /* Drops the engine and whatever it is working on; the next call starts a fresh one. */
   function stop() {
+    downloading.forEach((s) => s.abort()); downloading.clear();   // stops waiting; the download itself carries on
     pending.forEach((p) => p.rej(new Error('Stopped'))); pending.clear();
     if (worker) { try { worker.terminate(); } catch (_) { /* ignore */ } worker = null; }
   }

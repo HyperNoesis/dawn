@@ -14,7 +14,7 @@ async function firstImport(list, what) {
   throw new Error('The speech engine could not be downloaded (' + what + '). Check your connection and try again.' + (err && err.message ? ' (' + err.message + ')' : ''));
 }
 
-function engine(post) {
+function engine(post, stored) {
   if (model && tok && phonemize) return Promise.resolve();
   if (loading) return loading;
   loading = (async () => {
@@ -27,7 +27,7 @@ function engine(post) {
     }
     const files = {};
     const progress_callback = (p) => {
-      if (p && p.file && typeof p.loaded === 'number' && p.total) { files[p.file] = [p.loaded, p.total]; let l = 0, t = 0; for (const k in files) { l += files[k][0]; t += files[k][1]; } post({ stage: 'download', pct: t ? l / t : 0, text: 'Downloading the voices (once)' }); }
+      if (p && p.file && typeof p.loaded === 'number' && p.total) { files[p.file] = [p.loaded, p.total]; let l = 0, t = 0; for (const k in files) { l += files[k][0]; t += files[k][1]; } post(stored ? { stage: 'engine', pct: t ? l / t : 0, text: 'Opening the voices' } : { stage: 'download', pct: t ? l / t : 0, text: 'Downloading the voices (once)' }); }
     };
     /* the small quantised model on the CPU path: about 90 MB, works on every phone that can run the editor */
     tok = await T.AutoTokenizer.from_pretrained(REPO, { progress_callback });
@@ -58,9 +58,9 @@ async function say(text, v, speed) {
 }
 
 self.onmessage = async (e) => {
-  const { id, op, text, voice, speed } = e.data, post = (progress) => self.postMessage({ id, progress });
+  const { id, op, text, voice, speed, stored } = e.data, post = (progress) => self.postMessage({ id, progress });
   try {
-    await engine(post);
+    await engine(post, stored);
     if (op === 'load') { self.postMessage({ id, loaded: true, device }); return; }
     const v = L.voiceById(voice) || L.voiceById(L.DEFAULT_VOICE), sp = L.clampSpeed(speed), pieces = L.splitText(text);
     if (!pieces.length) throw new Error('There is nothing to say. Type some words first.');

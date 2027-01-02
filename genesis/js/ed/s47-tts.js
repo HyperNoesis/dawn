@@ -35,14 +35,22 @@
   /* first use asks before a large download; Low data mode asks too. Each other-language voice is its own download. */
   async function allow(what, id) {
     if (ready(id)) return;
-    const mb = isLang(id) ? X().DOWNLOAD_MB : 95;
+    const D = !isLang(id) && root.caches && root.GenesisDownloads;
+    if (D && await D.has('voices')) return;   // already downloaded from Downloads: nothing to ask
+    const mb = isLang(id) ? X().DOWNLOAD_MB : 115;
     if (!(await U.confirmBox('Download the voice?', 'This voice downloads once (about ' + mb + ' MB) and then works without a connection. ' + what, 'Download'))) throw new Error('cancelled');
     if (root.EdNet) await root.EdNet.gate('The voice', 'about ' + mb + ' MB');
+  }
+  /* The English voices come through Downloads (progress, Pause, Continue). -> true once they are on the phone. */
+  async function fetchVoices(onProgress) {
+    const D = root.caches && root.GenesisDownloads; if (!D) return false;
+    if (!(await D.has('voices'))) await D.ensure('voices', { onProgress: (s) => { if (onProgress && s.status !== 'done') onProgress(s.status === 'downloading' ? { stage: 'download', pct: s.pct / 100, text: 'Downloading the voices (once)' } : { stage: 'engine', pct: s.pct / 100, text: 'Voices: ' + s.line }); } });
+    return D.has('voices');
   }
   /* -> { samples: Float32Array, rate } */
   async function synth(text, voice, speed, onProgress) {
     const key = voice + '|' + speed + '|' + text, hit = E.cache.get(key); if (hit) return hit;
-    const r = E.custom ? await E.custom({ text, voice, speed, onProgress }) : await (async () => { const lg = isLang(voice), d = await call({ op: 'speak', text, voice, speed }, onProgress, lg); lsSet(lg ? READY_L + voice : READY, '1'); return { samples: d.audio, rate: d.rate }; })();
+    const r = E.custom ? await E.custom({ text, voice, speed, onProgress }) : await (async () => { const lg = isLang(voice), stored = !lg && await fetchVoices(onProgress), d = await call({ op: 'speak', text, voice, speed, stored }, onProgress, lg); lsSet(lg ? READY_L + voice : READY, '1'); return { samples: d.audio, rate: d.rate }; })();
     E.cache.set(key, r); if (E.cache.size > 24) E.cache.delete(E.cache.keys().next().value);
     return r;
   }
@@ -158,7 +166,7 @@
       };
       const filt = (key, items) => h('div', { class: 'chips' }, items.map(([v, n]) => h('button', { class: 'chip' + (st[key] === v ? ' on' : ''), 'data-act': 'voice-filter', 'data-key': key, 'data-val': v, onclick: () => { st[key] = v; U.renderSheet(); } }, n)));
       const langs = X() ? X().languages(st.preview) : [['en', 'English']], more = langs.length > 1;
-      body.append(sect('Voice'), h('p', { class: 'mut small' }, ready(st.voice) ? 'Voices are on this device and work offline.' : 'Each voice downloads once (about 95 MB for English, about ' + (X() ? X().DOWNLOAD_MB : 80) + ' MB for another language), then works without a connection.'),
+      body.append(sect('Voice'), h('p', { class: 'mut small' }, ready(st.voice) ? 'Voices are on this device and work offline.' : 'Each voice downloads once (about 115 MB for English, about ' + (X() ? X().DOWNLOAD_MB : 80) + ' MB for another language), then works without a connection.'),
         more ? filt('lang', [['all', 'All languages']].concat(langs)) : '',
         st.lang === 'all' || st.lang === 'en' ? filt('accent', [['all', 'All'], ['US', 'American'], ['UK', 'British']]) : '', filt('gender', [['all', 'Any'], ['Female', 'Female'], ['Male', 'Male']]), list);
       /* The other-language voices need eSpeak NG (GPL-3.0): the switch exists for tests only and is never set in the app. */

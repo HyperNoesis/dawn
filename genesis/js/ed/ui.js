@@ -779,11 +779,15 @@
     const hush = () => { if (S.eng && root.document.hidden) S.eng.silence(); };
     root.document.addEventListener('visibilitychange', hush); root.addEventListener('pagehide', () => { if (S.eng) S.eng.silence(); });
     /* boot() runs before the later modules (home list, phone layout, tools) have loaded: wait for all of them, then show the screen once. */
-    let rid = null, pid = null;
-    try { const q = new URLSearchParams(location.search); rid = q.get('rec'); pid = q.get('project'); if (rid || pid) history.replaceState(null, '', location.pathname); } catch (_) { /* ignore */ }
+    let rid = null, pid = null, tool = null;
+    try { const q = new URLSearchParams(location.search); rid = q.get('rec'); pid = q.get('project'); tool = q.get('tool'); if (rid || pid) history.replaceState(null, '', location.pathname); } catch (_) { /* ignore */ }
     const shown = () => root.document.documentElement.classList.remove('ed-boot');
     const start = async () => {
-      try { if (rid) await openFromRecording(rid, pid); else if (!(pid && await openById(pid))) await renderHome(); }
+      try {
+        if (rid) await openFromRecording(rid, pid);
+        else if (!(pid && await openById(pid))) await renderHome();
+        else if (tool === 'captions' && PANELS[tool]) openTool(tool);   // "your speech model is ready" comes back here
+      }
       finally { shown(); }
     };
     if (root.document.readyState === 'loading') root.document.addEventListener('DOMContentLoaded', start); else start();
