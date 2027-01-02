@@ -10,6 +10,15 @@
 
 Baseline: `tools/unit/project-v3.test.js` fails before and after this work (P6).
 
+## Re-check (2 January 2027, on `17ff5857`)
+
+No code changes were needed. Still open: 0.1, 0.2 and 0.4, each waiting on John.
+
+- VERIFIED: `auth-return`, `meet-core`, `sw-precache`, `single-client`, the signalling test, `live_invite_e2e.py` and `live_room_e2e.py` pass.
+- VERIFIED: `scripts/build-site.sh` copies `call.html`, `return-to.js` and the LiveKit client. Render reports `17ff5857` live on the preview.
+- VERIFIED: in `tools/unit/`, only `project-v3.test.js` fails (the baseline, P6).
+- UNVERIFIED: the served page, real Supabase email and Google returns, and the LiveKit Cloud secrets.
+
 ## Corrections to the plan
 
 - **P3 and P8 do not apply to the live server.** Render's `genesis-signaling` deploys from the repo `HyperNoesis/Studio`, whose server has
