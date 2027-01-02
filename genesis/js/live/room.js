@@ -197,6 +197,7 @@
     }
     if (handUp) send('ui', { op: 'hand', up: true });
     paintButtons(); render(); keepAwake();
+    window.GenesisLivePresent.attach(room, sdk, { isMod: function (p) { return A.can(roleOf(p), 'admit'); }, admitted: admitted, flash: flash });
     if (!room.canPlaybackAudio) $('liveHear').hidden = false;
   }
 
@@ -357,6 +358,7 @@
     tools.appendChild(btn('Switch camera', flip));
     tools.appendChild(btn(view === 'speaker' ? 'Grid view' : 'Speaker view', function () { view = view === 'speaker' ? 'grid' : 'speaker'; pinned = ''; closePanel(); later(); }));
     tools.appendChild(btn(lowData ? 'Low data: on' : 'Low data: off', setLowData));
+    if (A.can(myRole(), 'admit')) tools.appendChild(btn('Present slides or PDF', function () { closePanel(); window.GenesisLivePresent.pick(); }));
     var picks = el('div'); devicePickers(picks);
     list.append(reactions, tools, picks);
   }
@@ -468,6 +470,7 @@
   /* ---- Leaving ---- */
   async function keepAwake() { try { wake = await navigator.wakeLock.request('screen'); } catch (e) { wake = null; } }
   function clearRoom() {
+    window.GenesisLivePresent.detach();
     clearTimeout(renderTimer); renderTimer = 0;
     Array.from(tiles.keys()).forEach(dropTile);
     audios.forEach(function (a) { a.remove(); }); audios.clear();

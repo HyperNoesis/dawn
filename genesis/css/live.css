@@ -64,3 +64,11 @@ html,body{margin:0;background:var(--wb-0);color:var(--tx);font:15px/22px system-
 .live-tile{cursor:pointer}
 .live-net{position:absolute;left:6px;top:6px;font-size:11px;line-height:14px;padding:2px 6px;border-radius:6px;background:var(--pic-shade);color:var(--warn)}
 .live-react{position:absolute;right:8px;top:8px;font-size:32px;line-height:36px}
+
+/* Document stage (plan 3.1): the slide gets the screen, people become a strip. */
+.live-doc{flex:1;min-height:0;display:flex;flex-direction:column;gap:6px;padding:0 6px}
+.live-doc-stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.live-doc canvas{border-radius:6px}
+.live-doc-bar{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+.live-doc-bar .live-btn{min-height:44px;min-width:44px}
+.presenting .live-grid{flex:0 0 96px;margin-top:6px}
