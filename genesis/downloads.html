@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><script src="js/guard.js"></script><script src="js/screen-theme.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Genesis — Downloads</title>
+<link rel="icon" href="assets/icons/genesis-g-180.png"><link rel="manifest" href="manifest.json">
+<style>
+  html{background:#0d0c0a;color:#f3efe7}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  main{max-width:560px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top,0px)) 16px calc(32px + env(safe-area-inset-bottom,0px))}
+  header{display:flex;align-items:center;gap:8px}header a{display:grid;place-items:center;width:44px;height:44px;color:inherit;text-decoration:none;font-size:24px}
+  h1{margin:0;font-size:26px}h2{margin:24px 0 8px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;opacity:.65}
+  .sum{display:flex;gap:10px;margin-top:16px}.sum div{flex:1;padding:14px;border:1px solid rgba(210,165,101,.4);border-radius:16px}
+  .sum b{display:block;font-size:22px;color:#d2a565;font-variant-numeric:tabular-nums}.sum span,.note{font-size:13px;opacity:.72;line-height:1.5}
+  section .gdl-card{margin-bottom:10px}
+  html[data-theme="light"]{background:#faf7f0;color:#1c1813}
+  html[data-theme="light"] .gdl-card{background:#fff;border-color:rgba(28,24,19,.12);color:#1c1813}
+  html[data-theme="light"] .gdl-card .gdl-btn:not(.key){color:#1c1813;border-color:rgba(28,24,19,.25)}
+  html[data-theme="light"] .sum b,html[data-theme="light"] .gdl-pct{color:#8a6524}
+</style>
+</head>
+<body>
+<main id="gdlPage">
+  <header><a href="me.html" aria-label="Back" id="back">‹</a><h1>Downloads</h1></header>
+  <div class="sum"><div><b id="saved">0 MB</b><span>kept on this phone</span></div><div><b id="active">0</b><span>in progress</span></div></div>
+  <p class="note">Nothing downloads until you say yes. You can pause or cancel any time, and app updates never remove what you have.</p>
+  <h2 id="hNow">In progress</h2><section id="now" aria-labelledby="hNow"></section>
+  <h2 id="hHave">On this phone</h2><section id="have" aria-labelledby="hHave"></section>
+  <h2 id="hGet">Available</h2><section id="get" aria-labelledby="hGet"></section>
+</main>
+<script src="js/downloads.js" defer></script>
+<script>
+addEventListener('DOMContentLoaded', () => {
+  const D = window.GenesisDownloads, $ = (id) => document.getElementById(id);
+  const cards = D.ids().map((id) => [id, D.card(id, { manage: true, about: true })]);
+  let timer = 0;
+  async function sort() {
+    let bytes = 0, busy = 0;
+    for (const [id, node] of cards) {
+      const s = D.get(id) || {}, have = await D.has(id);
+      const group = have ? 'have' : ['queued', 'downloading', 'waiting', 'paused', 'error'].includes(s.status) ? 'now' : 'get';
+      if (group === 'have') bytes += s.total || await size(id);
+      if (group === 'now') { busy++; bytes += s.got || 0; }
+      if (node.parentNode !== $(group)) $(group).append(node);
+    }
+    $('saved').textContent = Math.round(bytes / 1e6) + ' MB'; $('active').textContent = busy;
+    for (const [g, h] of [['now', 'hNow'], ['have', 'hHave'], ['get', 'hGet']]) $(h).hidden = !$(g).childElementCount;
+  }
+  const size = async (id) => D.files(id, await D.variant(id)).reduce((n, f) => n + f.size, 0);
+  D.on(() => { clearTimeout(timer); timer = setTimeout(sort, 150); });
+  sort();
+  $('back').addEventListener('click', (e) => { if (history.length > 1) { e.preventDefault(); history.back(); } });
+});
+</script>
+</body>
+</html>

@@ -345,7 +345,10 @@
 .gdl-btn.key{background:#d2a565;border-color:#d2a565;color:#15100a}
 .gdl-btn:focus-visible,.gdl-pill:focus-visible,.gdl-x:focus-visible{outline:2px solid #f3efe7;outline-offset:2px}
 .gdl-pill{position:fixed;right:10px;top:calc(env(safe-area-inset-top,0px) + 62px);z-index:2147482000;display:flex;align-items:center;gap:8px;min-height:44px;max-width:min(270px,calc(100vw - 20px));margin:0;padding:5px 14px 5px 6px;border:1px solid rgba(210,165,101,.55);border-radius:99px;background:#15130f;box-shadow:0 8px 26px rgba(0,0,0,.45);font:600 13px/1.2 system-ui,sans-serif;cursor:pointer;width:auto}
-.gdl-pill span:last-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gdl-pill{padding:0;gap:0;cursor:grab;touch-action:none;user-select:none}
+.gdl-pill button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;margin:0;border:0;background:transparent;color:inherit;font:inherit;cursor:inherit;width:auto}
+.gdl-go{padding:0 4px 0 6px;min-width:0}.gdl-stop{flex:none;min-width:44px;padding:0;font-size:20px!important;opacity:.75}
+.gdl-go span:last-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gdl-ring{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:conic-gradient(#d2a565 var(--p),rgba(243,239,231,.16) 0)}
 .gdl-ring b{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#15130f;font-size:13px}
 .gdl-sheet{width:min(560px,100%);max-width:100%;max-height:min(86vh,86dvh);margin:auto auto 0;padding:0;border:1px solid rgba(243,239,231,.14);border-bottom:0;border-radius:22px 22px 0 0;background:#15130f;overflow:auto;overscroll-behavior:contain}
@@ -413,7 +416,7 @@ body:has(.recording) .gdl-pill,body:has(.recording) .gdl-banner{display:none}
       }
       acts.hidden = !acts.childElementCount;
     };
-    const refresh = async () => { installed = await has(id); if (!installed && !bytes && !OPEN.includes((get(id) || {}).status)) { paint(); bytes = await left(id); } paint(); };
+    const refresh = async () => { installed = await has(id); if (!installed && !bytes && !OPEN.includes((get(id) || {}).status)) { bytes = await left(id, true); paint(); bytes = await left(id); } paint(); };
     let was = (get(id) || {}).status;
     const off = on((k) => {
       if (node.isConnected) seen = true; else if (seen) { off(); return; }
@@ -427,17 +430,55 @@ body:has(.recording) .gdl-pill,body:has(.recording) .gdl-banner{display:none}
   }
 
   let pill = null;
+  /* the badge goes where the person drags it, and stays there on every screen */
+  const POS = 'genesis.dl.pos';
+  const spot = () => { try { return JSON.parse(root.localStorage.getItem(POS)); } catch (_) { return null; } };
+  function settle() {
+    const at = spot(); if (!pill || !at) return;
+    const w = root.innerWidth, h = root.innerHeight, r = pill.getBoundingClientRect();
+    Object.assign(pill.style, { left: (at.left ? 10 : Math.max(10, w - r.width - 10)) + 'px', right: 'auto', top: Math.min(h - r.height - 10, Math.max(10, at.y * h)) + 'px' });
+  }
+  function draggable(node) {
+    let moved = false;
+    node.addEventListener('pointerdown', (e) => {
+      const r = node.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top, x0 = e.clientX, y0 = e.clientY; moved = false;
+      const move = (ev) => {
+        if (!moved && Math.hypot(ev.clientX - x0, ev.clientY - y0) < 8) return; moved = true;
+        Object.assign(node.style, { left: Math.min(root.innerWidth - r.width, Math.max(0, ev.clientX - dx)) + 'px', top: Math.min(root.innerHeight - r.height, Math.max(0, ev.clientY - dy)) + 'px', right: 'auto' });
+      };
+      const end = () => {
+        root.removeEventListener('pointermove', move); root.removeEventListener('pointerup', end); root.removeEventListener('pointercancel', end);
+        if (!moved) return; const q = node.getBoundingClientRect();
+        try { root.localStorage.setItem(POS, JSON.stringify({ left: q.left + q.width / 2 < root.innerWidth / 2, y: q.top / root.innerHeight })); } catch (_) { /* private mode */ }
+        settle(); root.setTimeout(() => { moved = false; }, 0);
+      };
+      root.addEventListener('pointermove', move); root.addEventListener('pointerup', end); root.addEventListener('pointercancel', end);
+    });
+    node.addEventListener('click', (e) => { if (moved) { e.stopPropagation(); e.preventDefault(); } }, true);   // a drag is not a tap
+  }
+  root.addEventListener('resize', () => settle());
+  function confirmStop(id) {
+    const box = el('dialog', 'gdl gdl-sheet'), inner = el('div', 'gdl-in'), acts = el('div', 'gdl-acts');
+    acts.append(button('Yes, cancel it', () => { box.close(); remove(id); }), button('Keep downloading', () => box.close(), 'key'));
+    inner.append(el('h2', '', 'Cancel this download?'), el('p', 'gdl-note', PACKS[id].name + '. What has arrived will be deleted.'), acts);
+    box.append(inner); box.addEventListener('close', () => box.remove()); d.body.append(box); box.showModal();
+  }
   function paintPill() {
     const v = all(), ids = Object.keys(v).filter((k) => PACKS[k] && !v[k].auto && OPEN.includes(v[k].status));
-    if (!ids.length || !d.body) { if (pill) { pill.remove(); pill = null; } return; }
+    if (!ids.length || !d.body || d.getElementById('gdlPage')) { if (pill) { pill.remove(); pill = null; } return; }
     style();
-    if (!pill) { pill = el('button', 'gdl gdl-pill'); pill.type = 'button'; const ring = el('span', 'gdl-ring'); ring.append(el('b')); pill.append(ring, el('span')); pill.addEventListener('click', open); d.body.append(pill); }
+    if (!pill) {
+      pill = el('div', 'gdl gdl-pill'); const main = el('button', 'gdl-go'), stop = el('button', 'gdl-stop', '×'), ring = el('span', 'gdl-ring'); main.type = stop.type = 'button';
+      ring.append(el('b')); main.append(ring, el('span')); pill.append(main, stop); stop.setAttribute('aria-label', 'Cancel download');
+      main.addEventListener('click', open); stop.addEventListener('click', () => confirmStop(stop.dataset.pack)); draggable(pill); d.body.append(pill);
+    }
     const id = ids.find((k) => v[k].status === 'downloading') || ids.find((k) => v[k].status === 'waiting') || ids[0], s = v[id], p = s.pct || 0;
-    pill.firstChild.style.setProperty('--p', p + '%');
-    pill.firstChild.firstChild.textContent = s.status === 'paused' ? '❚❚' : s.status === 'error' ? '!' : '↓';
+    const ring = pill.querySelector('.gdl-ring'); pill.querySelector('.gdl-stop').dataset.pack = id;
+    ring.style.setProperty('--p', p + '%');
+    ring.firstChild.textContent = s.status === 'paused' ? '❚❚' : s.status === 'error' ? '!' : '↓';
     const words = s.status === 'error' ? 'Download needs you' : s.status === 'waiting' ? 'Waiting for signal · ' + p + '%' : s.status === 'paused' ? 'Paused · ' + p + '%' : PACKS[id].short + ' · ' + p + '%';
-    pill.lastChild.textContent = words; pill.setAttribute('aria-label', 'Downloads. ' + PACKS[id].name + ', ' + p + ' percent');
-    pill.dataset.state = s.status;
+    const main = pill.querySelector('.gdl-go'); main.lastChild.textContent = words; main.setAttribute('aria-label', 'Downloads. ' + PACKS[id].name + ', ' + p + ' percent');
+    pill.dataset.state = s.status; settle();
   }
 
   let sheet = null;
@@ -456,6 +497,8 @@ body:has(.recording) .gdl-pill,body:has(.recording) .gdl-banner{display:none}
       const tellMe = button('Notify me when it’s done', () => root.Notification.requestPermission().then((p) => { tellMe.textContent = p === 'granted' ? 'You’ll be told when it’s done' : 'Notifications are off in your browser'; tellMe.disabled = true; }));
       box.append(tellMe);
     }
+    const more = el('a', 'gdl-btn', 'Open the Downloads screen'); more.href = 'downloads.html';
+    if (!d.getElementById('gdlPage')) box.append(more);
     sheet.append(box);
     sheet.addEventListener('close', () => { sheet.remove(); sheet = null; });
     sheet.addEventListener('click', (e) => { if (e.target === sheet) sheet.close(); });

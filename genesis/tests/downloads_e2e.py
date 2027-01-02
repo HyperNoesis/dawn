@@ -46,7 +46,7 @@ check(sha in b and re.search(r"const ERASE = '([^']+)'", a).group(1) in b, 'eras
 
 with sync_playwright() as p:
     browser = p.chromium.launch()
-    ctx = browser.new_context(viewport={'width': 390, 'height': 844}, service_workers='block')
+    ctx = browser.new_context(viewport={'width': 390, 'height': 844}, service_workers='block', has_touch=True)
     ctx.add_init_script(FAKE)
     page = ctx.new_page(); errors = []
     page.on('pageerror', lambda e: errors.append(page.url.split('/')[-1] + ': ' + str(e)))
@@ -98,6 +98,34 @@ with sync_playwright() as p:
     check(not page.evaluate("localStorage.getItem('t.ranges')") and not page.evaluate("GenesisDownloads.has('captions-tiny')"), 'Director cuts without any model download')
     edited(direct())
     check(page.locator('dialog.gdl-sheet').count() == 0, 'and does not ask again')
+
+    # the badge is dragged, stays put on another screen, and can cancel from there
+    page.goto(BASE + 'editor-pro.html'); page.wait_for_selector('.pcard.new')
+    page.evaluate("GenesisDownloads.start('captions-base')"); pill = page.locator('.gdl-pill'); pill.wait_for()
+    b = pill.bounding_box(); page.mouse.move(b['x'] + 40, b['y'] + 20); page.mouse.down(); page.mouse.move(40, 500, steps=6); page.mouse.up()
+    check(pill.bounding_box()['x'] < 20 and page.locator('dialog').count() == 0, 'badge moves where dragged, and a drag is not a tap')
+    page.goto(BASE + 'mix.html'); pill.wait_for(); b = pill.bounding_box()
+    check(b['x'] < 20 and abs(b['y'] - 480) < 40, 'and stays there on another screen')
+    page.locator('.gdl-stop').click(); page.locator('button', has_text='Yes, cancel it').click()
+    page.wait_for_function("!document.querySelector('.gdl-pill')"); check(True, 'cancel works from any screen')
+    page.goto(BASE + 'downloads.html'); page.wait_for_selector('#get [data-pack=erase]'); page.screenshot(path='/tmp/dl-page.png')
+    check(page.locator('[data-pack]').count() == 5, 'Downloads screen lists everything')
+
+    # preview gestures: two real fingers
+    page.goto(BASE + 'editor-pro.html'); page.wait_for_selector('.pcard.new'); page.locator('#autoPick').set_input_files('/tmp/dir.webm'); page.wait_for_selector('.dr-go', timeout=30000)
+    page.evaluate("EdUI.closeTool(); EdUI.selectClip(EdModel.mainTrack(EdUI.S.p).clips[0].id)"); page.wait_for_timeout(700)
+    cdp = ctx.new_cdp_session(page)
+    def touch(kind, *pts): cdp.send('Input.dispatchTouchEvent', {'type': kind, 'touchPoints': [{'x': x, 'y': y, 'id': i} for i, x, y in pts]}); page.wait_for_timeout(40)
+    clip = lambda: page.evaluate("(()=>{const c=EdModel.mainTrack(EdUI.S.p).clips[0],M=EdModel;return ['x','y','s','r'].map(k=>M.propAt(c,k,0))})()")
+    r = page.locator('#cv').bounding_box(); cx, cy = r['x'] + r['width'] / 2, r['y'] + r['height'] / 2
+    touch('touchStart', (0, cx - 40, cy)); touch('touchStart', (0, cx - 40, cy), (1, cx + 40, cy))
+    for k in range(1, 5): touch('touchMove', (0, cx - 40 - 10 * k, cy), (1, cx + 40 + 10 * k, cy))
+    x, y, s, rot = clip(); check(abs(s - 2) < 0.1 and abs(rot) < 0.01, 'pinch zooms without tilting (%.2f, %.1f)' % (s, rot))
+    for k in range(1, 4): touch('touchMove', (0, cx - 80 + 15 * k, cy), (1, cx + 80 + 15 * k, cy))
+    x2 = clip()[0]; check(abs(x2 - 45 / r['width']) < 0.03, 'two fingers also move it')
+    touch('touchEnd', (0, cx - 35, cy)); before = clip(); touch('touchMove', (0, cx - 34, cy))
+    after = clip(); touch('touchEnd')
+    check(abs(after[0] - before[0]) < 0.02 and abs(after[1] - before[1]) < 0.02, 'no jump when one finger lifts')
 
     for name in ['editor-pro.html', 'mix.html', 'library.html']:
         page.goto(BASE + name); page.wait_for_timeout(1200)

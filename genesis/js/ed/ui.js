@@ -568,16 +568,37 @@
     wrap.addEventListener('pointerdown', (e) => {
       if (e.target.closest('button,a,input,.sbh,.cbh')) return; wrap.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (ptrs.size === 1) { const hit = hitTest(e); if (hit && hit !== S.sel) selectClip(hit); g = { mode: 'tap', x0: e.clientX, y0: e.clientY, hit, snap: M.snap(S.p), b: base(), changed: false }; }
-      else if (ptrs.size === 2 && g) { const p = Array.from(ptrs.values()); g.mode = 'pinch'; g.d0 = Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y); g.a0 = Math.atan2(p[1].y - p[0].y, p[1].x - p[0].x);
+      else if (ptrs.size === 2 && g) { const p = Array.from(ptrs.values()); g.mode = 'pinch'; g.d0 = Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) || 1; g.a0 = Math.atan2(p[1].y - p[0].y, p[1].x - p[0].x); g.mx = (p[0].x + p[1].x) / 2; g.my = (p[0].y + p[1].y) / 2; g.twist = false;
         if (!selClip()) { const tr = M.mainTrack(S.p), c = tr && tr.clips.find((k) => S.eng.t >= k.start && S.eng.t < k.start + k.dur); if (c) selectClip(c.id); }
         g.b = base(); }
     });
     wrap.addEventListener('pointermove', (e) => {
       if (!ptrs.has(e.pointerId) || !g || !g.b) return; ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); const r = $('#cv').getBoundingClientRect(), c = g.b.f.c, lt = g.b.lt;
-      if (g.mode !== 'pinch' && (g.mode === 'drag' || Math.hypot(e.clientX - g.x0, e.clientY - g.y0) > 4)) { g.mode = 'drag'; g.changed = true; const sn = snapCentre(g.b.x + (e.clientX - g.x0) / r.width, g.b.y + (e.clientY - g.y0) / r.height); showCentreGuides(sn.gx, sn.gy); live(() => { M.setProp(c, 'x', sn.x, lt); M.setProp(c, 'y', sn.y, lt); }); }
-      else if (g.mode === 'pinch' && ptrs.size === 2) { const p = Array.from(ptrs.values()), d = Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y), a = Math.atan2(p[1].y - p[0].y, p[1].x - p[0].x); g.changed = true; live(() => { M.setProp(c, 's', clamp(g.b.s * d / g.d0, 0.05, 8), lt); M.setProp(c, 'r', g.b.r + (a - g.a0) * 180 / Math.PI, lt); }); }
+      if (g.mode !== 'pinch' && (g.mode === 'drag' || Math.hypot(e.clientX - g.x0, e.clientY - g.y0) > 4)) { g.mode = 'drag'; g.changed = true; const sn = place(g.b.x + (e.clientX - g.x0) / r.width, g.b.y + (e.clientY - g.y0) / r.height, c.id); live(() => { M.setProp(c, 'x', sn.x, lt); M.setProp(c, 'y', sn.y, lt); }); readout(null); }
+      else if (g.mode === 'pinch' && ptrs.size === 2) {
+        /* as in CapCut: both fingers move, size and turn the clip at once, and what is between them stays between them */
+        const p = Array.from(ptrs.values()), d = Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y), mx = (p[0].x + p[1].x) / 2, my = (p[0].y + p[1].y) / 2;
+        let turn = (Math.atan2(p[1].y - p[0].y, p[1].x - p[0].x) - g.a0) * 180 / Math.PI; turn = ((turn + 540) % 360) - 180;
+        if (!g.twist && Math.abs(turn) > 8) { g.twist = true; g.slack = Math.sign(turn) * 8; }   // a pinch must not tilt by accident
+        const deg = g.twist ? snapAngle(g.b.r + turn - g.slack) : g.b.r, size = clamp(g.b.s * d / g.d0, 0.05, 8), k = size / g.b.s, t = (deg - g.b.r) * Math.PI / 180;
+        const vx = (0.5 + g.b.x) * r.width - (g.mx - r.left), vy = (0.5 + g.b.y) * r.height - (g.my - r.top);
+        const sn = place((mx - r.left + (vx * Math.cos(t) - vy * Math.sin(t)) * k) / r.width - 0.5, (my - r.top + (vx * Math.sin(t) + vy * Math.cos(t)) * k) / r.height - 0.5);
+        g.changed = true; live(() => { M.setProp(c, 's', size, lt); M.setProp(c, 'r', deg, lt); M.setProp(c, 'x', sn.x, lt); M.setProp(c, 'y', sn.y, lt); });
+        readout(Math.round(size * 100) + '%' + (Math.round(deg) ? ' · ' + Math.round(deg) + '°' : ''));
+      }
     });
-    const up = (e) => { hideCentreGuides(); ptrs.delete(e.pointerId); if (ptrs.size === 0 && g) { if (g.changed) { S.hist.push(g.snap); updUndo(); renderTimeline(); panelTick(); } else if (g.mode === 'tap' && !g.hit && S.sel) selectClip(null); g = null; } else if (ptrs.size === 1 && g && g.mode === 'pinch') { g.mode = 'drag'; g.x0 = e.clientX; g.y0 = e.clientY; g.b = base(); } };
+    /* centre first; while dragging, the edges of the clip also catch on the edges of the frame */
+    const place = (x, y, id) => {
+      const sn = snapCentre(x, y), b = id && S.eng.boxes[id];
+      if (b && Math.abs(b.r % 180) < 0.5) {
+        const ex = Math.abs(0.5 - b.w / S.eng.w / 2), ey = Math.abs(0.5 - b.h / S.eng.h / 2);
+        if (!sn.gx && ex > 0.02 && Math.abs(Math.abs(x) - ex) < CENTRE_SNAP) sn.x = Math.sign(x) * ex;
+        if (!sn.gy && ey > 0.02 && Math.abs(Math.abs(y) - ey) < CENTRE_SNAP) sn.y = Math.sign(y) * ey;
+      }
+      showCentreGuides(sn.gx, sn.gy); return sn;
+    };
+    const readout = (text) => { let n = $('#cvWrap').querySelector('.gesture-read'); if (!n) { n = h('output', { class: 'gesture-read', style: 'position:absolute;left:50%;top:8px;transform:translateX(-50%);z-index:6;padding:4px 10px;border-radius:99px;background:rgba(0,0,0,.65);color:#fff;font:600 12px system-ui;pointer-events:none' }); $('#cvWrap').append(n); } n.hidden = !text; n.textContent = text || ''; };
+    const up = (e) => { hideCentreGuides(); readout(null); ptrs.delete(e.pointerId); if (ptrs.size === 0 && g) { if (g.changed) { S.hist.push(g.snap); updUndo(); renderTimeline(); panelTick(); } else if (g.mode === 'tap' && !g.hit && S.sel) selectClip(null); g = null; } else if (ptrs.size === 1 && g && g.mode === 'pinch') { const left = ptrs.values().next().value; g.mode = 'drag'; g.x0 = left.x; g.y0 = left.y; g.b = base(); } };   // carry on from the finger still down: no jump
     wrap.addEventListener('pointerup', up); wrap.addEventListener('pointercancel', up);
     /* F149 edit text on the canvas: double-tap a text layer to change its words (one undo step) */
     wrap.addEventListener('dblclick', async (e) => {

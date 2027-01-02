@@ -106,7 +106,7 @@
   const takes = row('meWork', 'projects', 'Recordings and projects', 'library.html');
   row('meWork', 'environments', 'Rooms and backgrounds', 'environments.html');
   /* everything the app downloads: progress, Pause, Continue, Remove */
-  row('meWork', 'download', 'Downloads', () => window.GenesisDownloads && window.GenesisDownloads.open(), 'Models and voices');
+  row('meWork', 'download', 'Downloads', 'downloads.html', 'Models and voices');
   row('meWork', 'users', 'Live call', 'call.html');
   row('meWork', 'users', 'Teams', 'team.html');
   row('meWork', 'video', 'Review links', 'review.html');
