@@ -19,6 +19,15 @@ No code changes were needed. Still open: 0.1, 0.2 and 0.4, each waiting on John.
 - VERIFIED: in `tools/unit/`, only `project-v3.test.js` fails (the baseline, P6).
 - UNVERIFIED: the served page, real Supabase email and Google returns, and the LiveKit Cloud secrets.
 
+## Checked on the live Supabase project (2 January 2027, on `d85fb3b9`)
+
+- VERIFIED: none of `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` is set yet (0.4 stays open).
+- VERIFIED: neither preview address below is on the Auth redirect allow-list (0.2 stays open).
+- VERIFIED: Render reports `d85fb3b9` live on `genesis-ultramatte-test`, and fetching `/call.html` returns the call page.
+- UNVERIFIED: that a test token connects to LiveKit Cloud, and the phone check (0.1).
+- `live-check` (Edge Function, temporary) reports both settings without showing any secret. Delete it once 0.2 and 0.4 are ticked.
+- Quickest way for 0.4: paste the three `NAME=value` lines together into the first Key box under Edge Functions > Secrets, then Save.
+
 ## Corrections to the plan
 
 - **P3 and P8 do not apply to the live server.** Render's `genesis-signaling` deploys from the repo `HyperNoesis/Studio`, whose server has
