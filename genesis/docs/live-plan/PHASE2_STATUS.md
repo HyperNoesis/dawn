@@ -1,6 +1,7 @@
 # Phase 2 status (2 January 2027)
 
-2.1 Classes: `class.html`, `js/class/app.js`, `css/class.css`, `20270104_classes.sql`.
-VERIFIED: migration and `tests/sql/class_rls.sql` on Postgres 16. UNVERIFIED: the page in a browser and on a phone.
-**Not deployed:** apply the migration. Not linked from Home yet.
-Next: 2.2 stream, 2.3 class and live, 2.4 consent and privacy (before opening classes to under-18s).
+2.1-2.3 built: classes, stream (posts, comments, links, 20 MB files, who can post), class call (members only, schedule, `.ics`). 2.4: privacy text, no-recording note, 18+ only.
+VERIFIED: live unit tests; migrations on Postgres 16 with stub `storage` schema; `tests/sql/class_rls.sql`; both screens at 390 px with sample data.
+UNVERIFIED: real Supabase (including file upload and download), a real class call, phones.
+**Not deployed:** apply `20270103`, `20270104`, `20270105` in order, then deploy `live-token` (`index.ts`, `core.mjs`, `db.mjs`, JWT check on).
+Open: lawyer check and guardian consent before any under-18 use.

@@ -119,7 +119,7 @@
     signin: 'Please sign in again.', code: 'That code is too short.', slow: 'Too many tries. Wait a few minutes.',
     full: 'This call is full.', setup: 'Calls are not set up yet.', service: 'Calls are not available right now. Try again.',
     removed: 'The host removed you from this call.', host: 'Only the host can do that.', locked: 'The host locked this call.',
-    ended: 'This call has ended.', chat: 'The host turned chat off.',
+    ended: 'This call has ended.', member: 'Only members of this class can join.', chat: 'The host turned chat off.',
   };
   async function call(extra) {
     var cfg = window.VS.config;
@@ -531,6 +531,7 @@
     if (!user) return;
     code = M.cleanRoom(new URLSearchParams(location.search).get('room') || '') || newCode();
     $('liveCode').value = code;
+    if (code.indexOf('class-') === 0) $('liveWaitOn').checked = false;   // class members walk straight in
     paintButtons(); show('liveLobby'); startPreview();
 
     $('liveJoin').addEventListener('click', join);

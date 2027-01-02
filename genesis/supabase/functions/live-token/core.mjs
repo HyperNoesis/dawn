@@ -141,6 +141,7 @@ export async function handle(req, deps) {
     if (!cfg || !cfg.url || !cfg.key || !cfg.secret) return reply(503, { error: 'setup' });
     const db = deps.db, fetcher = deps.fetch || fetch, room = 'g-' + code;
     let s = await db.session(code);
+    if (s?.class_id && s.host !== user.id && !(await db.classMember(s.class_id, user.id))) return reply(403, { error: 'member' });
     if (action) return s ? await act({ db, user, s, body, cfg, fetcher }) : reply(403, { error: 'host' });
 
     if (!s) s = await db.createSession({ code, host: user.id, waiting_room: body.waiting === true });

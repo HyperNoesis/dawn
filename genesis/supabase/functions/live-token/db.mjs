@@ -11,6 +11,7 @@ export function restDb(base, key, fetcher = fetch) {
   const session = async (code) => (await call('GET', `/live_sessions?code=eq.${q(code)}`))[0] || null;
   return {
     session,
+    classMember: async (cid, uid) => (await call('GET', `/class_members?class_id=eq.${q(cid)}&user_id=eq.${q(uid)}&select=role`)).length > 0,
     async createSession(row) {   // two first joins at once: one wins, both read the winner
       await call('POST', '/live_sessions?on_conflict=code', row, 'resolution=ignore-duplicates');
       return session(row.code);

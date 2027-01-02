@@ -4,7 +4,10 @@ export function memoryDb() {
   const key = (s, u) => s + '|' + u;
   const byId = (id) => [...sessions.values()].find((s) => s.id === id);
   let n = 0;
+  const classes = new Set();   // 'classId|userId'
   return {
+    classes,
+    classMember: async (c, u) => classes.has(c + '|' + u),
     sessions, people, messages,
     session: async (code) => (sessions.has(code) ? { ...sessions.get(code) } : null),
     async createSession(row) {

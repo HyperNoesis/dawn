@@ -47,6 +47,7 @@
     { label: 'Create an image', raw: IMAGE_MARK, href: 'image.html' },
     { label: 'Open Library', icon: 'projects', href: 'library.html' },
     { label: 'Start a live call', icon: 'users', href: 'call.html' },
+    { label: 'Classes', icon: 'users', href: 'class.html' },
     { label: 'Choose a room', icon: 'environments', href: 'environments.html' },
     { label: 'Open Audio studio', icon: 'audio', href: 'audio.html' },
     { label: 'Open Me', icon: 'user', href: 'me.html' },
