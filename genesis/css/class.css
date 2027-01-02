@@ -1,0 +1,18 @@
+/* Genesis Classroom. Phone first; 44px targets or more. */
+html,body{margin:0;background:var(--wb-0);color:var(--tx);font:15px/22px system-ui,sans-serif}
+main{max-width:640px;margin:0 auto;padding:max(12px,env(safe-area-inset-top)) 16px 32px}
+header{display:flex;align-items:center;gap:8px}
+header a{min-width:44px;min-height:44px;display:grid;place-items:center;color:var(--tx-2);text-decoration:none;font-size:22px}
+h1{font-size:24px;line-height:30px;margin:0;overflow-wrap:anywhere}
+h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--tx-3);margin:24px 0 8px}
+#msg{color:var(--warn);min-height:22px;margin:8px 0}
+.card{display:block;background:var(--wb-2);border:1px solid var(--wb-4);border-radius:16px;padding:14px 16px;margin-bottom:8px;color:inherit;text-decoration:none;overflow-wrap:anywhere}
+.card small{display:block;color:var(--tx-3)}
+form{display:flex;flex-direction:column;gap:8px}
+input,button{min-height:48px;box-sizing:border-box;border-radius:10px;border:1px solid var(--wb-4);font:inherit;color:inherit;padding:0 14px}
+input{background:var(--wb-1);width:100%}
+button{background:var(--wb-2);font-weight:600;cursor:pointer}
+button.primary{background:var(--key);border-color:var(--key);color:var(--on-key)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:52px;border-bottom:1px solid var(--wb-4)}
+.row span{min-width:0;overflow-wrap:anywhere}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
