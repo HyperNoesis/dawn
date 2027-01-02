@@ -78,3 +78,13 @@ html,body{margin:0;background:var(--wb-0);color:var(--tx);font:15px/22px system-
 .live-doc-bar{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;font-variant-numeric:tabular-nums}
 .live-doc-bar .live-btn{min-height:44px;min-width:44px}
 .presenting .live-grid{flex:0 0 96px;margin-top:6px}
+.live-rec{text-align:center;color:var(--err);font-size:13px;font-weight:600}
+.live-consent{position:absolute;left:12px;right:12px;bottom:90px;z-index:5;background:var(--wb-2);border:1px solid var(--wb-4);border-radius:16px;padding:12px;display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.live-consent p{margin:0;width:100%;text-align:center}
+/* Layouts (plan 3.5) */
+.presenting.lay-content .live-grid,.presenting.lay-content .live-pager,.presenting.lay-people .live-doc{display:none}
+.presenting.lay-people .live-grid{flex:1}
+.live-room.presenting.lay-side{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);grid-template-rows:auto auto auto minmax(0,1fr) auto auto auto}
+.presenting.lay-side>*{grid-column:1/-1}
+.presenting.lay-side>.live-doc{grid-column:1;grid-row:4}
+.presenting.lay-side>.live-grid{grid-column:2;grid-row:4;grid-template-columns:1fr!important;grid-template-rows:none!important;grid-auto-rows:minmax(0,1fr)}

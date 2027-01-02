@@ -16,6 +16,7 @@
   var micOn = true, camOn = true, facing = 'user', page = 0, renderTimer = 0, wake = null, leaving = false;
   var role = 'attendee', v2 = false, entered = false, rejoining = false, panel = '', unread = 0, handUp = false;
   var view = 'grid', pinned = '', talker = '', lowData = false;
+  var LAYOUTS = { both: 'Slides and people', content: 'Slides only', side: 'Side by side', people: 'People only' }, layout = 'both', ownLayout = false;
   var chosen = { audioinput: '', videoinput: '', audiooutput: '' };
   var store = window.GenesisLiveStore.create();
   var tiles = new Map();   // identity -> element
@@ -197,6 +198,7 @@
     }
     if (handUp) send('ui', { op: 'hand', up: true });
     paintButtons(); render(); keepAwake();
+    window.GenesisLiveRecord.attach(room, sdk, { isHost: function (p) { return roleOf(p) === 'host'; }, admitted: admitted, flash: flash, code: code });
     window.GenesisLivePresent.attach(room, sdk, { isMod: function (p) { return A.can(roleOf(p), 'admit'); }, admitted: admitted, flash: flash });
     if (!room.canPlaybackAudio) $('liveHear').hidden = false;
   }
@@ -225,6 +227,8 @@
   function listen(r) {
     var E = sdk.RoomEvent;
     function mine() { return r === room; }
+    ownLayout = false; setLayout('both');
+    r.on(E.DataReceived, function (payload, p, kind, topic) { if (mine() && topic === 'layout' && p && !ownLayout && A.can(roleOf(p), 'admit')) setLayout(new TextDecoder().decode(payload)); });
     r.on(E.ParticipantPermissionsChanged, function (_, p) {
         if (!mine()) return;
         if (p === r.localParticipant) { if (!entered && inCall(p)) enter().catch(function (e) { console.warn(e); }); }
@@ -366,6 +370,10 @@
       var who = sharer();
       if (who && who !== room.localParticipant && v2) tools.appendChild(btn('Stop their share', function (b) { act({ action: 'stopShare', identity: who.identity }, b); }));
     }
+    if ($('liveRoom').classList.contains('presenting')) tools.appendChild(btn('Layout: ' + LAYOUTS[layout], nextLayout));
+    if (myRole() === 'host') tools.appendChild(btn(window.GenesisLiveRecord.active() ? 'Stop recording' : 'Record', function () {
+      closePanel(); var R = window.GenesisLiveRecord; if (R.active()) R.stop(); else R.start();
+    }));
     var picks = el('div'); devicePickers(picks);
     list.append(reactions, tools, picks);
   }
@@ -390,6 +398,17 @@
     box = el('div', 'live-doc'); box.id = 'liveShare'; box._track = track;
     var v = track.attach(); v.muted = true; box.appendChild(v);
     $('liveRoom').insertBefore(box, $('liveGrid')); $('liveRoom').classList.add('presenting');
+  }
+  function setLayout(x) {
+    layout = LAYOUTS[x] ? x : 'both';
+    Object.keys(LAYOUTS).forEach(function (k) { $('liveRoom').classList.toggle('lay-' + k, k === layout); });
+    window.GenesisLivePresent.repaint();
+  }
+  function nextLayout() {
+    var keys = Object.keys(LAYOUTS); setLayout(keys[(keys.indexOf(layout) + 1) % keys.length]); closePanel(); flash(LAYOUTS[layout]);
+    var ids = admitted().map(function (p) { return p.identity; });
+    if (!A.can(myRole(), 'admit')) ownLayout = true;   // a viewer's own choice wins
+    else if (ids.length) room.localParticipant.publishData(new TextEncoder().encode(layout), { reliable: true, topic: 'layout', destinationIdentities: ids }).catch(function () {});
   }
   var TITLE = { people: 'People', chat: 'Chat', more: 'More', leave: 'Leave call' };
   function paintPanel() {
@@ -500,6 +519,7 @@
   /* ---- Leaving ---- */
   async function keepAwake() { try { wake = await navigator.wakeLock.request('screen'); } catch (e) { wake = null; } }
   function clearRoom() {
+    window.GenesisLiveRecord.detach();
     window.GenesisLivePresent.detach();
     var share = $('liveShare'); if (share) { share._track.detach(); share.remove(); $('liveRoom').classList.remove('presenting'); }
     clearTimeout(renderTimer); renderTimer = 0;
